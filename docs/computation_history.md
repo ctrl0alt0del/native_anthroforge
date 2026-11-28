@@ -4079,3 +4079,68 @@ Converting it into quad budgets or a silently inferred triangle count was reject
 those are separate quantities. Editing the independent runtime checkout or using an ambient
 environment override was avoided. UI controls now separate Draft initialization from the
 document/subtree topology allocation. Evidence and limits: [task record](tasks/skin-count-controls.md).
+
+## CH-102 — Full-active AVBD contact execution (2026-11-28)
+
+The large-mesh contact path previously lost cached GPU refresh when a packed 64-bit key
+could not hold all four vertex IDs. Two stable 64-bit radix passes now preserve the full
+canonical tuple order, including duplicate contacts, without staging contact records on
+the host for each refresh. Candidate capacity prefers eight entries per contact instead
+of four and is bounded by the existing shared workspace estimate and 2 GiB ownership
+limit. Explicit contact-cache requests that cannot fit still fail. Both sorting and
+allocation are linear in the number of contact/candidate entries for fixed key width.
+
+Adaptive initialization remains 0.03 for root construction. Later local SCP additions
+start at the measured 0.0065 through a typed radius setting. Existing motion guards,
+adaptive updates, convergence, geometric acceptance, contact transfer and fixed 0.012
+muscle clearance behavior remain. The smaller search start changes the solve trajectory;
+it is not claimed byte-equivalent to the original 0.03 trajectory. GPU sorting/buffer
+changes at the same radius reproduce positions, faces, velocities and contacts exactly
+on Fibula, Radius and finger inputs. The measured prototype reduced the matched Fibula
+solve from 165.62 s to 4.18 s; release replay passed geometry and guard checks in 4.78 s
+during concurrent development checks. Complete-document qualification is recorded below.
+
+Vertex elimination, dynamic sleeping and inherited sleeping were rejected after combined
+tests showed no net speed gain. No activity masks are introduced. The application still
+owns checkpoint lifecycle and validates every required stage; runtime content identities
+invalidate incompatible old prefixes. The [release record](tasks/avbd-contact-release.md)
+retains the exact source delta, evidence and remaining qualification limits.
+
+The first full packaged model accepted all 58 SCP stages (1,236.24 s) but the first VCP
+requiring deformation exposed the unbatched path's separate 32,768-vertex guard. Key-policy
+initialization now precedes storage selection, so both paths use the same full tuple order
+when compact keys cannot represent the mesh. Signed 32-bit vertex-ID validation remains.
+The exact failed VCP fixture completes 63 frames in 12.80 s and passes its native geometric
+audit; its fixed radius, existing regional boundary conditions and acceptance rules remain.
+Subsequent complete-model qualification is recorded below.
+
+The second full packaged attempt accepted all 58 bones and 190 muscle instances, then
+exposed a separate input-reader limit at the deltoid: 70 nearby collider meshes were
+rejected by a historical 64-mesh cap. Colliders include previously accepted muscles as
+well as bones. Count validation now bounds the declared count against actual file bytes
+using the smallest allowed mesh record, retaining positive counts and all existing
+per-mesh dimension, finite-coordinate, index and truncation checks. The spatial audit
+uses the shared validator and checks combined signed 32-bit index bounds before merging.
+This changes input admission, not numerical settings or geometric acceptance. Tests cover
+64/65/70/323 meshes and malformed input. The previously accepted large-muscle fixture
+remains byte-identical for positions, triangles, velocity and contacts; the 70-collider
+fixture now reaches solving but needs the existing fill fallback to pass clearance.
+All affected workers compile, including an optional diagnostic feature-guard correction
+needed by the legacy containment configuration. The complete native continuation accepts
+all 265 muscles: 159 already clear, 63 movement and 43 local fill. Its final mesh contains
+103,059 vertices and 206,114 triangles. The fresh packaged run also completed all 58 bones
+and 265 muscles, saved the exact same final surface and passed archive/checkpoint validation.
+It took 6,189.08 s end to end (1,010.73 s bones; 5,043.03 s muscle stages); early contention
+makes this qualification timing, not an isolated speedup benchmark. All 58 bone checkpoints
+and all 190 common prior muscle stages match byte for byte. No elimination was introduced.
+The saved accepted draft is ready and non-stale. An inherited Ischium pending dependency
+still blocks automatic-update readiness; this is recorded separately rather than erased.
+The general AVBD quality-panel checks remain unavailable, and the fiber-collision advisory
+reports duplicate issue identities. Do not infer a globally clean project from native
+solver admission or hide those separate limits. See the release record for GUI and delivery.
+
+Normal GUI reopening confirms the accepted saved mesh is displayed without regeneration.
+Visual comparison exposes pronounced torso bulging and long foot extensions; tight anatomical
+fit is not qualified by the successful stage audits. These shape defects remain explicitly
+unresolved in this performance release. Original authored anatomy and the source file remain
+unchanged; the result is delivered as a separate extended project.

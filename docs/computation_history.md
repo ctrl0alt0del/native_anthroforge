@@ -4098,7 +4098,7 @@ it is not claimed byte-equivalent to the original 0.03 trajectory. GPU sorting/b
 changes at the same radius reproduce positions, faces, velocities and contacts exactly
 on Fibula, Radius and finger inputs. The measured prototype reduced the matched Fibula
 solve from 165.62 s to 4.18 s; release replay passed geometry and guard checks in 4.78 s
-during concurrent development checks. Full-document qualification is still pending.
+during concurrent development checks. Complete-document qualification is recorded below.
 
 Vertex elimination, dynamic sleeping and inherited sleeping were rejected after combined
 tests showed no net speed gain. No activity masks are introduced. The application still
@@ -4112,7 +4112,7 @@ initialization now precedes storage selection, so both paths use the same full t
 when compact keys cannot represent the mesh. Signed 32-bit vertex-ID validation remains.
 The exact failed VCP fixture completes 63 frames in 12.80 s and passes its native geometric
 audit; its fixed radius, existing regional boundary conditions and acceptance rules remain.
-Complete muscle and final release qualification are still pending.
+Subsequent complete-model qualification is recorded below.
 
 The second full packaged attempt accepted all 58 bones and 190 muscle instances, then
 exposed a separate input-reader limit at the deltoid: 70 nearby collider meshes were
@@ -4128,6 +4128,19 @@ fixture now reaches solving but needs the existing fill fallback to pass clearan
 All affected workers compile, including an optional diagnostic feature-guard correction
 needed by the legacy containment configuration. The complete native continuation accepts
 all 265 muscles: 159 already clear, 63 movement and 43 local fill. Its final mesh contains
-103,059 vertices and 206,114 triangles. A fresh final packaged run has completed all
-58 bones with byte-identical numerical outputs and is validating the full muscle sequence;
-the final saved document and release promotion remain pending.
+103,059 vertices and 206,114 triangles. The fresh packaged run also completed all 58 bones
+and 265 muscles, saved the exact same final surface and passed archive/checkpoint validation.
+It took 6,189.08 s end to end (1,010.73 s bones; 5,043.03 s muscle stages); early contention
+makes this qualification timing, not an isolated speedup benchmark. All 58 bone checkpoints
+and all 190 common prior muscle stages match byte for byte. No elimination was introduced.
+The saved accepted draft is ready and non-stale. An inherited Ischium pending dependency
+still blocks automatic-update readiness; this is recorded separately rather than erased.
+The general AVBD quality-panel checks remain unavailable, and the fiber-collision advisory
+reports duplicate issue identities. Do not infer a globally clean project from native
+solver admission or hide those separate limits. See the release record for GUI and delivery.
+
+Normal GUI reopening confirms the accepted saved mesh is displayed without regeneration.
+Visual comparison exposes pronounced torso bulging and long foot extensions; tight anatomical
+fit is not qualified by the successful stage audits. These shape defects remain explicitly
+unresolved in this performance release. Original authored anatomy and the source file remain
+unchanged; the result is delivered as a separate extended project.

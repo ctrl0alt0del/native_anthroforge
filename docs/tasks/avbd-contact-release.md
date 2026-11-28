@@ -2,7 +2,7 @@
 
 - Task branch: `codex/avbd-contact-release`; integration branch: `main`.
 - Starting revision: `6ac2f11561aa6b8101ea9ca6281a4d907959eea1`.
-- Status: final packaged full-project validation in progress.
+- Status: full draft generated, saved and delivered; shape and automatic-status limits documented below. Integration is the remaining repository step.
 - Active writer: current desktop chat; updated 28 November 2026.
 
 ## Outcome and acceptance
@@ -69,7 +69,7 @@ performance and sleeping experiments are in `build/avbd-performance-20261128` an
 | Packaged v1 | 58 bones in 1,236.24 s; 2 already-clear muscles; unbatched key cap failed on muscle 2 | `R/full-project` |
 | Packaged v2 | 58 bones in 895.73 s; 190 muscles; 70-collider deltoid hit the reader cap; 4,272.42 s total | `R/full-project-final` |
 | Native v3 continuation | All 265 muscles accepted, in recipe order; 159 already clear, 63 movement, 43 local fill | `R/muscles-v3/qualification.json` |
-| Fresh packaged v3 | All 58 bones and 191 muscles accepted, including the 70-collider deltoid; still running | `R/full-project-v3` |
+| Fresh packaged v3 | All 58 bones and 265 muscles accepted and saved; 6,189.08 s end to end | `R/full-project-v3` |
 
 The v1/v2 harness files named `complete-result.anthroforgex` are partial failure documents,
 not completed skin results. Do not deliver them. The v2 native diagnostic continuation
@@ -105,7 +105,7 @@ storage-first imports hit an existing circular module import, not a solver failu
   Full pytest: 3,026 passed, one unchanged tetrahedralization subprocess access violation
   in the X/INSTANT topology case. Its complete six-test module passed separately in 97.55 s.
   Do not call the initial suite clean or claim that dependency crash is fixed.
-- Changed/test/harness function review: 86 functions at most 15 physical lines. The saved
+- Changed/test/harness function review: 88 functions at most 15 physical lines. The saved
   unified patch retains valid blank context lines; these are not source trailing whitespace.
 - Final v3 package: official `package_release.finish()` and all 8,536 file hash/size checks
   plus 1,166 isolated imports pass. Executable SHA-256:
@@ -115,24 +115,62 @@ storage-first imports hit an existing circular module import, not a solver failu
   Idle, save revision 32 and close. Accepted result: 690 vertices / 1,376 triangles.
   `R/gui/v3-generation.png` and accessibility capture retain actual inspection.
 
-## Resume and finish
+## Complete saved-project result and limits
 
-Only `R/package-v3/AnthroForge.dist` is the final candidate. The canonical distribution is
-unchanged pending full-app success. The fresh full app run is active (initial PID 32724,
-`R/full-project-v3/process.json`); diagnostics survive under `afskin-zusm4lf_`.
-Run `R/full_progress_v3.py` and inspect `authoring.jsonl`, `stderr.log`, `exit.json`.
-Do not duplicate the solve. Native `muscles-v3` is complete and stopped.
+The fresh packaged v3 run finished successfully at revision 75826 in 6,189.08 s (1 h 43 min
+9 s): 1,010.73 s bone stage wall time and 5,043.03 s muscle stage wall time. Its final
+103,059 vertices and 206,114 triangles are byte-identical to the complete native continuation.
+The extended project (6,160,162,664 bytes after saving the inspected GUI view) passes archive CRC, exact saved/native mesh equality,
+stage ordering, construction metadata and 58 durable SCP plus one final durable VCP checkpoint
+checks. `R/full-project-v3/final-audit.json` and `R/final-surface-parity.json` retain the evidence.
 
-1. Wait for every muscle, app publication and `complete-result.anthroforgex` save.
-2. Run `final_audit_v3.py`, analysis, complete common-prefix comparison and final native
-   surface parity. Audit stage order, exact saved geometry, metadata, pipeline current and ZIP CRC.
-3. Open the completed full project normally in the GUI; inspect and retain the final view.
-4. Finish documentation, refresh packaged docs and create/CRC-check the corresponding source
-   archive with the exact v3 runtime source. Preserve original model; copy result to a new sibling.
-5. Run reviewed `R/deliver.ps1` only after candidate/canonical processes close. It backs up the
-   prior complete same-version build/source under `R/delivery`, preserves other versions and
-   promotes the candidate to the canonical location. Verify hashes after promotion.
-6. Commit/push final record, fetch/reconcile and merge/push normally to `main`; verify ancestry.
+**D11, scope of acceptance:** the initial final-file audit expected the coordinator label
+`current`. The completed envelope is ready, non-stale and its one build job succeeded, but
+the coordinator retains `Waiting for Ischium pose.` The original Ischium geometry result
+already contains pending `SCP_8`, and all 33 authored bone result/transform/pose fields are
+unchanged in the saved result (`source-state-audit.json`). Assess accepted draft generation
+and automatic-update readiness separately; retain and disclose this inherited authoring
+condition rather than clearing it or modifying source anatomy to force a clean status.
+No new numerical run is needed. The final audit explicitly checks both successful draft
+publication and this exact unchanged limitation; it does not accept arbitrary blocked states.
+The general AVBD quality panel still marks mesh-quality/coverage/source-intersection checks
+unavailable. The separate fiber-collision advisory reports duplicate issue identities; its
+completeness must not be claimed. Native AVBD stage admission/audits remain the geometry evidence.
+
+## GUI inspection and delivery
+
+Normal no-argument launch loaded the complete extended project without regeneration. The
+GUI shows Applied AVBD / Saved state / Idle. Front and side comparisons with hidden skin
+verify that the accepted mesh is displayed and that authored sources remain intact.
+The inspected view was saved at revision 75830; exact mesh/checkpoint/CRC auditing passed
+again. `R/gui/v3-full-frontal.png`, `v3-full-side.png` and corresponding `v3-source-*` captures
+retain the observed comparison. The owned GUI process was closed before package promotion.
+
+**D12, visual qualification limit:** the completed envelope has pronounced torso bulging
+and long extensions below the feet relative to source anatomy. Native acceptance does not
+certify a tight anatomical fit. This release preserves the measured full-active algorithm
+and records the defects; no speculative smoothing, vertex elimination or altered material
+was added to hide them. Generation/persistence passed; visual shape quality remains unresolved.
+The two independent final native surfaces are identical, so this is not archive corruption.
+
+Deliverables in the main project directory:
+
+- `dist/0.4.3/AnthroForge.dist`, replacing only the same version's prior complete build.
+- `dist/AnthroForge-0.4.3-source.zip`, including the exact nested AVBD source and manifest.
+- Original model's `candidates/skeleton_all_reconstructed_muscles_v001_avbd_draft.anthroforgex`.
+  SHA-256 `b1de59d9ef5e98acf73b83c15b4883c1d0dc214929bfb0f610631268dc968bce`.
+  Original input hash and all authored entities/objects were rechecked unchanged.
+
+The reviewed promotion script backs up the old build/source under `R/delivery`; other
+versions remain intact. Local receipts are `R/model-delivery.json`, `R/delivery/receipt.json`
+and `R/source-archive-audit.json`. The packaged executable remains SHA-256
+`cdf6b61b5fdf33a47135386d025359d5d06537caf8b33bc78207e4fb42962e44`.
+Runtime manifest SHA-256 is
+`55160f92f4ef8801a371c3ebf51a82286ebc04f6c94686ae05d72ad458cd6854`.
+The source ZIP CRC and all 14 changed native sources match the qualified runtime inputs.
+
+Remaining repository step: fetch/reconcile, commit/push final documentation, merge/push
+normally to `main` and verify ancestry. No further generation run is required.
 
 The native checkout's pre-existing implementation remains local and dirty. The task patch
 alone cannot recover it; exact runtime source recovery is provided by the release archive.

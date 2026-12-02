@@ -1,0 +1,1172 @@
+{
+  "project": "Layered obliques",
+  "route": "Follow Geometry",
+  "version": "0.4.5",
+  "gpu": "NVIDIA GeForce RTX 4080",
+  "captured_geometry_sha256": "c3fbe156a2acd61e132aafb915c7f75b3bedac54b6c09b2523e724d16deafb7a",
+  "stage": "Sum of wave wall times through native validation; excludes loading, UI, checkpoint persistence and inter-wave temporary-directory cleanup.",
+  "local_time_zone": "Europe/Bucharest",
+  "excluded_run": "First width-four run interrupted by WinError 5 publishing a remesh. Discarded; native and infrastructure failures do not trigger smaller batches.",
+  "scheduling": "run-one: singleton; valid-pair and pair-repeat: one authored SCP with its actual physical mirror; valid-four and subgroups: up to four inputs from independent authored groups. Only subgroups retries independent groups before serializing.",
+  "schedules": {
+    "one": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5
+      ],
+      [
+        6
+      ],
+      [
+        7
+      ],
+      [
+        8
+      ],
+      [
+        9
+      ],
+      [
+        10
+      ],
+      [
+        11
+      ],
+      [
+        12
+      ],
+      [
+        13
+      ],
+      [
+        14
+      ],
+      [
+        15
+      ],
+      [
+        16
+      ],
+      [
+        17
+      ],
+      [
+        18
+      ],
+      [
+        19
+      ],
+      [
+        20
+      ],
+      [
+        21
+      ],
+      [
+        22
+      ],
+      [
+        23
+      ],
+      [
+        24
+      ],
+      [
+        25
+      ],
+      [
+        26
+      ],
+      [
+        27
+      ],
+      [
+        28
+      ],
+      [
+        29
+      ],
+      [
+        30
+      ],
+      [
+        31
+      ],
+      [
+        32
+      ],
+      [
+        33
+      ],
+      [
+        34
+      ],
+      [
+        35
+      ],
+      [
+        36
+      ],
+      [
+        37
+      ],
+      [
+        38
+      ],
+      [
+        39
+      ],
+      [
+        40
+      ],
+      [
+        41
+      ],
+      [
+        42
+      ],
+      [
+        43
+      ],
+      [
+        44
+      ],
+      [
+        45
+      ],
+      [
+        46
+      ],
+      [
+        47
+      ],
+      [
+        48
+      ],
+      [
+        49
+      ],
+      [
+        50
+      ],
+      [
+        51
+      ],
+      [
+        52
+      ],
+      [
+        53
+      ],
+      [
+        54
+      ],
+      [
+        55
+      ],
+      [
+        56
+      ],
+      [
+        57
+      ]
+    ],
+    "pair": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        7,
+        8
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        11,
+        12
+      ],
+      [
+        13,
+        14
+      ],
+      [
+        15,
+        16
+      ],
+      [
+        17,
+        18
+      ],
+      [
+        19,
+        20
+      ],
+      [
+        21,
+        22
+      ],
+      [
+        23,
+        24
+      ],
+      [
+        25,
+        26
+      ],
+      [
+        27
+      ],
+      [
+        28
+      ],
+      [
+        29,
+        30
+      ],
+      [
+        31,
+        32
+      ],
+      [
+        33,
+        34
+      ],
+      [
+        35,
+        36
+      ],
+      [
+        37,
+        38
+      ],
+      [
+        39,
+        40
+      ],
+      [
+        41,
+        42
+      ],
+      [
+        43,
+        44
+      ],
+      [
+        45,
+        46
+      ],
+      [
+        47,
+        48
+      ],
+      [
+        49,
+        50
+      ],
+      [
+        51,
+        52
+      ],
+      [
+        53,
+        54
+      ],
+      [
+        55,
+        56
+      ],
+      [
+        57
+      ]
+    ],
+    "four": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        11,
+        12
+      ],
+      [
+        13,
+        14
+      ],
+      [
+        15,
+        16,
+        17,
+        18
+      ],
+      [
+        19,
+        20,
+        21,
+        22
+      ],
+      [
+        23,
+        24,
+        25,
+        26
+      ],
+      [
+        27
+      ],
+      [
+        28
+      ],
+      [
+        29,
+        30
+      ],
+      [
+        31,
+        32
+      ],
+      [
+        33,
+        34
+      ],
+      [
+        35,
+        36
+      ],
+      [
+        37,
+        38,
+        39,
+        40
+      ],
+      [
+        41,
+        42
+      ],
+      [
+        43,
+        44,
+        45,
+        46
+      ],
+      [
+        47,
+        48,
+        49,
+        50
+      ],
+      [
+        51,
+        52,
+        53,
+        54
+      ],
+      [
+        55,
+        56,
+        57
+      ]
+    ]
+  },
+  "runs": {
+    "run-one": {
+      "scp_count": 58,
+      "waves": 58,
+      "modes": {
+        "serial": 58
+      },
+      "stage_s": 249.809,
+      "phases_s": {
+        "run_solver": 126.508,
+        "validate_stage": 10.326
+      },
+      "solves": 58,
+      "frames": 120,
+      "gpu_s": 62.459,
+      "solver_peak_GiB": 1.7155,
+      "contact_spills": 3,
+      "discarded_preparations": 0,
+      "discarded_prepare_s": 0,
+      "adapter": {
+        "samples": 977,
+        "used_min_MiB": 3606,
+        "used_max_MiB": 5638,
+        "capacity_MiB": 16376
+      },
+      "wddm": {
+        "samples": 250,
+        "from_local": "12/02/2026 17:09:44.021",
+        "to_local": "12/02/2026 17:13:55.026",
+        "dedicated_peak_MiB": 5648.9,
+        "shared_initial_MiB": 195.46,
+        "shared_peak_MiB": 725.69
+      },
+      "output": {
+        "triangles": 26014,
+        "hashes": {
+          "latest.bin": "cde40862d5e69907b41075bb4241dc189cf65da330973d1dfe19713bd59a509a",
+          "faces.bin": "8ccaff99adf24b72dac416ab837088c1991babb255afef2a663dc0ea97e2fc81",
+          "guide-contributors.npy": "f180eb1403dcfb175811f055e74f525b30d71ea58350228843cd75b0404d765e"
+        },
+        "audit": {
+          "valid": 1,
+          "closed": 1,
+          "intersection_pairs": 0,
+          "seconds": 0.188516
+        },
+        "validation": {
+          "self": 0,
+          "outside": 0,
+          "crossings": 0,
+          "degenerate": 0,
+          "clearance_lower_bound": 0,
+          "seconds": 0.188516
+        },
+        "all_faces_attributed": true
+      },
+      "retries": []
+    },
+    "valid-pair": {
+      "scp_count": 58,
+      "waves": 32,
+      "modes": {
+        "serial": 6,
+        "joint": 25,
+        "sequential-retry": 1
+      },
+      "stage_s": 143.668,
+      "phases_s": {
+        "prepare_all": 46.405,
+        "run_solver": 80.357,
+        "validate_stage": 5.142
+      },
+      "solves": 33,
+      "frames": 69,
+      "gpu_s": 50.894,
+      "solver_peak_GiB": 1.7133,
+      "contact_spills": 5,
+      "discarded_preparations": 1,
+      "discarded_prepare_s": 1.638,
+      "adapter": {
+        "samples": 565,
+        "used_min_MiB": 3616,
+        "used_max_MiB": 5918,
+        "capacity_MiB": 16376
+      },
+      "wddm": {
+        "samples": 145,
+        "from_local": "12/02/2026 17:19:25.312",
+        "to_local": "12/02/2026 17:21:50.456",
+        "dedicated_peak_MiB": 5869.61,
+        "shared_initial_MiB": 197.75,
+        "shared_peak_MiB": 727.75
+      },
+      "output": {
+        "triangles": 24394,
+        "hashes": {
+          "latest.bin": "e822224a853b9e06e118c77c4d97c800c76387d1543bf4802eb4a8c9dd235b24",
+          "faces.bin": "bb4a8b2ee740b2a0268c626eef3c4dfe4d98e931faf56909ec15f9b8fcf72455",
+          "guide-contributors.npy": "0bc8262ff383ead1523910ee3d8ac785470f489f7b0e6391b79aaf28e82e27e5"
+        },
+        "audit": {
+          "valid": 1,
+          "closed": 1,
+          "intersection_pairs": 0,
+          "seconds": 0.161541
+        },
+        "validation": {
+          "self": 0,
+          "outside": 0,
+          "crossings": 0,
+          "degenerate": 0,
+          "clearance_lower_bound": 0,
+          "seconds": 0.161541
+        },
+        "all_faces_attributed": true
+      },
+      "retries": [
+        {
+          "indices": [
+            29,
+            30
+          ],
+          "mode": "sequential-retry",
+          "frames": 4,
+          "seconds": 8.13,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        }
+      ]
+    },
+    "valid-four": {
+      "scp_count": 58,
+      "waves": 22,
+      "modes": {
+        "serial": 5,
+        "sequential-retry": 10,
+        "joint": 7
+      },
+      "stage_s": 213.805,
+      "phases_s": {
+        "prepare_all": 48.326,
+        "run_solver": 91.316,
+        "validate_stage": 7.307
+      },
+      "solves": 49,
+      "frames": 103,
+      "gpu_s": 46.892,
+      "solver_peak_GiB": 1.7147,
+      "contact_spills": 2,
+      "discarded_preparations": 10,
+      "discarded_prepare_s": 33.635,
+      "adapter": {
+        "samples": 841,
+        "used_min_MiB": 3615,
+        "used_max_MiB": 5762,
+        "capacity_MiB": 16376
+      },
+      "wddm": {
+        "samples": 215,
+        "from_local": "12/02/2026 17:21:55.051",
+        "to_local": "12/02/2026 17:25:30.834",
+        "dedicated_peak_MiB": 5772.77,
+        "shared_initial_MiB": 196.34,
+        "shared_peak_MiB": 728.57
+      },
+      "output": {
+        "triangles": 25402,
+        "hashes": {
+          "latest.bin": "8d65b465b57da50b4b51cfaa7042919b3ff249b6efb6953eae76972ed5c62240",
+          "faces.bin": "c6dbd90486abda71be891da8e5666dec54faf1d265ad4d43b2863da0485c4e95",
+          "guide-contributors.npy": "4c607d4402d554e7fc4ebeb451aaa7dac767aaa038996f8f94c32f60e5411a64"
+        },
+        "audit": {
+          "valid": 1,
+          "closed": 1,
+          "intersection_pairs": 0,
+          "seconds": 0.147555
+        },
+        "validation": {
+          "self": 0,
+          "outside": 0,
+          "crossings": 0,
+          "degenerate": 0,
+          "clearance_lower_bound": 0,
+          "seconds": 0.147555
+        },
+        "all_faces_attributed": true
+      },
+      "retries": [
+        {
+          "indices": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "mode": "sequential-retry",
+          "frames": 9,
+          "seconds": 11.665,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            7,
+            8,
+            9,
+            10
+          ],
+          "mode": "sequential-retry",
+          "frames": 8,
+          "seconds": 14.307,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            15,
+            16,
+            17,
+            18
+          ],
+          "mode": "sequential-retry",
+          "frames": 8,
+          "seconds": 15.733,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            19,
+            20,
+            21,
+            22
+          ],
+          "mode": "sequential-retry",
+          "frames": 8,
+          "seconds": 17.111,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            23,
+            24,
+            25,
+            26
+          ],
+          "mode": "sequential-retry",
+          "frames": 9,
+          "seconds": 18.018,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            29,
+            30
+          ],
+          "mode": "sequential-retry",
+          "frames": 4,
+          "seconds": 9.073,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            37,
+            38,
+            39,
+            40
+          ],
+          "mode": "sequential-retry",
+          "frames": 8,
+          "seconds": 18.667,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            43,
+            44,
+            45,
+            46
+          ],
+          "mode": "sequential-retry",
+          "frames": 8,
+          "seconds": 19.051,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            47,
+            48,
+            49,
+            50
+          ],
+          "mode": "sequential-retry",
+          "frames": 8,
+          "seconds": 21.732,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            55,
+            56,
+            57
+          ],
+          "mode": "sequential-retry",
+          "frames": 5,
+          "seconds": 23.215,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        }
+      ]
+    },
+    "subgroups": {
+      "scp_count": 58,
+      "waves": 22,
+      "modes": {
+        "serial": 5,
+        "subgroup-retry": 9,
+        "joint": 7,
+        "sequential-retry": 1
+      },
+      "stage_s": 180.618,
+      "phases_s": {
+        "prepare_all": 83.139,
+        "run_solver": 79.953,
+        "validate_stage": 5.169
+      },
+      "solves": 32,
+      "frames": 67,
+      "gpu_s": 49.33,
+      "solver_peak_GiB": 1.7133,
+      "contact_spills": 5,
+      "discarded_preparations": 10,
+      "discarded_prepare_s": 35.921,
+      "adapter": {
+        "samples": 712,
+        "used_min_MiB": 3805,
+        "used_max_MiB": 5958,
+        "capacity_MiB": 16376
+      },
+      "wddm": {
+        "samples": 182,
+        "from_local": "12/02/2026 17:52:12.700",
+        "to_local": "12/02/2026 17:55:15.226",
+        "dedicated_peak_MiB": 5832.6,
+        "shared_initial_MiB": 240.89,
+        "shared_peak_MiB": 777.08
+      },
+      "output": {
+        "triangles": 24384,
+        "hashes": {
+          "latest.bin": "b3f79acd5f41d9dac8ce8f2c220375e4c8125e5d51c5fda35bc811fa0aec4c18",
+          "faces.bin": "5d34c853a91f7b4417433257cbe014db5d0782640298da52116fcf1ac975f7c7",
+          "guide-contributors.npy": "0ced754cbea4e3cb5e29cdaf8a8e7f158497b6cc69e556034eed3618c56ba1e8"
+        },
+        "audit": {
+          "valid": 1,
+          "closed": 1,
+          "intersection_pairs": 0,
+          "seconds": 0.146168
+        },
+        "validation": {
+          "self": 0,
+          "outside": 0,
+          "crossings": 0,
+          "degenerate": 0,
+          "clearance_lower_bound": 0,
+          "seconds": 0.146168
+        },
+        "all_faces_attributed": true
+      },
+      "retries": [
+        {
+          "indices": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "mode": "subgroup-retry",
+          "frames": 4,
+          "seconds": 6.561,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  3,
+                  4
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  5,
+                  6
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              }
+            ]
+          }
+        },
+        {
+          "indices": [
+            7,
+            8,
+            9,
+            10
+          ],
+          "mode": "subgroup-retry",
+          "frames": 5,
+          "seconds": 7.719,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  7,
+                  8
+                ],
+                "mode": "joint",
+                "frames": 1,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  9,
+                  10
+                ],
+                "mode": "joint",
+                "frames": 4,
+                "reason": ""
+              }
+            ]
+          }
+        },
+        {
+          "indices": [
+            15,
+            16,
+            17,
+            18
+          ],
+          "mode": "subgroup-retry",
+          "frames": 4,
+          "seconds": 8.868,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  15,
+                  16
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  17,
+                  18
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              }
+            ]
+          }
+        },
+        {
+          "indices": [
+            19,
+            20,
+            21,
+            22
+          ],
+          "mode": "subgroup-retry",
+          "frames": 4,
+          "seconds": 9.009,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  19,
+                  20
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  21,
+                  22
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              }
+            ]
+          }
+        },
+        {
+          "indices": [
+            23,
+            24,
+            25,
+            26
+          ],
+          "mode": "subgroup-retry",
+          "frames": 4,
+          "seconds": 9.729,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  23,
+                  24
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  25,
+                  26
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              }
+            ]
+          }
+        },
+        {
+          "indices": [
+            29,
+            30
+          ],
+          "mode": "sequential-retry",
+          "frames": 4,
+          "seconds": 9.046,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        },
+        {
+          "indices": [
+            37,
+            38,
+            39,
+            40
+          ],
+          "mode": "subgroup-retry",
+          "frames": 4,
+          "seconds": 13.863,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  37,
+                  38
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  39,
+                  40
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              }
+            ]
+          }
+        },
+        {
+          "indices": [
+            43,
+            44,
+            45,
+            46
+          ],
+          "mode": "subgroup-retry",
+          "frames": 4,
+          "seconds": 16.358,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  43,
+                  44
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  45,
+                  46
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              }
+            ]
+          }
+        },
+        {
+          "indices": [
+            47,
+            48,
+            49,
+            50
+          ],
+          "mode": "subgroup-retry",
+          "frames": 4,
+          "seconds": 17.049,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  47,
+                  48
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  49,
+                  50
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              }
+            ]
+          }
+        },
+        {
+          "indices": [
+            55,
+            56,
+            57
+          ],
+          "mode": "subgroup-retry",
+          "frames": 4,
+          "seconds": 25.287,
+          "reason": {
+            "cause": "Multiple extrusions replace the same parent face.",
+            "groups": [
+              {
+                "indices": [
+                  55,
+                  56
+                ],
+                "mode": "joint",
+                "frames": 2,
+                "reason": ""
+              },
+              {
+                "indices": [
+                  57
+                ],
+                "mode": "serial",
+                "frames": 2,
+                "reason": ""
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "pair-repeat": {
+      "scp_count": 58,
+      "waves": 32,
+      "modes": {
+        "serial": 6,
+        "joint": 25,
+        "sequential-retry": 1
+      },
+      "stage_s": 131.137,
+      "phases_s": {
+        "prepare_all": 41.594,
+        "run_solver": 74.361,
+        "validate_stage": 4.642
+      },
+      "solves": 33,
+      "frames": 69,
+      "gpu_s": 47.685,
+      "solver_peak_GiB": 1.7133,
+      "contact_spills": 5,
+      "discarded_preparations": 1,
+      "discarded_prepare_s": 1.462,
+      "adapter": {
+        "samples": 517,
+        "used_min_MiB": 3567,
+        "used_max_MiB": 6024,
+        "capacity_MiB": 16376
+      },
+      "wddm": {
+        "samples": 132,
+        "from_local": "12/02/2026 17:55:20.312",
+        "to_local": "12/02/2026 17:57:32.299",
+        "dedicated_peak_MiB": 6034.62,
+        "shared_initial_MiB": 204.97,
+        "shared_peak_MiB": 735.8
+      },
+      "output": {
+        "triangles": 24394,
+        "hashes": {
+          "latest.bin": "e822224a853b9e06e118c77c4d97c800c76387d1543bf4802eb4a8c9dd235b24",
+          "faces.bin": "bb4a8b2ee740b2a0268c626eef3c4dfe4d98e931faf56909ec15f9b8fcf72455",
+          "guide-contributors.npy": "0bc8262ff383ead1523910ee3d8ac785470f489f7b0e6391b79aaf28e82e27e5"
+        },
+        "audit": {
+          "valid": 1,
+          "closed": 1,
+          "intersection_pairs": 0,
+          "seconds": 0.14347
+        },
+        "validation": {
+          "self": 0,
+          "outside": 0,
+          "crossings": 0,
+          "degenerate": 0,
+          "clearance_lower_bound": 0,
+          "seconds": 0.14347
+        },
+        "all_faces_attributed": true
+      },
+      "retries": [
+        {
+          "indices": [
+            29,
+            30
+          ],
+          "mode": "sequential-retry",
+          "frames": 4,
+          "seconds": 7.612,
+          "reason": "IncompatiblePatches: Multiple extrusions replace the same parent face."
+        }
+      ]
+    }
+  }
+}

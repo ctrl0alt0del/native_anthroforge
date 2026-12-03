@@ -435,6 +435,8 @@ Research or prototype work can run independently across components when explicit
 
 ## Task continuity
 
+Step 1's first execution uses the supplied 58-SCP inventory and 16 newly authored synthetic muscles. See the [measured results and integration limits](guided-surface-validation-step1-results.md) and [execution record](guided-surface-validation-step1.md). The prototypes remain isolated from application publication; later steps have not been implemented by this study.
+
 - Task branch: `codex/guided-surface-update-plan`; integration branch: `main`.
 - Starting revision: `f7cf75bf282ea8aaa2e99e2b5c8f9cb5760ed950`.
 - Active writer: this Codex chat; documentation only.

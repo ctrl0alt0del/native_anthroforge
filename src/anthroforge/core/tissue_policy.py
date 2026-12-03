@@ -2,20 +2,28 @@
 
 from collections.abc import Mapping
 
-from .fibers import Fiber
-from .membranes import Membrane
-from .points import Anchor
+from .construction import Curve
+from .surfaces import Surface
+from .points import Point
 from .tissues import TissueVCP
 
 
 def domain(source: object) -> str:
-    if isinstance(source, Anchor):
+    if type(source) is Point and source.guide:
         return "POINT"
-    if isinstance(source, Fiber):
+    if type(source) is Curve and source.engine == "GEODESIC":
         return "CURVE"
-    if isinstance(source, Membrane):
+    if type(source) is Surface and source.guide_interior:
         return "SURFACE"
-    raise ValueError("Tissue construction requires an Anchor, Fiber or Membrane.")
+    raise ValueError("VCP construction requires a guided point, GEODESIC curve or guided surface.")
+
+
+def guided(source: object) -> bool:
+    try:
+        domain(source)
+    except ValueError:
+        return False
+    return True
 
 
 def inflation_modes(source: object) -> frozenset[str]:
@@ -23,9 +31,9 @@ def inflation_modes(source: object) -> frozenset[str]:
     if kind != "SURFACE":
         return frozenset(("RADIAL" if kind == "POINT" else "PROFILE",))
     modes = {"NORMAL"}
-    if isinstance(source, Membrane) and source.kind != "PATCH":
+    if isinstance(source, Surface) and source.kind != "PATCH":
         modes.update(("CTRL_POINT", "DISTRIBUTED"))
-    if isinstance(source, Membrane) and source.kind == "LOFT" and not source.close_across:
+    if isinstance(source, Surface) and source.kind == "LOFT" and not source.close_across:
         modes.add("SECTION_PROFILE")
     return frozenset(modes)
 
@@ -39,8 +47,6 @@ def validate(tissue: TissueVCP, records: Mapping[str, object]) -> None:
             if side.inflation.mode not in modes:
                 raise ValueError(f"{side.inflation.mode} is unsupported for this tissue source.")
             validate_smoothing(side)
-    if tissue.stacking and domain(source) != "SURFACE":
-        raise ValueError("Stacking currently requires surface-based tissue participants.")
     validate_surface(tissue, source, records)
     validate_targets(tissue, records)
 
@@ -68,17 +74,17 @@ def validate_smoothing(side: object) -> None:
 
 
 def validate_surface(tissue: TissueVCP, source: object, records: Mapping[str, object]) -> None:
-    if tissue.both_sides and not isinstance(source, Membrane):
+    if tissue.both_sides and not isinstance(source, Surface):
         raise ValueError("Two-sided tissue requires a compatible membrane.")
-    if not isinstance(source, Membrane):
+    if not isinstance(source, Surface):
         return
-    closed = any(isinstance(c := records.get(u.curve), Fiber) and c.closed for u in source.curves)
+    closed = any(isinstance(c := records.get(u.curve), Curve) and c.closed for u in source.curves)
     if tissue.both_sides and (closed or source.close_across):
         raise ValueError("Two-sided tissue requires open material axes.")
     validate_surface_modes(tissue, source, closed)
 
 
-def validate_surface_modes(tissue: TissueVCP, source: Membrane, closed: bool) -> None:
+def validate_surface_modes(tissue: TissueVCP, source: Surface, closed: bool) -> None:
     modes = {
         s.inflation.mode
         for p in tissue.parts

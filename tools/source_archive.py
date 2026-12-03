@@ -15,7 +15,7 @@ FOLDERS = ("src", "native", "tests", "tools", "docs", "examples", "licenses", ".
 
 def sources():
     for path in ROOT.iterdir():
-        if path.name == "__init__.py" or path.name.endswith(".anthroforge.lock"):
+        if path.name in (".git", "__init__.py") or path.name.endswith(".anthroforge.lock"):
             continue
         if path.is_file() and path.suffix in (".md", ".toml", ".lock", ".json", ".txt", ".py"):
             yield path

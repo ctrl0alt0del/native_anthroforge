@@ -24,6 +24,11 @@ class PolylineSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class GeodesicSettings:
+    kind: Literal["GEODESIC"] = field(default="GEODESIC", init=False)
+
+
+@dataclass(frozen=True, slots=True)
 class RoutingSettings:
     samples: int = 64
     radius: float = 0.002
@@ -58,7 +63,7 @@ def validate_routing_execution(settings: RoutingSettings) -> None:
         raise ValueError("Routing checkpoint size must be between 1 and 1000 solver trials.")
 
 
-type PathSettings = BezierSettings | PolylineSettings | RoutingSettings | ParametricSettings
+type PathSettings = BezierSettings | PolylineSettings | RoutingSettings | ParametricSettings | GeodesicSettings
 
 
 def decode(kind: str = "BEZIER", values: dict[str, Any] | None = None) -> PathSettings:
@@ -66,7 +71,7 @@ def decode(kind: str = "BEZIER", values: dict[str, Any] | None = None) -> PathSe
         from .parametric import decode as parametric
 
         return parametric(values or {})
-    constructors = dict(BEZIER=BezierSettings, POLYLINE=PolylineSettings, ROUTED=RoutingSettings)
+    constructors = dict(BEZIER=BezierSettings, POLYLINE=PolylineSettings, ROUTED=RoutingSettings, GEODESIC=GeodesicSettings)
     if kind not in constructors:
         raise ValueError("Unknown curve path engine.")
     settings = dict(values or {})

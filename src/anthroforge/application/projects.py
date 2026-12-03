@@ -85,10 +85,19 @@ def adopt(session: "Session", document: Any, assets: Any) -> None:
 
 
 def synchronize_loaded(session: "Session") -> None:
-    from .evaluation import request
+    from .guide_landmarks import refresh_legacy_point_bases
+    from .guide_layers import resume_previous_displacement
     from .shortcut_contexts import resume
 
     resume(session)
+    resume_attachments(session)
+    resume_previous_displacement(session)
+    refresh_legacy_point_bases(session)
+
+
+def resume_attachments(session: "Session") -> None:
+    from .evaluation import request
+
     targets = {item.id for item in session.document.entities if item.parent}
     captures = {
         item.id

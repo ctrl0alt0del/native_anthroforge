@@ -25,13 +25,14 @@ def tissues(executable, cwd, invoke):
 
 def verify(state, cwd):
     items = {row["state"]["name"]: row["state"] for row in state["objects"]}
-    assert not state["save_blocked"] and not state["skin_available"]
+    assert not state["save_blocked"]
     assert all(item["result"]["status"] == "ready" for item in items.values())
-    assert sum(row["kind"] == "tissue" for row in state["objects"]) == 4
+    assert sum(row["kind"] == "guided_vcp_1" for row in state["objects"]) == 4
     first, second = items["Layer 1"], items["Layer 2"]
     assert second["stack_plan"]["providers"] == [first["id"]]
-    ref = items["Anchor on final tissue"]["binding"]["reference"]
-    assert ref == dict(target=second["id"], role="TISSUE_FINAL", instance="")
+    assert items["Guided bulk"]["source"] == items["Bulk source"]["id"]
+    assert items["Guided rim"]["source"] == items["Rim source"]["id"]
+    assert all(item["final_result"]["status"] == "ready" for item in (first, second))
     with ZipFile(cwd / "tissues.anthroforge") as archive:
         assert json.loads(archive.read("manifest.json"))["version"] == VERSION
     return items

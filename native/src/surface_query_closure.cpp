@@ -77,8 +77,9 @@ static void compact(Input& input,uint64_t cancel) {
     input.faces.conservativeResize(count,3); input.origins.resize(size_t(count));
 }
 Input close(const Mesh& source,const Mesh* base,uint64_t cancel) {
+    if(base==&source||source.tissue.kind<3) return raw(source);
     const auto edges=boundary(source,cancel);
-    if(edges.empty()||source.tissue.kind<3) return raw(source);
+    if(edges.empty()) return raw(source);
     if(!base) throw std::runtime_error("Confirmed tissue placement requires its accepted material base.");
     const auto rest=backing(source,*base,cancel);
     if((rest.array()==source.vertices.array()).all()) return raw(source);

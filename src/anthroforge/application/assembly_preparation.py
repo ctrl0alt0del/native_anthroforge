@@ -10,6 +10,7 @@ from . import (
     assembly_bindings,
     assembly_copy,
     assembly_graph,
+    assembly_guide, assembly_layer_preview, assembly_layers,
     assembly_mirrors,
     assembly_provenance,
     assembly_resources,
@@ -44,6 +45,7 @@ class Preparation:
     copy_reconstruction: bool = True
     identity_overrides: dict[str, str] = field(default_factory=dict)
     source_cache: Any = None
+    layer_mapping: Any = None
 
     def run(self, keys: list[str]) -> Candidate:
         self.select(keys)
@@ -52,7 +54,7 @@ class Preparation:
         self.prepare_reconstruction()
         candidate = self.candidate()
         if candidate.ready:
-            self.evidence = assembly_bindings.assess(self, candidate)
+            self.evidence = assembly_bindings.assess(self, candidate) + assembly_layer_preview.assess(self, candidate)
             assembly_provenance.rewrite(self)
             self.saved_outputs = assembly_provenance.outputs(self.values)
             assembly_result_state.mark(self)
@@ -69,6 +71,14 @@ class Preparation:
         mappings = self.options.get("mappings", {})
         attached = self.options.get("include_attached_tissues", False)
         self.selection, rows = assembly_copy.selected(self.source, keys, attached, mappings)
+        extras = assembly_layers.selection_keys(self.source.document, self.selection, self.options) - self.selection.records.keys()
+        if extras:
+            self.selection, rows = assembly_copy.selected(self.source, sorted(set(keys) | extras), attached, mappings)
+            self.selection.reasons.update({key: "Lower supporting anatomy" for key in extras})
+        self.layer_mapping = assembly_layers.plan(self)
+        self.load_selection(rows, mappings)
+
+    def load_selection(self, rows: Any, mappings: Any) -> None:
         self.loaded = assembly_resources.load(
             self.source, self.selection, self.engine, self.cancel, self.source_cache
         )
@@ -107,7 +117,8 @@ class Preparation:
         changed = graph_records.rewritten(item, self.ids, self.assets)
         if not hasattr(item, "id"):
             return changed
-        return placement.apply(item, self.mapping.patch(item, changed))
+        changed = placement.apply(item, self.mapping.patch(item, changed))
+        return assembly_layers.record(self, item, changed)
 
     def resource_metadata(self, placement: Placement) -> None:
         # Accepted path definitions own identities and relationships too.
@@ -132,8 +143,7 @@ class Preparation:
 
     def candidate(self) -> Candidate:
         return Candidate(
-            self.values,
-            self.resources,
+            self.values, self.resources,
             self.ids,
             self.provenance(),
             tuple(self.mapping.references),
@@ -143,6 +153,8 @@ class Preparation:
             selection=self.selection.reasons,
             mappings=tuple(self.mapping.rows),
             reconstruction=self.reconstruction,
+            guide_settings=assembly_guide.prepare(self),
+            guide_layers=self.layer_mapping.guide.layers if self.layer_mapping and self.layer_mapping.mapping else (),
         )
 
     def provenance(self) -> Any:
@@ -154,11 +166,20 @@ class Preparation:
     def readset(self) -> ReadSet:
         targets = self.mapping.reads | ({self.parent} if self.parent else set())
         empty = bool(assembly_graph.roots(self.selection)) and not self.destination.entities
+        if self.layer_mapping and self.layer_mapping.mapping:
+            targets.add("guide_layers")
+        if assembly_graph.roots(self.selection):
+            targets.add("guide_settings")
         return readset(self.destination, targets, empty)
 
 
 def prepare(
     source: Any, keys: Any, options: Any, engine: Any, payload: Any, cancel: Any
 ) -> Candidate:
+    from . import assembly_manifest
+
     destination, available = payload
+    if source.document is None:
+        scene = assembly_manifest.document(source.metadata["document"], keys, options)
+        source = replace(source, document=scene)
     return Preparation(source, destination, available, engine, cancel, options).run(keys)

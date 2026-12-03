@@ -11,9 +11,6 @@ from anthroforge.core.skin import (
     SkinStage,
     TopologySettings,
 )
-from anthroforge.core.skin_checkpoints import Checkpoint
-
-from . import skin_builder_codec
 
 
 def result(value: dict[str, Any]) -> SkinStage:
@@ -21,21 +18,22 @@ def result(value: dict[str, Any]) -> SkinStage:
         ReadRevision(**(row | {"membership": tuple(row.get("membership", ()))}))
         for row in value.get("inputs", ())
     )
-    return SkinStage(**(value | {"inputs": reads, "pending": tuple(value.get("pending", ()))}))
+    return SkinStage(**(value | {"inputs": reads, "pending": tuple(value.get("pending", ())),
+                                "mirror_assets": tuple(value.get("mirror_assets", ()))}))
 
 
 def decode(value: dict[str, Any] | None) -> Skin:
     data = dict(value or {})
     data["reference_sources"] = tuple(data.get("reference_sources", ()))
-    data.update(skin_builder_codec.upgrade(data))
-    data.pop("envelope_settings", None)
+    for key in ("draft_settings", "applied_draft", "migration_draft", "checkpoints", "envelope_settings"):
+        data.pop(key, None)
     data["deformation_settings"] = DeformationSettings(**data.get("deformation_settings", {}))
     data["topology_settings"] = decode_topology(data.get("topology_settings", {}))
-    for name in ("envelope", "topology", "pending_topology", "final"):
+    data.pop("envelope", None)
+    for name in ("topology", "pending_topology", "final"):
         data[name] = result(data.get(name, {}))
     data["contributors"] = tuple(contributor(row) for row in data.get("contributors", ()))
     data["fits"] = tuple(fitted(row) for row in data.get("fits", ()))
-    data["checkpoints"] = tuple(Checkpoint(**row) for row in data.get("checkpoints", ()))
     return Skin(**data)
 
 

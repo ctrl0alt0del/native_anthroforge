@@ -1819,6 +1819,9 @@ public:
 
 	void print_statistics();
 
+	// Inspect the propagated distance windows along a continuous target edge.
+	interval_pointer edge_windows(edge_pointer edge) { return interval_list(edge)->first(); }
+
 private:
 	typedef std::set<interval_pointer, Interval> IntervalQueue;
 

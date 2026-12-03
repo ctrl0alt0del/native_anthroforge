@@ -30,8 +30,36 @@ static void map_provider(const Provider& provider,const Side& target,const Side&
     size_t bytes=rows.capacity()*sizeof(afs::Row);for(const auto& row:rows)bytes+=row.terms.capacity()*sizeof(std::pair<int,double>);
     require(bytes<=config.result_bytes,"STACK_CONSTRAINT_MEMORY_BUDGET");
 }
+static afs::Row guided_support(const Side& cover,const Layout& layout,const Provider& p,const PatchSpan& span,
+                               const PatchPoint& hit,double clearance) {
+    Vec n=mean_direction(p.side,span.under);
+    Vec under=sampled(p.side,p.side.own,span.under,hit.under);
+    Vec own=sampled(cover,cover.own,span.cover,hit.cover);
+    afs::Row row;row.lower=clearance+dot(n,sub(under,own));
+    row.face=span.cover;row.provider=span.under;
+    std::map<int,double> coefficients;
+    for(int j=0;j<3;++j)for(int c=0;c<3;++c) {
+        auto v=cover.faces[3*span.cover+j];
+        for(decltype(layout.sample_rows)::InnerIterator t(layout.sample_rows,int(3*v+c));t;++t)
+            coefficients[t.col()]+=(&hit.cover.x)[j]*(&n.x)[c]*t.value();
+    }
+    for(auto [i,w]:coefficients)if(std::abs(w)>1e-15)row.terms.emplace_back(i,w);
+    return row;
+}
+static void capture_support(const Provider& p,const Side& target,const Side& cover,const Layout& layout,
+                            const State& state,std::vector<afs::Row>& rows,std::atomic<bool>& cancel) {
+    if(!p.material){map_provider(p,target,cover,layout,state,rows,cancel);return;}
+    size_t bytes=0;
+    for(const auto& span:p.patch.spans)for(size_t i=span.start;i<span.end;++i) {
+        require(!cancel,"PAIR_CANCELLED");
+        auto row=guided_support(cover,layout,p,span,p.patch.points[i],state.settings.clearance);
+        bytes+=sizeof(row)+row.terms.capacity()*sizeof(std::pair<int,double>);
+        require(rows.size()<size_t(state.bases.settings.limit)&&bytes<=state.bases.settings.result_bytes,"STACK_GUIDE_SUPPORT_BUDGET");
+        rows.push_back(std::move(row));
+    }
+}
 static std::vector<afs::Row> support_rows(const Side& cover,const Layout& l,const std::vector<Provider>& providers,const std::vector<Vec>& current,const State& state,std::atomic<bool>& cancel) {
     auto target=surface_copy(cover,current);std::vector<afs::Row> rows;
-    for(const auto& p:providers)map_provider(p,target,cover,l,state,rows,cancel);return unique_support(std::move(rows));
+    for(const auto& p:providers)capture_support(p,target,cover,l,state,rows,cancel);return unique_support(std::move(rows));
 }
 }

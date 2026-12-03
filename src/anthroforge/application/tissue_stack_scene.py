@@ -36,10 +36,14 @@ def sides(state: Any) -> tuple[str, ...]:
 
 
 def families(document: Any) -> list[tuple[TissueVCP, int]]:
+    from anthroforge.core.results import Port
+    from .assembly_result_state import blocked
+
+    unavailable = blocked(document) if any(not r.target for r in document.external_references) else set()
     labels: dict[tuple[bool, str], int] = {}
     return [
         (item, labels.setdefault((bool(item.group), item.group or item.id), len(labels) + 1))
-        for item in participants(document)
+        for item in participants(document) if Port(item.id, "final") not in unavailable
     ]
 
 
@@ -51,9 +55,8 @@ def lease(resources: Any, state: Any, side: str, cancel: int, final: bool = Fals
     cached = cache.get(key)
     if cached is not None:
         return cached
-    value = MaterialLease(
-        meshes[0], meshes[1], meshes[2], state, frame=state.frame, side=side, cancel=cancel
-    )
+    chart = resources.meshes[state.base_state.chart].mesh if state.base_state.chart else None
+    value = MaterialLease(*meshes, state, frame=state.frame, side=side, cancel=cancel, chart=chart)
     metadata_bytes = sum(len(f.values) for f in state.fields) * 8 + 4096
     return cache.store(key, value, value.retained_bytes + metadata_bytes)
 

@@ -24,7 +24,6 @@ ROOTS = {
         "parts",
         "resolution",
         "relaxation",
-        "crop",
         "fields",
         "constraints",
         "stack_settings",
@@ -64,7 +63,6 @@ DIMENSIONS = {
     ),
     "HeightSmoothing": dict.fromkeys(("radius", "maximum_change"), "LENGTH"),
     "TissueRelaxation": {"sag_limit": "LENGTH", "tolerance": "LENGTH"},
-    "TissueCrop": {"origin": "LENGTH"},
 }
 ANNOTATIONS: dict[type, dict[str, Any]] = {}
 

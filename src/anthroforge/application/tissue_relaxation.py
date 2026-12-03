@@ -2,11 +2,11 @@
 
 from typing import Any
 
-from anthroforge.core.points import Anchor
+from anthroforge.core.entities import IDENTITY
 from anthroforge.native import construction
 from anthroforge.native import tissue_relaxation as native
 
-from . import surface_providers, tissue_region_goals
+from . import guide_landmarks, tissue_region_goals
 from .object_frames import Frames
 from .tissue_output import TissueOutput
 
@@ -24,13 +24,11 @@ def source(engine: Any, document: Any, resources: Any, item: Any) -> native.Sour
 
 
 def host(engine: Any, document: Any, resources: Any, item: Any, value: native.Source) -> None:
-    anchor = document.object(item.source)
-    if not isinstance(anchor, Anchor):
-        raise ValueError("Point relaxation requires an attached Anchor source.")
-    provider = surface_providers.get(engine, document, resources.meshes, anchor.binding.reference)
-    value.host = provider.resource.mesh.handle
+    from anthroforge.core.guide_support import support
+    _, surface = guide_landmarks.mesh(document, resources, support(document, item))
+    value.host = surface.handle
     frame = Frames(engine, document).world(item.id)
-    value.host_frame[:] = construction.matrix(engine, frame, provider.frame, True)
+    value.host_frame[:] = construction.matrix(engine, frame, IDENTITY, True)
 
 
 def evaluate(engine: Any, document: Any, resources: Any, item: Any, cancel: int) -> TissueOutput:

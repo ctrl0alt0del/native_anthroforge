@@ -43,6 +43,7 @@ def start_repair(session, entered, previous):
 def test_inflight_required_repair_rejects_obsolete_input_and_mode(session, monkeypatch, change):
     owner, _ = ready_final(session, monkeypatch)
     previous = session.document.skin
+    old_guide = session.document.guiding_surface.layers[-1].stage
     entered, release = hold_repair(monkeypatch)
     job = start_repair(session, entered, previous)
     try:
@@ -51,7 +52,7 @@ def test_inflight_required_repair_rejects_obsolete_input_and_mode(session, monke
         release.set()
     session.wait()
     assert job.state == "obsolete" and previous.final.asset in session.assets
-    verify_target_after_repair(session, change, previous)
+    verify_target_after_repair(session, change, previous, old_guide)
 
 
 def change_during_repair(session, change, owner):
@@ -61,13 +62,13 @@ def change_during_repair(session, change, owner):
         move(session, owner, 0.2)
 
 
-def verify_target_after_repair(session, change, previous):
+def verify_target_after_repair(session, change, previous, old_guide):
     skin = session.document.skin
     assert session.command("skin.status")["pipeline"]["phase"] == "current"
-    assert skin.envelope != previous.envelope
+    assert session.document.guiding_surface.layers[-1].stage != old_guide
     if change == "mode":
         assert skin.update_mode == "DRAFT" and skin.final == previous.final
-        assert displayed(session) == skin.envelope
+        assert displayed(session) == session.document.guiding_surface.layers[-1].stage
     else:
         assert skin.update_mode == "FINAL" and skin.final.asset != previous.final.asset
         assert displayed(session) == skin.final
@@ -95,10 +96,10 @@ def test_mode_changes_preserve_explicit_display_selection(session, monkeypatch, 
     ready_final(session, monkeypatch)
     session.command("workspace.update", skin_display=display)
     skin = session.document.skin
-    expected = dict(AUTO=skin.final, ENVELOPE=skin.envelope, TOPOLOGY=skin.topology)
+    expected = dict(AUTO=skin.final, ENVELOPE=session.document.guiding_surface.layers[-1].stage, TOPOLOGY=skin.topology)
     expected.update(FINAL=skin.final, NONE=None)
     assert displayed(session) == expected[display]
     session.command("skin.update_mode", mode="DRAFT")
     session.wait()
-    expected["AUTO"] = session.document.skin.envelope
+    expected["AUTO"] = session.document.guiding_surface.layers[-1].stage
     assert session.workspace.skin_display == display and displayed(session) == expected[display]

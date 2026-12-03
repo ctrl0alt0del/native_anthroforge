@@ -19,6 +19,21 @@ def surface(controller, kind):
     return controller.surface_creation.request(selected_curves(controller), kind)
 
 
+def guided_surface(controller, interior):
+    document = controller.session.document
+    selected = [document.object(key) for key in selected_curves(controller)]
+    if not selected or any(curve.engine != "GEODESIC" for curve in selected):
+        raise ValueError("Select GEODESIC curves for the footprint and any material rows.")
+    boundaries = [curve.id for curve in selected if curve.closed]
+    rails = [curve.id for curve in selected if not curve.closed]
+    if not boundaries or len(rails) == 1:
+        raise ValueError("Select a closed outline and either zero or at least two open material rows.")
+    args = dict(kind="AUTO" if rails else "PATCH", interior=interior, curves=rails or boundaries)
+    if rails:
+        args["boundaries"] = boundaries
+    return controller.creation_selection.create("surface.create", args)
+
+
 def surface_action(controller):
     curves = selected_curves(controller)
     if not curves:

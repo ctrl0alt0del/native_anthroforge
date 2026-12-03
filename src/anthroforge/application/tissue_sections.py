@@ -1,6 +1,6 @@
 """Revision-qualified contours over accepted stages; the section never changes anatomy."""
 
-from math import isfinite
+from math import hypot, isfinite
 from typing import Any
 
 from anthroforge.core.scheduling import Workload
@@ -8,6 +8,16 @@ from anthroforge.native import sections
 
 from . import inspection_surfaces
 from .inspection_context import scene_signature
+
+
+def view_plane(axis: int, normal: Any, position: float, flip: bool) -> list[float]:
+    if axis not in range(4) or not isfinite(position):
+        raise ValueError("Choose a section axis and a finite plane position.")
+    direction = normal if axis == 3 else tuple(int(i == axis) for i in range(3))
+    if len(direction) != 3 or not all(map(isfinite, direction)) or not hypot(*direction):
+        raise ValueError("A section normal must contain three finite values and be nonzero.")
+    sign = -1 if flip else 1
+    return [*(sign * value / hypot(*direction) for value in direction), -sign * position]
 
 
 def inputs(context: Any, target: str, options: Any) -> list[Any]:

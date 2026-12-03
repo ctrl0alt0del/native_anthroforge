@@ -240,13 +240,13 @@ def document_resources(session, document, profiler):
     result.extend(images[key] for key in keys["images"] if key in images)
     result.extend(attachment_resources(session, keys["attachments"]))
     result.extend(resources.bindings[k] for k in keys["bindings"] if k in resources.bindings)
-    return result + skin_resources(resources, document.skin)
+    return result + skin_resources(resources, document)
 
 
-def skin_resources(resources, skin):
+def skin_resources(resources, document):
     from anthroforge.application.skin_assets import references
 
-    meshes, arrays = references(skin)
+    meshes, arrays = references(document)
     return [resources.meshes[k].mesh for k in meshes if k in resources.meshes] + [
         resources.skin[k] for k in arrays if k in resources.skin
     ]

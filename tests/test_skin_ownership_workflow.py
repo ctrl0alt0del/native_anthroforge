@@ -5,13 +5,15 @@ from dataclasses import replace
 import numpy as np
 
 from anthroforge.application import skin_capture, skin_density, skin_ownership
+import pytest
+
 from anthroforge.core.entities import SCP
-from anthroforge.core.mirroring import MirrorRule, SharedMirrorTarget
+from anthroforge.core.mirroring import MirrorRule
 from anthroforge.core.skin_sources import Source
 from tests.test_tissue_workflow import assembly
 
 
-def test_tissue_density_uses_its_fiber_supports_without_mutating_sources(session):
+def test_tissue_density_uses_guide_contributors_without_mutating_sources(session):
     bone, membrane, tissue = assembly(session)
     before = session.document
     capture = skin_capture.capture(session.engine, before, session.resources)
@@ -31,29 +33,26 @@ def mirrored(document):
     return replace(document, entities=entities, mirror_rules=(MirrorRule(root.id, enabled=True),))
 
 
-def test_mirrored_tissue_supports_use_counterparts_and_explicit_midline_sharing(session):
+def test_mirrored_tissue_supports_use_physical_contributors_and_central_scp(session):
     bone, membrane, tissue = assembly(session)
     document = mirrored(session.document)
     source = Source(tissue, "TISSUE", "root")
     assert skin_ownership.supports(document, source, set()) == {Source(bone, "SCP", "root")}
-    fibers = [document.object(use.curve) for use in document.object(membrane).curves]
-    sharing = tuple(SharedMirrorTarget(f.id, b.point) for f in fibers for b in f.bindings)
-    document = replace(document, shared_mirror_targets=sharing)
-    assert skin_ownership.supports(document, source, set()) == {Source(bone, "SCP")}
+    central = replace(session.document, mirror_rules=(MirrorRule(bone, enabled=True),))
+    assert skin_ownership.supports(central, Source(tissue, "TISSUE", bone), set()) == {Source(bone, "SCP")}
 
 
-def test_indirect_tissue_anchor_resolves_to_skeletal_supports(session):
+def test_tissue_final_attachment_cannot_supply_a_new_guided_vcp_base(session):
     bone, _, tissue = assembly(session)
     point = session.command("construction.point.create", position=[0, 0, 0.1])
     anchor = session.command("anchor.create", source=point, parent=tissue, role="TISSUE_FINAL")[
         "object_id"
     ]
     session.wait()
-    child = session.command("tissue.create", source=anchor)
-    session.wait()
-    assert skin_ownership.supports(session.document, Source(child, "TISSUE"), set()) == {
-        Source(bone, "SCP")
-    }
+    before = session.document
+    with pytest.raises(ValueError, match="guided point"):
+        session.command("tissue.create", source=anchor)
+    assert session.document == before
 
 
 def test_proximity_density_corrects_the_budget_after_tissue_adjustment(session):

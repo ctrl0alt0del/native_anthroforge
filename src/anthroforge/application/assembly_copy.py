@@ -8,19 +8,36 @@ from anthroforge.core import graph_records
 from anthroforge.core.assembly import ImportProvenance
 from anthroforge.core.entities import SCP, Attachment
 
-from . import assembly_graph, assembly_selection
+from . import assembly_graph, assembly_selection, guide_layers, skin_assessment
 from .assembly_candidate import Candidate
 
 
 def selected(source: Any, keys: list[str], attached: bool, mappings: Any) -> Any:
     seeds = set(keys)
+    supports = accepted_supports(source) if attached else {}
     while True:
-        selection = assembly_selection.expand(source.document, sorted(seeds), attached)
+        selection = assembly_selection.expand(source.document, sorted(seeds), supports)
         rows = assembly_graph.boundaries(source.document, selection)
         additions = assembly_graph.included_decisions(mappings, rows) - seeds
         if not additions:
             return selection, rows
         seeds |= additions
+
+
+def accepted_supports(source: Any) -> dict[str, set[str]]:
+    document = source.document
+    if not document.registry.anatomy.keys() - document.index.entities.keys():
+        return {}
+    supports: dict[str, set[str]] = {}
+    for parent, row in zip(document.guiding_surface.layers, document.guiding_surface.layers[1:]):
+        if not skin_assessment.current(document, row.stage, guide_layers.inputs(document, row.id)):
+            raise ValueError("Build the current guiding layers to include associated tissues.")
+        if row.stage.data == parent.stage.data:
+            continue
+        data = source.metadata.get("skin_assets", {}).get(row.stage.data, {}).get("metadata", {})
+        for key, owners in assembly_selection.physical_supports(data.get("fields", ())).items():
+            supports.setdefault(key, set()).update(owners)
+    return supports
 
 
 def source_records(document: Any, selection: Any) -> dict[str, tuple[Any, ...]]:

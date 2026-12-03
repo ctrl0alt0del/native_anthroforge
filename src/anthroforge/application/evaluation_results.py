@@ -4,6 +4,8 @@ from typing import Any
 
 from anthroforge.core.document import Document
 from anthroforge.core.results import EvaluationResult, Port
+from anthroforge.core.tissue_revisions import PHASES
+from anthroforge.core.tissues import TissueVCP
 
 from .construction_policy import revisions
 
@@ -16,13 +18,22 @@ def matches(source: Document, result: EvaluationResult) -> bool:
         return False
 
 
-def accepted_result(source: Document, item: Any, inputs: set[Port], key: str) -> EvaluationResult:
-    owners = {port.owner for port in inputs}
-    pending = tuple(
-        e.id
-        for e in (*source.entities, *source.objects)
-        if e.id in owners and e.id != item.id and e.result.status == "pending"
-    )
+def input_pending(source: Document, port: Port) -> bool:
+    record = source.registry.records.get(port.owner)
+    if record is None:
+        return False
+    if port.output in ("pose", "local_pose"):
+        return getattr(record, "status", "ready") in ("stale", "edited", "pending")
+    if isinstance(record, TissueVCP):
+        return port.output in PHASES and getattr(record, port.output + "_result").status == "pending"
+    return getattr(getattr(record, "result", None), "status", "") == "pending"
+
+
+def accepted_result(source: Document, item: Any, inputs: set[Port], key: str,
+                    required: set[Port] | None = None) -> EvaluationResult:
+    prerequisites = inputs if required is None else required
+    owners = {port.owner for port in prerequisites if port.owner != item.id and input_pending(source, port)}
+    pending = tuple(key for key in source.registry.records if key in owners) if owners else ()
     return EvaluationResult(
         key,
         item.result.revision + 1,

@@ -18,12 +18,14 @@ static std::unique_ptr<Prepared> prepare(const AfTissueStackSource& s,uint64_t c
         throw std::runtime_error("Stacking requires matching accepted surface-based tissue stages.");
     if(s.side==2&&kind!=5) throw std::runtime_error("Only an envelope provides a second stacking side.");
     p->frame=Eigen::Map<const M4>(s.frame); p->side=s.side; p->reverse=s.reverse!=0;
+    p->chart=s.chart?mesh(s.chart):nullptr;
+    p->material_width=p->chart?12:4;
     p->visible=visible_material(*p->base,*p->rest,s,cancel);
     pack_geometry(*p,s,cancel); pack_material(*p,cancel); pack_constraints(*p,s,cancel); return p;
 }
 static AfStackMaterial material(const Prepared& p) {
     return {p.material.data(),p.weights.data(),p.constraint_weights.data(),p.material_faces.data(),p.interpolation.data(),p.fixed.data(),p.constraints.data(),
-        int(p.material.rows()),int(p.material_faces.size()/3),int(p.selected.size()),4,int(p.fixed.size()),int(p.constraints.size()/4)};
+        int(p.material.rows()),int(p.material_faces.size()/3),int(p.selected.size()),p.material_width,int(p.fixed.size()),int(p.constraints.size()/p.material_width),int(bool(p.chart)),p.guide_faces.empty()?nullptr:p.guide_faces.data()};
 }
 }
 uint64_t af_tissue_stack_prepare(const AfTissueStackSource* source,uint64_t cancel) {
@@ -38,7 +40,7 @@ uint64_t af_tissue_stack_bytes(uint64_t handle,int include_sources) {
     const auto& p=*reinterpret_cast<const af::tissue::stacking::Prepared*>(handle);
     uint64_t bytes=sizeof(p)+af::mesh_storage(*p.visible);
     for(const auto* matrix:{&p.reference,&p.positions,&p.directions,&p.material}) bytes+=matrix->size()*sizeof(double);
-    for(const auto* values:{&p.selected,&p.faces,&p.parts,&p.sources,&p.material_faces,&p.interpolation,&p.fixed,&p.constraints})
+    for(const auto* values:{&p.selected,&p.faces,&p.parts,&p.sources,&p.guide_faces,&p.material_faces,&p.interpolation,&p.fixed,&p.constraints})
         bytes+=values->capacity()*sizeof(int64_t);
     bytes+=(p.weights.capacity()+p.constraint_weights.capacity())*sizeof(double);
     if(include_sources) for(const auto* mesh:{p.base.get(),p.rest.get(),p.own.get()}) bytes+=af::mesh_storage(*mesh);

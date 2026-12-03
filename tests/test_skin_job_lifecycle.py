@@ -35,7 +35,9 @@ def start(session, entered):
 
 def accepted_target(session):
     skin = session.document.skin
-    assert skin.envelope.inputs == skin.topology.inputs
+    terminal = session.document.guiding_surface.layers[-1]
+    observed = {r.output: r.accepted for r in skin.topology.inputs if r.owner == str(session.document.id)}
+    assert observed["skin_" + terminal.output] == terminal.stage.revision
     session.resources.require(session.document)
     return json.loads(session.resources.skin[skin.topology.data].metadata)["target"]
 
@@ -59,14 +61,14 @@ def test_superseded_skin_job_and_history_use_their_own_captured_settings(session
 
 def test_cancellation_and_undo_do_not_publish_half_a_skin_build(session, monkeypatch):
     entered, release = prepare(session, monkeypatch)
-    previous = session.document.skin.envelope
+    previous = session.document.guiding_surface.layers[-1].stage
     key = start(session, entered)
     try:
         session.command("job.cancel", job_id=key)
     finally:
         release.set()
     session.wait()
-    assert session.document.skin.envelope == previous and not session.document.skin.topology.asset
+    assert session.document.guiding_surface.layers[-1].stage == previous and not session.document.skin.topology.asset
     assert session.scheduler.registry.by_id[key].state == "cancelled"
     session.command("undo")
     session.command("redo")
@@ -76,14 +78,14 @@ def test_cancellation_and_undo_do_not_publish_half_a_skin_build(session, monkeyp
 
 def test_undo_during_skin_build_requires_explicit_redo_to_restart(session, monkeypatch):
     entered, release = prepare(session, monkeypatch)
-    previous = session.document.skin.envelope
+    previous = session.document.guiding_surface.layers[-1].stage
     start(session, entered)
     try:
         session.command("undo")
     finally:
         release.set()
     session.wait()
-    assert session.document.skin.envelope == previous and not session.document.skin.topology.asset
+    assert session.document.guiding_surface.layers[-1].stage == previous and not session.document.skin.topology.asset
     session.command("redo")
     session.wait()
     assert accepted_target(session) == 8100

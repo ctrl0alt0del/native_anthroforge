@@ -19,14 +19,14 @@ from tools.check_skin_assembly import quads
 def test_reference_uses_existing_envelope_and_declares_its_revision(session):
     topology(session)
     skin = session.document.skin
-    session.replace_document(skin=replace(skin, envelope=skin.topology))
+    guide = session.document.guiding_surface.published({"scp_guide": skin.topology})
+    session.replace_document(guiding_surface=guide)
     before = session.assets[skin.topology.asset].mesh
     accepted = build(session)
     metadata = json.loads(session.resources.skin[accepted.reference].metadata)
     assert metadata["proxy"]["source"] == "draft_envelope"
-    assert Port(str(session.document.id), "skin_envelope") in skin_inputs.reference_build(
-        session.document
-    )
+    envelope = Port(str(session.document.id), "skin_envelope")
+    assert envelope in skin_inputs.reference_build(session.document)
     np.testing.assert_array_equal(
         session.assets[accepted.final.asset].mesh.array(0), before.array(0)
     )
@@ -46,8 +46,8 @@ def test_combined_build_uses_fresh_envelope(session):
 
 def test_topology_fallback_requires_absent_draft(session):
     topology(session)
-    skin = replace(session.document.skin, envelope=SkinStage())
-    document = replace(session.document, skin=skin)
+    skin = session.document.skin
+    document = replace(session.document, guiding_surface=session.document.guiding_surface.published({"scp_guide": SkinStage()}))
     target = session.assets[skin.topology.asset].mesh
     assert reference.proxy_source(document, session.resources, target, None) == (
         target,
@@ -56,7 +56,7 @@ def test_topology_fallback_requires_absent_draft(session):
 
 
 def test_missing_envelope_is_not_silently_replaced_by_topology(session):
-    missing = SimpleNamespace(skin=SimpleNamespace(envelope=SimpleNamespace(asset="missing")))
+    missing = SimpleNamespace(guiding_surface=SimpleNamespace(layers=[SimpleNamespace(stage=SkinStage(asset="missing"))]))
     # A missing retained resource is a failure, not permission to change the reference source.
     with pytest.raises(KeyError):
         reference.proxy_source(missing, session.resources, object(), None)

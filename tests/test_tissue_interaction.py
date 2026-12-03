@@ -39,7 +39,6 @@ def test_creation_selects_tissue_and_settings_preserve_source(controller):
     controller.refresh()
     assert controller.selection == key
     assert controller.selection_view.selectedData["is_tissue"]
-    controller.run("tissue.configure", dict(target=key, changes=dict(stacking=False)))
     controller.session.wait()
     controller.refresh()
     assert controller.selection_view.selectedData["status"] == "ready"

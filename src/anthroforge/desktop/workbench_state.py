@@ -16,15 +16,16 @@ class WorkbenchState(QObject):
 
     @Slot(str, result=str)
     def page(self, category):
-        if self.settings.value("documentPage", "") == "Skin":
-            return "Skin"
+        document_page = self.settings.value("documentPage", "")
+        if document_page in ("Guide", "Skin"):
+            return document_page
         value = self.settings.value("pages/" + category, "Shape")
         return value if value in ("Shape", "Shortcuts", "Inspect") else "Shape"
 
     @Slot(str, str)
     def setPage(self, category, page):
-        if page == "Skin":
-            self.settings.setValue("documentPage", "Skin")
+        if page in ("Guide", "Skin"):
+            self.settings.setValue("documentPage", page)
         if page in ("Shape", "Shortcuts", "Inspect"):
             self.settings.setValue("documentPage", "")
             self.settings.setValue("pages/" + category, page)

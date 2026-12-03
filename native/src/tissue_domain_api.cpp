@@ -4,7 +4,7 @@
 int af_mesh_tissue_base_samples(uint64_t output,const double* base,int64_t count,double* xyz,int64_t vertices,uint64_t cancel) {
     try {
         const auto mesh=af::mesh(output); const auto& d=mesh->tissue;
-        if(d.kind!=4 && d.kind!=5 && d.kind!=3) return 2;
+        if(d.kind<1 || d.kind>5) return 2;
         if(!base || !xyz || d.source_count!=count || mesh->vertices.rows()!=vertices)
             throw std::runtime_error("Base surface differs from accepted tissue material domain.");
         Eigen::Map<const af::Vertices> source(base,count,3); Eigen::Map<af::Vertices> dest(xyz,vertices,3);

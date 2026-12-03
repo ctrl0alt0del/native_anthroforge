@@ -16,21 +16,22 @@ from anthroforge.core.skin import (
     SkinStage,
     effective_collagen,
 )
+from anthroforge.core.guiding_surface import GuidingSurface
 from anthroforge.core.skin_field import FieldContributor
 
 
 def test_settings_use_shared_undo_and_reject_invalid_values(session):
     original = session.document
-    session.command("skin.configure", section="envelope_settings", values={"gap_limit_ratio": 0.01})
-    assert builders.decode(session.document.skin, "FIELD").settings.gap_limit_ratio == 0.01
+    session.command("skin.configure", section="draft_settings", values={"root_vertices": 802})
+    assert builders.decode(session.document.guiding_surface).root_vertices == 802
     session.command("undo")
     assert session.document.skin == original.skin
     session.command("redo")
-    assert builders.decode(session.document.skin, "FIELD").settings.gap_limit_ratio == 0.01
+    assert builders.decode(session.document.guiding_surface).root_vertices == 802
     before = session.document
-    with pytest.raises(ValueError, match="finite"):
+    with pytest.raises(ValueError, match="(?i)initial root vertices"):
         session.command(
-            "skin.configure", section="envelope_settings", values={"gap_strength": float("nan")}
+            "skin.configure", section="draft_settings", values={"root_vertices": float("nan")}
         )
     assert session.document == before
 
@@ -92,11 +93,12 @@ def test_stage_binding_is_retained_and_corruption_rejected(session, tmp_path):
     asset = skin_assets.create({"weights": np.ones((4, 4))}, {"kind": "binding"})
     session.resources.skin[asset.digest] = asset
     stage = SkinStage(data=asset.digest)
-    session.replace_document(skin=replace(session.document.skin, envelope=stage))
+    guide = session.document.guiding_surface
+    session.replace_document(guiding_surface=guide.published({guide.layers[-1].output: stage}))
     path, corrupt = tmp_path / "stage.anthroforge", tmp_path / "corrupt.anthroforge"
     session.command("save", path=str(path), blocked_policy="wait")
     document, resources = storage.read_package(path, session.engine)
-    assert document.skin.envelope.data in resources.skin
+    assert document.guiding_surface.layers[-1].stage.data in resources.skin
     corrupt_metadata(path, corrupt)
     with pytest.raises(ValueError, match="checksum"):
         storage.read_package(corrupt, session.engine)
@@ -110,6 +112,7 @@ def legacy_copy(source, target, version):
                 value = json.loads(data)
                 value["version"] = version
                 value["document"].pop("skin")
+                value["document"].pop("guiding_surface")
                 value.pop("skin_assets")
                 data = json.dumps(value).encode()
             dst.writestr(name, data)
@@ -123,7 +126,7 @@ def test_previous_schema_keeps_geometry_and_empty_skin(session, assembly, tmp_pa
     original = session.document
     legacy_copy(saved, old, version)
     document, resources = storage.read_package(old, session.engine)
-    assert replace(document, skin=original.skin) == original
+    assert document == replace(original, skin=Skin(), guiding_surface=GuidingSurface())
     key = document.entity(root).result.asset
     np.testing.assert_array_equal(
         resources.meshes[key].mesh.array(0), session.assets[key].mesh.array(0)

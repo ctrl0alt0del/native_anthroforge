@@ -4,10 +4,7 @@ from dataclasses import replace
 from functools import partial
 from typing import Any
 
-from anthroforge.core import tissue_policy
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.membranes import Membrane
-from anthroforge.core.points import Anchor
+from anthroforge.core import guide_support, tissue_policy
 from anthroforge.core.results import Port
 from anthroforge.core.tissue_revisions import PHASES
 from anthroforge.core.tissues import TissueVCP
@@ -39,20 +36,23 @@ def options(session: Any, target: str) -> list[dict[str, Any]]:
             current=source.id == item.source,
         )
         for source in session.document.objects
-        if isinstance(source, (Anchor, Fiber, Membrane))
+        if tissue_policy.guided(source)
     ]
 
 
 def assess(session: Any, target: str, source: str) -> Any:
     replacement_status.assess(session, SLOT, target).require()
     item = tissue(session, target)
+    original = guide_support.support(session.document, item)
+    if original != guide_support.identity(session.document.object(source)):
+        raise ValueError("Use Move to layer to change a tissue's support layer.")
     tissue_policy.domain(session.document.object(source))
     if item.source == source:
         return dict(state="unchanged", target=target)
     worker = partial(compute, session, target, source)
     workload = partial(tissue_tasks.workload, session, target, "base")
     return replacement_assessments.start(
-        session, SLOT, target, worker, "tissue_source_replace", workload
+        session, SLOT, target, worker, "tissue_source_replace", workload, source
     )
 
 
@@ -74,7 +74,7 @@ def completed(context: evaluation.Assessment, before: Any) -> Any:
     matching = evaluation.matching_final(context)
     bindings = [] if matching else binding_changes(context.original, target)
     entities, objects = recaptured(context, bindings)
-    objects = {**context.related, **objects, target: context.item}
+    objects = {**objects, target: context.item}
     changes = tuple((*context.edits.rows, *bindings))
     value = bundle(
         context.original, target, entities, objects, before, context.resources, changes, matching

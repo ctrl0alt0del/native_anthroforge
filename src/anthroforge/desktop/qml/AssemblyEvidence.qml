@@ -13,7 +13,7 @@ ColumnLayout {
         return result;
     }
     RowLayout {
-        Label { text: "Attachment locations · metres"; color: Theme.text; Layout.fillWidth: true }
+        Label { text: "Mapped samples · metres"; color: Theme.text; Layout.fillWidth: true }
         UiCombo { model: ["XY","XZ","YZ"]; onActivated: index=>panel.axis=index; implicitWidth: 70 }
     }
     Canvas {

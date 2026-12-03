@@ -2,8 +2,14 @@
 
 from anthroforge.application import inspection_report, inspection_spatial_capture
 from anthroforge.desktop.capture import restore_spatial
-from tests.test_mesh_replacement import source
+from tests.conftest import CUBE, wait_for_geometry
 from tests.test_tissue_interaction import controller as controller
+
+
+def source(session):
+    target = session.command("import", path=str(CUBE), units=1)["entity_id"]
+    wait_for_geometry(session, target)
+    return target
 
 
 def measure(controller, target):

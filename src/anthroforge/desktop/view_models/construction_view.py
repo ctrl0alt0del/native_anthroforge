@@ -78,12 +78,6 @@ class ConstructionView(QObject):
 
         return rows(self.controller)
 
-    @Slot(result="QVariantList")
-    def stackingTissues(self) -> Any:
-        from ..tissue_projection import choices
-
-        return choices(self.controller)
-
     @Property("QVariantMap", notify=changed)
     def surfaceAction(self) -> Any:
         from ..construction_creation import surface_action

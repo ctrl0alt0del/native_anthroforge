@@ -29,9 +29,18 @@ def immutable(value: Any) -> Any:
     return tuple(immutable(item) for item in value) if isinstance(value, list) else value
 
 
+def knot(data: dict[str, Any]) -> CurvePoint:
+    from anthroforge.core.guide_landmarks import GuideLandmark
+
+    values = tuples(data)
+    if values.get("guide"):
+        values["guide"] = GuideLandmark(**tuples(values["guide"]))
+    return CurvePoint(**values)
+
+
 def curve(data: dict[str, Any]) -> Curve:
     state = curve_fields(tuples(data))
-    state["points"] = tuple(CurvePoint(**tuples(p)) for p in state["points"])
+    state["points"] = tuple(knot(p) for p in state["points"])
     state["result"] = EvaluationResult(**result_fields(state.get("result", {})))
     return Curve(**state)
 

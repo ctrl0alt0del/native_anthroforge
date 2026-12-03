@@ -33,7 +33,7 @@ def test_final_follows_project_gesture_policy(session, monkeypatch, mode):
     session.begin()
     move(session, owner, 0.1)
     session.wait()
-    assert calls == ["downstream"] + (["deformation"] if mode == "LIVE" else [])
+    assert calls == ["downstream"]
     session.commit()
     session.wait()
     assert calls == ["downstream", "deformation"]
@@ -43,13 +43,14 @@ def test_manual_final_waits_for_explicit_evaluation(session, monkeypatch):
     owner, calls = ready_final(session, monkeypatch)
     session.command("update_mode", mode="MANUAL")
     before = session.document.skin
+    guide = session.document.guiding_surface.layers[-1].stage
     move(session, owner, 0.1)
     session.wait()
     assert calls == ["downstream"] and session.document.skin.final == before.final
     session.command("skin.evaluate")
     session.wait()
     assert calls == ["downstream", "deformation"]
-    assert session.document.skin.envelope == before.envelope
+    assert session.document.guiding_surface.layers[-1].stage.revision > guide.revision
 
 
 def failed_solve(*args):
@@ -59,11 +60,12 @@ def failed_solve(*args):
 def test_numerical_failure_retains_final_without_repair_loop(session, monkeypatch):
     owner, _ = ready_final(session, monkeypatch)
     before = session.document.skin
+    guide = session.document.guiding_surface.layers[-1].stage
     monkeypatch.setattr(skin_deformation_evaluation, "evaluate", failed_solve)
     move(session, owner, 0.1)
     session.wait()
     assert session.document.skin.final.asset == before.final.asset
-    assert session.document.skin.envelope == before.envelope
+    assert session.document.guiding_surface.layers[-1].stage.revision > guide.revision
     count = len(pipeline_jobs(session))
     for _ in range(5):
         session.scheduler.tick()
@@ -98,12 +100,13 @@ def test_typed_repair_runs_automatically_retaining_final_and_outdating_fits(sess
     owner, calls = ready_final(session, monkeypatch)
     fit = retain_fit(session)
     before = session.document.skin
+    guide = session.document.guiding_surface.layers[-1].stage
     install_repair(monkeypatch, calls, before)
     move(session, owner, 0.1)
     session.wait()
     after = session.document.skin
     assert calls == ["downstream", "construction"]
-    assert after.update_mode == "FINAL" and after.envelope != before.envelope
+    assert after.update_mode == "FINAL" and session.document.guiding_surface.layers[-1].stage != guide
     assert after.final.asset != before.final.asset and after.fits == (replace(fit, stale=True),)
     assert session.command("skin.status")["pipeline"]["phase"] == "current"
 

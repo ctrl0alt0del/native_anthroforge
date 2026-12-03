@@ -19,6 +19,7 @@ DOCUMENT_FIELDS = (
     "mirror_rules",
     "shared_mirror_targets",
     "skin",
+    "guiding_surface",
     "external_references",
 )
 

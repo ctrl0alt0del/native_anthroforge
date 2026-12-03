@@ -9,7 +9,7 @@ def key(document: Any) -> tuple[Any, ...]:
         document.entities,
         document.controls,
         document.objects,
-        document.skin,
+        document.skin, document.guiding_surface,
         document.mirror_rules,
         document.shared_mirror_targets,
         document.junctions,

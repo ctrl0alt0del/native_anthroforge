@@ -20,7 +20,6 @@ def policies() -> dict[str, TissueTaskScheduler]:
         base=0.001,
         rest=0.008,
         intrinsic=0.02,
-        plan=0.01,
         final=0.03,
         constraint_capture=0.02,
         source_replace=0.069,

@@ -13,7 +13,8 @@ def test_skin_source_panel_tracks_selection_and_shared_commands(controller):
     state = controller.skin_panel.state["contributor"]
     assert state["owner"] == target and state["scp"] and state["editable"]
     assert controller.session.document is before
-    controller.run("skin.collagen.fill", dict(owner=target, value=0.4))
-    assert controller.skin_panel.state["contributor"]["settings"]["collagen_mode"] == "PAINTED"
+    values = dict(density_mode="SUBTREE_BUDGET", target_quads=1000)
+    controller.run("skin.contributor.configure", dict(owner=target, values=values))
+    assert controller.skin_panel.state["contributor"]["settings"]["target_quads"] == 1000
     controller.run("undo", {})
-    assert controller.skin_panel.state["contributor"]["settings"]["collagen_mode"] == "AUTO"
+    assert controller.skin_panel.state["contributor"]["settings"]["density_mode"] == "INHERIT"

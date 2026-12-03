@@ -62,6 +62,10 @@ def mesh_from_output(engine: Any, skin: Path) -> Any:
 
 
 def build(request: DraftRequest) -> DraftOutput:
+    from .translated_enclosure import reuse
+
+    if shifted := reuse(request):
+        return shifted
     installed = runtime()
     with TemporaryDirectory(prefix="afskin-") as tmp:
         folder = Path(tmp).resolve()
@@ -75,14 +79,24 @@ def run_build(request: DraftRequest, folder: Path, installed: Any, prepared: Any
         skin = execute(request.engine, folder, request.cancel, installed)
         mesh = mesh_from_output(request.engine, skin)
         evidence = stage_evidence(folder / "output")
+        material = read_material(folder / "output", request.skeletal)
     except Exception as error:
         checkpoints = skin_avbd_checkpoints.collect(folder, prepared, False)
         raise CheckpointFailure(error, checkpoints) from error
     unavailable = ["mesh_quality", "coverage", "source_intersections"]
     checkpoints = skin_avbd_checkpoints.collect(folder, prepared, True)
     return DraftOutput(
-        mesh, dict(quality=dict(unavailable=unavailable), construction=evidence), checkpoints
+        mesh, dict(quality=dict(unavailable=unavailable), construction=evidence), checkpoints, material
     )
+
+
+def read_material(output: Path, skeletal: bool) -> dict[str, Any]:
+    if not skeletal:
+        return {}
+    from anthroforge.avbd_runtime.guide_ancestry import FILE
+
+    stages = json.loads((output / "bones/stages.json").read_text())
+    return dict(face_contributors=np.load(Path(stages[-1]["folder"]) / FILE, allow_pickle=False))
 
 
 def stage_evidence(output: Path) -> dict[str, Any]:
@@ -93,13 +107,23 @@ def stage_evidence(output: Path) -> dict[str, Any]:
     validate_stages(output, bones, stages, tissue_log)
     result: dict[str, Any] = dict(
         material="local-stvk-v1",
-        bones=[{k: b[k] for k in ("entity", "frames")} for b in bones],
-        muscles=[{k: m[k] for k in ("entity", "route", "frames")} for m in stages],
+        enclosures=stage_records(output, "bones", bones),
+        displacements=stage_records(output, "muscles", stages),
     )
     witness = Path(bones[0]["folder"]) / "initial-containment-failure.json"
     if witness.is_file():
         result["root_seed_repair"] = json.loads(witness.read_text())
     return result
+
+
+def stage_records(output: Path, phase: str, rows: Any) -> list[dict[str, Any]]:
+    recipe = json.loads((output.parent / "recipe.json").read_text(encoding="utf-8"))
+    return [
+        dict(entity=row["entity"], frames=row["frames"], source=step["source"],
+             route=row.get("route", step.get("route")),
+             **{key: row[key] for key in ("execution", "reason") if key in row})
+        for step, row in zip(recipe[phase], rows, strict=True)
+    ]
 
 
 def validate_stages(output: Path, bones: Any, muscles: Any, tissue_log: dict[str, Any]) -> None:

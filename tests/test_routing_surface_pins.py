@@ -12,6 +12,8 @@ from anthroforge.core.curve_engines import RoutingSettings
 from anthroforge.native import path_collisions, paths, routing
 from tests.test_fiber_creation import CUBE
 
+pytestmark = pytest.mark.routed
+
 CASE = json.loads((Path(__file__).parent / "fixtures/routing/surface_pins.json").read_text())
 
 

@@ -186,8 +186,7 @@ for that compaction; raw output vertex IDs cannot imply stable material identiti
 
 ## Constrained tissue height smoothing
 
-`smoothing/` pins the addon's maintained native/smoothing core and height adapter unchanged;
-`sources.json` records each source hash. `src/tissue_smoothing.cpp` owns batched native mesh
+`smoothing/upstream_sources.json` pins the original donor files. The maintained PIQP adapter distinguishes an iteration limit and records the duality gap for guided stacking certification. The original height adapter and smoothing objective are preserved. `sources.json` records the maintained file hashes. `src/tissue_smoothing.cpp` owns batched native mesh
 capture, canonical triangle/part selection, cancellation checks, result metadata and publication
 buffers. Python sends settings and receives owned output plus per-part/side diagnostics.
 The donor's cotangent biharmonic objective, PIQP settings and independent KKT/face checks remain.

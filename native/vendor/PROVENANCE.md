@@ -54,6 +54,12 @@ the view plane; squared residual must be at most 1e-5. The same batched native p
 serves picking and the Qt geometry adapter. It intentionally uses local Z even under shear,
 as the source does, rather than silently substituting the transformed polygon normal.
 
+## CDT for guided patch boundaries
+
+The headers in cdt/ come from CDT 1.4.5 at commit 2068d015b9db3c92481e869b0c1f669b96a1d70a.
+Clipped guide faces use its constrained triangulation. The upstream license and per-header
+notices are included. [Upstream release](https://github.com/artem-ogre/CDT/releases/tag/1.4.5)
+
 ## PIQP for constrained tissue fields
 
 PIQP **0.6.4**, unchanged from the addon's maintained native/smoothing/vendor/piqp snapshot.
@@ -61,3 +67,6 @@ Upstream release: https://github.com/PREDICT-EPFL/piqp/releases/tag/v0.6.4 (comm
 Header hashes: `piqp-sha256.json`. BSD-2-Clause in `PIQP-LICENSE`; sparse LDL notice also
 retained in `PIQP-LDL-LICENSE` and its original directory. Existing Eigen/libigl headers
 supply the solver and cotangent/mass operators; no duplicate library or Python solver.
+
+The vendored libigl exact geodesic implementation exposes its propagated edge windows
+for minimization along a guide section. The propagation and distance functions are unchanged.

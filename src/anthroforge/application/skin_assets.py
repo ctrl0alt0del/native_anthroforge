@@ -40,16 +40,17 @@ def create(arrays: dict[str, Any], metadata: dict[str, Any]) -> SkinAsset:
     return SkinAsset(MappingProxyType(owned), encoded, digest.hexdigest())
 
 
-def references(skin: Any) -> tuple[set[str], set[str]]:
-    meshes = {skin.envelope.asset, skin.topology.asset, skin.final.asset}
+def references(document: Any) -> tuple[set[str], set[str]]:
+    skin, guide = document.skin, document.guiding_surface
+    stages = (*(row.stage for row in guide.layers), skin.topology, skin.final, skin.pending_topology)
+    meshes = {stage.asset for stage in stages}
+    meshes.update(key for stage in stages for key in stage.mirror_assets)
     meshes.update(skin.reference_sources)
-    meshes.add(skin.pending_topology.asset)
     meshes.update(fit.reference for fit in skin.fits)
     buffers = {skin.reference, *(fit.data for fit in skin.fits)}
-    buffers.update(stage.data for stage in (skin.envelope, skin.topology, skin.final))
-    buffers.add(skin.pending_topology.data)
-    buffers.update(row.resource for row in skin.checkpoints)
+    buffers.update(stage.data for stage in stages)
+    buffers.update(row.resource for row in guide.checkpoints)
     from .skin_builder_configuration import retained
 
-    buffers.update(retained(skin))
+    buffers.update(retained(guide))
     return meshes - {""}, buffers - {""}

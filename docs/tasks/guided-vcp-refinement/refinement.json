@@ -1,0 +1,2462 @@
+{
+  "analysis": {
+    "mode": "repository-backed",
+    "revision": "Main E:/development/anthroforge d3e1b9481b24af4b00f4b4c565c3652e76a5220b; APP C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge 046ffc551eef4b7511c7483643f9cf11ee4b686e; AVBD E:/development/anthroforge/build/application-boundaries b3b92969a39dbf4d1322e4f376f26fd425006445. Working-tree observations include uncommitted files; installed dist/0.4.3 and the separately staged experiment are distinct. Relative source paths use main unless explicitly identified.",
+    "scope": [
+      "Project author, desktop editor, CLI/API, reconstruction and file/asset producers and consumers",
+      "Document singleton, independent source graph, construction editing, curve engines, tissue authoring and material, geodesics and 2D footprints",
+      "Skin enclosure/displacement, overlaps, coordinate frames, remesh, symmetry, topology/final skin, jobs, undo, resource ownership, cache/checkpoint lifetime",
+      "Document/assembly/recovery/interchange, historical assets and presets, authoring UI/operations, downstream tools, native and distribution boundary, acceptance and performance"
+    ]
+  },
+  "coverage": {
+    "blind_spots": [
+      "No implementation of the proposed guide, new-format editable fixture, live GUI, build, clean-install run or new numerical experiment was available in this refinement. Existing test definitions and recorded measurements were inspected.",
+      "Relationships among material after guide regeneration, a displaced shell and an overlapping tissue remain unqualified. Robustness on disconnected surfaces, holes, branched patches and asymmetric anatomy needs a prototype.",
+      "One archived project and nine source-module comparisons establish a bounded baseline. External user files, internal or third-party producers outside the named roots, and deployed worker binary equivalence remain unverified.",
+      "Published specifications, the main working tree, the APP checkout, the release source archive and the separately staged AVBD experiment have different provenance. The abdominal experiment's earlier missing-Base result and current point-enclosure routing must be interpreted at their respective revisions."
+    ],
+    "checked": [
+      "Current requirement, earlier proposal, implemented 0.2.0/0.2.2/0.3.5 and 0.4.2 product contracts, confirmed future Muscle Paint design, source snapshots, public command fixtures and the two geodesic algorithm references.",
+      "Guide lifecycle and construction cycles, middle-of-face locations, intended route and interior, point and curve participation, surface charts, overlap, worker capture, mirror frames, ordinary transforms and material tracking.",
+      "Source graph sharing, ownership, independent copy and undo, focused workspaces and picking, constraints, numeric writers, field painting and retarget review, assembly, whole-skeleton replacement, reconstruction variants and mesh-only comparisons.",
+      "Full-document and stored-scene readers, recovery and extension-specific checkpoints, partial or stale jobs, scope invalidation, topology loops/FLOW, deformation, fit, export and runtime qualification.",
+      "Read the schema-9 full-project manifest and its retained worker recipe. Recomputed the 133 authored tissues versus 265 tissue rows. Nine release-archive Python files match the APP checkout. Read source and mirror probes at stages 10 and 11 of the historical oblique case."
+    ],
+    "stop_reason": "Source tracing reached the user-visible producers, readers, result stages and release boundary in the authorized roots. Remaining material questions require a product decision, representative new-format data or a runtime measurement. This review is bounded by the named sources and artifacts.",
+    "unexpanded": [
+      "Obtain product decisions for enclosure inputs, internal bulk, route/patch intent, invalidation and repair, remeshed material, overlap, mirrored participation, and the scope of standalone construction and selective interchange.",
+      "Create fresh authoring fixtures and measure bilateral oblique quality, movement outside the selected footprint, latencies, peak memory, incremental replay and full-assembly throughput on identified hardware.",
+      "Verify the chosen format discriminator across all readers and real packaged binaries, exercise the worker manifest/protocol, and inventory independently maintained producers and authorized user-held fixtures before qualification."
+    ]
+  },
+  "dependencies": [
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-001",
+        "E-002"
+      ],
+      "from": "Construction-only document",
+      "id": "D-001",
+      "rationale": "A global guide must have a representable state before anatomy exists.",
+      "relationship": "requires",
+      "to": "independent construction identities"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-003",
+        "E-004",
+        "E-005",
+        "E-006"
+      ],
+      "from": "Enclosure stage",
+      "id": "D-002",
+      "rationale": "Contributors and applied settings determine which surface can support authoring.",
+      "relationship": "reads",
+      "to": "root, ordered skeletal instances and source policy"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-007",
+        "E-002"
+      ],
+      "from": "SCP primitive and construction surface",
+      "id": "D-003",
+      "rationale": "A guided construction becomes an upstream dependency if used to build a contributing bone.",
+      "relationship": "reads",
+      "to": "shared curve inputs"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-008",
+        "E-009",
+        "E-010"
+      ],
+      "from": "Tissue base capture",
+      "id": "D-004",
+      "rationale": "The old source subclasses deliver different data at Base. All three replacements need corresponding evaluation contracts.",
+      "relationship": "reads",
+      "to": "point frame, path or oriented surface material"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-013",
+        "E-014"
+      ],
+      "from": "Guided curve proposal",
+      "id": "D-005",
+      "rationale": "Global shortest and locally straightened seeded paths can encode different route intentions.",
+      "relationship": "requires",
+      "to": "a path on the accepted envelope"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-012"
+      ],
+      "from": "Guided surface authoring proposal",
+      "id": "D-006",
+      "rationale": "Rails alone do not identify a surface region or its side.",
+      "relationship": "requires",
+      "to": "an interior on the guide"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-015",
+        "E-016",
+        "E-010"
+      ],
+      "from": "Per-part muscle inflation",
+      "id": "D-007",
+      "rationale": "A general patch needs enough material structure for each offered mode and preset.",
+      "relationship": "requires",
+      "to": "oriented part grids and seam relationships"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-017",
+        "E-018"
+      ],
+      "from": "AVBD displacement capture",
+      "id": "D-008",
+      "rationale": "Existing pair checks do not identify the material on a later remeshed shell.",
+      "relationship": "writes",
+      "to": "paired base and finished geometry for each instance"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-019"
+      ],
+      "from": "Staged displacement worker",
+      "id": "D-009",
+      "rationale": "Nearest projection can select a different sheet from the guide material.",
+      "relationship": "reads",
+      "to": "projected seeds, movement collar and final shape"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-015",
+        "E-020"
+      ],
+      "from": "Tissue stacking",
+      "id": "D-010",
+      "rationale": "Stack relationship membership cannot by itself specify which skin patches move.",
+      "relationship": "requires",
+      "to": "opted-in providers and accepted surface material"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-021",
+        "E-022"
+      ],
+      "from": "Mirrored stage output",
+      "id": "D-011",
+      "rationale": "A reflected point may lack a counterpart on an asymmetric accepted guide.",
+      "relationship": "implements",
+      "to": "strict reflection of the accepted source"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-002",
+        "E-023",
+        "E-007"
+      ],
+      "from": "SCP and surface curve consumer",
+      "id": "D-012",
+      "rationale": "Consumer placement can move valid curve samples away from the guide.",
+      "relationship": "reads",
+      "to": "range, direction, frame and placement per use"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-024",
+        "E-025",
+        "E-026"
+      ],
+      "from": "Tissue creation and independence",
+      "id": "D-013",
+      "rationale": "Direct sources must preserve meaningful sharing, review and undo.",
+      "relationship": "writes",
+      "to": "source references, copied construction and junctions"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-027",
+        "E-002"
+      ],
+      "from": "Focused workspace",
+      "id": "D-014",
+      "rationale": "Treating all users of the singleton as anatomical members can change picking and selection.",
+      "relationship": "reads",
+      "to": "explicit membership, consumer/owner associations and visibility"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-028",
+        "E-029",
+        "E-030"
+      ],
+      "from": "Inspection",
+      "id": "D-015",
+      "rationale": "A saved path and a current guide can have different sources and revisions.",
+      "relationship": "exposes",
+      "to": "accepted target, stage, geometry and revision"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-031",
+        "E-032"
+      ],
+      "from": "Property writers",
+      "id": "D-016",
+      "rationale": "Changing a knot to a material landmark changes what an existing writer's values mean.",
+      "relationship": "writes",
+      "to": "addressed numeric construction components"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-033",
+        "E-034",
+        "E-035",
+        "E-036"
+      ],
+      "from": "Retarget and field painting",
+      "id": "D-017",
+      "rationale": "Matching counts or layout can accept a different anatomical patch.",
+      "relationship": "reads",
+      "to": "Base/Rest material signatures and source identity"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-037",
+        "E-038",
+        "E-039"
+      ],
+      "from": "Tissue intrinsic and Final stages",
+      "id": "D-018",
+      "rationale": "Removing the anatomical source binding also affects independent target relationships if these are conflated.",
+      "relationship": "requires",
+      "to": "explicit target roles and stack providers"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-040",
+        "E-041",
+        "E-042"
+      ],
+      "from": "Reconstruction variant and promotion",
+      "id": "D-019",
+      "rationale": "An unversioned guide reference can change a checkpoint's meaning.",
+      "relationship": "reads",
+      "to": "pinned supports and explicitly copied construction"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-043",
+        "E-044"
+      ],
+      "from": "Skeleton replacement",
+      "id": "D-020",
+      "rationale": "An upstream guide can invalidate tissues outside changed SCP identities.",
+      "relationship": "enforces",
+      "to": "isolated dependent review and atomic application"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-045",
+        "E-046",
+        "E-047"
+      ],
+      "from": "Assembly selection",
+      "id": "D-021",
+      "rationale": "Transplanting guide material and discovering tissues associated with bones are distinct operations.",
+      "relationship": "reads",
+      "to": "required source closure and optional anatomical support chains"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-048",
+        "E-049",
+        "E-050",
+        "E-051",
+        "E-052"
+      ],
+      "from": "Project reader and assembly inspection",
+      "id": "D-022",
+      "rationale": "A compatibility check placed only in the live top-level scene misses alternate inputs.",
+      "relationship": "reads",
+      "to": "typed object records and stored snapshot scenes"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-053",
+        "E-054",
+        "E-055"
+      ],
+      "from": "Save and recovery",
+      "id": "D-023",
+      "rationale": "Ordinary saves and recovery discard construction checkpoints. A guide needed by authored data needs a durable representation.",
+      "relationship": "writes",
+      "to": "portable authored results and extension-specific checkpoints"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-056",
+        "E-057",
+        "E-058"
+      ],
+      "from": "Skin job publication",
+      "id": "D-024",
+      "rationale": "Late callbacks and partial results must not present a mixed generation as current.",
+      "relationship": "requires",
+      "to": "captured input provenance and current update intent"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-059",
+        "E-056"
+      ],
+      "from": "Checkpoint lookup",
+      "id": "D-025",
+      "rationale": "Material identity can change while geometry bytes remain the same.",
+      "relationship": "reads",
+      "to": "ordered recipe prefixes, buffers and runtime identity"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-004",
+        "E-060",
+        "E-061",
+        "E-062"
+      ],
+      "from": "Final topology capture",
+      "id": "D-026",
+      "rationale": "The removed Fiber subclass and changed chart representation both feed Final topology.",
+      "relationship": "reads",
+      "to": "closed paths, explicit FLOW and oriented tissue material"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-055",
+        "E-063",
+        "E-064",
+        "E-065",
+        "E-066"
+      ],
+      "from": "Fit, deformation and export",
+      "id": "D-027",
+      "rationale": "The guide, current displaced Draft and accepted Final serve different roles.",
+      "relationship": "requires",
+      "to": "accepted Final topology and compatible supports"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-067",
+        "E-011"
+      ],
+      "from": "Confirmed Muscle Paint output",
+      "id": "D-028",
+      "rationale": "The confirmed tool permits gap depth and generates attached free geometry.",
+      "relationship": "conflicts",
+      "to": "new direct guided source eligibility"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-068",
+        "E-026"
+      ],
+      "from": "Bundled tissue authoring example",
+      "id": "D-029",
+      "rationale": "Example scripts and reconstruction producers need fresh, representable output.",
+      "relationship": "writes",
+      "to": "attached sources for native VCP commands"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-069",
+        "E-070"
+      ],
+      "from": "Runtime resolver",
+      "id": "D-030",
+      "rationale": "Development success cannot establish what the released executable runs.",
+      "relationship": "requires",
+      "to": "the packaged worker bundle or the development override"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-071",
+        "E-012"
+      ],
+      "from": "Recorded external oblique outcome",
+      "id": "D-031",
+      "rationale": "Geometry and cost require measurements on freshly authored guided material.",
+      "relationship": "details",
+      "to": "pelvic layer and arm passage checks"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-072",
+        "E-040"
+      ],
+      "from": "Reference-stage import",
+      "id": "D-032",
+      "rationale": "Mesh geometry may remain usable for inspection without entering the authored VCP domains.",
+      "relationship": "reads",
+      "to": "independent comparison mesh or selected project result"
+    },
+    {
+      "basis": "supported",
+      "evidence_ids": [
+        "E-015",
+        "E-003"
+      ],
+      "from": "Outer skin evaluation",
+      "id": "D-033",
+      "rationale": "An intrinsic intersection is permitted today. Downstream acceptance needs its own rule.",
+      "relationship": "reads",
+      "to": "accepted tissue Final"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E-001",
+      "kind": "code",
+      "location": "src/anthroforge/core/document.py#Document.skin",
+      "summary": "One Skin record already belongs to the document. This is a starting point for lifecycle, not evidence of an existing authorable guiding surface."
+    },
+    {
+      "id": "E-002",
+      "kind": "approved-spec",
+      "location": "docs/specification_020.md#Objects and relationships, Curves and path engines, Curve consumers",
+      "summary": "Construction-only documents are valid. Ordinary curves can use ROUTED independently of tissue. Consumers own path ranges, order and placement. Parenting, attachment, references and workspace membership have separate meanings."
+    },
+    {
+      "id": "E-003",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/skin_source_policy.py#PROFILES",
+      "summary": "APP AVBD classifies SCPs and point-based tissues as enclosure, surface-based tissue as displacement and curve-based tissue as unsupported."
+    },
+    {
+      "id": "E-004",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/skin_sources.py#contributors and guides",
+      "summary": "Physical contributors are source or mirrored SCPs and tissues. Closed and FLOW-enabled Fibers are separate topology candidates."
+    },
+    {
+      "id": "E-005",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_stage_policy.py#ordered_sources, tissue_sources and fill",
+      "summary": "Enclosure uses SCP hierarchy and instances, with bulk before attachment-specific limbs. Surface displacement follows document object and instance order. Fill requires explicit compartment inputs."
+    },
+    {
+      "id": "E-006",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/skin_tree.py#preorder, override",
+      "summary": "SCP enclosure policies inherit down the anatomical hierarchy, including grouping bones."
+    },
+    {
+      "id": "E-007",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/curve_consumption.py#uses; with_uses",
+      "summary": "Both SCP primitives and generic surfaces are live consumers of CurveUse records."
+    },
+    {
+      "id": "E-008",
+      "kind": "code",
+      "location": "src/anthroforge/core/tissue_policy.py#domain",
+      "summary": "Current domain checks Anchor, Fiber and Membrane. Inflation modes additionally depend on source shape and loft closure."
+    },
+    {
+      "id": "E-009",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_sources.py#capture",
+      "summary": "Old base capture produces point/frame, accepted path plus relative transform, or transformed/refined material surface plus stable part identifiers; it dispatches on attached classes."
+    },
+    {
+      "id": "E-010",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/surfaces.py#Surface and SurfaceAlignment",
+      "summary": "Construction surfaces carry loft, patch or branch topology, orientation and closure, material stations and per-part definitions."
+    },
+    {
+      "id": "E-011",
+      "kind": "requirement",
+      "location": "input:requirement",
+      "summary": "The author requests the entity, eligibility, dimensionality, and deprecation changes and explicitly rejects legacy VCPs. The error wording is an example."
+    },
+    {
+      "id": "E-012",
+      "kind": "documentation",
+      "location": "docs/tasks/guiding-surface-vcps.md#Project model and Geometry contract",
+      "summary": "Proposal for a stable document guide, waypoint routes, selected surface interiors and material correspondence after displacement. Its migration suggestion is superseded."
+    },
+    {
+      "id": "E-013",
+      "kind": "documentation",
+      "location": "https://doc.cgal.org/latest/Surface_mesh_shortest_path/index.html",
+      "summary": "CGAL computes global surface shortest paths with triangle-face barycentric endpoints. Its query tree is rebuilt when the source point set changes."
+    },
+    {
+      "id": "E-014",
+      "kind": "documentation",
+      "location": "https://geometry-central.net/surface/algorithms/flip_geodesics/",
+      "summary": "Geometry Central straightens supplied paths/loops/networks on a manifold triangle mesh to locally shortest paths; input paths and pinned points affect how authors specify a route."
+    },
+    {
+      "id": "E-015",
+      "kind": "approved-spec",
+      "location": "docs/specification_022.md#Release contract, Construction/inflation and Stacking",
+      "summary": "The implemented tissue contract defines source sharing, part/side and material capabilities, role-specific constraints and stacking. Intrinsic tissue self-intersections are allowed. Downstream consumers have their own rules."
+    },
+    {
+      "id": "E-016",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/native/src/tissue_parts.cpp#inflate_parts",
+      "summary": "Native muscle evaluation expects one regular material grid per active part. Orientation, seams, settings and output labels depend on those grids."
+    },
+    {
+      "id": "E-017",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_avbd_capture.py#write_tissue and paired_base",
+      "summary": "Displacement writes paired base and muscle triangles. Capture uses material correspondence or matching counts and connectivity and records spatial identity."
+    },
+    {
+      "id": "E-018",
+      "kind": "test",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/tests/test_skin_source_policy.py#test_point_source_uses_enclosure_without_inventing_a_base and test_surface_tissue_still_uses_displacement_and_requires_correspondence",
+      "summary": "Tests assign point Final to enclosure, independently from the anchor bone's settings. Surface displacement requires Base correspondence. Point tissues cannot serve as root SCPs."
+    },
+    {
+      "id": "E-019",
+      "kind": "code",
+      "location": "build/application-boundaries/tools/experiments/avbd_envelope/vcp_geometry.hpp#project, mask and birth",
+      "summary": "The staged AVBD worker projects base vertices to the current shell, derives seeds and a movement collar, and separately creates an initial collider from the final shape."
+    },
+    {
+      "id": "E-020",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_stack_scene.py#participants",
+      "summary": "Current stacking eligibility is based on accepted SURFACE material and stacking participation, separate from skin displacement and anatomical classifications."
+    },
+    {
+      "id": "E-021",
+      "kind": "approved-spec",
+      "location": "docs/specification_035.md#Release boundary and Complete symmetric constructions",
+      "summary": "A mirror is read-only and reflects the source at every geometry stage even in asymmetric surroundings. A complete symmetric object suppresses a redundant instance."
+    },
+    {
+      "id": "E-022",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/mirror_surfaces.py#frame",
+      "summary": "Mirror normalization separates the source owner from its read-only spatial instance and composes reflected frames at consumption."
+    },
+    {
+      "id": "E-023",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/curve_uses.py#CurveUse",
+      "summary": "A consumer owns the sampled range, direction, matrix, bind frame and shape-only versus shape-and-transform mode, capable of moving an otherwise guided path off the envelope."
+    },
+    {
+      "id": "E-024",
+      "kind": "documentation",
+      "location": "docs/tissues_022.md#Select construction and create",
+      "summary": "Current authoring shares an attached source, converts ordinary inputs, and provides independent copy, edit and deletion workflows."
+    },
+    {
+      "id": "E-025",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_independence.py#independent",
+      "summary": "Independent source copying remaps construction IDs, material part identities, downstream region references and shortcuts. External support surfaces are shared."
+    },
+    {
+      "id": "E-026",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_operations.py#create",
+      "summary": "Desktop and headless creation share an operation which converts a generic construction automatically, returns a different result shape on that branch, inherits source owners and schedules evaluation."
+    },
+    {
+      "id": "E-027",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/workspace_policy.py#members, validate_references, associations, object_anatomy, included",
+      "summary": "Focused membership requires SCP/VCP. Construction association follows consumers/owners and old Fiber/Anchor bindings; presentation state can hide or disallow picking."
+    },
+    {
+      "id": "E-028",
+      "kind": "documentation",
+      "location": "docs/architecture.md#Shared authoring inspection (0.4.3)",
+      "summary": "Desktop and authoring operations share inspection of accepted stages with retained resources and validity checks."
+    },
+    {
+      "id": "E-029",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/inspection_surfaces.py#targets",
+      "summary": "Inspection enumerates SCPs, construction surfaces and tissues with accepted geometry, with skin resolved by a distinct stage adapter."
+    },
+    {
+      "id": "E-030",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/resource_storage.py#read_path",
+      "summary": "Reading a retained path decodes the separately serialized authored curve and restores native samples and parameters. The retained asset can differ from current authored settings."
+    },
+    {
+      "id": "E-031",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/property_catalog.py#ROOTS and described",
+      "summary": "The numeric property catalogue exposes editable components for construction and a read-only eligibility check."
+    },
+    {
+      "id": "E-032",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/property_guards.py#validate_writers, require_changes and require_references",
+      "summary": "Current numerical writers and referenced component changes are guarded at the application boundary."
+    },
+    {
+      "id": "E-033",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_fields.py#domain",
+      "summary": "The curve base-field signature is sample count and closure. Point uses a constant signature. Surface signature comes from connectivity and material axes. Validation rejects a signature or count mismatch."
+    },
+    {
+      "id": "E-034",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_retarget_evaluation.py#matching_base",
+      "summary": "Assessment reconciles fields, crop, regions, material/stack relations and parts when replacing a tissue source."
+    },
+    {
+      "id": "E-035",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_painting.py#signature",
+      "summary": "Tissue paint selects a stage, existing field and material mapping. Preview/commit depend on signatures and retained resources."
+    },
+    {
+      "id": "E-036",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/painting_compatibility.py#commit",
+      "summary": "A stroke must still match the prepared, current preview to commit. Stale/incomplete strokes fail without a commit."
+    },
+    {
+      "id": "E-037",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/tissue_dependencies.py#source_inputs, constraint_inputs, tissue_edges, final_inputs",
+      "summary": "The tissue base depends on source output and pose, while intrinsic reads constraint targets and Final reads accepted stack provider outputs."
+    },
+    {
+      "id": "E-038",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/anatomical_surfaces.py#roles, reference, port",
+      "summary": "Only SCP geometry and Tissue Final plus membrane-backed Tissue Base are target roles; per-instance and pose ports are explicit."
+    },
+    {
+      "id": "E-039",
+      "kind": "test",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/tests/test_tissue_retarget.py#test_unavailable_base_role_never_silently_changes_to_final and test_compatible_source_preserves_custom_material_field",
+      "summary": "Tests preserve explicit target roles, retain compatible custom fields and review losses on source-family changes."
+    },
+    {
+      "id": "E-040",
+      "kind": "approved-spec",
+      "location": "docs/reconstruction_042.md#Product contract",
+      "summary": "Reconstruction variants pin external supports, explicitly refresh and promote from checkpoints and retain immutable comparison stages. Unverified topology changes can invalidate review regions."
+    },
+    {
+      "id": "E-041",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/variant_policy.py#require, command",
+      "summary": "Pinned external supports are read-only in variant contexts. Project-wide operations cannot run inside a variant."
+    },
+    {
+      "id": "E-042",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/variant_graph.py#duplicate",
+      "summary": "Variant selection copies the required source graph, moves selected subjects into an editing scope, pins external identities and remaps path/attachment assets."
+    },
+    {
+      "id": "E-043",
+      "kind": "approved-spec",
+      "location": "docs/skeleton_update_042.md#Attachments, controls and results",
+      "summary": "Update Skeleton evaluates affected destination definitions including Manual, reviews new failures, preserves identities and leaves Draft, topology and fit regeneration outside Apply."
+    },
+    {
+      "id": "E-044",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skeleton_bindings.py#rebind_dependents",
+      "summary": "Skeleton replacement reviews dependents of changed bones and rebinds specific supported owners. A guide relays changes across the whole source graph."
+    },
+    {
+      "id": "E-045",
+      "kind": "approved-spec",
+      "location": "docs/assembly_042.md#Workflow and Relationships and boundaries",
+      "summary": "Selective assembly owns independent copies, preserves shared sources within the selection and offers reviewed handling for missing material references. Destination global state remains authoritative."
+    },
+    {
+      "id": "E-046",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/assembly_selection.py#expand, complete_sources and attached_tissues",
+      "summary": "Required construction is copied separately from optional anatomically attached tissues, which are discovered from support chains."
+    },
+    {
+      "id": "E-047",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/assembly_graph.py#boundaries",
+      "summary": "Assembly computes typed boundary relationships over owned records, remaps identities and collects missing external references."
+    },
+    {
+      "id": "E-048",
+      "kind": "code",
+      "location": "src/anthroforge/application/object_codec.py#encode/decode",
+      "summary": "Generic curve/fiber, surface/membrane, point and tissue identities have separate serialization dispatch paths."
+    },
+    {
+      "id": "E-049",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_codec.py#tissue/completed_states",
+      "summary": "The tissue reader reconstructs missing fields and stage/material defaults, which is pertinent to rejecting legacy records."
+    },
+    {
+      "id": "E-050",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/reconstruction_codec.py#snapshot",
+      "summary": "Retained reconstruction baseline/current scenes recursively use the document decoder. A document with clean live objects can still contain a legacy tissue."
+    },
+    {
+      "id": "E-051",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/assembly_source.py#inspect",
+      "summary": "Assembly snapshots a source package and decodes its document before record selection."
+    },
+    {
+      "id": "E-052",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/storage.py#read_package",
+      "summary": "Source branch reads project versions 4–10, decodes project objects before loading resources and verifies retained resources before adoption. CLI and project open share this reader."
+    },
+    {
+      "id": "E-053",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_checkpoint_storage.py#project",
+      "summary": "Only durable checkpoints are saved to .anthroforgex. Normal .anthroforge strips them, including inside variant snapshots; recovery writes ordinary .anthroforge."
+    },
+    {
+      "id": "E-054",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/recovery.py#RecoveryStore.write",
+      "summary": "Recovery autosaves are ordinary .anthroforge packages with metadata and per-project retention; listing only inspects recovery metadata, and writing calls atomic_save."
+    },
+    {
+      "id": "E-055",
+      "kind": "documentation",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/docs/skin_workflow.md#Shape and topology, Deformation, Save and export",
+      "summary": "The guide for existing skin workflows describes pending and applied settings, Draft and Final outputs, optional FLOW/loop guidance, fixed-topology deformation, ordinary and extended saves, and accepted or updated Final export."
+    },
+    {
+      "id": "E-056",
+      "kind": "test",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/tests/test_skin_avbd_checkpoints.py#test_partial_checkpoint_publishes_without_promoting_builder_or_replacing_draft and test_appended_vcp_reuses_combined_prefix_but_earlier_edit_replays_skeleton",
+      "summary": "Tests cover partial checkpoint publication, prior-draft preservation, prefix reuse and invalidation after changes."
+    },
+    {
+      "id": "E-057",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_job_intents.py#require",
+      "summary": "Skin jobs freeze builder settings, read output-specific ports and guard publication by target epoch and requested final mode."
+    },
+    {
+      "id": "E-058",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_inputs.py#construction",
+      "summary": "Document skin port closures include source scope, physical stages, root poses, path/pose guides and tissue material stages. Scope changes can obsolete running results."
+    },
+    {
+      "id": "E-059",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_avbd_identity.py#prefixes",
+      "summary": "The checkpoint digest chains recipe rows and bone or base/muscle triangle buffers from a runtime and normalization-frame identity."
+    },
+    {
+      "id": "E-060",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_topology_capture.py#selected, tissue, fiber, capture",
+      "summary": "QuadWild captures open FLOW Fibers and the material chart of accepted surface tissues; its tissue path reads reversed orientation/base/rest. Physical capture does not determine these guides."
+    },
+    {
+      "id": "E-061",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_loop_capture.py#sources",
+      "summary": "Closed accepted Fiber paths and mirrored instances are eligible as topology loops; capture reports unpaired or degenerate projections. This can apply independently of QUADWILD flow."
+    },
+    {
+      "id": "E-062",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/native/src/skin_guides.cpp#charts",
+      "summary": "Native flow extraction depends on compatible regular base material grids and rest-domain correspondence; it derives directions and centerlines from grid sampling."
+    },
+    {
+      "id": "E-063",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_fit_capture.py#collect and sample",
+      "summary": "Fitting reads actual Final mesh samples across shortcut values and repeat playback and checks topology compatibility."
+    },
+    {
+      "id": "E-064",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_deformation_evaluation.py#original",
+      "summary": "Position-only updates require final vertex identity/connectivity to match the immutable reference; mismatch raises RepairRequired."
+    },
+    {
+      "id": "E-065",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_support_capture.py#targets",
+      "summary": "Reference sampling captures source owner/instance, policy, asset and sample IDs. A changed contributor set raises a construction repair requirement."
+    },
+    {
+      "id": "E-066",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_export.py#updated",
+      "summary": "Export can write the accepted mesh or perform an isolated rebuild/update. Incomplete update fails; disk replacement is atomic."
+    },
+    {
+      "id": "E-067",
+      "kind": "approved-spec",
+      "location": "docs/specification_050.md#SCP placement, gaps and depth, Attachment regions and Generate/update",
+      "summary": "The confirmed future Muscle Paint design uses gap depth and attachment strips to generate editable attached Fibers and a Membrane. Generation does not create tissue. Implementation is pending."
+    },
+    {
+      "id": "E-068",
+      "kind": "contract",
+      "location": "examples/tissues.json#fiber.create, tissue.create and anchor.create",
+      "summary": "The command fixture creates attached fibers and tissues, then a Final-bound anchor and a point bulk."
+    },
+    {
+      "id": "E-069",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/skin_avbd_runtime.py#installed",
+      "summary": "The compiled application resolves its contained worker bundle and validates the manifest; source runs can point to a separately rooted runtime."
+    },
+    {
+      "id": "E-070",
+      "kind": "observation",
+      "location": "dist/AnthroForge-0.4.3-source.zip#anthroforge/src/anthroforge",
+      "summary": "The release source archive matches APP text for tissue_policy, skin_source_policy, skin_avbd_capture, object_codec, projects, tissue_codec, document, curve_engines and skin_sources. This check covers nine Python modules."
+    },
+    {
+      "id": "E-071",
+      "kind": "observation",
+      "location": "docs/tasks/evidence/muscle-batching-20261130/unfolding/oblique-packaged-verification.json#stages 10 and 11, source/mirror probes",
+      "summary": "Historical stage 11 records one pelvic layer on all 1,147 rays on each side, 341/341 and 350/350 open arm probes, zero source crossings and zero self-intersections. Stage 10 still had 600 multiple and 547 missing mirrored pelvic hits."
+    },
+    {
+      "id": "E-072",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/reconstruction_stages.py#import_mesh and load_project",
+      "summary": "ORIGINAL and TRANSFERRED can be imported as static meshes or as selected accepted resources from another inspected project."
+    },
+    {
+      "id": "E-073",
+      "kind": "observation",
+      "location": "docs/tasks/abdominal-contents-vcp-20261130.md#Authored deliverable and Abdominal muscles over the bulk",
+      "summary": "A historical packaged run recorded an anisotropic central point volume, a missing Base during capture and no active overlap plan on ten abdominal surfaces. Current source routes point volumes to enclosure."
+    },
+    {
+      "id": "E-074",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_construction.py#construct and sweep",
+      "summary": "Point inflation uses the accepted point frame. Curve inflation sweeps a profile along the accepted path."
+    },
+    {
+      "id": "E-075",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/reconstruction_regions.py#set_region, lineage, compatible",
+      "summary": "Stored regions retain role, topology digest and source lineage, and report unavailability when incompatible. Existing tissue lineage uses source ID."
+    },
+    {
+      "id": "E-076",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/field_domains.py#mesh_domain",
+      "summary": "Material identity hashes vertex count, topology and axes. Position changes alone preserve it."
+    },
+    {
+      "id": "E-077",
+      "kind": "observation",
+      "location": "build/avbd-bounded-20261129/full-project-v3/input.anthroforge#manifest.json, revision 75823",
+      "summary": "Schema 9 contains 33 SCP records, 8 ordinary curves, 417 Fibers, 133 Membranes and 133 tissues. All tissue sources are Membranes. All tissues have owners and empty transform parents. All 417 Fibers use POLYLINE."
+    },
+    {
+      "id": "E-078",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/core/curve_engines.py#decode",
+      "summary": "Curve engines are decoded on the generic curve contract and include ROUTED. Fiber exclusivity is not established by the engine declaration."
+    },
+    {
+      "id": "E-079",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/examples/automatic_routing.json#curve.create",
+      "summary": "The included automation creates a generic ROUTED curve on an SCP with no Fiber or TissueVCP record."
+    },
+    {
+      "id": "E-080",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/quick_fiber.py#create, compute, publish",
+      "summary": "Surface-click authoring expects targets per click, seeds temporary geometry, constructs a ROUTED Fiber, and publishes through an atomic authored job."
+    },
+    {
+      "id": "E-081",
+      "kind": "documentation",
+      "location": "docs/construction_020.md#Create and shape a curve",
+      "summary": "Ordinary drawing accepts view planes, annotation/image planes and scene surfaces. Those inputs have different picking semantics from an explicit guide target."
+    },
+    {
+      "id": "E-082",
+      "kind": "code",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/src/anthroforge/application/tissue_retarget_policy.py#prepare and strategy_changes",
+      "summary": "Retarget assesses allowed inflation and two-sidedness from the source, reconciles fields and constraints, and records strategy changes."
+    },
+    {
+      "id": "E-083",
+      "kind": "test",
+      "location": "C:/Users/alexe/.codex/worktrees/general-agent-instructions/anthroforge/tests/test_assembly_resources.py#test_snapshot_survives_source_removal_and_import_is_single_undo",
+      "summary": "Assembly import owns the captured resources and is undoable as one operation after removal of the source file."
+    },
+    {
+      "id": "E-084",
+      "kind": "observation",
+      "location": "build/avbd-bounded-20261129/full-project-v3/diagnostics/afskin-xdat9e1x/recipe.json#bones and muscles",
+      "summary": "The recorded worker recipe contains 58 skeletal rows and 265 tissue rows, compared with 33 authored SCP records and 133 tissue definitions in the source project."
+    },
+    {
+      "id": "E-085",
+      "kind": "documentation",
+      "location": "docs/tasks/remaining-muscle-assembly.md#Outcome and acceptance",
+      "summary": "The reconstruction task records an existing full assembly workflow and external candidate locations. It does not inventory current external files."
+    }
+  ],
+  "findings": [
+    {
+      "affected_behaviors": [
+        "Guide identity",
+        "empty project and workspace",
+        "undo and cross-document isolation"
+      ],
+      "basis": "supported",
+      "capability": "Guide lifecycle",
+      "category": "decision",
+      "dependency_ids": [
+        "D-001",
+        "D-002"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-001",
+        "E-002",
+        "E-005"
+      ],
+      "id": "Q-001",
+      "impact": "A mandatory evaluated mesh would break legal construction-only documents. Recreating the entity at each rebuild strands references.",
+      "options": [
+        "Expose the stable guide immediately and gate drawing on a usable accepted result.",
+        "Define when an older accepted guide can be inspected or used for an edit, and how the resulting dependency is recorded."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Editing eligibility and the operation that can create the first evaluable guide need a common contract.",
+      "question": "What can the author do before a guide first evaluates, while a rebuild is pending, or after the last usable SCP disappears?",
+      "reasoning": "The singleton is explicit. The note proposes a stable pre-geometry entity. Current AVBD requires an SCP root, and generic construction is already valid without anatomy.",
+      "scenario": "A new document contains reference images and independent curves but no physical SCP. The author opens Guided drawing, adds a grouping root, adds the first usable bone, then deletes or undoes it in a second document tab.",
+      "suggested_owner": "Product and desktop UX"
+    },
+    {
+      "affected_behaviors": [
+        "Guide contributor and mirror scope",
+        "Applied enclosure settings",
+        "Downstream skin settings",
+        "Guide invalidation and reattachment"
+      ],
+      "basis": "supported",
+      "capability": "Guide inputs and settings",
+      "category": "decision",
+      "dependency_ids": [
+        "D-002",
+        "D-024"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-003",
+        "E-004",
+        "E-005",
+        "E-055",
+        "E-006"
+      ],
+      "id": "Q-002",
+      "impact": "Using the wrong settings can move every existing landmark when an author only intended to tune skin. Ignoring a genuine enclosure change leaves landmarks attached to obsolete anatomy.",
+      "options": [
+        "Use the accepted SCP enclosure stage and declare exactly which contributor and builder settings it reads.",
+        "Give the guide its own persisted SCP scope and settings and define how downstream skin consumes the result."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Authors need to know which changes can replace the surface used by every guided construction.",
+      "question": "Which SCP instances and enclosure settings define the guide, and which settings belong exclusively to the outer skin?",
+      "reasoning": "Current AVBD orders physical instances and inherits skeletal settings through the SCP tree. The existing builder distinguishes pending, applied and failed requests. The new guide needs a defined boundary within that lifecycle.",
+      "scenario": "Draw on the pelvis, switch a child bone to a different limb policy, then change only a downstream skin setting. Repeat with an applied configuration and a pending edit. Identify which operations create a new guide generation.",
+      "suggested_owner": "Product and geometry engineering"
+    },
+    {
+      "affected_behaviors": [
+        "first guide generation",
+        "point placement/frame",
+        "AVBD phase order",
+        "abdominal overlap"
+      ],
+      "basis": "supported",
+      "capability": "Abdominal volume and the first guide",
+      "category": "decision",
+      "dependency_ids": [
+        "D-002",
+        "D-004"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-003",
+        "E-018",
+        "E-005",
+        "E-073",
+        "E-074",
+        "E-070"
+      ],
+      "id": "Q-003",
+      "impact": "A circular prerequisite loses the internal volume or feeds it back into its own guide. Moving the center onto the shell changes the intended anatomy.",
+      "options": [
+        "Keep point VCPs downstream and define the treatment of internal volume when the guide uses SCPs alone.",
+        "If an abdomen proxy remains a prerequisite, give it an independently placeable upstream representation and keep guided VCPs downstream."
+      ],
+      "priority": "blocking",
+      "priority_reason": "The phase decision controls whether a document can build the first guide at all.",
+      "question": "How can an author supply the central abdominal volume before drawing the muscles over it?",
+      "reasoning": "The earlier abdominal experiment recorded a capture failure. Current inspected APP and release-source policy routes point Final geometry to enclosure without a paired Base. Neither record defines how an interior center could depend on the guide it helps create.",
+      "scenario": "Start with a rib cage and spine and a central anisotropic abdominal volume that should establish the pre-muscle shell. Require the point to lie on the as-yet unbuilt guide, then attempt the first build and edit its radii.",
+      "suggested_owner": "Product and skin engineering"
+    },
+    {
+      "affected_behaviors": [
+        "SCP primitive generation",
+        "engine switching",
+        "dependency graph",
+        "shared sources"
+      ],
+      "basis": "inferred",
+      "capability": "Cyclic construction dependencies",
+      "category": "regression",
+      "dependency_ids": [
+        "D-003",
+        "D-002"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-002",
+        "E-007"
+      ],
+      "id": "Q-004",
+      "impact": "An indirect SCP → curve → guide → SCP cycle can deadlock evaluation or present stale geometry. A blanket ban on generic shared construction would be wider than necessary.",
+      "options": [],
+      "priority": "blocking",
+      "priority_reason": "The graph must have an evaluable start before dependent tissues can be authored.",
+      "question": "Reject or flag a live cycle when an SCP defining the guide consumes a guided construction, directly or through a shared input. Report the dependency path.",
+      "reasoning": "An SCP and an ordinary surface can both consume a curve. Including that SCP in the guide closes the loop. The guard must check at both edits, including changing the curve engine or changing the guide contributor set.",
+      "scenario": "A pelvis SCP references an ordinary construction curve as part of its primitive. Another non-anatomical surface also consumes that curve. Switch it to GUIDED or replace an SCP curve with an existing GUIDED path. Undo the attempt and inspect both consumers.",
+      "suggested_owner": "Core dependency graph and QA"
+    },
+    {
+      "affected_behaviors": [
+        "landmark editing",
+        "geodesic selection",
+        "remesh recovery",
+        "persistence"
+      ],
+      "basis": "supported",
+      "capability": "Geodesic route intent",
+      "category": "decision",
+      "dependency_ids": [
+        "D-005"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-013",
+        "E-014"
+      ],
+      "id": "Q-005",
+      "impact": "A globally short or nearest reattachment can route a muscle to the other side. Disconnected landmarks may display a chord or stale accepted result as current.",
+      "options": [
+        "Use global shortest segments between ordered landmarks, with explicit tie, closure and disconnection behavior.",
+        "Persist the author's seeded route or pinned waypoints and request local repair when the intended path disappears."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Material and authored paths need stable semantics before a surface or tissue can depend on them.",
+      "question": "How does the author choose and recover the anatomical side of a route with several valid geodesics or disconnected endpoints?",
+      "reasoning": "CGAL exposes global shortest paths between surface locations. Geometry Central can straighten a supplied path to a local geodesic. Both meet a possible reading of the word geodesic. Neither chooses the author's anatomical route.",
+      "scenario": "Place endpoints on opposite sides of a nearly symmetric pelvic structure, choose the long way around with a waypoint and save. Remesh with different face numbering, make the opposite route marginally shorter, then split the guide so an endpoint has no connected route.",
+      "suggested_owner": "Product, geometry engineering and UX"
+    },
+    {
+      "affected_behaviors": [
+        "surface construction",
+        "footprint repair",
+        "source eligibility",
+        "inflation"
+      ],
+      "basis": "supported",
+      "capability": "Surface footprint and interior",
+      "category": "decision",
+      "dependency_ids": [
+        "D-006",
+        "D-007"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-015",
+        "E-010"
+      ],
+      "id": "Q-006",
+      "impact": "A loft can cross the torso between on-guide rails. A correct-looking border can enclose the wrong material or leave the footprint undefined.",
+      "options": [
+        "Store an oriented boundary plus explicit interior seed(s) or selected material region, with defined invalid-loop behavior.",
+        "Limit initial guided surfaces to an explicitly selected simple region and report unsupported shapes before tissue creation."
+      ],
+      "priority": "blocking",
+      "priority_reason": "A boundary or ordinary loft cannot establish which 2D material a tissue owns.",
+      "question": "How is the intended guide region selected and validated when its boundary admits two interiors, a hole, a crossing or a branch?",
+      "reasoning": "Existing LOFT, PATCH and BRANCHED records encode rail consumption and alignment. Choosing an interior on a closed guide requires an additional rule. Inspect the complete interior on the envelope.",
+      "scenario": "Close a loop on the torso and select the small muscle patch or its complement. Join two geodesics across a curved rib cage, add a hole or branch, reverse winding, and inspect the full base after reopening.",
+      "suggested_owner": "Product and geometry engineering"
+    },
+    {
+      "affected_behaviors": [
+        "Radial/PROFILE/NORMAL/grid families",
+        "Side A/B",
+        "per-branch IDs",
+        "profile stations and crop",
+        "defaults"
+      ],
+      "basis": "supported",
+      "capability": "Inflation frames, sides and presets",
+      "category": "decision",
+      "dependency_ids": [
+        "D-004",
+        "D-007"
+      ],
+      "evidence_ids": [
+        "E-008",
+        "E-015",
+        "E-010",
+        "E-074",
+        "E-016",
+        "E-009"
+      ],
+      "id": "Q-007",
+      "impact": "A legal-looking source can rotate a bulk, turn an outward layer inward, exchange sides or silently lose directional inflation when a raw triangle patch takes the old loft's place.",
+      "options": [
+        "Define a material chart where directional or branched strategies need it, including reversal, side and seam identities.",
+        "Specify which presets remain available on a point, a path, a regular patch or an irregular patch, and show why an unavailable mode is excluded."
+      ],
+      "priority": "blocking",
+      "priority_reason": "The new source names do not specify directional information needed by existing tissue families.",
+      "question": "What local frame, axes, sidedness and part identities does each supported source supply to inflation and presets?",
+      "reasoning": "The old capability matrix distinguishes ordinary open lofts from closed/branched shapes and exact backing. A footprint does not inherently carry material axes or point roll.",
+      "scenario": "An eccentric bulk was sized in Anchor axes, a Rim tapers along its open path, and a two-sided branched oblique has part-specific settings. Replace their construction contracts, reverse a loop or flip the guide, then adjust Section Profile or switch presets.",
+      "suggested_owner": "Tissue geometry and product"
+    },
+    {
+      "affected_behaviors": [
+        "curve sweep and point inflation",
+        "AVBD capability",
+        "support region",
+        "skin scope"
+      ],
+      "basis": "supported",
+      "capability": "Skin participation for points and curves",
+      "category": "decision",
+      "dependency_ids": [
+        "D-004",
+        "D-008"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-003",
+        "E-017",
+        "E-018",
+        "E-074"
+      ],
+      "id": "Q-008",
+      "impact": "The authored paths may be valid while capture requires a 2D base unavailable to either lower-dimensional source, or expands onto unrelated skin.",
+      "options": [
+        "Use a material-domain strip/region derived from profile or explicit width for eligible lower-dimensional displacement.",
+        "Give each domain a distinct declared physical role or explicit non-participating state with author-visible reasons."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Three authored types do not identify a region of skin or a solver phase.",
+      "question": "What skin region, if any, does a guided point or curve affect, and how do width, caps and thickness determine it?",
+      "reasoning": "A point and a path each have zero area. Current APP routes point Final to enclosure and rejects curve-based AVBD input. A finished swept volume can exist without any defined patch of skin to displace.",
+      "scenario": "Create an open geodesic VCP with finite profile width on a thin limb, a closed loop on the same guide, and a guided point close to a neighboring sheet. Invoke draft build for each and vary the width across a seam.",
+      "suggested_owner": "Product and solver engineering"
+    },
+    {
+      "affected_behaviors": [
+        "Reprojection and explicit rebind",
+        "field/crop/constraints",
+        "named regions and review freshness",
+        "historical geometry"
+      ],
+      "basis": "supported",
+      "capability": "Landmarks after guide regeneration",
+      "category": "decision",
+      "dependency_ids": [
+        "D-006",
+        "D-017"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-040",
+        "E-075",
+        "E-076",
+        "E-033",
+        "E-034"
+      ],
+      "id": "Q-009",
+      "impact": "Face indices, nearest points or equal counts can silently move tissue, constraints or signed-off regions to different anatomy. One bad patch should not falsely invalidate unrelated material history.",
+      "options": [
+        "Accept a mapped landmark only with evidence of the original component, side and intended region.",
+        "Keep the prior accepted result inspectable and expose which landmarks or dependent regions require explicit redefinition."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Landmark positions, field membership and anatomical reviews have separate validity conditions.",
+      "question": "After an SCP edit or remesh, what proves a landmark still identifies the same anatomical material, and what needs local repair when that proof fails?",
+      "reasoning": "A stable source ID, equal vertex counts or nearby geometry can all survive a change of anatomical sheet. Reconstruction already distinguishes historical regions from regions compatible with current material.",
+      "scenario": "A material landmark and a painted fixed region lie on the pelvis beside a near-contact arm. A bone move changes tessellation or closes a passage. Two candidate faces are close, or the source ID and triangle layout remain the same while the intended patch switches sides. A crop and saved anatomical review refer to the old region.",
+      "suggested_owner": "Geometry, reconstruction and QA"
+    },
+    {
+      "affected_behaviors": [
+        "AVBD capture and native seed selection",
+        "displacement",
+        "repair",
+        "material inspection"
+      ],
+      "basis": "supported",
+      "capability": "Material after skin displacement",
+      "category": "decision",
+      "dependency_ids": [
+        "D-008",
+        "D-009"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-017",
+        "E-071",
+        "E-019"
+      ],
+      "id": "Q-010",
+      "impact": "Current nearest-shell projection could move the arm-facing layer or an adjacent fold while still passing geometric clearance. Equal buffer dimensions do not prove anatomical correspondence.",
+      "options": [
+        "Carry material lineage from the original accepted guide through deformation/remeshing, and fail or repair if correspondence is lost.",
+        "Restrict intermediate topology changes until an equivalent validated mapping can be supplied."
+      ],
+      "priority": "blocking",
+      "priority_reason": "The motivating behavior cannot be accepted if material identity is rediscovered on already-deformed skin.",
+      "question": "How does the skin worker find the original guide material after an earlier tissue has displaced or remeshed the shell?",
+      "reasoning": "The inspected experimental worker projects vertices to the current shell before choosing a movement collar. Paired base and target triangles do not identify material on the remeshed shell. Rebinding authoring landmarks after a bone edit is a separate operation.",
+      "scenario": "Record an oblique patch on the original guide. Displace skin toward the arm with another tissue, remesh locally, then apply the oblique. Compare the skin material that moved with the original patch and its collar.",
+      "suggested_owner": "Skin and solver engineering"
+    },
+    {
+      "affected_behaviors": [
+        "tissue stacking",
+        "skin displacement order",
+        "material collar",
+        "checkpoint reuse"
+      ],
+      "basis": "supported",
+      "capability": "Overlapping tissue footprints",
+      "category": "decision",
+      "dependency_ids": [
+        "D-010",
+        "D-009"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-017",
+        "E-015",
+        "E-005",
+        "E-073",
+        "E-019",
+        "E-020"
+      ],
+      "id": "Q-011",
+      "impact": "The second contributor can overwrite protected material, double displacement or lose the first footprint. Independent tissue stacking can be mistakenly treated as the skin composition rule.",
+      "options": [
+        "Declare ordered composition with explicit precedence, eligible participants and immutable unaffected material.",
+        "Define joint or order-independent composition on the overlap with a specified underlying tissue relationship."
+      ],
+      "priority": "blocking",
+      "priority_reason": "One-footprint correctness cannot define the visible result of two overlapping tissues.",
+      "question": "Which tissue moves shared skin when guide footprints overlap, and what determines order, accumulation and the movement collar?",
+      "reasoning": "The inspected skin pipeline traverses tissue records in document order and sorts instances. Tissue-to-tissue stacking has its own eligibility, provider, side and exclusion rules. Reversing creation order or disabling stacking makes the distinction observable.",
+      "scenario": "Create partially overlapping rectus/oblique footprints, assign stacking off, then on with explicit provider ordering for eligible surface tissues. Build A→B and B→A, move one boundary and retry only the eligible suffix.",
+      "suggested_owner": "Product and skin engineering"
+    },
+    {
+      "affected_behaviors": [
+        "Read-only mirror instances",
+        "exact reflection",
+        "guide correspondence",
+        "bilateral skin physical stages"
+      ],
+      "basis": "supported",
+      "capability": "Mirrors on asymmetric guides",
+      "category": "decision",
+      "dependency_ids": [
+        "D-011",
+        "D-008"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-021",
+        "E-022"
+      ],
+      "id": "Q-012",
+      "impact": "Independent reprojection breaks the approved mirror contract. Unconditional reflection can violate the new prerequisite and move the wrong right-hand skin patch.",
+      "options": [
+        "Retain strict reflected geometry and surface the missing or ambiguous opposite-side correspondence during skin construction.",
+        "Allow separate opposite-side authored tissue for cases requiring independent guide conformity. Any change to strict mirror semantics needs an explicit new contract."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Both strict reflection and guaranteed guide contact cannot always hold for the same opposite-side geometry.",
+      "question": "What happens to the reflected tissue and its outer-skin contribution when its exact mirror lies off the opposite side of the guide?",
+      "reasoning": "The confirmed mirror rule preserves exact reflection even in asymmetric surroundings and suppresses redundant instances. The new physical contribution can lack a valid guide footprint while the existing reflected display is well defined.",
+      "scenario": "Mirror the left oblique about its shifted plane. Move only the right pelvis so the reflected landmarks leave the right-hand guide. A midline crossing symmetric loop or mirrored-row surface is already complete. A second automatic instance would double its contribution.",
+      "suggested_owner": "Product and symmetry geometry"
+    },
+    {
+      "affected_behaviors": [
+        "Shape-only vs shape-and-transform",
+        "reference-frame/pose conversion",
+        "parent motion",
+        "model/world units",
+        "mirror and crop"
+      ],
+      "basis": "supported",
+      "capability": "Placement by curve consumers",
+      "category": "decision",
+      "dependency_ids": [
+        "D-012",
+        "D-004"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-002",
+        "E-007",
+        "E-023"
+      ],
+      "id": "Q-013",
+      "impact": "A valid geodesic can be translated off its material after validation or transformed twice, yielding a VCP that violates its defining guarantee.",
+      "options": [
+        "Allow only placements that demonstrably preserve the same guide material.",
+        "Require a deliberate guide-side rebind for a moved guided use, preserving ordinary consumers' independent placement."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Checking the engine on a source curve cannot guarantee the consumed path stays on the guide.",
+      "question": "Which ranges, reversals and consumer transforms remain valid for a guided VCP source?",
+      "reasoning": "Existing consumer-owned placement explicitly allows different frames and matrices for shared curves. The guaranteed membership of the consumed geometry needs to be checked at the surface/point of use.",
+      "scenario": "Two consumers share one on-guide curve. An ordinary construction uses Shape only with an offset. A muscle surface applies its own CurveUse matrix or shares a rotated/scaled parent with its guide. After moving the parent, the generic consumer should still keep its legitimate placement while the muscle footprint must remain on the envelope.",
+      "suggested_owner": "Geometry and core architecture"
+    },
+    {
+      "affected_behaviors": [
+        "picking",
+        "construction transform",
+        "mirroring",
+        "capture normalization",
+        "point/curve profile direction"
+      ],
+      "basis": "inferred",
+      "capability": "Spatial frame and instance checks",
+      "category": "regression",
+      "dependency_ids": [
+        "D-011",
+        "D-012",
+        "D-008"
+      ],
+      "evidence_ids": [
+        "E-017",
+        "E-021",
+        "E-074",
+        "E-009",
+        "E-023",
+        "E-022"
+      ],
+      "id": "Q-014",
+      "impact": "Applying a mirror or transform twice, using a world normal as a local axis or reflecting onto absent material can move, invert or double the footprint.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Frame mistakes survive simple origin-centered checks and produce displaced mirrored anatomy.",
+      "question": "Verify world, parent, mirror and worker coordinates identify the same accepted material and each intended instance is applied once.",
+      "reasoning": "The existing system composes source and tissue frames, per-use transforms, spatial mirrors and worker normalization. Exercise shifted origins and nonidentity frames after choosing the asymmetric-mirror policy.",
+      "scenario": "Place a guided stroke with a nonidentity parent and transformed root, mirror its consumer, reverse the path and edit a shape-only/shape-and-transform use. Submit both instances and a central point to the worker, save and reopen.",
+      "suggested_owner": "Geometry engineering and QA"
+    },
+    {
+      "affected_behaviors": [
+        "Create from selection",
+        "source navigation",
+        "branch/junction identity",
+        "remaining consumers",
+        "history"
+      ],
+      "basis": "supported",
+      "capability": "Source sharing, independence and undo",
+      "category": "regression",
+      "dependency_ids": [
+        "D-013"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-024",
+        "E-002",
+        "E-025",
+        "E-026",
+        "E-077"
+      ],
+      "id": "Q-015",
+      "impact": "Hidden copies suppress expected live edits. Copying the singleton creates the wrong authority. Deleting a shared path damages the survivor. Failed creation should not publish provisional construction.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Direct sharing changes the scope of subsequent edits and is easy to break through old conversion callers.",
+      "question": "Verify shared edits reach both tissues, Make Independent copies just the selected source graph, and delete/undo preserves surviving references.",
+      "reasoning": "The archived authoring project has 133 membrane-sourced tissues with populated owners and empty transform parents. Dependencies, ownership and parenting must be tested separately, including when a shared junction is copied and the single guide is referenced.",
+      "scenario": "A/B use one guided surface, two paths share a junction and another surface uses one path. Change it from A's source editor, make A independent, change its new path, then delete A and undo/redo. Attempt to delete B's still-referenced source.",
+      "suggested_owner": "Application graph and QA"
+    },
+    {
+      "affected_behaviors": [
+        "Source mutation, retarget, engine switching",
+        "UI/CLI validation",
+        "shared graph and undo"
+      ],
+      "basis": "supported",
+      "capability": "A shared source becomes ineligible",
+      "category": "decision",
+      "dependency_ids": [
+        "D-013",
+        "D-012"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-024",
+        "E-002",
+        "E-010",
+        "E-026"
+      ],
+      "id": "Q-016",
+      "impact": "A VCP may stay marked valid with a partially free base. Rejecting generic edits globally would unnecessarily block independent construction.",
+      "options": [
+        "Refuse an incompatible change while guided dependents use the source and name the affected objects.",
+        "Allow the ordinary edit, retain accepted tissue with explicit invalid status, and expose a repair, retarget or independent-copy action."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Valid-at-creation alone cannot enforce the new model for a live shared construction.",
+      "question": "What happens to dependent VCPs if a shared guided source is edited into an ordinary or partly off-guide construction?",
+      "reasoning": "Existing APIs and GUI can create or modify ordinary engine/branches. GUIDED labels on a parent cannot identify the eligibility of every consumed part or a true patch interior.",
+      "scenario": "Create a VCP from a guided surface. Switch one of its constituent curves to Bézier, add an off-guide branch via an existing drawing tool, or replace a row with an ordinary curve through the API. Another non-tissue surface still uses that shared row.",
+      "suggested_owner": "Product and application authoring"
+    },
+    {
+      "affected_behaviors": [
+        "authoring/API response",
+        "object ownership",
+        "construction conversion",
+        "headless commands",
+        "retarget",
+        "mesh input versus evaluated mesh"
+      ],
+      "basis": "supported",
+      "capability": "VCP creation across entry points",
+      "category": "regression",
+      "dependency_ids": [
+        "D-013",
+        "D-004"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-024",
+        "E-008",
+        "E-048",
+        "E-009",
+        "E-026"
+      ],
+      "id": "Q-017",
+      "impact": "A UI-only restriction could leave scripts able to create arbitrary or half-published tissues.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "The source restriction concerns every producer and cannot be enforced by the new UI alone.",
+      "question": "Verify creation, presets, retarget and command fixtures enforce the same guided eligibility and leave no partial objects after a rejected operation.",
+      "reasoning": "The current create path automatically converts ordinary construction and can return a different result shape. Shared validation must distinguish an accepted guided definition from coincident samples. Existing Manual or pending sources need an explicit status policy.",
+      "scenario": "Through desktop and named commands, try an eligible guide-based construction, an ordinary curve with identical coordinates, a mixed-rail surface, an off-guide copy, and a raw mesh. Check returned IDs, undo history, retained outputs and pending jobs.",
+      "suggested_owner": "Authoring engineering and QA"
+    },
+    {
+      "affected_behaviors": [
+        "Reconstruction/inspection evidence",
+        "mesh import",
+        "normal creation and retarget",
+        "evaluated mesh persistence"
+      ],
+      "basis": "supported",
+      "capability": "Evaluated and reference meshes",
+      "category": "regression",
+      "dependency_ids": [
+        "D-004",
+        "D-032"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-040",
+        "E-072",
+        "E-009"
+      ],
+      "id": "Q-018",
+      "impact": "A file-wide mesh ban destroys established comparison workflows. A generic mesh-as-guide patch shortcut restores the arbitrary off-envelope problem.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Mesh geometry has both an explicitly valid non-authoring use and a newly prohibited authoring use.",
+      "question": "Keep generated VCP triangles and imported comparison meshes usable while refusing a raw mesh as an authored VCP source.",
+      "reasoning": "Reconstruction accepts mesh-only ORIGINAL and TRANSFERRED stages. The three-domain requirement constrains the authored base. Accepted output can still use triangles and may be retained for comparison.",
+      "scenario": "Import an external oblique scan as ORIGINAL or TRANSFERRED, overlay a new guided VCP, then attempt Create Tissue or retarget with the reference mesh. Save and reopen to compare valid accepted triangles and historical evidence.",
+      "suggested_owner": "Reconstruction and file QA"
+    },
+    {
+      "affected_behaviors": [
+        "legacy independent curves",
+        "engine picker",
+        "named commands",
+        "tissue eligibility",
+        "ROUTED diagnostics"
+      ],
+      "basis": "supported",
+      "capability": "Generic ROUTED curves",
+      "category": "decision",
+      "dependency_ids": [
+        "D-012",
+        "D-005"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-078",
+        "E-002",
+        "E-079",
+        "E-077"
+      ],
+      "id": "Q-019",
+      "impact": "Removing decoding breaks standalone inputs. Keeping an unconstrained create/promote path for tissue bypasses the new source contract.",
+      "options": [
+        "Permit independent ROUTED read/edit/evaluate with deprecation feedback while removing it from new guided-VCP authoring.",
+        "Retain read/evaluation for independent curves with restricted creation/editing under an explicit policy."
+      ],
+      "priority": "design",
+      "priority_reason": "A published CLI recipe directly contradicts the assumption that only Fiber authoring uses ROUTED.",
+      "question": "What can users do with a standalone ROUTED construction after deprecation, including creating, opening, editing, copying and evaluating it?",
+      "reasoning": "The public automatic-routing example creates an ordinary ROUTED curve. In the archived full assembly, all 417 Fibers are POLYLINE. Testing for the ROUTED engine cannot reliably identify legacy VCPs.",
+      "scenario": "Open the existing generic curve-only automatic-routing fixture. Duplicate it, change routing settings, bind it into an ordinary SCP construction and try to make it a VCP. Try the same through CLI and desktop engine picker.",
+      "suggested_owner": "Product and construction engineering"
+    },
+    {
+      "affected_behaviors": [
+        "Non-VCP attached construction",
+        "Quick Fiber",
+        "Generic surface and SCP consumers",
+        "Topology guides",
+        "Public authoring operations"
+      ],
+      "basis": "supported",
+      "capability": "Attached construction outside VCPs",
+      "category": "decision",
+      "dependency_ids": [
+        "D-013",
+        "D-012",
+        "D-026"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-024",
+        "E-002",
+        "E-080",
+        "E-079"
+      ],
+      "id": "Q-020",
+      "impact": "Retiring every attached construction operation can break a supported independent consumer. Keeping a conversion to tissue can reintroduce arbitrary VCP sources.",
+      "options": [
+        "Retain explicit construction-only capabilities with independent consumers.",
+        "Retire or replace the affected commands and define the alternative operations for supported construction and topology workflows."
+      ],
+      "priority": "design",
+      "priority_reason": "Existing independent construction consumers need a documented replacement or retained operation if their attached subclasses are retired.",
+      "question": "Which standalone Anchor, Fiber, Membrane and Quick Fiber operations still serve non-VCP consumers, and what replaces any retired entry point?",
+      "reasoning": "Quick Fiber currently captures surface clicks and creates a ROUTED Fiber. Existing construction and topology use Fibers directly. The requested removal of the distinction for VCP authoring does not alone specify those non-VCP workflows.",
+      "scenario": "Use an attached Fiber as an ordinary construction input or topology guide, then invoke Quick Fiber from the desktop or a script in a document without tissues.",
+      "suggested_owner": "Product and construction authoring"
+    },
+    {
+      "affected_behaviors": [
+        "Outliner/navigation",
+        "draw/pick filter",
+        "guide visibility",
+        "focus/lock state",
+        "direct API hit identity"
+      ],
+      "basis": "supported",
+      "capability": "Focused workspaces and picking",
+      "category": "decision",
+      "dependency_ids": [
+        "D-014",
+        "D-015"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-002",
+        "E-027",
+        "E-081",
+        "E-029"
+      ],
+      "id": "Q-021",
+      "impact": "An invisible or wrong-sheet selection can look like a valid guide point. Treating the singleton as a shared owner may expose the entire scene in a focused workspace or hide necessary guide context.",
+      "options": [
+        "Define guide visibility and hit selection under occlusion independently from editable workspace membership.",
+        "Make project-level guide edits explicit while allowing local tissue authoring against the shared surface."
+      ],
+      "priority": "design",
+      "priority_reason": "A first-class guide shared by everything is neither a normal anatomical workspace member nor automatically editable everywhere.",
+      "question": "How can an author pick the intended guide sheet in a focused workspace and see which project-wide edits affect other workspaces?",
+      "reasoning": "Workspace rules follow anatomy/associations and hide/pick state. Existing tools provide bone/plane/image choices. These do not settle guide picking or global controls.",
+      "scenario": "With only the pelvis in the workspace, an artist starts on the pelvis but the nearest front surface is a hidden arm, Final skin or displaced layered tissue. Another workspace relies on the same guide yet should not acquire edit rights to unrelated anatomy.",
+      "suggested_owner": "Desktop UX and product"
+    },
+    {
+      "affected_behaviors": [
+        "pick filtering",
+        "guide visibility",
+        "headless inspection",
+        "snapshot retention",
+        "stale read handling"
+      ],
+      "basis": "inferred",
+      "capability": "Inspection and retained evidence",
+      "category": "regression",
+      "dependency_ids": [
+        "D-015"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-028",
+        "E-029",
+        "E-030"
+      ],
+      "id": "Q-022",
+      "impact": "A nearest visible surface can record an SCP or outer skin hit as a guide point, and a retained inspection may be relabeled current after remesh.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "The user's conformity goal depends on identifying the correct surface before building a tissue.",
+      "question": "Verify desktop, headless inspection and saved evidence report the same target, stage, side and guide revision for a picked footprint.",
+      "reasoning": "Inspection currently separates envelope, topology and Final and retains accepted geometry with its own provenance. A current guide and a retained path from a prior guide can overlap visually.",
+      "scenario": "Leave an old outer skin visible in front of the guide. Pick on the pelvis. Inspect the same ray via API, save a snapshot of the full footprint, rebuild the guide so the hit face disappears and reopen. Compare old retained path/footprint to new authored geometry.",
+      "suggested_owner": "Desktop engineering and QA"
+    },
+    {
+      "affected_behaviors": [
+        "Property discovery and read-only axes",
+        "formula attachment",
+        "transform tools",
+        "shortcut sampling and undo"
+      ],
+      "basis": "supported",
+      "capability": "Shortcuts and formula writers",
+      "category": "decision",
+      "dependency_ids": [
+        "D-016",
+        "D-012"
+      ],
+      "evidence_ids": [
+        "E-002",
+        "E-031",
+        "E-032",
+        "E-023"
+      ],
+      "id": "Q-023",
+      "impact": "Two writers can disagree about the same material point. Silently snapping arbitrary XYZ or deleting the formula changes authored control and may cause a fit to jump sheets.",
+      "options": [
+        "Expose writable material coordinates with meaningful identities and read-only evaluated world positions.",
+        "Allow qualified on-guide writes with explicit rejection or review of incompatible drivers during an engine switch."
+      ],
+      "priority": "design",
+      "priority_reason": "Drivers provide a headless write path that can bypass viewport snapping or overwrite material intent.",
+      "question": "Which guided properties can formulas and shortcuts drive, and what happens to an existing XYZ writer when ordinary knots become guide landmarks?",
+      "reasoning": "The catalog exposes Curve.points and Point.position numerically, while guards enforce a single enabled formula per component. The new authoring coordinate type and admissible degrees of freedom are open.",
+      "scenario": "An existing generic curve has a driver writing one knot's X component. Make the curve guided, drag that landmark, advance its driver and move the underlying SCP with a different shortcut. A shortcut fit samples this sequence out of view.",
+      "suggested_owner": "Controls and authoring architecture"
+    },
+    {
+      "affected_behaviors": [
+        "source replacement",
+        "field domains",
+        "crop and constraint masks",
+        "stack regions",
+        "paint previews"
+      ],
+      "basis": "supported",
+      "capability": "Paint, fields, crop and review regions",
+      "category": "regression",
+      "dependency_ids": [
+        "D-017"
+      ],
+      "evidence_ids": [
+        "E-040",
+        "E-039",
+        "E-075",
+        "E-076",
+        "E-033",
+        "E-034",
+        "E-035",
+        "E-036"
+      ],
+      "id": "Q-024",
+      "impact": "Count/closure or connectivity equality can accept values on a different anatomical site. Automatic reset loses authored material or allows an old paint stroke onto the replacement.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Silent changes to material fields can change anatomy while topology checks and counts still pass.",
+      "question": "Verify reversal, retargeting and guide reattachment preserve compatible authored fields and reject a stale stroke or mismatched anatomical region.",
+      "reasoning": "Point fields can share one signature. Curve fields can share sample count and closure. Equal connectivity and material axes also fail to prove anatomical identity on a replacement surface. Check reviewed losses, old evidence and undo.",
+      "scenario": "Paint an asymmetric weight near one end of a guided curve and add a constrained/cropped region on a patch. Retarget or reverse the curve with the same resolution and closure, or reselect an equal-layout patch on the opposite side. Commit a previously prepared stroke. Undo and reopen.",
+      "suggested_owner": "Tissue engineering and QA"
+    },
+    {
+      "affected_behaviors": [
+        "Base/Final capability",
+        "target-relative regions",
+        "field losses",
+        "retarget options and approval",
+        "dependency cycles"
+      ],
+      "basis": "supported",
+      "capability": "Target roles and tissue constraints",
+      "category": "regression",
+      "dependency_ids": [
+        "D-018",
+        "D-017"
+      ],
+      "evidence_ids": [
+        "E-015",
+        "E-082",
+        "E-039",
+        "E-037",
+        "E-038",
+        "E-034"
+      ],
+      "id": "Q-025",
+      "impact": "A global removal of anatomical links could erase still-valid target constraints. Substituting Final for a missing Base changes physical meaning and can pass while producing the wrong shape.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Decoupling source attachment must preserve still-supported dependent relationships.",
+      "question": "Verify explicit Base, Final and SCP targets survive eligible retargeting, with reviewed failure for a role the replacement source can no longer supply.",
+      "reasoning": "Source binding and target constraints have different dependencies. Some downstream consumers need an accepted tissue Base, others its Final. Existing role tests prohibit silently rebinding Base consumers to Final.",
+      "scenario": "Attach an external construction or regional constraint to a tissue's accepted Base and another to its Final. Retarget that tissue to a guided path. Inspect losses and undo. If constraints may still target SCPs, change their target without changing the guided base.",
+      "suggested_owner": "Tissue authoring and QA"
+    },
+    {
+      "affected_behaviors": [
+        "Variant support pinning",
+        "refresh",
+        "current vs historical comparison",
+        "changed-dependent review",
+        "one promotion undo"
+      ],
+      "basis": "supported",
+      "capability": "Variants, checkpoints and promotion",
+      "category": "decision",
+      "dependency_ids": [
+        "D-019"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-040",
+        "E-041",
+        "E-050",
+        "E-042"
+      ],
+      "id": "Q-026",
+      "impact": "Reading the live guide mutates the meaning of pinned work. Treating each checkpoint as an editable project singleton can leak global configuration or stale results on promotion.",
+      "options": [
+        "Pin the accepted guide for tissue-only variants and refresh deliberately.",
+        "When a variant edits guide inputs, evaluate a private candidate generation and reconcile its material on promotion, or explicitly limit that operation."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Project-level singleton and isolated alternatives imply different ownership for guide identity and geometry.",
+      "question": "Which guide revision does a reconstruction variant use, and how are a changed skeleton and an edited variant reconciled on promotion?",
+      "reasoning": "Existing variant isolation, immutable checkpoints, manual refresh and explicit promotion are confirmed, but a guide spanning chosen anatomy and external support is new.",
+      "scenario": "Fork a checkpoint containing the oblique, edit the accepted pelvis, return to the inactive variant and refresh supports. Separately fork a variant that includes pelvis and muscle, change the bone, and promote after another accepted guide edit.",
+      "suggested_owner": "Reconstruction product and architecture"
+    },
+    {
+      "affected_behaviors": [
+        "Skeleton Update assessment",
+        "dependent failures",
+        "Manual modes",
+        "skin impact",
+        "undo"
+      ],
+      "basis": "supported",
+      "capability": "Whole-skeleton replacement",
+      "category": "decision",
+      "dependency_ids": [
+        "D-020",
+        "D-024"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-043",
+        "E-075",
+        "E-044"
+      ],
+      "id": "Q-027",
+      "impact": "Reusing the old guide yields a false successful review. Rebuilding all Draft/Final skin with Apply would violate the current qualified integration contract.",
+      "options": [
+        "Evaluate an isolated candidate guide, report affected dependents and publish only the agreed results in one undoable Apply.",
+        "Keep the guide unresolved until a separate explicit rebuild and show which dependent reviews cannot yet establish success."
+      ],
+      "priority": "blocking",
+      "priority_reason": "Current skeleton update promises both dependent assessment and an explicit no-Draft-regeneration boundary.",
+      "question": "What guide and tissue results can Update Skeleton use for preview and publish on Apply when replacement bones invalidate landmarks?",
+      "reasoning": "The replacement contract assesses all affected destination definitions, including Manual tissues, and leaves Draft, topology and fits to later regeneration. A first-class guide upstream of the reviewed tissues affects what can be proved before Apply.",
+      "scenario": "Replace pelvis geometry during a whole-skeleton update while the oblique is Manual. The old guide material is ambiguous on the new skeleton and the prior Final skin is displayed. Inspect Before/After, cancel once and then apply a reviewed candidate.",
+      "suggested_owner": "Skeleton update product and architecture"
+    },
+    {
+      "affected_behaviors": [
+        "Assembly dependency closure",
+        "typed remap",
+        "world placement",
+        "unresolved reference repair",
+        "repeat import"
+      ],
+      "basis": "supported",
+      "capability": "Cross-project guided import",
+      "category": "decision",
+      "dependency_ids": [
+        "D-021",
+        "D-006"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-012",
+        "E-045",
+        "E-046",
+        "E-083",
+        "E-047"
+      ],
+      "id": "Q-028",
+      "impact": "Source IDs or faces cannot silently map to another project. Copying the singleton can introduce two guides or drag the whole source skeleton into a selective import.",
+      "options": [
+        "Rebind only when the destination can verify the material match.",
+        "Allow an explicitly unresolved import with source evidence and a reviewed destination-side repair."
+      ],
+      "priority": "blocking",
+      "priority_reason": "The source singleton cannot simply be copied into a populated destination.",
+      "question": "How does a selected tissue acquire a valid footprint on the destination project's different or unevaluated guide?",
+      "reasoning": "Existing selective assembly preserves source sharing and leaves destination global state authoritative. Exercise importing a single muscle, a multi-bone patch and a detached snapshot after removal of the source package.",
+      "scenario": "Import one oblique and its branched, shared construction into a destination whose pelvis was rotated or remeshed. Repeat into a document with no evaluated guide.",
+      "suggested_owner": "Assembly product and application"
+    },
+    {
+      "affected_behaviors": [
+        "Assembly inventory/scope",
+        "workspace association",
+        "following sources vs anatomical membership"
+      ],
+      "basis": "supported",
+      "capability": "Finding tissues associated with a bone",
+      "category": "decision",
+      "dependency_ids": [
+        "D-021",
+        "D-014"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-002",
+        "E-045",
+        "E-046",
+        "E-027",
+        "E-077"
+      ],
+      "id": "Q-029",
+      "impact": "A traversal through the singleton includes almost the whole body, while legacy attachment traversal returns nothing. Geometric proximity alone could include muscles the author never intended.",
+      "options": [
+        "Use explicit non-binding anatomy associations/collections to select related VCPs without affecting geometry",
+        "Retire or relabel the optional expansion and require direct tissue selection, preserving named workspace membership"
+      ],
+      "priority": "design",
+      "priority_reason": "A bone selection no longer implies a set of attached muscles.",
+      "question": "What replaces Include attached tissues and bone-focused discovery after VCPs lose SCP source bindings?",
+      "reasoning": "Optional expansion follows support chains, while required construction is copied by references. Neither empty transform parents nor the document-wide guide identifies the relevant muscles. A patch may span both ilium and ribs.",
+      "scenario": "Select the pelvis subtree for assembly and enable Include attached tissues. An oblique covers both ribs and ilium and a second muscle shares part of the same guide. Neither has an SCP binding. Then open the pelvis-only workspace.",
+      "suggested_owner": "Product and assembly"
+    },
+    {
+      "affected_behaviors": [
+        "format discriminator",
+        "open and import",
+        "resource allocation",
+        "recovery",
+        "variant baseline",
+        "transactional adoption"
+      ],
+      "basis": "supported",
+      "capability": "Unsupported VCP rejection",
+      "category": "regression",
+      "dependency_ids": [
+        "D-022"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-048",
+        "E-049",
+        "E-051",
+        "E-050",
+        "E-052",
+        "E-054",
+        "E-077"
+      ],
+      "id": "Q-030",
+      "impact": "A discriminator based on transform parent, engine or triangle presence can miss real legacy tissues or reject independent constructions. The archived example has no nonempty tissue parents and all its Fibers use POLYLINE.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "The unsupported-VCP rule applies wherever a project is decoded, including embedded project scenes.",
+      "question": "Verify all whole-document readers reject an unsupported VCP before replacing the open session, including a VCP found only in a stored reconstruction scene.",
+      "reasoning": "The current decoder reconstructs missing stage and material fields. A test must distinguish an explicitly supported guided record from an old tissue before legacy defaults make it appear valid. Use a known legacy package, mixed top-level data, a stored scene, recovery and a dirty session.",
+      "scenario": "Put an old VCP last in a mixed package, then only inside a retained scene. Try Open, CLI open, recovery restore and whole-document inspection from a dirty session. Check the diagnostic, prior session and absence of partial records. Also try a supported VCP-free file with ordinary ROUTED construction.",
+      "suggested_owner": "Persistence engineering and QA"
+    },
+    {
+      "affected_behaviors": [
+        "Selective assembly inspection",
+        "Update Skeleton from Project",
+        "Project reference-stage import",
+        "VCP-free data boundaries"
+      ],
+      "basis": "supported",
+      "capability": "Using an independent skeleton from a mixed archive",
+      "category": "decision",
+      "dependency_ids": [
+        "D-022",
+        "D-021",
+        "D-032"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-045",
+        "E-043",
+        "E-051",
+        "E-072",
+        "E-050",
+        "E-052",
+        "E-077"
+      ],
+      "id": "Q-031",
+      "impact": "The decision determines whether valid bones in a mixed archive are accessible through these tools. It does not change the unsupported VCP rule.",
+      "options": [
+        "Keep whole-document inspection and report the unsupported VCP for mixed archives at these entry points.",
+        "Specify a separately scoped extraction of independently verifiable supported records with clear exclusions and no legacy VCP decode."
+      ],
+      "priority": "design",
+      "priority_reason": "Returning the explicit unsupported-VCP error is a coherent default. A separately supported extraction workflow changes the scope of assembly and skeleton update.",
+      "question": "Must selective skeleton or reference-stage import fail at the same whole-package boundary as Open, or is a separate read-only, VCP-free extraction operation in scope?",
+      "reasoning": "Today both operations inspect the document before selecting records. No path may instantiate, accept, skip silently, or convert an old VCP. The observable question is whether an operation that never reads or depends on those records should exist.",
+      "scenario": "A legacy project contains valid bones and old tissue. Ordinary Open fails as requested. An author then tries Update Skeleton from Project or requests a reference stage that depends only on a supported bone.",
+      "suggested_owner": "Product and file format"
+    },
+    {
+      "affected_behaviors": [
+        "normal/extended storage",
+        "autosave",
+        "accepted versus pending state",
+        "resource pruning",
+        "history"
+      ],
+      "basis": "supported",
+      "capability": "Save, recovery and resource ownership",
+      "category": "regression",
+      "dependency_ids": [
+        "D-023",
+        "D-022"
+      ],
+      "evidence_ids": [
+        "E-001",
+        "E-056",
+        "E-055",
+        "E-053",
+        "E-052",
+        "E-054",
+        "E-030"
+      ],
+      "id": "Q-032",
+      "impact": "Normal save strips all checkpoints. Treating the only authorable guide or material map as a checkpoint can produce unbound constructions on recovery.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "The new authored entity must survive common project formats and recovery independently of optional resume data.",
+      "question": "Round-trip the guide, authored material references and accepted outputs through both file formats, recovery, Save As and undo/redo after deleting worker temporaries.",
+      "reasoning": "Ordinary saves and recovery omit resumable checkpoints. Extended saves retain eligible durable checkpoints. The source or equivalent durable state needed to rebuild an authorable guide must survive both paths, including stored variants.",
+      "scenario": "Save a project containing one accepted guide, a pending VCP, an accepted outer skin and transient/durable displacement work to both file extensions. Close/delete the worker folder, reopen each, then restore an ordinary recovery file and compare references.",
+      "suggested_owner": "Persistence and evaluation engineering"
+    },
+    {
+      "affected_behaviors": [
+        "job supersession",
+        "accepted guide versus pending skin",
+        "manual results",
+        "undo/redo",
+        "resource ownership"
+      ],
+      "basis": "inferred",
+      "capability": "Jobs, partial failure and undo",
+      "category": "regression",
+      "dependency_ids": [
+        "D-024"
+      ],
+      "evidence_ids": [
+        "E-001",
+        "E-056",
+        "E-057",
+        "E-058"
+      ],
+      "id": "Q-033",
+      "impact": "Late jobs can pair G1 material with G2 anatomy or publish source-project geometry into a different document. A partial checkpoint could be mistaken for authorable geometry.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Existing contracts for accepted outputs and failed work must survive adding the guide stage.",
+      "question": "Verify a stale, cancelled or partly successful job cannot publish mixed guide, tissue and skin generations or overwrite a later accepted result.",
+      "reasoning": "Accepted state, pending edits and resumable checkpoints already have separate publication rules. Include Manual updates, a late completion after document switch, and downstream failure after a new guide succeeds.",
+      "scenario": "Start a G1 skin build, edit an SCP to queue G2, change the VCP footprint and undo while G1 finishes. Let the new guide succeed and downstream tissue fail. Retry, undo/redo and open another document before a late callback.",
+      "suggested_owner": "Evaluation engineering and QA"
+    },
+    {
+      "affected_behaviors": [
+        "checkpoint identity",
+        "warm/cold build parity",
+        "resume after failure",
+        "undo retained resources"
+      ],
+      "basis": "supported",
+      "capability": "Incremental rebuild and resume",
+      "category": "regression",
+      "dependency_ids": [
+        "D-025",
+        "D-024"
+      ],
+      "evidence_ids": [
+        "E-056",
+        "E-055",
+        "E-053",
+        "E-059",
+        "E-069"
+      ],
+      "id": "Q-034",
+      "impact": "An obsolete prefix can skip the only computation intended to change. Including all VCPs in the guide key instead would rebuild independent skeletal work on every edit.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "A warm build can succeed with stale material while a cold build is correct.",
+      "question": "Verify a changed side, footprint, order, normalization frame or worker version invalidates the affected checkpoint suffix, while an unchanged prefix remains reusable.",
+      "reasoning": "Ordered recipe rows, physical buffers and runtime identity already participate in resume. A semantic change on the same triangles can change the intended result. Confirm a warm replay agrees with a cold rebuild.",
+      "scenario": "Save an extended project after A and B. Change only A's material-side choice or collaborator patch identity while mesh coordinates still match, then resume. Contrast with appending C unchanged and with changing solver runtime or root frame.",
+      "suggested_owner": "Runtime engineering and QA"
+    },
+    {
+      "affected_behaviors": [
+        "topology guide selection",
+        "annular cuts",
+        "QUADWILD FLOW",
+        "material charts",
+        "mirrored instances"
+      ],
+      "basis": "supported",
+      "capability": "Final topology loops, FLOW and charts",
+      "category": "decision",
+      "dependency_ids": [
+        "D-026"
+      ],
+      "evidence_ids": [
+        "E-004",
+        "E-060",
+        "E-055",
+        "E-061",
+        "E-062"
+      ],
+      "id": "Q-035",
+      "impact": "Class-based dispatch can drop every guide. Treating every closed guided curve as an annulus instead cuts holes for ordinary VCP boundaries. Irregular charts can silently lose FLOW.",
+      "options": [
+        "Give construction an explicit topology role independent of tissue eligibility, with backend-specific capability feedback.",
+        "Specify defaults and overrides that distinguish an annular guide, an open FLOW direction and an ordinary footprint boundary."
+      ],
+      "priority": "design",
+      "priority_reason": "The physical skin may look plausible even when the final topology loses loop cuts and FLOW guidance.",
+      "question": "Which constructions request closed loop topology or open FLOW guidance, and how are those roles distinguished from an ordinary VCP patch boundary?",
+      "reasoning": "Closed accepted Fibers feed a loop path. QuadWild can use explicit open FLOW Fibers and regular material charts from tissues. Enabling every closed boundary would introduce unintended loops. Removing Fiber tests would drop current guidance.",
+      "scenario": "Draw two closed patch boundaries, one intended annular guide and one open FLOW line, with mirrored instances. Run each supported topology backend, change only an explicit role and inspect loops, warnings, flow and affected faces.",
+      "suggested_owner": "Product and topology engineering"
+    },
+    {
+      "affected_behaviors": [
+        "final deformation",
+        "shortcut fitting",
+        "rebuild reason",
+        "updated export",
+        "accepted export"
+      ],
+      "basis": "supported",
+      "capability": "Final deformation, shortcut fitting and export",
+      "category": "regression",
+      "dependency_ids": [
+        "D-027",
+        "D-024"
+      ],
+      "evidence_ids": [
+        "E-055",
+        "E-063",
+        "E-064",
+        "E-065",
+        "E-066",
+        "E-058"
+      ],
+      "id": "Q-036",
+      "impact": "A stale reference trains against inconsistent vertex identities or exports an old shell as updated. A failed isolated rebuild could replace a valid destination.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "A shape-only guide edit can invalidate a trained reference or exported skin without changing displayed topology.",
+      "question": "Verify guide edits choose the correct Final deformation or reference rebuild, and both export policies and shortcut fitting use the intended accepted Final stage.",
+      "reasoning": "Current fitting samples fixed quads, deformation checks topology/retained support, export captures an immutable document and replaces atomically. Include failed rebind and pose-only paths and inspect accepted generation provenance.",
+      "scenario": "Move an SCP without changing correspondence, then change contributor scope or guide material topology. Compare fixed-vertex deformation, fit training and playback, accepted export and isolated updated export. Cancel an update while an existing output file is present.",
+      "suggested_owner": "Skin engineering and QA"
+    },
+    {
+      "affected_behaviors": [
+        "Upcoming Muscle Paint generation/update",
+        "free depth gestures",
+        "attachment strips and branches",
+        "output identity"
+      ],
+      "basis": "supported",
+      "capability": "Muscle Paint product contract",
+      "category": "decision",
+      "dependency_ids": [
+        "D-028"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-067",
+        "E-010"
+      ],
+      "id": "Q-037",
+      "impact": "A future author could generate valid paint output that the VCP workflow cannot consume, or lose the deliberately chosen depth when trying to use it.",
+      "options": [
+        "Redefine eligible painting as guide-native coverage and direction authoring.",
+        "Keep free-depth paintings as construction or reference outputs and explicitly define which additional guided operation is needed.",
+        "Defer affected painting capabilities and update the confirmed specification."
+      ],
+      "priority": "design",
+      "priority_reason": "An existing confirmed design promises outputs that can be ineligible for the reworked tissue model. Its own release contract needs a decision before delivering that workflow.",
+      "question": "How will Muscle Paint handle free depth over gaps, multiple attachment strips and generated branches when the intended VCP must follow the guide?",
+      "reasoning": "The 0.5.0 specification is confirmed and explicitly unimplemented. It generates editable attached construction and does not automatically create a tissue. The conflict affects the handoff from painting to tissue creation.",
+      "scenario": "A painter draws a two-headed muscle between separated bones, adjusts the unsupported span's depth and assigns endpoint strips to several SCPs. Generate creates ordinary attached Fibers and a Membrane according to its confirmed specification. New Create VCP requires a guided footprint.",
+      "suggested_owner": "Product and Muscle Paint owner"
+    },
+    {
+      "affected_behaviors": [
+        "Intrinsic tissue result",
+        "exterior queries",
+        "displacement-stage admission",
+        "Issues and continued authoring"
+      ],
+      "basis": "supported",
+      "capability": "Intersections after inflation",
+      "category": "decision",
+      "dependency_ids": [
+        "D-033",
+        "D-008"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-003",
+        "E-015",
+        "E-019"
+      ],
+      "id": "Q-038",
+      "impact": "Promising success for every conforming base repeats the original failure assumption. Rejecting the accepted editable tissue would change an explicit intersection policy. Continuing outer skin without a diagnostic hides failure.",
+      "options": [
+        "Fail the skin stage with an identified cause and preserve the accepted tissue and previous skin.",
+        "Define a qualified range and diagnostics for handling such intersections during skin construction."
+      ],
+      "priority": "design",
+      "priority_reason": "Guide conformity at the base gives no bound on intersections after inflation. Skin needs a defined outcome while the accepted tissue remains available.",
+      "question": "How should outer skin report or handle an otherwise valid guided tissue that penetrates another region after inflation?",
+      "reasoning": "The implemented tissue contract explicitly allows intrinsic self-intersection. A conforming base still permits an inflated surface to cross itself, neighbouring tissue or a nearby arm. The outer skin needs a bounded result or a diagnostic for that input.",
+      "scenario": "Draw a valid oblique footprint around a concavity, inflate its two sides until the tissue crosses itself or an adjacent arm, then build skin. A separate confirmed placement/inspection still reads the underlying tissue Final.",
+      "suggested_owner": "Product and skin simulation"
+    },
+    {
+      "affected_behaviors": [
+        "Footprint tracing",
+        "Pelvic layer count",
+        "Arm passage and clearance",
+        "Bilateral sections",
+        "Anatomical review"
+      ],
+      "basis": "supported",
+      "capability": "Bilateral anatomical acceptance",
+      "category": "investigation",
+      "dependency_ids": [
+        "D-031",
+        "D-009",
+        "D-008"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-071",
+        "E-019",
+        "E-077",
+        "E-084"
+      ],
+      "id": "Q-039",
+      "impact": "Zero crossings or a favorable view can coexist with displacement of the wrong sheet. The historical stage 10 mirror showed 600 multiple hits and 547 misses despite zero source crossings and zero self-intersections.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "The feature is motivated by a specific wrong-skin failure that can coexist with good global mesh statistics.",
+      "question": "Can a newly authored external oblique move the intended pelvic skin on both sides while preserving clearance and the arm passage after remesh and overlap?",
+      "reasoning": "At historical stage 11, all 1,147 pelvic probes on each side saw one layer, and all 341 source and 350 mirror arm probes remained open. Minimum clearances were also recorded. Repeat comparable sections and probes, trace the full footprint and obtain anatomical review for the newly authored case.",
+      "scenario": "Author a new oblique over the ilium from a skeleton-only fixture. Record its route and full guide footprint, then build once, remesh the pelvis, add an overlapping muscle and repeat for the mirror. Inspect the skin material moved and nearby unclaimed sheets.",
+      "suggested_owner": "Anatomical review and geometry QA"
+    },
+    {
+      "affected_behaviors": [
+        "Landmark interaction",
+        "Guide and route rebuild cost",
+        "Cold and warm replay",
+        "Peak memory",
+        "Full-assembly throughput"
+      ],
+      "basis": "supported",
+      "capability": "Interactive and full-project cost",
+      "category": "investigation",
+      "dependency_ids": [
+        "D-031",
+        "D-025"
+      ],
+      "evidence_ids": [
+        "E-012",
+        "E-071",
+        "E-013",
+        "E-059",
+        "E-077",
+        "E-084"
+      ],
+      "id": "Q-040",
+      "impact": "An accurate guide can still make each drag rebuild an entire skeleton or hundreds of spatial tissue stages. Old oblique stage timings do not measure guide authoring latency.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Interactive cost and large-project replay affect qualification. The future guide needs a representative instrumented fixture before a budget can be justified.",
+      "question": "What are cold and warm costs for a landmark edit, guide rebuild, one displaced muscle and a full-body build on target hardware?",
+      "reasoning": "The archived fixture contains 133 defined tissues and its retained worker recipe has 265 tissue rows. The requirement sets no hardware, frame-time or rebuild budget. Agree tolerances from measurements and author experience.",
+      "scenario": "Measure picking and dragging a landmark, committing one route, rebuilding after a pelvis edit, and appending versus editing an early muscle. Record wall time, peak memory and the number of recomputed stages on a small case and a representative full assembly.",
+      "suggested_owner": "Performance engineering and product"
+    },
+    {
+      "affected_behaviors": [
+        "Public command sequences",
+        "examples",
+        "acceptance projects and comparison baselines",
+        "externally stored reconstruction families"
+      ],
+      "basis": "supported",
+      "capability": "Public authoring fixtures and producers",
+      "category": "investigation",
+      "dependency_ids": [
+        "D-029",
+        "D-032"
+      ],
+      "evidence_ids": [
+        "E-011",
+        "E-040",
+        "E-085",
+        "E-068",
+        "E-079",
+        "E-026",
+        "E-077",
+        "E-084"
+      ],
+      "id": "Q-041",
+      "impact": "Relying on the old assembly for editable acceptance would immediately exercise the intentional format rejection. External comparison meshes and prior output may still provide anatomical references.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Intentional format rejection makes old fixtures unusable as new editable fixtures, and a package can appear healthy while shipping broken authoring examples.",
+      "question": "Which bundled scripts, reconstruction producers and representative fixtures can produce fresh guided VCPs through supported public operations?",
+      "reasoning": "One archived schema-9 file contains 133 native tissues, 133 membrane sources, 417 POLYLINE Fibers, 8 ordinary curves and 33 SCP records. Every tissue has owners and an empty transform parent. This is a concrete affected fixture. Its derived recipe's 265 tissue rows are spatial work items, and the external producer inventory remains open.",
+      "scenario": "Run the existing tissue creation example, which uses attached sources, then attempt its external-oblique and full-body equivalents with public guided point, curve and surface operations. Record independently editable inputs and expected outputs for branching and overlap.",
+      "suggested_owner": "Release engineering and reconstruction"
+    },
+    {
+      "affected_behaviors": [
+        "packaged runtime discovery",
+        "serialization ABI/protocol",
+        "CLI and GUI parity",
+        "error handling",
+        "release fixtures"
+      ],
+      "basis": "supported",
+      "capability": "Portable release and worker compatibility",
+      "category": "investigation",
+      "dependency_ids": [
+        "D-030",
+        "D-008",
+        "D-022"
+      ],
+      "evidence_ids": [
+        "E-017",
+        "E-071",
+        "E-059",
+        "E-069",
+        "E-070"
+      ],
+      "id": "Q-042",
+      "impact": "A source checkout can pass using its configured worker while a portable build fails or still projects by the old buffer contract.",
+      "options": [],
+      "priority": "design",
+      "priority_reason": "Changing just the editor can leave a clean installation unable to consume the new authoring output.",
+      "question": "Can the packaged desktop and CLI author and reopen a new guided file and execute the correct native worker protocol on a clean installation?",
+      "reasoning": "The release source archive matches nine inspected APP Python modules after line-ending normalization. This narrows the source baseline. It does not verify packaged binaries, runtime payloads or the separately staged native algorithm. Inspect the bundle manifest and use a newly authored fixture against the actual packaged worker.",
+      "scenario": "Build with a configured development worker that accepts the new inputs, then run the identical portable CLI/desktop scenario without a source checkout. Exercise an old or incomplete worker, canceled work, and opening a legacy tissue file.",
+      "suggested_owner": "Release and native engineering"
+    }
+  ],
+  "requirement": {
+    "assumptions": [
+      "Guiding Surface and GUIDED are working names. The material footprint in the prior note is a proposal for meeting the author’s conformity goal.",
+      "The format rejection is specific to unsupported VCPs. Exact error wording, scope of independently usable constructions and non-VCP legacy projects are not established by that sentence."
+    ],
+    "interpretation": "Refine the full product and engineering impact of a per-project guiding surface and VCPs authored directly from guided point, curve or surface construction. The user rules out migration and loading of the legacy VCP format. The earlier note is a proposal, and legacy conversion is superseded.",
+    "original": "I think we are doing completly wrong everything. Our inner diva tells us to pause and say fuck these hoes. We are trying to make random muscle work with random SCPs envelope and it doesn't work and won't probably because we can handle all possibilities. Our inner diva says us to not handle them. She says we need complete rework of VCP concept. Right now VCP are \"children\" of SCP and we are allowing to build a VCP by any possible path fiber. Instead we need to decouple VCPs and SCPs. In new version fibers can be build only from geodesics of SCPs envelope. Imposing this limitation frees us from task of making skin patch match shape of muscle base surface during VCP pass, because with new limitation VCP will always follow the shape of the SCPs envelope.\n\nIn general we need next requirements:\n\n1. We have VCP and SCP and Constructions entities as main building blocks of project, right? We need to make draft skin architecturally equal to them, and probably name it guiding surface or something. It should follow a singleton pattern meaning just like project can have one root it only can have one guiding surface.\n2. ROUTED engine was used only for fibers effectively, with new approach to building VCP we would not need ROUTED engine, it will be deprecated (not deleted, in case we might find another usage for it in future). Instead we will create a GEODESING (or maybe GUIDED) curve engine, which will use guiding surface.\n3. Since VCP no longer attaches to SCPs, we don't need fiber <-> curve, membrane <-> surface and the other on 1d distinguishing. VCP can be build directly from guided construction.\n4. We will only have a point based, a curve based and surface based VCPs, no mesh based VCP.\n\nrun [$requirement-refinement](C:\\Users\\alexe\\.codex\\skills\\requirement-refinement\\SKILL.md) against our rework of VCP. remember it's massive rework of app so it needs to be detailed refiment, to understand the whole scope of changes. What I can already say that we don't want backward compatibility, we will just throw an error unsupported VCP format or something"
+  },
+  "schema_version": "1.0",
+  "settled": [
+    {
+      "evidence_ids": [
+        "E-011",
+        "E-012"
+      ],
+      "statement": "The user requests one first-class Guiding Surface per document, alongside SCPs, VCPs and constructions. The name is provisional."
+    },
+    {
+      "evidence_ids": [
+        "E-011"
+      ],
+      "statement": "The user requests direct guided construction as the VCP source, without an SCP attachment or conversion to Anchor, Fiber or Membrane as a creation prerequisite."
+    },
+    {
+      "evidence_ids": [
+        "E-011"
+      ],
+      "statement": "The user requires curve-based VCPs to use geodesics of the SCP envelope. Deprecate ROUTED and retain its implementation. GUIDED and GEODESING are working names."
+    },
+    {
+      "evidence_ids": [
+        "E-011"
+      ],
+      "statement": "The three authored domains are point, curve and surface. An independently imported mesh is ineligible as an authored VCP source."
+    },
+    {
+      "evidence_ids": [
+        "E-011"
+      ],
+      "statement": "Reject an unsupported legacy VCP explicitly. No VCP migration, silent dropping or backward-compatible VCP reader. The exact message and record discriminator are implementation details to verify."
+    },
+    {
+      "evidence_ids": [
+        "E-002",
+        "E-024"
+      ],
+      "statement": "Existing confirmed contracts allow construction-only documents, shared curve consumers and independent copies. Hierarchy, anatomical attachment and source reference have distinct meanings."
+    },
+    {
+      "evidence_ids": [
+        "E-021"
+      ],
+      "statement": "Existing mirror policy requires exact read-only reflection and suppresses redundant instances of complete symmetric constructions. Any new behavior on an asymmetric guide must address that contract explicitly."
+    },
+    {
+      "evidence_ids": [
+        "E-015",
+        "E-039",
+        "E-037",
+        "E-038"
+      ],
+      "statement": "The confirmed tissue policy permits intrinsic self-intersection and distinguishes Base, Final, target constraints and tissue stacking. A change to a downstream skin rule requires its own decision."
+    },
+    {
+      "evidence_ids": [
+        "E-045",
+        "E-040",
+        "E-043"
+      ],
+      "statement": "The confirmed assembly and reconstruction contracts preserve source ownership and reviewed dependencies. Variants pin supports. Whole-skeleton Apply reviews dependent failures and leaves later skin regeneration outside the transaction."
+    },
+    {
+      "evidence_ids": [
+        "E-056",
+        "E-055",
+        "E-053",
+        "E-064"
+      ],
+      "statement": "Existing skin behavior distinguishes accepted output, failed or pending work, ordinary recovery and optional durable resume data. Current Final deformation and fitting depend on verified topology."
+    }
+  ]
+}

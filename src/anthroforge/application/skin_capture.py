@@ -44,7 +44,7 @@ def sources(engine: Any, document: Any, resources: Any, cancel: int) -> tuple[So
 def capture(engine: Any, document: Any, resources: Any, cancel: int = 0) -> Capture:
     from .skin_builder_registry import BUILDERS
 
-    return BUILDERS[document.skin.draft_settings.backend].capture(
+    return BUILDERS[document.guiding_surface.draft_settings.backend].capture(
         engine, document, resources, cancel
     )
 

@@ -23,6 +23,7 @@ def configure(engine: Any) -> None:
 
     engine.bind("af_skin_guides_merge", [c.POINTER(Input), c.c_int, U], U)
     engine.bind("af_skin_guides_regions", [U, INT64, c.c_int64], c.c_int64)
+    engine.bind("af_skin_guides_footprint", [U, U, U, D, c.c_int, U], U)
     engine.bind("af_skin_guides_charts", [U, U, D, c.c_int, U], U)
     engine.bind("af_skin_guides_path", [U, D, U], U)
     engine.bind("af_skin_guides_sizes", [U, INT64])
@@ -45,6 +46,14 @@ def charts(base: Mesh, current: Mesh, frame: Any, reverse: bool, cancel: int = 0
         base.handle, current.handle, pointer(matrix), reverse, cancel
     )
     return consume(base.engine, handle)
+
+
+def footprint(chart: Mesh, base: Mesh, current: Mesh, frame: Any, reverse: bool, cancel: int) -> Guides:
+    matrix = frame_buffer(frame)
+    handle = chart.engine.library.af_skin_guides_footprint(
+        chart.handle, base.handle, current.handle, pointer(matrix), reverse, cancel
+    )
+    return consume(chart.engine, handle)
 
 
 def path(source: Path, frame: Any, cancel: int = 0) -> Guides:

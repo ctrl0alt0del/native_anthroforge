@@ -15,299 +15,113 @@
   {
     "operation": "curve.create",
     "arguments": {
-      "name": "Layer 1 source 1",
-      "engine": "POLYLINE",
+      "name": "Layer 1 first rail",
+      "engine": "GEODESIC",
+      "closed": false,
       "points": [
         {
-          "id": "curve0_0_0",
           "position": [
-            -0.4,
-            0.3,
-            0.7
+            -0.23,
+            -0.1,
+            0.66
           ]
         },
         {
-          "id": "curve0_0_1",
           "position": [
-            0,
-            0.3,
-            0.7
-          ]
-        },
-        {
-          "id": "curve0_0_2",
-          "position": [
-            0.4,
-            0.3,
-            0.7
+            0.23,
+            -0.1,
+            0.66
           ]
         }
       ]
     },
-    "id": "curve0_0"
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$curve0_0",
-      "name": "Layer 1 fiber 1",
-      "bindings": [
-        {
-          "point": "curve0_0_0",
-          "target": "$support.entity_id"
-        },
-        {
-          "point": "curve0_0_2",
-          "target": "$support.entity_id"
-        }
-      ]
-    }
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
+    "id": "rail1a"
   },
   {
     "operation": "curve.create",
     "arguments": {
-      "name": "Layer 1 source 2",
-      "engine": "POLYLINE",
+      "name": "Layer 1 second rail",
+      "engine": "GEODESIC",
+      "closed": false,
       "points": [
         {
-          "id": "curve0_1_0",
           "position": [
-            -0.4,
-            -0.3,
-            0.7
+            -0.23,
+            0.1,
+            0.66
           ]
         },
         {
-          "id": "curve0_1_1",
           "position": [
-            0,
-            -0.3,
-            0.7
-          ]
-        },
-        {
-          "id": "curve0_1_2",
-          "position": [
-            0.4,
-            -0.3,
-            0.7
+            0.23,
+            0.1,
+            0.66
           ]
         }
       ]
     },
-    "id": "curve0_1"
+    "id": "rail1b"
   },
   {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "fiber.create",
+    "operation": "curve.create",
     "arguments": {
-      "curve": "$curve0_1",
-      "name": "Layer 1 fiber 2",
-      "bindings": [
+      "name": "Layer 1 boundary",
+      "engine": "GEODESIC",
+      "closed": true,
+      "points": [
         {
-          "point": "curve0_1_0",
-          "target": "$support.entity_id"
+          "position": [
+            -0.23,
+            -0.1,
+            0.66
+          ]
         },
         {
-          "point": "curve0_1_2",
-          "target": "$support.entity_id"
+          "position": [
+            0.23,
+            -0.1,
+            0.66
+          ]
+        },
+        {
+          "position": [
+            0.23,
+            0.1,
+            0.66
+          ]
+        },
+        {
+          "position": [
+            -0.23,
+            0.1,
+            0.66
+          ]
         }
       ]
-    }
+    },
+    "id": "edge1"
   },
   {
     "operation": "wait",
     "arguments": {}
-  },
-  {
-    "operation": "inspect",
-    "arguments": {},
-    "id": "fibers0"
   },
   {
     "operation": "surface.create",
     "arguments": {
+      "kind": "LOFT",
       "curves": [
-        "$fibers0.objects.1.state.id",
-        "$fibers0.objects.3.state.id"
+        "$rail1a",
+        "$rail1b"
       ],
-      "name": "Layer 1 membrane",
-      "strips": 6
-    }
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "inspect",
-    "arguments": {},
-    "id": "base0"
-  },
-  {
-    "operation": "tissue.create",
-    "arguments": {
-      "source": "$base0.objects.4.state.id",
-      "name": "Layer 1",
-      "preset": "MUSCLE"
-    },
-    "id": "tissue0"
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "tissue.configure",
-    "arguments": {
-      "target": "$tissue0",
-      "changes": {
-        "color": "#5b91bc"
-      }
-    }
-  },
-  {
-    "operation": "curve.create",
-    "arguments": {
-      "name": "Layer 2 source 1",
-      "engine": "POLYLINE",
-      "points": [
-        {
-          "id": "curve1_0_0",
-          "position": [
-            -0.4,
-            0.3,
-            0.71
-          ]
-        },
-        {
-          "id": "curve1_0_1",
-          "position": [
-            0,
-            0.3,
-            0.71
-          ]
-        },
-        {
-          "id": "curve1_0_2",
-          "position": [
-            0.4,
-            0.3,
-            0.71
-          ]
-        }
-      ]
-    },
-    "id": "curve1_0"
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$curve1_0",
-      "name": "Layer 2 fiber 1",
-      "bindings": [
-        {
-          "point": "curve1_0_0",
-          "target": "$support.entity_id"
-        },
-        {
-          "point": "curve1_0_2",
-          "target": "$support.entity_id"
-        }
-      ]
-    }
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "curve.create",
-    "arguments": {
-      "name": "Layer 2 source 2",
-      "engine": "POLYLINE",
-      "points": [
-        {
-          "id": "curve1_1_0",
-          "position": [
-            -0.4,
-            -0.3,
-            0.71
-          ]
-        },
-        {
-          "id": "curve1_1_1",
-          "position": [
-            0,
-            -0.3,
-            0.71
-          ]
-        },
-        {
-          "id": "curve1_1_2",
-          "position": [
-            0.4,
-            -0.3,
-            0.71
-          ]
-        }
-      ]
-    },
-    "id": "curve1_1"
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$curve1_1",
-      "name": "Layer 2 fiber 2",
-      "bindings": [
-        {
-          "point": "curve1_1_0",
-          "target": "$support.entity_id"
-        },
-        {
-          "point": "curve1_1_2",
-          "target": "$support.entity_id"
-        }
-      ]
-    }
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "inspect",
-    "arguments": {},
-    "id": "fibers1"
-  },
-  {
-    "operation": "surface.create",
-    "arguments": {
-      "curves": [
-        "$fibers1.objects.7.state.id",
-        "$fibers1.objects.9.state.id"
+      "boundaries": [
+        "$edge1"
       ],
-      "name": "Layer 2 membrane",
+      "interior": [
+        0.02,
+        0.03,
+        0.66
+      ],
+      "name": "Layer 1 footprint",
       "strips": 6
     }
   },
@@ -323,30 +137,267 @@
   {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$base1.objects.10.state.id",
-      "name": "Layer 2",
+      "source": "$base1.objects.3.state.id",
+      "name": "Layer 1",
       "preset": "MUSCLE"
     },
     "id": "tissue1"
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
   },
   {
     "operation": "tissue.configure",
     "arguments": {
       "target": "$tissue1",
       "changes": {
+        "reverse": true,
+        "color": "#5b91bc"
+      }
+    }
+  },
+  {
+    "operation": "tissue.inflation",
+    "arguments": {
+      "target": "$tissue1",
+      "changes": {
+        "mode": "SECTION_PROFILE"
+      }
+    }
+  },
+  {
+    "operation": "tissue.profile.scale",
+    "arguments": {
+      "target": "$tissue1",
+      "factor": 0.4
+    }
+  },
+  {
+    "operation": "wait",
+    "arguments": {}
+  },
+  {
+    "operation": "guide.inspect",
+    "arguments": {},
+    "id": "lowerGuide"
+  },
+  {
+    "operation": "guide.layer.select",
+    "arguments": {
+      "layer": "$lowerGuide.layers.1.id"
+    }
+  },
+  {
+    "operation": "curve.create",
+    "arguments": {
+      "name": "Layer 2 first rail",
+      "engine": "GEODESIC",
+      "closed": false,
+      "points": [
+        {
+          "position": [
+            -0.39,
+            -0.24,
+            0.66
+          ]
+        },
+        {
+          "position": [
+            0.39,
+            -0.24,
+            0.66
+          ]
+        }
+      ]
+    },
+    "id": "rail2a"
+  },
+  {
+    "operation": "curve.create",
+    "arguments": {
+      "name": "Layer 2 second rail",
+      "engine": "GEODESIC",
+      "closed": false,
+      "points": [
+        {
+          "position": [
+            -0.39,
+            0.24,
+            0.66
+          ]
+        },
+        {
+          "position": [
+            0.39,
+            0.24,
+            0.66
+          ]
+        }
+      ]
+    },
+    "id": "rail2b"
+  },
+  {
+    "operation": "curve.create",
+    "arguments": {
+      "name": "Layer 2 boundary",
+      "engine": "GEODESIC",
+      "closed": true,
+      "points": [
+        {
+          "position": [
+            -0.39,
+            -0.24,
+            0.66
+          ]
+        },
+        {
+          "position": [
+            0.39,
+            -0.24,
+            0.66
+          ]
+        },
+        {
+          "position": [
+            0.39,
+            0.24,
+            0.66
+          ]
+        },
+        {
+          "position": [
+            -0.39,
+            0.24,
+            0.66
+          ]
+        }
+      ]
+    },
+    "id": "edge2"
+  },
+  {
+    "operation": "wait",
+    "arguments": {}
+  },
+  {
+    "operation": "surface.create",
+    "arguments": {
+      "kind": "LOFT",
+      "curves": [
+        "$rail2a",
+        "$rail2b"
+      ],
+      "boundaries": [
+        "$edge2"
+      ],
+      "interior": [
+        0.02,
+        0.03,
+        0.66
+      ],
+      "name": "Layer 2 footprint",
+      "strips": 6
+    }
+  },
+  {
+    "operation": "wait",
+    "arguments": {}
+  },
+  {
+    "operation": "inspect",
+    "arguments": {},
+    "id": "base2"
+  },
+  {
+    "operation": "begin",
+    "arguments": {}
+  },
+  {
+    "operation": "tissue.create",
+    "arguments": {
+      "source": "$base2.objects.8.state.id",
+      "name": "Layer 2",
+      "preset": "MUSCLE"
+    },
+    "id": "tissue2"
+  },
+  {
+    "operation": "tissue.configure",
+    "arguments": {
+      "target": "$tissue2",
+      "changes": {
+        "reverse": true,
         "color": "#c98668"
       }
     }
   },
   {
+    "operation": "tissue.inflation",
+    "arguments": {
+      "target": "$tissue2",
+      "changes": {
+        "mode": "SECTION_PROFILE"
+      }
+    }
+  },
+  {
+    "operation": "commit",
+    "arguments": {}
+  },
+  {
+    "operation": "wait",
+    "arguments": {}
+  },
+  {
+    "operation": "begin",
+    "arguments": {}
+  },
+  {
+    "operation": "commit",
+    "arguments": {}
+  },
+  {
+    "operation": "wait",
+    "arguments": {}
+  },
+  {
+    "operation": "guide.layer.select",
+    "arguments": {
+      "layer": "root"
+    }
+  },
+  {
+    "operation": "curve.create",
+    "arguments": {
+      "name": "Rim source",
+      "engine": "GEODESIC",
+      "closed": false,
+      "points": [
+        {
+          "position": [
+            -0.31,
+            0.35,
+            0.66
+          ]
+        },
+        {
+          "position": [
+            0.31,
+            0.35,
+            0.66
+          ]
+        }
+      ]
+    },
+    "id": "rimpath"
+  },
+  {
+    "operation": "wait",
+    "arguments": {}
+  },
+  {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$fibers0.objects.1.state.id",
-      "name": "Fiber rim",
+      "source": "$rimpath",
+      "name": "Guided rim",
       "preset": "RIM"
     },
     "id": "rim"
@@ -358,34 +409,20 @@
   {
     "operation": "construction.point.create",
     "arguments": {
-      "name": "Point above layers",
+      "name": "Bulk source",
       "position": [
         0,
-        0,
-        0.78
+        -0.55,
+        0.35
       ]
     },
     "id": "point"
   },
   {
-    "operation": "anchor.create",
-    "arguments": {
-      "source": "$point",
-      "parent": "$tissue1",
-      "role": "TISSUE_FINAL",
-      "name": "Anchor on final tissue"
-    },
-    "id": "anchor"
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$anchor.object_id",
-      "name": "Anchored bulk",
+      "source": "$point",
+      "name": "Guided bulk",
       "preset": "CLOSED_BULK"
     },
     "id": "bulk"
@@ -402,6 +439,11 @@
   {
     "operation": "wait",
     "arguments": {}
+  },
+  {
+    "operation": "guide.inspect",
+    "arguments": {},
+    "id": "guides"
   },
   {
     "operation": "workspace.update",

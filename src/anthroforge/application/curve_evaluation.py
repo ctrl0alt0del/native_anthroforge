@@ -132,15 +132,14 @@ def edited_fiber(
 
 
 def engine_path(
-    engine: Any,
-    document: Any,
-    resources: Any,
-    value: ResolvedCurve,
-    cancel: int,
-    backend: str,
-    cold: bool = False,
+    engine: Any, document: Any, resources: Any, value: ResolvedCurve,
+    cancel: int, backend: str, cold: bool = False,
 ) -> Any:
     item, resolved = value.authored, value.path
+    if item.engine == "GEODESIC":
+        from .geodesic_evaluation import evaluate as guided
+
+        return guided(engine, document, resources, item, cancel)
     if item.engine == "ROUTED":
         return routing_evaluation.evaluate(
             engine, document, resources, item, cancel, resolved, backend, cold

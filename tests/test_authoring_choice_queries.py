@@ -80,12 +80,14 @@ def test_skeleton_destination_control_remapping_is_public(session, assembly, tmp
 def test_skin_effective_values_match_ui_without_creating_override(session, assembly):
     bone, _ = assembly
     session.command("scp.rename", entity=bone, name="Nasal cartilage")
-    session.command("skin.configure", section="envelope_settings", values={"gap_strength": 0.4})
+    session.command("guide.configure", values={"bending_multiplier": 0.4})
     before = session.document
     result = session.command("skin.contributor.inspect", owner=bone)
     assert result == skin_contributor.describe(session, bone)
     assert not result["authored_override"] and not before.skin.contributors
-    assert result["effective"]["collagen"] == 0 and result["effective"]["gap_strength"] == 0.4
+    assert result["settings"]["build_mode"] == "INHERIT"
+    parameters = session.command("guide.inspect")["parameters"]
+    assert next(p["value"] for p in parameters if p["key"] == "bending_multiplier") == 0.4
     assert session.document is before
 
 

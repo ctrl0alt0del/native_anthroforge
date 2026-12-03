@@ -15,6 +15,7 @@ struct AfTissueStackSource {
     const int64_t* pins;
     const double* pin_weights;
     int pin_count;
+    uint64_t chart;
 };
 #ifdef __cplusplus
 extern "C" {

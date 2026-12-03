@@ -1,5 +1,11 @@
 # AnthroForge architecture
 
+## Ordered guide layers in 0.4.5
+
+`GuidingSurface.layers` owns stable layer identities and accepted stage records. The project owns the explicit drawing selection. Guide witnesses carry their support identity, material reference and barycentric coordinates. The object registry validates the support of each complete construction. The dependency graph observes the preceding accepted guide and the evaluated material bodies on it. A worker owns a frozen snapshot and publishes only when its observations still match. Each publication wakes the geodesics, surfaces and tissues that read that specific layer. Physical tissue remains an independent material body.
+
+The guide coordinator composes peer displacement fields, audits enclosure and inter-layer penetration, and passes an empty layer through using the predecessor’s mesh and metadata. The move coordinator owns its provisional document and resources through destination rebuild, placement and review. Commit adopts the candidate in one history edit. Final topology and deformation consume the terminal guide independently of the drawing selection. See the [decision record](tasks/layer-n-guides-refinement/grilling.md).
+
 ## Shared authoring inspection (0.4.3)
 
 The [authoring parity contract](authoring_043.md) exposes existing editing and preview
@@ -1348,7 +1354,8 @@ the existing TaskCoordinator retains queues, reservations, workers, cancellation
 Automatic construction observes accepted main anatomy; variant/candidate contexts do not
 request live Draft. Saved documents restore unarmed and do not compute merely on opening.
 
-FIELD and AVBD own separate configuration, capture, signatures and validation policies.
+Draft builders own separate configuration, capture, signatures and validation policies.
+AVBD is the active default; legacy FIELD configuration and accepted geometry remain readable.
 Common contributors contain topology settings only. Pending settings, applied configuration,
 legacy unknown provenance, accepted geometry and worker-owned inputs are separate values.
 Captured epochs and read revisions reject late publication; successful Draft alone promotes
@@ -1371,6 +1378,11 @@ the runtime's lock/configuration and installed Python distribution metadata. Pac
 identities use the complete runtime manifest, covering interpreter, wheels and native helpers,
 independently of installation location. Moving a bundle preserves compatibility; changing
 runtime content invalidates old prefixes while preserving the saved accepted mesh.
+The [source strategy policy](tasks/skin-source-strategies.md) selects enclosure for SCPs and
+point-based tissue, and displacement for surface-based tissue. UI and authoring share
+capability checks, effective Follow/Fill mode and dependency roles. Workers receive owned
+geometry and resolved strategies; source anatomy type does not choose worker control flow.
+Protocol 4 names checkpoint phases ENCLOSURE and DISPLACEMENT and preserves real source IDs.
 Schema 10 stores mode/configuration and checkpoint references. Ordinary saves project away
 checkpoints; extended `.anthroforgex` saves retain durable checkpoints, including those in
 saved reconstruction snapshots. Atomic save chooses the policy from the final filename.

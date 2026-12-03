@@ -31,6 +31,10 @@ class PreferenceControls(QObject):
     def setSkinTissueSurface(self, value):
         self.set_preference(skin_tissue_surface=value)
 
+    @Slot(float)
+    def setScpMinimumThickness(self, value):
+        self.set_preference(scp_minimum_thickness=value)
+
     @Slot(bool)
     def setAutosaveEnabled(self, value):
         self.set_preference(autosave_enabled=value)

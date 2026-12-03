@@ -1,5 +1,6 @@
 """Displayed revisions, typed native leases and frozen inspection evidence."""
 
+import numpy as np
 import pytest
 
 from anthroforge.application import inspection_report
@@ -33,15 +34,29 @@ def test_switching_buffer_types_retains_old_render_contract_until_frame_boundary
     assert scene.mesh(tool, dict(current, handle=current["mesh_handle"])) is not None
 
 
+def pick_displayed_triangle(tool):
+    row = scene.primary(tool)
+    mesh = tool.controller.session.assets[row["geometry_asset"]].mesh
+    frame = np.asarray(row["matrix"]).reshape(4, 4)
+    vertices = mesh.array(0) @ frame[:3, :3].T + frame[:3, 3]
+    faces = vertices[mesh.array(3)]
+    normals = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    face = np.linalg.norm(normals, axis=1).argmax()
+    normal = normals[face] / np.linalg.norm(normals[face])
+    origin = faces[face].mean(axis=0) + normal * np.ptp(vertices, axis=0).max() * 1e-5
+    tool.pick(origin.tolist(), (-normal).tolist())
+
+
 def test_stage_inspection_picking_and_cancel_do_not_edit_anatomy(controller):
     target, tool = setup(controller)
     before, history = controller.session.document, controller.session.history.cursor
     tool.set_view("rest", "", "Overlay")
     publish(controller)
-    row = controller.pick_rows[target]
-    assert row["geometry_asset"] == before.object(target).rest_result.asset
+    assert controller.pick_rows[target]["geometry_asset"] == before.object(target).rest_result.asset
     tool.arm()
     tool.pick([0.5, 0.2, 5], [0, 0, -1])
+    assert not tool.point
+    pick_displayed_triangle(tool)
     controller.session.wait()
     tool.synchronize()
     assert tool.point and tool.lines
@@ -85,7 +100,7 @@ def test_changing_stage_clears_points_from_the_previous_surface(controller):
     _, tool = setup(controller)
     tool.set_view("rest", "", "Overlay")
     publish(controller)
-    tool.pick([0.5, 0.2, 5], [0, 0, -1])
+    pick_displayed_triangle(tool)
     controller.session.wait()
     tool.synchronize()
     assert tool.point

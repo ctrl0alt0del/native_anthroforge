@@ -6,6 +6,8 @@ import pytest
 from anthroforge.application import storage
 from tests.test_fiber_creation import CUBE, bind, path, scene
 
+pytestmark = pytest.mark.routed
+
 
 def create(session, obstacles=(), points=((-1, 0, 0), (1, 0, 0))):
     key = session.command(

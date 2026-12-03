@@ -7,29 +7,31 @@ from uuid import uuid4
 from anthroforge.core.jobs import Job
 from anthroforge.native.mesh import NativeCancellation
 
-from . import dependencies, previews
+from . import previews
 from .construction_policy import revisions
-from .replacement_reviews import Candidate, change_rows, current, require_unchanged
+from .replacement_reviews import Candidate, change_rows, current, input_ports, require_unchanged
 
 
-def start(session: Any, slot: str, target: str, worker: Any, kind: str, workload: Any) -> Any:
+def start(
+    session: Any, slot: str, target: str, worker: Any, kind: str, workload: Any, source: str = ""
+) -> Any:
     previews.cancel(session, slot)
     value = previews.Preview[Candidate](
         str(uuid4()), target, str(session.document.id), state="queued"
     )
     setattr(session, slot, value)
-    job = make_job(session, slot, value, worker, kind)
+    job = make_job(session, slot, value, worker, kind, source)
     job.workload = workload
     value.job = job.id
     session.scheduler.submit(job)
     return status(session, slot)
 
 
-def make_job(session: Any, slot: str, value: Any, worker: Any, kind: str) -> Job:
+def make_job(session: Any, slot: str, value: Any, worker: Any, kind: str, source: str) -> Job:
     job = Job(
         "Assess replacement",
         frozenset(),
-        partial(capture, session, value),
+        partial(capture, session, value, source),
         worker,
         partial(publish, session, slot, value),
         key=slot,
@@ -37,19 +39,19 @@ def make_job(session: Any, slot: str, value: Any, worker: Any, kind: str) -> Job
         writes=False,
         publish_during_edit=True,
     )
-    return configure_job(session, value, job)
+    return configure_job(session, value, job, source)
 
 
-def configure_job(session: Any, value: Any, job: Job) -> Job:
+def configure_job(session: Any, value: Any, job: Job, source: str) -> Job:
     job.cancel = NativeCancellation(session.engine)
-    job.observes = frozenset(dependencies.graph(session.document))
+    job.observes = frozenset(input_ports(session.document, value.target, source))
     job.reads = frozenset(p.owner for p in job.observes)
     job.cleanup = partial(previews.completed, value, job)
     return job
 
 
-def capture(session: Any, value: Any, document: Any) -> Any:
-    value.ports = set(dependencies.graph(document))
+def capture(session: Any, value: Any, source: str, document: Any) -> Any:
+    value.ports = input_ports(document, value.target, source)
     value.reads, value.state = revisions(document, value.ports), "running"
     return document, session.resources.snapshot()
 

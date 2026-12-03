@@ -10,6 +10,7 @@ struct EvaluatedPath {
 };
 struct Path {
     std::vector<double> samples, parameters;
+    std::vector<int> guide_faces;
     std::vector<float> render;
     std::shared_ptr<ComponentIndex> index;
     std::array<double, 6> bounds{};

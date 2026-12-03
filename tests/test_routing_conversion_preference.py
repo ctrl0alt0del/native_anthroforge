@@ -12,6 +12,8 @@ from tests.test_fiber_creation import bind, scene
 from tests.test_junction_workflow import reference
 from tests.test_surface_workflow import surface
 
+pytestmark = pytest.mark.routed
+
 
 @pytest.mark.parametrize("mode", ["ENDPOINTS", "ALL_POINTS"])
 @pytest.mark.parametrize("closed", [False, True])

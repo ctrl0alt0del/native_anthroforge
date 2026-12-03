@@ -47,6 +47,10 @@ def snapshot(
     ref = normalize(document, target)
     item = document.object(ref.target)
     result = anatomical_surfaces.result(item, ref.role)
+    if ref.instance and not isinstance(item, SCP):
+        from . import vcp_mirror_assets
+
+        return vcp_mirror_assets.provider(engine, document, meshes, ref, result)
     key = geometry_asset(item) if isinstance(item, SCP) else result.asset
     require_ready(ref, result, key, meshes)
     frame = (

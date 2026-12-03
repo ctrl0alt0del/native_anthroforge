@@ -27,30 +27,41 @@ from .skin_results import IncompleteBuild
 
 
 def build(session: Any, stage: str = "construction") -> str:
-    if stage not in skin_stages.POLICIES:
+    if not stage.startswith("layer_") and stage not in skin_stages.POLICIES:
         raise ValueError("Unknown skin build stage.")
-    session.skin_status.require("build" if stage == "construction" else stage)
+    if not stage.startswith("layer_"):
+        session.skin_status.require("build" if stage == "construction" else stage)
     session.skin_pipeline.explicit(stage)
     intent = skin_job_intents.capture(session, stage)
-    return authored_jobs.begin(session, partial(enqueue, session, stage, intent=intent))
+    return authored_jobs.begin(session, partial(enqueue_requested, session, stage, intent=intent))
+
+
+def enqueue_requested(session: Any, stage: str, origin: int, intent: Any) -> str:
+    from . import guide_layers
+
+    doc = intent.project(session.document)
+    if stage in ("construction", "envelope", "topology", "reference"):
+        for row in doc.guiding_surface.layers:
+            if not guide_layers.current(doc, session.resources, row.id):
+                enqueue(session, row.output, origin, intent)
+    return enqueue(session, stage, origin, intent)
 
 
 def enqueue(session: Any, stage: str, origin: int, intent: Any = None) -> str:
     intent = intent or skin_job_intents.capture(session, stage)
     intent = replace(intent, epoch=session.skin_pipeline.epoch)
-    policy = skin_stages.POLICIES[stage]
     job = make_job(session, stage, origin, intent)
     job.cancel = NativeCancellation(session.engine)
     job.retry = retry_callback(session, stage, origin, intent)
     job.restart_on_input_change = not intent.automatic
-    job.user_cancelable = not (intent.automatic and "envelope" in policy.outputs)
+    job.user_cancelable = not (intent.automatic and (stage.startswith("layer_") or stage in ("envelope", "scp_guide")))
     job.cleanup = partial(session.skin_pipeline.completed, job, intent)
     configure(job, session, stage, intent)
     return str(session.scheduler.submit(job))
 
 
 def configure(job: Job, session: Any, stage: str, intent: Any) -> None:
-    policy = skin_stages.POLICIES[stage]
+    policy = skin_stages.policy(stage)
     outputs = {Port(str(session.document.id), "skin_" + name) for name in policy.outputs}
     inputs = partial(skin_job_intents.inputs, intent, policy)
     dependencies.renewable_contract(job, session.document, outputs, inputs)
@@ -71,13 +82,13 @@ def retry_callback(session: Any, stage: str, origin: int, intent: Any) -> Any:
 
 def make_job(session: Any, stage: str, origin: int, intent: Any) -> Job:
     return Job(
-        skin_stages.POLICIES[stage].title,
+        skin_stages.policy(stage).title,
         frozenset((str(session.document.id),)),
         partial(skin_job_intents.prepare, session, intent, stage),
         partial(compute, session.engine, stage, intent),
         partial(publish, session, stage, origin, intent),
         key="skin-" + stage,
-        kind="skin_" + stage,
+        kind="skin_envelope" if stage.startswith("layer_") else "skin_" + stage,
         workload=partial(
             skin_workloads.estimate, session.resources, builder=intent.configuration.builder
         ),
@@ -88,10 +99,10 @@ def compute(engine: Any, stage: str, intent: Any, payload: Any, cancel: Any) -> 
     document, resources, options = payload
     document = intent.project(document)
     reads = revisions(
-        document, skin_job_intents.inputs(intent, skin_stages.POLICIES[stage], document)
+        document, skin_job_intents.inputs(intent, skin_stages.policy(stage), document)
     )
     try:
-        outputs = skin_stages.POLICIES[stage].compute(engine, document, resources, cancel, options)
+        outputs = skin_stages.policy(stage).compute(engine, document, resources, cancel, options)
         return result_payload(document, outputs, reads)
     except IncompleteBuild as error:
         return result_payload(document, error.stages, reads, str(error))
@@ -107,7 +118,7 @@ def result_payload(document: Any, outputs: Any, reads: Any, error: str = "") -> 
 def publish(session: Any, stage: str, origin: int, intent: Any, payload: Any) -> None:
     document, outputs, error, checkpoints, reads = payload
     skin_job_intents.require(session, intent, stage)
-    policy = skin_stages.POLICIES[stage]
+    policy = skin_stages.policy(stage)
     inputs = partial(skin_job_intents.inputs, intent, policy)
     current = intent.project(session.document)
     if reads != revisions(current, inputs(current)):
@@ -120,10 +131,38 @@ def publish(session: Any, stage: str, origin: int, intent: Any, payload: Any) ->
 
 
 def accepted_stages(document: Any, outputs: Any, reads: Any) -> Any:
-    return {
-        name: accepted(document, name, result.data.digest, reads)
+    stages = {
+        name: replace(accepted(document, name, result.data.digest, reads), mirror_assets=tuple(result.mirror_meshes))
         for name, result in outputs.items()
     }
+    if "envelope" in stages:
+        stages["envelope"] = document.skin_stage("envelope")
+    for parent, row in zip(document.guiding_surface.layers, document.guiding_surface.layers[1:]):
+        stage = stages.get(row.output)
+        if stage and stage.data == parent.stage.data:
+            stages[row.output] = replace(stage, asset=parent.stage.asset)
+    return linked_stages(document, stages)
+
+
+def linked_stages(document: Any, stages: Any) -> Any:
+    dependencies = {"envelope": ("scp_guide",), "topology": ("envelope",), "final": ("envelope",)}
+    for name, sources in dependencies.items():
+        if name not in stages or not any(source in stages for source in sources):
+            continue
+        reads = {(r.owner, r.output): r for r in stages[name].inputs}
+        for source in sources:
+            if source in stages:
+                port = Port(str(document.id), "skin_" + source)
+                reads[port.owner, port.output] = published_revision(document, port, stages[source])
+        stages[name] = replace(stages[name], inputs=tuple(reads[key] for key in sorted(reads)))
+    return stages
+
+
+def published_revision(document: Any, port: Port, stage: SkinStage) -> Any:
+    from anthroforge.core.results import ReadRevision
+
+    membership = (document.guiding_surface.layers[-1].id,) if port.output == "skin_envelope" else ()
+    return ReadRevision(port.owner, port.output, stage.authored_revision, stage.revision, membership)
 
 
 def retained_outputs(document: Any, outputs: Any, error: str) -> Any:
@@ -141,10 +180,23 @@ def install(
     for bundle in checkpoints:
         session.resources.skin[bundle.asset.digest] = bundle.asset
     proof = publication_proof(session, request, reads)
-    applied = applied_configuration(intent, outputs.get("envelope"))
+    applied = applied_configuration(intent, outputs.get("scp_guide"))
     results = dict(stages=stages, final=outputs.get("final"), error=error, applied=applied)
     merge_result = partial(merge, **results, checkpoints=checkpoints)
+    previous = session.document.guiding_surface
     authored_jobs.publish(session, origin, merge_result, proof)
+    notify_guide_dependents(session, previous)
+
+
+def notify_guide_dependents(session: Any, previous: Any) -> None:
+    from . import dependent_tasks
+    from anthroforge.core.results import Port
+
+    guide = session.document.guiding_surface
+    old = {row.id: row.stage for row in previous.layers}
+    changed = {Port(str(session.document.id), "skin_" + row.output) for row in guide.layers if row.stage != old.get(row.id)}
+    if changed:
+        dependent_tasks.changed(session, changed)
 
 
 def publication_proof(session: Any, request: Any, reads: Any) -> Any:
@@ -159,6 +211,8 @@ def publication_proof(session: Any, request: Any, reads: Any) -> Any:
 
 def retain_resources(session: Any, outputs: Any, stages: Any) -> None:
     for name, result in outputs.items():
+        for key, mesh in result.mirror_meshes.items():
+            session.assets[key] = Asset(mesh, "mirrored VCP", "", 1.0, False)
         session.assets[stages[name].asset] = Asset(result.mesh, "generated", "", 1.0, False)
         session.resources.skin[result.data.digest] = result.data
         if result.reference:
@@ -179,7 +233,7 @@ def accepted(document: Any, name: str, data: str, reads: Any) -> SkinStage:
     return SkinStage(
         asset=str(uuid4()),
         data=data,
-        revision=getattr(document.skin, name).revision + 1,
+        revision=document.skin_stage(name).revision + 1,
         authored_revision=document.skin.revision,
         inputs=reads,
         pending=pending(document, reads),
@@ -196,30 +250,30 @@ def pending(document: Any, reads: Any) -> tuple[str, ...]:
 
 
 def merge(
-    document: Any,
-    stages: Any,
-    final: Any = None,
-    error: str = "",
-    applied: Any = None,
-    checkpoints: Any = (),
+    document: Any, stages: Any, final: Any = None, error: str = "",
+    applied: Any = None, checkpoints: Any = (),
 ) -> Any:
+    guide = document.guiding_surface.published(stages)
     skin = merge_stages(document.skin, stages, error)
-    skin = skin_checkpoint_assets.retained(skin, checkpoints)
+    guide = skin_checkpoint_assets.retained(guide, checkpoints)
     if applied is not None:
-        skin = replace(skin, applied_draft=applied, migration_draft=None)
+        guide = replace(guide, applied_draft=applied, migration_draft=None)
     if final is not None and final.reference is not None:
         skin = completed_reference(skin, final, stages)
-    return replace(document, skin=retain_pending_configuration(skin))
+    return replace(document, skin=retain_pending_configuration(skin, guide), guiding_surface=guide)
 
 
 def merge_stages(skin: Any, stages: Any, error: str) -> Any:
+    stages = {name: value for name, value in stages.items() if name not in ("envelope", "scp_guide") and not name.startswith("layer_")}
+    if not stages and not error:
+        return skin
     stale = bool(skin.reference if "topology" in stages else skin.topology.asset)
     return replace(skin, **stages, construction_stale=stale, build_error=error)
 
 
-def retain_pending_configuration(skin: Any) -> Any:
-    applied = skin.applied_draft
-    pending = bool(applied and skin.draft_settings.configuration() != applied.configuration)
+def retain_pending_configuration(skin: Any, guide: Any) -> Any:
+    applied = guide.applied_draft
+    pending = bool(applied and guide.draft_settings.configuration() != applied.configuration)
     return replace(skin, construction_stale=skin.construction_stale or pending)
 
 

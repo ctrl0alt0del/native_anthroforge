@@ -3,10 +3,17 @@
 from threading import Event
 
 from anthroforge.application import attached_creation_compute
+import pytest
 from anthroforge.core.fibers import Fiber
+from tests.test_skin_jobs import mock_builder
 from tests.test_attached_creation import surface_scene
 from tests.test_fiber_creation import scene
 from tests.test_surface_branches import branched
+
+
+@pytest.fixture(autouse=True)
+def bounded_enclosure(monkeypatch):
+    mock_builder(monkeypatch)
 
 
 def blocked(monkeypatch):
@@ -25,7 +32,7 @@ def start(session, monkeypatch):
     _, source, _ = surface_scene(session)
     before = session.document.objects
     entered, release = blocked(monkeypatch)
-    result = session.command("tissue.create", source=source.id)
+    result = session.command("membrane.create", source=source.id)
     session.scheduler.tick()
     assert entered.wait(5)
     assert session.document.objects == before
@@ -69,17 +76,17 @@ def test_failure_leaves_no_converted_curves_or_surface(session, monkeypatch):
 
 
 def test_edit_during_capture_restarts_with_current_input(session, monkeypatch):
-    _, source = scene(session)
+    _, surface, curves = surface_scene(session)
     entered, release = blocked(monkeypatch)
-    result = session.command("tissue.create", source=source)
+    result = session.command("membrane.create", source=surface.id)
     session.scheduler.tick()
     assert entered.wait(5)
-    point = session.document.object(source).points[1].id
-    session.command("curve.point.update", curve=source, point=point, position=[0, 0.3, 0.9])
+    point = session.document.object(curves[0]).points[1].id
+    session.command("curve.point.update", curve=curves[0], point=point, position=[0, 0.3, 0.9])
     release.set()
     session.wait()
     item = session.document.object(result["object_id"])
-    fiber = session.document.object(item.source)
+    fiber = session.document.object(item.curves[0].curve)
     assert isinstance(fiber, Fiber) and fiber.points[1].position == (0, 0.3, 0.9)
     assert not session.scheduler.errors
     verify_historical_capture(session, result["object_id"])
@@ -88,8 +95,8 @@ def test_edit_during_capture_restarts_with_current_input(session, monkeypatch):
 def verify_historical_capture(session, identity):
     session.command("undo")
     session.wait()
-    tissue = session.document.object(identity)
-    fiber = session.document.object(tissue.source)
+    membrane = session.document.object(identity)
+    fiber = session.document.object(membrane.curves[0].curve)
     assert fiber.points[1].position == (0, 0.25, 0.8)
     session.resources.require(session.document)
 

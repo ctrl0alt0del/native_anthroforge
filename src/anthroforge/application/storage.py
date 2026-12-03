@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from anthroforge.core.guiding_surface import GuideLayer, GuidingSurface, ROOT
+from anthroforge.core.skin_checkpoints import Checkpoint
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP, Attachment, AttachmentReceipt, Workspace
 from anthroforge.core.junctions import decode as decode_junction
@@ -25,14 +27,15 @@ from . import (
     skin_builder_codec,
     skin_checkpoint_storage,
     skin_codec,
+    vcp_format,
 )
 from .construction_codec import control, entity_construction
-from .mirror_codec import fields as mirror_fields
+from .mirror_codec import fields as mirror_fields, snapshot as mirror_snapshot
 from .resources import Resources
 
 FORMAT = "anthroforge-project"
-VERSION = 10
-READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10)
+VERSION = 12
+READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10, 11, 12)
 STATE_RECORDS = (
     "entities",
     "controls",
@@ -90,8 +93,6 @@ def manifest(document: Document, resources: Resources) -> dict[str, Any]:
 
 
 def document_state(document: Document) -> dict[str, Any]:
-    from .mirror_codec import snapshot
-
     state = {
         f.name: getattr(document, f.name) for f in fields(document) if not f.name.startswith("_")
     }
@@ -99,10 +100,11 @@ def document_state(document: Document) -> dict[str, Any]:
     for name in STATE_RECORDS:
         state[name] = [asdict(value) for value in state[name]]
     state["objects"] = [object_codec.encode(value) for value in document.objects]
-    state["skin"] = skin_builder_codec.encode(document.skin)
+    state["skin"] = asdict(document.skin)
+    state["guiding_surface"] = skin_builder_codec.encode(document.guiding_surface)
     state["reconstruction"] = reconstruction_codec.encode(document.reconstruction)
     state["editing_scope"] = reconstruction_codec.encode_scope(document.editing_scope)
-    state["mirror_accepted"] = snapshot(document)
+    state["mirror_accepted"] = mirror_snapshot(document)
     return state
 
 
@@ -223,11 +225,43 @@ def restored_document(data: dict[str, Any]) -> Document:
         raise ValueError("Project has no workspace.")
     mirrors = mirror_fields(data)
     data.pop("mirror_accepted", None)
+    data["guiding_surface"] = decode_guiding_surface(data)
     data["skin"] = skin_codec.decode(data.get("skin"))
     data["reconstruction"] = reconstruction_codec.decode(data.get("reconstruction"))
     data["editing_scope"] = reconstruction_codec.decode_scope(data.get("editing_scope"))
     assembly = assembly_codec.decode(data)
-    return Document(**(data | shortcut_codec.document_fields(data) | mirrors | assembly))
+    document = Document(**(data | shortcut_codec.document_fields(data) | mirrors | assembly))
+    require_layer_sources(document)
+    return document
+
+
+def require_layer_sources(document: Document) -> None:
+    from anthroforge.core import guide_support
+    from anthroforge.core.tissues import TissueVCP
+
+    layers = document.guiding_surface
+    for item in document.objects:
+        for witness in guide_support.witnesses(item):
+            layers.layer(witness.layer)
+        if isinstance(item, TissueVCP) and guide_support.support(document, item) == layers.layers[-1].id:
+            raise ValueError(f"Missing successor guide layer for {item.name}.")
+
+
+def decode_guiding_surface(data: dict[str, Any]) -> GuidingSurface:
+    state = data.get("guiding_surface", {})
+    previous = data.get("skin", {})
+    config = state if "draft_settings" in state else previous
+    return GuidingSurface(
+        layers=decode_layers(state), active=state.get("active", ROOT),
+        checkpoints=tuple(Checkpoint(**row) for row in config.get("checkpoints", ())),
+        **skin_builder_codec.upgrade(config),
+    )
+
+
+def decode_layers(state: dict[str, Any]) -> tuple[GuideLayer, ...]:
+    if "layers" in state:
+        return tuple(GuideLayer(row["id"], skin_codec.result(row["stage"])) for row in state["layers"])
+    return (GuideLayer(ROOT, skin_codec.result(state.get("scp", {}))),)
 
 
 def read_package(path: Path, engine: GeometryEngine) -> tuple[Document, Resources]:
@@ -237,6 +271,7 @@ def read_package(path: Path, engine: GeometryEngine) -> tuple[Document, Resource
         data = json.loads(archive.read("manifest.json"))
         if data.get("format") != FORMAT or data.get("version") not in READ_VERSIONS:
             raise ValueError("Unsupported AnthroForge project format/version.")
+        vcp_format.require(data["document"])
         document = decode_document(data["document"])
         resources = resource_storage.read(archive, data, engine)
         resources.require(document)

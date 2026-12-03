@@ -10,6 +10,7 @@ from typing import Any
 
 from anthroforge.core.document import Document
 
+from . import assembly_manifest
 from .storage import FORMAT, READ_VERSIONS, decode_document
 
 
@@ -19,7 +20,7 @@ class Source:
     path: Path
     original: str
     digest: str
-    document: Document
+    document: Document | None
     metadata: dict[str, Any]
 
 
@@ -32,7 +33,8 @@ def inspect(path: str, cancel: Any) -> Source:
         with zipfile.ZipFile(target) as archive:
             data = json.loads(archive.read("manifest.json"))
         require_format(data)
-        document = decode_document(data["document"])
+        scene = data["document"]
+        document = None if assembly_manifest.mixed(scene) else decode_document(scene)
         return Source(directory, target, str(original), digest, document, data)
     except Exception:
         directory.cleanup()

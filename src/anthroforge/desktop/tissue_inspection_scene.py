@@ -56,12 +56,9 @@ def rows(tool):
 
 
 def additional_views(tool, output, resources):
-    from . import stacking_inspection_view, tissue_painting_view
+    from . import tissue_painting_view
 
-    output, resources = tissue_painting_view.rows(tool, output, resources)
-    stacking_inspection_view.decorate(tool, output)
-    extra, leases = stacking_inspection_view.rows(tool)
-    return output + extra, resources + leases
+    return tissue_painting_view.rows(tool, output, resources)
 
 
 def heat_rows(tool, output, resources):

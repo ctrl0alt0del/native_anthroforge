@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
-from . import construction_validation, dependency_graph, formula_dependencies, snapshot_definitions
+from . import guide_support, construction_validation, dependency_graph, formula_dependencies, snapshot_definitions
 from .construction import Control
 from .deformer_references import signature as binding_signature
 from .entities import SCP, validate_tree
@@ -47,6 +47,8 @@ class Structure:
     attachments: bool
     object_links: tuple[Any, ...] = ()
     mirror_base: dependency_graph.DependencyGraph | None = None
+    excluded_tissues: frozenset[str] = frozenset()
+    layer_ids: tuple[str, ...] = ()
     mirror_instances: tuple[str, ...] = ()
 
 
@@ -108,19 +110,21 @@ def validated_structure(
         *layout,
         graph,
         document.attachments_enabled,
-        links,
+        links, excluded_tissues=document._excluded_tissues, layer_ids=tuple(row.id for row in document.guiding_surface.layers),
     )
 
 
 def construction_graph(document: "Document") -> dependency_graph.DependencyGraph:
+    from . import guide_dependencies
+
     graph = dependency_graph.build(
         document.entities,
         document.controls,
         document.attachments_enabled,
         document.objects,
-        document.junctions,
+        document.junctions, defer_routing=True,
     )
-    return with_formulas(document, graph)
+    return guide_dependencies.extend(document, with_formulas(document, graph))
 
 
 def with_formulas(
@@ -140,6 +144,8 @@ def structure(document: "Document", previous: DocumentIndex | None) -> Structure
     if previous and previous.structure.attachments == document.attachments_enabled:
         if (
             signature == previous.structure.signatures
+            and previous.structure.excluded_tissues == document._excluded_tissues
+            and previous.structure.layer_ids == tuple(row.id for row in document.guiding_surface.layers)
             and same_order(document, previous)
             and links == previous.structure.object_links
         ):
@@ -168,7 +174,9 @@ def record_maps(
 
 def reusable(document: "Document", previous: DocumentIndex) -> bool:
     return (
-        document.entities is previous.source_entities
+        document._excluded_tissues == previous.structure.excluded_tissues
+        and tuple(row.id for row in document.guiding_surface.layers) == previous.structure.layer_ids
+        and document.entities is previous.source_entities
         and document.controls is previous.source_controls
         and document.objects is previous.source_objects
         and document.junctions is previous.source_junctions
@@ -227,7 +235,6 @@ def cached_links(document: "Document", previous: DocumentIndex | None) -> dict[s
 
 
 def object_link(item: Any, document: "Document") -> tuple[Any, ...]:
-    from . import tissue_dependencies
     from .dependency_graph import construction_inputs
     from .routing_obstacles import signature
 
@@ -239,5 +246,5 @@ def object_link(item: Any, document: "Document") -> tuple[Any, ...]:
         frozenset(construction_inputs(item, document.objects, document.junctions)),
         tuple(c.curve for c in getattr(item, "curves", ())),
         signature(item),
-        tissue_dependencies.signature(item),
+        guide_support.identity(item),
     )

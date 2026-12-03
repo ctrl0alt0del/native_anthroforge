@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from .membranes import Membrane
+from .surfaces import Surface
 from .tissue_constraints import TissueConstraint
 from .tissue_creation import domain as creation_domain
 from .tissue_policy import domain
@@ -74,6 +74,8 @@ PRESETS: dict[str, PresetValues] = {
 
 def available(source: object) -> list[dict[str, str]]:
     kind = creation_domain(source)
+    if kind is None:
+        return []
     return [dict(id=key, name=row[0]) for key, row in PRESETS.items() if row[1] in ("", kind)]
 
 
@@ -87,13 +89,12 @@ def settings(source: object, preset: str) -> dict[str, Any]:
         relaxation=TissueRelaxation(**relaxation),
         constraints=preset_constraints(constraints),
         resolution=33 if preset == "RIM" else 24,
-        stacking=preset == "MUSCLE" and domain(source) == "SURFACE",
         classification="MUSCLE" if preset == "MUSCLE" else "SOFT_TISSUE",
     )
 
 
 def mode(source: object, preset: str) -> str:
-    if preset == "MUSCLE" and isinstance(source, Membrane) and source.kind != "PATCH":
+    if preset == "MUSCLE" and isinstance(source, Surface) and source.kind != "PATCH":
         return "DISTRIBUTED"
     return {"POINT": "RADIAL", "CURVE": "PROFILE", "SURFACE": "NORMAL"}[domain(source)]
 

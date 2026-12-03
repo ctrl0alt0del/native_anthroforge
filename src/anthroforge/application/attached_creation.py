@@ -1,17 +1,14 @@
-"""Plan one independent attached construction graph, shared by Membrane and Tissue creation."""
+"""Plan one independent attached construction graph, for Membrane creation."""
 
 from dataclasses import dataclass, replace
 from functools import partial
 from typing import Any
-from uuid import uuid4
 
-from anthroforge.core import tissue_presets
 from anthroforge.core.construction import Curve
 from anthroforge.core.fibers import Fiber
-from anthroforge.core.points import Point
 from anthroforge.core.surfaces import Surface
 
-from . import anchor_capture, authored_jobs, fiber_operations, object_operations, source_graph_copy
+from . import authored_jobs, fiber_operations, object_operations, source_graph_copy
 from .operations import require_name
 
 
@@ -22,12 +19,10 @@ class Plan:
     selected: frozenset[str]
     identities: dict[str, str]
     fibers: tuple[fiber_operations.FiberCreation, ...] = ()
-    anchor: anchor_capture.Capture | None = None
-    tissue: tuple[str, str, str] | tuple[()] = ()
 
     @property
     def primary(self) -> str:
-        return self.tissue[0] if self.tissue else self.identities[self.source]
+        return self.identities[self.source]
 
     @property
     def outputs(self) -> frozenset[str]:
@@ -39,15 +34,6 @@ def membrane(session: Any, source: str, name: str = "Membrane") -> dict[str, str
     if not isinstance(item, Surface):
         raise ValueError("Select a Surface to create a Membrane.")
     return start(session, plan(session, source, require_name(name)))
-
-
-def tissue(session: Any, source: str, name: str, preset: str) -> dict[str, str]:
-    item = object_operations.editable(session, source)
-    if preset not in {row["id"] for row in tissue_presets.available(item)}:
-        raise ValueError("Choose a tissue preset compatible with the selected construction source.")
-    spec = plan(session, source, item.name + " attached")
-    spec = replace(spec, tissue=(str(uuid4()), require_name(name), preset))
-    return start(session, spec)
 
 
 def start(session: Any, spec: Plan) -> dict[str, str]:
@@ -63,19 +49,7 @@ def plan(session: Any, source: str, name: str, identities: Any = None) -> Plan:
     mapping.update({key: value for key, value in (identities or {}).items() if key in mapping})
     spec = Plan(source, name, frozenset(selected), mapping)
     fibers = tuple(curve_plan(session, spec, key) for key in sorted(selected))
-    anchor = point_plan(session, spec)
-    return replace(
-        spec, fibers=tuple(value for value in fibers if value is not None), anchor=anchor
-    )
-
-
-def point_plan(session: Any, spec: Plan) -> anchor_capture.Capture | None:
-    from .attachment_defaults import candidates
-
-    if not isinstance(session.document.object(spec.source), Point):
-        return None
-    candidates(session.document)
-    return anchor_capture.Capture(spec.source, spec.identities[spec.source], None, spec.name)
+    return replace(spec, fibers=tuple(value for value in fibers if value is not None))
 
 
 def curve_plan(session: Any, spec: Plan, key: str) -> fiber_operations.FiberCreation | None:

@@ -4,7 +4,7 @@ from collections.abc import Mapping
 
 from .assembly import permits
 from .entities import SCP
-from .membranes import Membrane
+from .surfaces import Surface
 from .mirroring import MirrorInstance, parse
 from .results import EvaluationResult, Port
 from .surface_references import SurfaceReference
@@ -19,7 +19,7 @@ def roles(item: object, records: Mapping[str, object]) -> tuple[str, ...]:
     if isinstance(item, SCP):
         return ("SCP_GEOMETRY",)
     if isinstance(item, TissueVCP):
-        base = ("TISSUE_BASE",) if isinstance(records.get(item.source), Membrane) else ()
+        base = ("TISSUE_BASE",) if isinstance(records.get(item.source), Surface) else ()
         return (*base, "TISSUE_FINAL")
     return ()
 

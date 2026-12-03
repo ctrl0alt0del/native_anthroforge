@@ -87,7 +87,6 @@ class ViewportView(QObject):
             self.controller.inspection_tools,
             self.controller.image_tools,
             self.controller.drawing_tools,
-            self.controller.tissue_region_tools,
             self.controller.tissue_inspection,
             self.controller.tissue_painting,
         )

@@ -21,3 +21,5 @@ native/migration/stacking/** -text
 native/migration/stacking/sources.json text eol=lf
 native/vendor/blender_bmesh/** -text
 native/vendor/blender_bevel/** -text
+docs/tasks/avbd-bounded-padding.patch -text -whitespace
+docs/tasks/avbd-runtime-045.patch -text -whitespace

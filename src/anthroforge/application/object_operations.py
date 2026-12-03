@@ -46,10 +46,10 @@ def editable(session: "Session", target: str) -> Authored:
 
 
 def install(session: "Session", item: Authored, **related: Any) -> None:
-    from . import junction_operations, symmetric_paths
+    from . import guided_knots, junction_operations, symmetric_paths
 
     before = editable(session, item.id)
-    item = symmetric_paths.constrain(session, before, item)
+    item = guided_knots.bind(session, before, symmetric_paths.constrain(session, before, item))
     if junction_operations.edit(session, item):
         return
     item = curve_edit_state.prepare(session, before, item)
@@ -109,11 +109,11 @@ def create_curve(
     closed: bool = False,
     values: list[float] | None = None,
     settings: dict[str, Any] | None = None,
-    projection: Any = None,
+    projection: Any = None, layer: str = "",
 ) -> str:
     curve = definition(name, points, parent, owner, engine, settings, closed)
     curve = replace(curve, matrix=creation_frame(session, parent, values))
-    return install_placed_curve(session, curve, projection)
+    return install_placed_curve(session, curve, projection, layer)
 
 
 def definition(
@@ -123,10 +123,10 @@ def definition(
     return replace(new_curve(name, points, parent, owner), engine_settings=config, closed=closed)
 
 
-def install_placed_curve(session: "Session", curve: Curve, projection: Any) -> str:
+def install_placed_curve(session: "Session", curve: Curve, projection: Any, layer: str = "") -> str:
     from .snap_tasks import confirm_samples
 
-    result = install_new_curve(session, curve)
+    result = install_new_curve(session, curve, layer)
     confirm_samples(session, result, projection)
     return result
 
@@ -146,7 +146,10 @@ def creation_frame(
     return matrix(session.engine, frame, absolute, relative=True)
 
 
-def install_new_curve(session: "Session", curve: Curve) -> str:
+def install_new_curve(session: "Session", curve: Curve, layer: str = "") -> str:
+    from . import guided_knots
+
+    curve = guided_knots.bind(session, None, curve, layer)
     owner = curve.owners[0] if curve.owners else ""
     if owner:
         session.editable(owner)

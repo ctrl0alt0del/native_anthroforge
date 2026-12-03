@@ -18,7 +18,7 @@ def test_accepted_chart_capture_does_not_recompute_or_edit(session):
     assert any(row.identity.owner == target for row in result.sources)
     item = before.object(target)
     row = next(row for row in result.sources if row.identity.owner == target)
-    assert row.assets == (item.rest_material.base, item.rest_material.rest)
+    assert row.assets == (item.rest_material.base, item.rest_material.rest, item.rest_material.base_state.chart)
 
 
 def test_instant_does_not_capture_quadwild_flow_inputs(session):

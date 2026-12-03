@@ -3,7 +3,8 @@
 from functools import partial
 
 from .. import (
-    skin_collagen,
+    guide_landmark_operations, guide_layers, guide_layer_edits,
+    guiding_surface,
     skin_contributor_queries,
     skin_export,
     skin_fit_capture,
@@ -12,20 +13,31 @@ from .. import (
     skin_fit_results,
     skin_jobs,
     skin_operations,
-    skin_painting,
     skin_update_tasks,
-    tissue_inspection,
 )
-from ..command_contracts import direct, edit, method, query
+from ..command_contracts import direct, edit, method
 
 COMMANDS = (
+    edit("guide.configure", partial(skin_operations.configure, section="draft_settings"), project_scope=True),
+    direct("guide.inspect", guiding_surface.inspect),
+    direct("guide.paint.preview", method("guide_paint.start")),
+    direct("guide.paint.status", method("guide_paint.status"), journal=False),
+    direct("guide.paint.cancel", method("guide_paint.clear"), journal=False),
+    edit("guide.paint.commit", method("guide_paint.commit")),
+    direct("guide.landmark.inspect", guide_landmark_operations.inspect),
+    edit("guide.landmark.repair", guide_landmark_operations.repair),
+    edit("guide.layer.build", guide_layers.build, project_scope=True),
+    edit("guide.layer.select", guide_layers.select, project_scope=True),
+    direct("guide.layer.deletion", guide_layer_edits.removal),
+    edit("guide.layer.delete", guide_layer_edits.delete, project_scope=True),
+    direct("guide.move.begin", method("guide_move.begin")),
+    direct("guide.move.place", method("guide_move.place")),
+    direct("guide.move.status", method("guide_move.status"), journal=False),
+    direct("guide.move.cancel", method("guide_move.cancel")),
+    edit("guide.move.commit", method("guide_move.commit")),
     edit("skin.update_mode", skin_operations.update_mode, project_scope=True),
     edit("skin.retry", method("skin_pipeline.retry"), project_scope=True),
-    edit("skin.collagen.paint.commit", skin_painting.commit, isolated=True, project_scope=True),
-    edit("skin.collagen.set", skin_collagen.set_weights, project_scope=True),
-    edit("skin.collagen.fill", skin_collagen.fill, project_scope=True),
-    edit("skin.collagen.clear", skin_collagen.clear, project_scope=True),
-    edit("skin.envelope.build", partial(skin_jobs.build, stage="envelope"), project_scope=True),
+    edit("skin.envelope.build", guide_layers.build_terminal, project_scope=True),
     edit("skin.topology.build", partial(skin_jobs.build, stage="topology"), project_scope=True),
     edit("skin.reference.build", partial(skin_jobs.build, stage="reference"), project_scope=True),
     edit("skin.evaluate", skin_update_tasks.evaluate, project_scope=True),
@@ -35,7 +47,6 @@ COMMANDS = (
     edit("skin.build", skin_jobs.build, project_scope=True),
     edit("skin.configure", skin_operations.configure, project_scope=True),
     edit("skin.draft.plan.import", skin_operations.import_draft_plan, project_scope=True),
-    edit("skin.envelope.reset", skin_operations.reset_envelope, project_scope=True),
     edit("skin.contributor.configure", skin_operations.contributor, project_scope=True),
     direct("skin.inspect", lambda session: skin_operations.inspect(session)),
     direct("skin.report", lambda session: skin_operations.report(session)),
@@ -48,16 +59,4 @@ COMMANDS = (
     direct("skin.fit.preview.cancel", lambda session: skin_fit_preview.cancel(session)),
     direct("skin.contributor.inspect", skin_contributor_queries.inspect),
     direct("skin.fit.refit.eligibility", skin_fit_results.refit_eligibility),
-    query(
-        "skin.inspect.paint",
-        lambda session, **arguments: tissue_inspection.start(session, "collagen", **arguments),
-    ),
-    query(
-        "skin.inspect.status",
-        lambda session, **arguments: tissue_inspection.status(session, "collagen", **arguments),
-    ),
-    query(
-        "skin.inspect.cancel",
-        lambda session, **arguments: tissue_inspection.cancel(session, "collagen", **arguments),
-    ),
 )

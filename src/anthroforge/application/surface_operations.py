@@ -38,6 +38,35 @@ def create(
 def definition(
     session: Any, curves: Any, kind: str, name: str, parent: str, owner: str, options: Any
 ) -> Surface:
+    if "interior" in options:
+        from .guided_patches import definition as guided_definition
+
+        interior = options.pop("interior")
+        if kind == "PATCH" or (kind == "AUTO" and "boundaries" not in options):
+            return guided_definition(session, curves, name, parent, owner, interior)
+        boundaries = options.pop("boundaries", ())
+        item = ordinary_definition(session, curves, kind, name, parent, owner, options)
+        return guided_chart(session, item, boundaries, interior)
+    return ordinary_definition(session, curves, kind, name, parent, owner, options)
+
+
+def guided_chart(session: Any, item: Surface, boundaries: Any, interior: Any) -> Surface:
+    from . import guide_landmarks
+
+    from anthroforge.core import guide_support
+    curves = [use.curve for use in item.curves] + list(boundaries)
+    layer = guide_support.identity(session.document.object(curves[0]))
+    guide_support.require_boundaries(session.document, curves, layer)
+    hit, = guide_landmarks.author_snap(session, [interior], layer)
+    uses = tuple(curve_consumers.bind(session, item, key) for key in boundaries)
+    surface = replace(item, guide_boundaries=uses, guide_interior=hit)
+    validate_sources(surface, session.document.registry.records)
+    return surface
+
+
+def ordinary_definition(
+    session: Any, curves: Any, kind: str, name: str, parent: str, owner: str, options: Any
+) -> Surface:
     grouping = options.pop("grouping", None)
     if kind == "AUTO":
         kind, grouping = automatic(session, curves, grouping)

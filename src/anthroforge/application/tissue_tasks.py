@@ -11,16 +11,11 @@ from anthroforge.core.tissues import TissueVCP
 from anthroforge.native.mesh import NativeCancellation
 
 from . import dependencies as dep
-from . import tissue_evaluation, tissue_results, tissue_stack_observation
+from . import tissue_evaluation, tissue_results
 from .construction_policy import mode, revisions
 
 
 def request(session: Any, target: str, phase: str, interactive: bool = False) -> str:
-    if phase == "final":
-        from . import tissue_group_tasks
-
-        if tissue_group_tasks.grouped(session.document, target):
-            return str(tissue_group_tasks.request(session, target, interactive))
     return submit(session, target, phase, interactive)
 
 
@@ -39,14 +34,7 @@ def submit(session: Any, target: str, phase: str, interactive: bool) -> str:
 
 def configure_inputs(job: Job, document: Any, target: str, phase: str) -> None:
     outputs = {Port(target, phase)}
-    observations = partial(tissue_stack_observation.ports, target=target, phase=phase)
-    if phase != "final":
-        dep.renewable_contract(job, document, outputs, observations)
-        return
-    # A new stack plan may require a group evaluator with different output reservations.
-    dep.contract(job, document, outputs)
-    job.observes |= frozenset(observations(document))
-    job.reads |= frozenset(port.owner for port in job.observes)
+    dep.renewable_contract(job, document, outputs)
 
 
 def make_job(session: Any, target: str, phase: str) -> Job:
@@ -85,9 +73,7 @@ def compute(session: Any, target: str, phase: str, payload: Any, cancel: Any) ->
 
 def publish(session: Any, target: str, phase: str, payload: Any) -> None:
     document, mesh = payload
-    ports = dep.ports(document, Port(target, phase)) | tissue_stack_observation.ports(
-        document, target, phase
-    )
+    ports = dep.ports(document, Port(target, phase))
     if revisions(document, ports) != revisions(session.document, ports):
         raise ObsoleteInputs("Tissue inputs changed before publication.")
     previous = getattr(session.document.object(target), phase + "_result")
@@ -140,22 +126,14 @@ def schedule_phases(session: Any, item: TissueVCP, explicit: bool, interactive: 
             or not getattr(item, phase + "_result").revision
         )
     ]
-    return launch_phases(session, item, needed, active, interactive)
-
-
-def launch_phases(
-    session: Any, item: Any, needed: Any, active: Any, interactive: bool
-) -> list[str]:
-    if "plan" in needed or Port(item.id, "plan") in active or item.plan_result.status == "pending":
-        needed = [phase for phase in needed if phase != "final"]
     return [request(session, item.id, phase, interactive) for phase in needed]
 
 
-def edited(session: Any, seeds: set[Port]) -> None:
-    ports = dep.closure(dep.reverse(dep.graph(session.document)), seeds)
+def edited(session: Any, seeds: set[Port], released: bool = False) -> None:
+    ports = dep.after_publication(session.document, seeds)
     targets = {p.owner for p in ports if p.output in PHASES}
     tissue_results.mark_pending(session, ports)
-    schedule(session, targets)
+    schedule(session, targets, released=released)
 
 
 def pending(session: Any, released: bool = False) -> None:

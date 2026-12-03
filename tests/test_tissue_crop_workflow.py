@@ -1,84 +1,97 @@
-"""Crop stages preserve accepted rest, handle empty output, locks and save/undo."""
+"""Inspection cutaways share section jobs and cannot change the authored project."""
+
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from anthroforge.application import surface_providers
-from anthroforge.core.surface_references import SurfaceReference
-from tests.test_tissue_workflow import assembly, mesh, roundtrip
+from anthroforge.application import guide_contributions
+from anthroforge.application.tissue_crop_view import world_plane
+from anthroforge.core.tissue_settings import TissueCrop
+from tests.legacy_material_crop import install
+from tests.test_guide_layer_lifecycle import point_tissue
+from tests.test_tissue_workflow import assembly, roundtrip
+
+
+def crop(session, target, **changes):
+    session.command("tissue.crop", target=target, changes=changes)
+    session.wait()
+    return session.command("tissue.inspect.status", kind="section")
 
 
 @pytest.mark.parametrize("envelope", [False, True])
-def test_crop_does_not_reinflate_and_can_be_disabled(session, envelope):
-    _, source, target = assembly(session)
+def test_crop_only_runs_inspection_and_keeps_guide_current(session, envelope):
+    _, _, target = assembly(session)
     session.command("tissue.configure", target=target, changes=dict(both_sides=envelope))
     session.wait()
-    item, before = session.document.object(target), mesh(session, target)
-    session.command("tissue.crop", target=target, changes=dict(enabled=True, origin=[0.5, 0, 0]))
-    session.wait()
-    after = session.document.object(target)
-    assert after.result.status == "ready" and after.rest_result == item.rest_result
-    assert not np.array_equal(mesh(session, target), before)
-    assert session.document.object(source).result.asset
-    session.command("tissue.crop", target=target, changes=dict(enabled=False))
-    session.wait()
-    np.testing.assert_array_equal(mesh(session, target), before)
+    before, history = session.document, session.history.cursor
+    start = len(session.scheduler.jobs)
+    assert crop(session, target, enabled=True)["report"]["surfaces"][0]["lines"]
+    outside = crop(session, target, origin=[100, 0, 0])
+    assert outside["state"] == "ready" and not outside["report"]["surfaces"][0]["lines"]
+    assert crop(session, target, enabled=False)["state"] == "idle"
+    assert session.document is before and session.history.cursor == history
+    jobs = session.scheduler.jobs[start:]
+    assert all(job.kind == "tissue_inspection" and not job.writes for job in jobs)
+    assert all(row["state"] == "current" for row in session.command("guide.inspect")["layers"])
 
 
-def test_empty_crop_roundtrip_and_final_provider_reports_empty(session, tmp_path):
+def test_crop_is_transient_and_roundtrip_keeps_anatomy(session, tmp_path):
     _, _, target = assembly(session)
-    session.command("tissue.crop", target=target, changes=dict(enabled=True, origin=[100, 0, 0]))
-    session.wait()
     item = session.document.object(target)
-    assert item.result.status == "ready" and mesh(session, target).shape == (0, 3)
-    roundtrip(session, tmp_path / "empty.anthroforge")
+    crop(session, target, enabled=True, origin=[100, 0, 0])
+    roundtrip(session, tmp_path / "inspection.anthroforge")
+    assert session.tissue_inspection.crop is None
     assert session.document.object(target) == item
-    require_empty_provider(session, target)
-    session.command("tissue.crop", target=target, changes=dict(enabled=False))
-    session.wait()
-    assert len(mesh(session, target)) > 0
+    assert all(row["state"] == "current" for row in session.command("guide.inspect")["layers"])
 
 
-def require_empty_provider(session, target):
-    with pytest.raises(ValueError, match="is empty"):
-        surface_providers.get(
-            session.engine,
-            session.document,
-            session.assets,
-            SurfaceReference(target, "TISSUE_FINAL"),
-        )
-
-
-def test_crop_undo_preserves_previous_geometry_and_source(session):
-    _, source, target = assembly(session)
-    source_record, before = session.document.object(source), mesh(session, target)
-    session.command("tissue.crop", target=target, changes=dict(enabled=True, origin=[0.5, 0, 0]))
-    session.wait()
-    session.command("undo")
-    session.wait()
-    np.testing.assert_array_equal(mesh(session, target), before)
-    assert session.document.object(source) == source_record
-
-
-def test_crop_rejects_unqualified_construction_combination(session):
+def test_invalid_plane_leaves_previous_view_usable(session):
     _, _, target = assembly(session)
-    session.command("tissue.inflation", target=target, changes=dict(mode="NORMAL"))
-    with pytest.raises(ValueError, match="requires muscle grid"):
-        session.command(
-            "tissue.crop", target=target, changes=dict(enabled=True, origin=[0.5, 0, 0])
-        )
+    crop(session, target, enabled=True)
+    before = session.tissue_inspection.crop
+    with pytest.raises(ValueError, match="nonzero"):
+        crop(session, target, normal=[0, 0, 0])
+    assert session.tissue_inspection.crop is before
+    assert crop(session, target, positive=False)["report"]["plane"] == [-1, 0, 0, 0]
 
 
-def test_crop_topology_lock_names_incoming_anchor_and_unlocks_on_removal(session):
+def test_crop_plane_follows_tissue_frame_under_reflection_and_scale():
+    frame = np.array([[0,-2,0,3],[-3,0,0,4],[0,0,0.5,5],[0,0,0,1]])
+    settings = TissueCrop(True, (1,2,3), (1,-1,2), False)
+    plane = np.asarray(world_plane(settings, frame))
+    on_plane = np.array([*settings.origin, 1])
+    retained = on_plane - [*settings.normal, 0]
+    assert np.linalg.norm(plane[:3]) == pytest.approx(1)
+    assert plane @ frame @ on_plane == pytest.approx(0, abs=1e-12)
+    assert plane @ frame @ retained > 0
+
+
+@pytest.mark.parametrize("sibling", [False, True])
+def test_legacy_empty_cut_keeps_other_contributions(session, sibling):
     _, _, target = assembly(session)
-    source = session.command("construction.point.create", position=[0.5, 0.2, 0.5])
-    binding = session.command("anchor.create", source=source, parent=target, role="TISSUE_FINAL")
+    if sibling:
+        point_tissue(session, "Retained muscle", "root", 0.3)
+    install(session, target, enabled=True, origin=(100, 0, 0))
+    guide = session.document.guiding_surface
+    assert all(row["state"] == "current" for row in session.command("guide.inspect")["layers"])
+    vertices = session.assets[guide.layers[1].stage.asset].mesh.array(0).copy()
+    root = session.assets[guide.layers[0].stage.asset].mesh.array(0)
+    assert (np.max(np.abs(vertices - root)) > 0) == sibling
+    session.command("object.delete", target=target)
     session.wait()
-    anchor = binding["object_id"]
-    assert anchor in session.document.registry.records
-    with pytest.raises(ValueError, match=anchor):
-        session.command("tissue.crop", target=target, changes=dict(enabled=True))
-    session.command("object.delete", target=anchor)
-    session.command("tissue.crop", target=target, changes=dict(enabled=True, origin=[0.5, 0, 0]))
-    session.wait()
-    assert session.document.object(target).result.status == "ready"
+    after = session.document.guiding_surface.layers[1].stage.asset
+    np.testing.assert_array_equal(vertices, session.assets[after].mesh.array(0))
+
+
+def test_legacy_empty_stage_reports_no_samples_but_failed_geometry_stays_invalid(session):
+    _, _, target = assembly(session)
+    install(session, target, enabled=True, origin=(100, 0, 0))
+    for stage, reference in (("intrinsic", "rest"), ("rest", "intrinsic"), ("final", "intrinsic")):
+        session.command("tissue.inspect.compare", target=target, stage=stage, reference=reference)
+        session.wait()
+        status = session.command("tissue.inspect.status", kind="comparison")
+        assert "No surface remains" in status["error"] and not status["report"]
+    item = session.document.object(target)
+    failed = replace(item, final_result=replace(item.final_result, status="failed"))
+    assert not guide_contributions.empty_material_cut(failed, session.resources)

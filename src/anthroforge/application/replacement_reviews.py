@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from anthroforge.core import anatomical_surfaces
 from anthroforge.core.attachment_references import targets
 from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import Fiber
@@ -12,7 +13,7 @@ from anthroforge.core.results import Port
 from anthroforge.core.snapshot_definitions import same
 from anthroforge.core.tissues import TissueVCP
 
-from . import dependent_tasks, object_revisions, previews
+from . import dependencies, dependent_tasks, object_revisions, previews, surface_providers
 from .resources import Resources
 
 
@@ -135,6 +136,23 @@ def incoming(document: Any, target: str) -> tuple[Any, ...]:
         for item in document.registry.records.values()
         if (isinstance(item, SCP) and item.parent == target) or target in targets(item)
     )
+
+
+def input_ports(document: Any, target: str, source: str = "") -> set[Port]:
+    dependents = incoming(document, target)
+    owners = {target, source, *(item.id for item in dependents)}
+    bones = (item for item in (document.object(target), *dependents) if isinstance(item, SCP))
+    owners.update(bone.parent for bone in bones if bone.parent)
+    graph = dependencies.graph(document)
+    seeds = {port for port in graph if port.owner in owners}
+    if any(isinstance(item, Fiber) for item in dependents):
+        for ref in surface_providers.references(document):
+            seeds.update(anatomical_surfaces.inputs(ref))
+    reads = dependencies.closure(graph, seeds)
+    # Mirror participation can be inherited or enabled after the assessment.
+    rule_owners = document.registry.records.keys() | document.mirrors.rules.keys()
+    reads.update(Port(key, "mirror") for key in rule_owners)
+    return reads
 
 
 def publish_changes(session: Any, candidate: Candidate, ports: set[Port]) -> None:

@@ -6,7 +6,6 @@ from anthroforge.application.painting_state import presented
 from anthroforge.core.painting import brush
 
 from . import painting_domains as domains
-from . import skin_painting_view
 from .models import RenderModel
 
 
@@ -73,10 +72,6 @@ class WeightPaintingTools(QObject):
     @Slot(str)
     def begin(self, name):
         self.attempt(self.start_domain, domains.TISSUE, name)
-
-    @Slot()
-    def beginCollagen(self):
-        self.attempt(self.start_domain, domains.COLLAGEN, "collagen")
 
     def start_domain(self, domain, name):
         domain.validate(self.controller, name)
@@ -208,7 +203,6 @@ class WeightPaintingTools(QObject):
         elif state.get("state") in ("committed", "failed"):
             self.options = {}
         self.report(state.get("error", ""))
-        skin_painting_view.publish(self)
         self.changed.emit()
 
     def call(self, operation, **arguments):

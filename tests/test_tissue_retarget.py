@@ -3,16 +3,11 @@
 import pytest
 
 from anthroforge.core.tissue_revisions import PHASES
-from tests.test_fiber_creation import bind
-from tests.test_surface_workflow import curve, surface
-from tests.test_tissue_workflow import assembly
+from tests.test_tissue_workflow import assembly, footprint, geodesic
 
 
 def anchor(session, parent):
-    point = session.command("construction.point.create", position=[0, 0, 0.7])
-    result = session.command("anchor.create", source=point, parent=parent)
-    session.wait(5)
-    return result["object_id"]
+    return session.command("construction.point.create", position=[0, 0, 0.7], guided=True)
 
 
 def assess(session, target, source):
@@ -53,8 +48,7 @@ def verify_radial(session, target, new_source, source, before):
 
 
 def replacement_membrane(session, bone):
-    fibers = [bind(session, bone, curve(session, y)).id for y in (0.2, 0.6)]
-    return surface(session, fibers, strips=6)
+    return footprint(session)
 
 
 def test_compatible_membrane_preserves_settings_and_reuses_prepared_stages(session):
@@ -81,6 +75,19 @@ def test_retarget_rejects_stale_decisions(session):
     with pytest.raises(ValueError, match="current successful|definitions changed"):
         apply(session, token, state)
     assert session.document == before
+
+
+def test_guided_retarget_expires_when_its_support_republishes(session, monkeypatch):
+    from tests.test_skin_jobs import mock_builder
+
+    mock_builder(monkeypatch)
+    bone, _, target = assembly(session)
+    token, state = assess(session, target, anchor(session, bone))
+    session.command("guide.layer.build", layer="root")
+    session.wait()
+    assert session.command("tissue.source.replace.status")["state"] == "stale"
+    with pytest.raises(ValueError, match="current successful|definitions changed"):
+        apply(session, token, state)
 
 
 def assert_no_rebuild(session, target, existing):
@@ -186,7 +193,8 @@ def test_compatible_source_preserves_custom_material_field(session):
 
 def test_pending_manual_source_uses_accepted_path_with_provenance(session):
     bone, _, target = assembly(session)
-    fiber = bind(session, bone, curve(session, 0.2)).id
+    fiber = geodesic(session, [(-0.25, 0.2), (0.25, 0.2)])
+    session.wait()
     session.command("update_mode", entity=fiber, mode="MANUAL")
     item = session.document.object(fiber)
     session.command(

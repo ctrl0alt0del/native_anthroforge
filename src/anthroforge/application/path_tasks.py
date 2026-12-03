@@ -51,6 +51,10 @@ def make_job(session: "Session", curve: str, cold: bool = False) -> Job:
 
 def workload(session: "Session", curve: str, document: Document) -> Workload:
     item = source(document, curve)
+    if item.engine == "GEODESIC":
+        from anthroforge.core import guide_support
+        guide = session.assets.get(document.guiding_surface.layer(guide_support.identity(item)).stage.asset)
+        return Workload(candidates=len(item.points), triangles=guide.mesh.counts[3] if guide else 0)
     if isinstance(item, Fiber) or item.engine in ("ROUTED", "PARAMETRIC"):
         return path_policy.workload(session, item, document)
     return Workload(
@@ -134,7 +138,7 @@ def schedule(
 
 
 def edited(session: "Session", seeds: set[Port]) -> None:
-    outputs = dep.closure(dep.reverse(dep.graph(session.document)), seeds)
+    outputs = dep.after_publication(session.document, seeds)
     curves = {p.owner for p in outputs if p.output == "path"}
     objects = tuple(
         replace(o, result=replace(o.result, status="pending")) if o.id in curves else o

@@ -21,12 +21,13 @@ struct Options { double tolerance=2e-7; int max_iterations=250, max_rounds=12;bo
 struct Diagnostics {
     double energy_ms=0, assembly_ms=0, map_ms=0, setup_ms=0, solve_ms=0, total_ms=0;
     double violation=0, stationarity=0, complementarity=0, objective=0, complementarity_relative=0;
+    double duality_gap=0;
     int rounds=0, iterations=0, setups=0, updates=0, rows=0, solver_status=0;
     std::string solver_detail;
 };
 struct Result { Status status=Status::success; Vector values; Diagnostics metrics; std::string message; };
 struct Quadratic { Sparse P,A,G; Vector q,b,lower,upper; };
-enum class QpStatus { solved, infeasible, failed };
+enum class QpStatus { solved, infeasible, failed, iteration_limit };
 struct Solution { Vector x,y,z_lower,z_upper; QpStatus status=QpStatus::failed; int iterations=0; };
 
 inline void require(bool condition, const char* message) {

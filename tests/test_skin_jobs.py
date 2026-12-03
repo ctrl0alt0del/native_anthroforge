@@ -1,13 +1,34 @@
 """Envelope publication belongs to its initiating undo action and owned project revision."""
 
 import json
+from dataclasses import replace
 
-from anthroforge.application import skin_field_builder, storage
+import numpy as np
+
+from anthroforge.application import skin_evaluation, storage
+from anthroforge.application.skin_draft_build import DraftOutput
 from tests.conftest import CUBE
 
 
+def captured_draft(request):
+    """Job ownership tests use a bounded source mesh; numerical qualification is separate."""
+    details = dict(quality=dict(unavailable=["mesh_quality", "coverage", "source_intersections"]))
+    from anthroforge.native import tissue_inflation
+
+    source = request.capture.sources[0]
+    mesh = tissue_inflation.source(source.mesh, source.frame, request.cancel)
+    details["construction"] = dict(enclosures=[dict(entity=source.identity.owner)])
+    masks = np.ones((mesh.counts[3], 1), dtype=np.uint64)
+    return DraftOutput(mesh, details, material=dict(face_contributors=masks))
+
+
+def mock_builder(monkeypatch, build=captured_draft):
+    current = skin_evaluation.BUILDERS["AVBD"]
+    monkeypatch.setitem(skin_evaluation.BUILDERS, "AVBD", replace(current, build=build))
+
+
 def imported(session, monkeypatch):
-    monkeypatch.setattr(skin_field_builder, "TARGET_RESOLUTION", 24)
+    mock_builder(monkeypatch)
     entity = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
     session.wait()
     return entity
@@ -18,7 +39,7 @@ def build(session):
     session.wait()
     job = session.scheduler.registry.by_id[key]
     assert job.state == "succeeded", job.error
-    stage = session.document.skin.envelope
+    stage = session.document.guiding_surface.layers[-1].stage
     assert stage.asset in session.assets and stage.data in session.resources.skin
     return stage
 
@@ -29,14 +50,14 @@ def test_envelope_build_undo_redo_and_binding_ownership(session, monkeypatch):
     stage = build(session)
     data = session.resources.skin[stage.data]
     metadata = json.loads(data.metadata)
-    assert metadata["resolution"] == 24
+    assert metadata["builder"] == "AVBD"
     assert data.arrays["source_vertices"].shape == (8, 3)
     assert len(data.arrays["weights"]) == session.assets[stage.asset].mesh.counts[0]
     session.command("undo")
     assert session.document.skin == before.skin
     session.command("redo")
     session.wait()
-    assert session.document.skin.envelope == stage
+    assert session.document.guiding_surface.layers[-1].stage == stage
 
 
 def test_envelope_roundtrip_without_startup_rebuild(session, monkeypatch, tmp_path):
@@ -46,7 +67,7 @@ def test_envelope_roundtrip_without_startup_rebuild(session, monkeypatch, tmp_pa
     session.command("save", path=str(path), blocked_policy="wait")
     session.wait()
     document, resources = storage.read_package(path, session.engine)
-    assert document.skin.envelope == stage
+    assert document.guiding_surface.layers[-1].stage == stage
     assert resources.skin[stage.data].digest == session.resources.skin[stage.data].digest
     assert resources.meshes[stage.asset].mesh.counts == session.assets[stage.asset].mesh.counts
 
@@ -54,22 +75,26 @@ def test_envelope_roundtrip_without_startup_rebuild(session, monkeypatch, tmp_pa
 def test_failed_rebuild_keeps_accepted_envelope(session, monkeypatch):
     imported(session, monkeypatch)
     stage = build(session)
-    monkeypatch.setattr("anthroforge.application.worker_memory.budget", lambda: 100)
-    key = session.command("skin.envelope.build")
+
+    def fail(request):
+        raise ValueError("Numerical worker failed")
+
+    mock_builder(monkeypatch, fail)
+    key = session.command("guide.layer.build", layer="root")
     session.wait()
     assert session.scheduler.registry.by_id[key].state == "failed"
-    assert session.document.skin.envelope == stage
+    assert session.document.guiding_surface.layers[-1].stage == stage
     assert stage.asset in session.assets and stage.data in session.resources.skin
 
 
 def test_envelope_findings_are_advisory_and_owned_by_accepted_revision(session, monkeypatch):
     imported(session, monkeypatch)
-    previous = session.document.skin.envelope
+    previous = session.document.guiding_surface.layers[-1].stage
     stage = build(session)
     rows = session.issues.presentation.query({"provider": "skin.v1"})["records"]
     assert rows and all(row["stage"] == "envelope" for row in rows)
     assert all(row["evidence"]["geometry"] == stage.asset for row in rows)
-    assert session.document.skin.envelope == stage
+    assert session.document.guiding_surface.layers[-1].stage == stage
     session.command("undo")
     session.wait()
     rows = session.issues.presentation.query({"provider": "skin.v1"})["records"]

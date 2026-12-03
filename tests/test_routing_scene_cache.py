@@ -6,11 +6,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from anthroforge.native import routing, routing_scene
 from anthroforge.native.mesh import INT64, NativeCancellation, pointer
 from anthroforge.native.paths import Path
 from tests.test_routing_surface_pins import inputs
+
+pytestmark = pytest.mark.routed
 
 
 def uncached(engine, value):

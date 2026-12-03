@@ -5,10 +5,11 @@ namespace af::stacking {
 static void exact(layer::Material& output,const AfStackMaterial& input) {
     pair::require(input.constraint_count>=0&&input.constraint_count<=2000000,"STACK_VECTOR_CONSTRAINT_SIZE");
     pair::require(!input.constraint_count||(input.constraints&&input.constraint_weights),"STACK_VECTOR_CONSTRAINT_INPUT");
+    const int width=std::max(4,input.width);
     for(int i=0;i<input.constraint_count;++i) {
         afs::Row row{}; double sum=0; std::map<int,double> terms;
-        for(int j=0;j<4;++j) {
-            const auto id=input.constraints[4*i+j]; const double weight=input.constraint_weights[4*i+j];
+        for(int j=0;j<width;++j) {
+            const auto id=input.constraints[width*i+j]; const double weight=input.constraint_weights[width*i+j];
             pair::require(id>=0&&id<output.mesh.vertices.rows()&&std::isfinite(weight),"STACK_VECTOR_CONSTRAINT_VALUE");
             terms[int(id)]+=weight; sum+=weight;
         }
@@ -22,6 +23,8 @@ static layer::Material material(const AfStackDomain& input,const pair::Side& sid
     const layer::ConstraintInput record{input.id,m.vertices,m.faces,m.interpolation,m.weights,m.fixed,
         m.vertices_count,m.faces_count,m.samples,m.width,m.fixed_count,1};
     auto output=layer::capture_material(record,side);
+    output.authored_chart=m.authored_chart!=0;
+    if(m.guide_faces)output.guide_faces.assign(m.guide_faces,m.guide_faces+input.triangles);
     exact(output,m); layer::normalize_material(output); return output;
 }
 void capture_domains(Inputs& input,const AfStackDomain* domains,int count,uint64_t cancel) {

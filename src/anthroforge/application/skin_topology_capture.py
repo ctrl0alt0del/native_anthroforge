@@ -32,6 +32,9 @@ def tissue(engine: Any, document: Any, resources: Any, source: Any, cancel: int)
     base, current = resources.meshes[state.base].mesh, resources.meshes[state.rest].mesh
     frame = Frames(engine, document).world(item.id)
     frame = mirror_surfaces.frame(engine, document, skin_inputs.reference(source), frame)
+    if key := state.base_state.chart:
+        data = skin_guides.footprint(resources.meshes[key].mesh, base, current, frame, state.reverse, cancel)
+        return GuideSource(source, data, (state.base, state.rest, key))
     data = skin_guides.charts(base, current, frame, state.reverse, cancel)
     return GuideSource(source, data, (state.base, state.rest))
 
@@ -48,7 +51,7 @@ def selected(document: Any, source: skin_sources.Source) -> bool:
         state = item.rest_material
         return bool((state.base_state if state is not None else item.base_state).kind == "SURFACE")
     return (
-        source.kind == "FIBER"
+        source.kind in ("FIBER", "GUIDED_CURVE")
         and not item.closed
         and skin_operations.settings_for(document.skin, source.owner).flow
     )

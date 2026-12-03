@@ -13,7 +13,7 @@ RowLayout {
         id: engine
         objectName: panel.objectName + "Choice"
         Layout.fillWidth: true
-        model: panel.curve.bindings !== undefined ? ["BEZIER", "POLYLINE", "ROUTED"] : ["BEZIER", "POLYLINE", "ROUTED", "PARAMETRIC"]
+        model: panel.curve.bindings !== undefined ? ["BEZIER", "POLYLINE", "ROUTED"] : ["BEZIER", "POLYLINE", "ROUTED", "PARAMETRIC", "GEODESIC"]
         currentIndex: Math.max(0, model.indexOf(panel.curve.engine || "BEZIER"))
         hint: "Choose how the curve connects its points.\nParametric restores its equations; switching away keeps generated points."
         onActivated: index => {

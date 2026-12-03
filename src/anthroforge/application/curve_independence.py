@@ -88,6 +88,7 @@ def remapped_surface(item: Surface, identities: dict[str, str]) -> Surface:
     return replace(
         item,
         curves=tuple(remapped_use(u, identities) for u in item.curves),
+        guide_boundaries=tuple(remapped_use(u, identities) for u in item.guide_boundaries),
         alignment=tuple(remapped_alignment(a, identities) for a in item.alignment),
         main=tuple(identities.get(key, key) for key in item.main),
         branches=tuple(remapped_branch(b, identities) for b in item.branches),

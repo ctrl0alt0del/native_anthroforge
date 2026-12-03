@@ -20,7 +20,7 @@ def sources(engine: Any, document: Any, resources: Any, cancel: Any) -> tuple[An
     rows: list[skin_path_capture.Source] = []
     warnings: list[str] = []
     for source in skin_sources.candidates(document):
-        if source.kind != "FIBER":
+        if source.kind not in ("FIBER", "GUIDED_CURVE"):
             continue
         append(engine, document, resources, source, cancel, rows, warnings)
     return tuple(rows), warnings

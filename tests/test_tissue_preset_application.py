@@ -39,7 +39,7 @@ def test_apply_preserves_custom_settings_and_one_undo(session):
 
 
 def verify_preserved(before, after, region):
-    for name in ("source", "classification", "fields", "crop", "stacking", "stack_settings"):
+    for name in ("source", "classification", "fields", "crop"):
         assert getattr(before, name) == getattr(after, name)
     assert next(row for row in after.constraints if row.id == region).origin == "CUSTOM"
     assert all(

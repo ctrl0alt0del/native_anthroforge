@@ -28,12 +28,12 @@ def source(document: Any, scope: str) -> Any:
         str(document.id),
         skin.construction_stale,
         skin.build_error,
-        tuple((name, asdict(getattr(skin, name))) for name in STAGES),
+        tuple((name, asdict(document.skin_stage(name))) for name in STAGES),
     )
 
 
 def capture(session: Any, document: Any) -> Any:
-    keys = {getattr(document.skin, name).data for name in STAGES} - {""}
+    keys = {document.skin_stage(name).data for name in STAGES} - {""}
     return document, {
         key: session.resources.skin[key] for key in keys if key in session.resources.skin
     }
@@ -43,7 +43,7 @@ def provider(session: Any) -> Provider:
     return Provider(
         NAME,
         lambda _: {"document"},
-        lambda d, c: {"document"} if "skin" in c.document else set(),
+        lambda d, c: {"document"} if {"skin", "guiding_surface"}.intersection(c.document) else set(),
         source,
         check,
         lambda document: capture(session, document),
@@ -56,7 +56,7 @@ def check(context: Any, scope: str, cancel: Any) -> tuple[Issue, ...]:
     for name in STAGES:
         if cancel.is_set():
             break
-        stage = getattr(document.skin, name)
+        stage = document.skin_stage(name)
         data = assets.get(stage.data)
         if data:
             rows.extend(stage_findings(document, name, stage, json.loads(data.metadata)))
@@ -66,7 +66,7 @@ def check(context: Any, scope: str, cancel: Any) -> tuple[Issue, ...]:
 def failure_findings(document: Any) -> list[Issue]:
     rows = []
     for name in STAGES:
-        stage = getattr(document.skin, name)
+        stage = document.skin_stage(name)
         if stage.error:
             rows.append(finding(document, name, "SKIN_STAGE_FAILED", stage.error, {}))
     if document.skin.build_error:

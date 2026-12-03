@@ -45,6 +45,8 @@ static void orient(Prepared& p,uint64_t cancel) {
 }
 void pack_geometry(Prepared& p,const AfTissueStackSource& config,uint64_t cancel) {
     select(p,config,cancel);
+    const auto& origins=p.base->triangle_material.origins;
+    if(!origins.empty())for(auto face:p.sources)p.guide_faces.push_back(origins.at(face));
     const auto own=resolved_side(*p.visible,*p.own,p.side,cancel),fallback=limiting(*p.base,config,cancel);
     const auto count=int64_t(p.selected.size()); p.reference.resize(count,3); p.positions.resize(count,3); p.directions.resize(count,3);
     for(int64_t j=0;j<count;++j) {

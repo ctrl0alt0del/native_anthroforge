@@ -28,7 +28,7 @@ def verify_retained_package(session, tmp_path, provider):
 
 def test_changed_provider_preserves_manual_stage_until_requested(session, tmp_path):
     bone, provider, receiver, source = source_scene(session, tmp_path, mode="MANUAL")
-    session.command("tissue.inflation", target=provider, changes=dict(amount=0.05))
+    session.command("tissue.inflation", target=provider, changes=dict(amount=0.02))
     session.wait(30)
     options = dict(mappings={bone: bone, provider: provider})
     candidate = prepared(session, source, [receiver], options)
@@ -40,7 +40,10 @@ def test_changed_provider_preserves_manual_stage_until_requested(session, tmp_pa
     assert session.document.object(before.id).final_result.status == "ready"
 
 
-def test_mirrored_automatic_provider_maps_to_its_explicit_surface_instance(session, tmp_path):
+def test_guided_mirrored_provider_maps_to_its_explicit_surface_instance(session, tmp_path, monkeypatch):
+    from tests.test_skin_jobs import mock_builder
+
+    mock_builder(monkeypatch)
     bone, first, second, source = source_scene(session, tmp_path, mirrored=True)
     pending = prepared(session, source, [second], dict(mappings={bone: bone, first: first}))
     mirror = next(r for r in pending.mappings if r["source"] == first and r["instance"])

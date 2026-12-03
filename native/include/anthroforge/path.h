@@ -11,6 +11,12 @@ AF_API uint64_t af_path_evaluate(const double* records, int count, int engine,
     int closed, int resolution, uint64_t cancel);
 AF_API uint64_t af_path_restore(const double* samples, const double* parameters,
     int count, int closed);
+AF_API uint64_t af_guided_path_previous(uint64_t guide,const double* matrix,const double* knots,int count,int closed,uint64_t previous,uint64_t cancel);
+AF_API uint64_t af_guided_path(uint64_t guide,const double* matrix,const double* knots,
+    int count,int closed,uint64_t cancel);
+AF_API uint64_t af_guided_patch(uint64_t guide,const double* xyz,const int* faces,const int* offsets,
+    int loops,int witness_face,const double* witness,uint64_t cancel);
+AF_API int af_guided_faces(uint64_t path,int* output,int capacity);
 /* Expand a validated authored half into a closed path without duplicate seam points.
  * Reflection is expressed in the half's local coordinates; source data is unchanged. */
 AF_API uint64_t af_path_symmetric(uint64_t path,const double* reflection,uint64_t cancel);

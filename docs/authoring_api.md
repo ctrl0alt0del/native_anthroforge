@@ -1,4 +1,14 @@
-# Local authoring API, 0.4.3
+# Local authoring API
+
+## Layered guides in 0.4.5
+
+`guide.inspect` returns an ordered `layers` list and the project’s `active` drawing layer. Entries expose stable IDs, displayed numbers, accepted asset and revision, status and peer-overlap warnings. Use `guide.layer.select` or `guide.layer.build` with the stable `layer` ID. The skeletal root has ID `root`.
+
+`construction.point.create` with `guided=true`, `curve.create` with `engine="GEODESIC"`, and `guide.paint.preview` accept a support `layer`. A surface inherits the common support of its geodesics. Pass its ID to `tissue.create`. Begin and commit a transaction to batch peer edits. The scheduler publishes each affected layer in dependency order. See the [executable two-muscle recipe](../examples/tissues.json).
+
+Use `guide.move.begin` with a tissue `target` and destination `layer`. Inspect `guide.move.status`, wait for `awaiting_place`, then issue `guide.move.place`. Optional `corrections` map a construction ID and landmark ID to a world position. A point or interior uses an empty landmark ID. After `review`, commit using `guide.move.commit`, or discard using `guide.move.cancel`. Use `guide.layer.deletion` to inspect an empty layer’s dependents before `guide.layer.delete`. Explicitly choose `active` when deleting the selected layer and pass `rebind=true` when approving dependent bindings.
+
+For selective assembly, choose `guide_strategy="include_supports"` or `guide_strategy="map"` with `guide_layer_map` from source IDs to destination IDs. `destination_layer` is a shortcut when the selection uses one support. Review `assembly.status` evidence before committing. A bones-only extraction can read older files containing unsupported VCPs.
 
 The [0.4.3 authoring additions](authoring_043.md) close audit A1–A4: resolved component
 reads, immutable candidate inspection, contextual choices and literal JSON arguments.
@@ -237,7 +247,7 @@ is retained through deformation and untouched endpoints are not recaptured durin
 Desktop selectors show the role and availability. Automatic routing includes tissue final
 surfaces; existing obstacle/exclusion IDs accept tissues. A base-bound Fiber retains that
 explicit binding role. Failed roles are not replaced by displayed intrinsic fallback.
-Accepted empty crops contain no collider; restoring geometry invalidates routes again.
+An inspection cutaway preserves the complete routing obstacle. An empty muscle previously saved with an authored material cut has no collider.
 
 Adaptive exact surfaces retain material coordinates independently of their evaluated
 vertex counts. Anchor frames, dense Fiber influences and tissue target-region goals
@@ -755,7 +765,7 @@ resource owners, routing obstacles and pending edit baselines together. Shared i
 geometry buffers remain retained by their resource owners. These are construction operations;
 they do not certify anatomical accuracy or reconstruct muscles.
 
-## Tissue creation and material cropping
+## Tissue creation and inspection cropping
 
 `tissue.create(source, preset)` applies editable defaults for `MUSCLE`, `CUSTOM`,
 `CLOSED_BULK` (Anchor), `RIM` (Fiber), and `LAYER`/`POUCH` (Membrane). Incompatible
@@ -771,13 +781,17 @@ and expose the reason in Issues. `ITERATION_LIMIT` alone remains a warning for u
 output. The low-level native relaxation adapter and application share this acceptance
 policy. Strict crossing diagnostics remain available separately.
 
-`tissue.crop(target, changes)` accepts `enabled`,
-local `origin`/`normal` and `positive` half-space settings. Cropping acts in base material
-coordinates after intrinsic deformation; its edges are neither attachments nor new
-zero-inflation boundaries. It currently supports qualified muscle-grid modes. Incoming
-surface attachments lock changes to crop topology. A fully excluded result is valid empty
-geometry, but cannot supply an anatomical attachment surface. See the
-[0.2.2 specification](specification_022.md) for the complete release contract.
+`tissue.crop(target, changes)` configures a session-local cutaway of the accepted final
+tissue. Pass `enabled`, muscle-local `origin` and `normal`, or `positive` to choose the
+visible half. Partial updates reuse the last settings for the active target. The command
+returns the corresponding world plane. Read contours with `tissue.inspect.status(kind="section")`.
+Moving the plane past the muscle yields an empty contour. Disabling the cutaway restores
+the complete view. Crop inspection leaves tissue, guides, routing, final skin and undo
+history intact. For another stage or a world-space plane, use `tissue.inspect.section`.
+
+Older projects retain any material trim already saved as anatomy. A fully trimmed muscle
+contributes no surface to its guide layer. Its other dependencies and layer membership
+remain intact.
 
 `consumer.make_independent(entity=tissue_id)` copies its complete attached construction
 graph once and returns the new source ID. Internal junctions and branch part identities
@@ -1142,6 +1156,9 @@ without editing the document. Inspect `scp.mesh.replace.status()` for token/stat
 `scp.mesh.replace.cancel()` releases the candidate. Original import units/axis conventions
 are defaults. Reliable material references remain; incompatible indexed data and required
 recaptures are explicit. Missing approval or a stale assessment leaves the document intact.
+Changing the mirror plane expires the old review. A new assessment reads the current
+plane and its geometry inputs. A downstream skeletal guide can finish rebuilding while
+that assessment remains ready.
 
 `tissue.source.options(target)` lists attached construction. The matching
 `tissue.source.replace.assess(target, source)`, `.status()`, `.apply(token, approved=[])`
@@ -1163,23 +1180,19 @@ Physical draft/deformation sources are SCP/VCP surfaces, including reflected ins
 Fiber paths remain available to topology guidance; missing tissue geometry never causes
 fallback to its construction. See [the specification](specification_040.md).
 
-`skin.contributor.configure(owner, values)` edits source gap policies, eligible SCP
-collagen/density settings, or Fiber FLOW membership. Fibers accept topology `flow` only,
-not physical skin radius or gap controls. FLOW changes invalidate topology inputs without
-changing physical envelope capture or its input revisions.
-`skin.collagen.set(owner, values)` stores one
-0..1 weight per accepted SCP vertex with its material-domain identity.
-`skin.collagen.fill(owner, value=None)` fills from the supplied value or SCP default;
-`skin.collagen.clear(owner)` removes the map and selects Uniform. These are shared
-undoable edits and do not change anatomy geometry.
+`skin.contributor.configure(owner, values)` edits eligible SCP topology density, SCP or
+point-tissue `build_mode`, child-SCP `limb`, or Fiber `flow`. Build modes are `INHERIT`,
+`FOLLOW` and `FILL`. `INHERIT` means the independent Follow geometry default for point
+tissue; SCPs inherit through their structural tree. Fill is persisted but requires explicit
+compartment inputs before building. Limb attachment settings are unavailable to tissues.
+Surface-based tissues retain displacement processing and do not accept enclosure modes.
+Legacy FIELD gap and collagen authoring operations are retired.
 
-
-Collagen strokes use `skin.inspect.paint(target, view, samples, brush, expected_asset?,
-obstacles?)`, with the tissue camera/brush arrays. `skin.inspect.status()` and
-`skin.inspect.cancel()` address the collagen preview. `skin.collagen.paint.commit(job)`
-commits a ready, current stroke as one undo action. SCP/workspace write policies apply
-on commit. The Skin panel exposes Paint collagen, visible-only by default, with optional
-Paint Through. Heat colors are temporary resources, never saved geometry.
+`skin.contributor.inspect(owner).draft` returns shared `choices`, `configurable`, `phase`,
+effective mode/source and limb context. Desktop controls consume these choices directly.
+Point tissues retain their true identity while using enclosure; surface tissues use
+displacement. FLOW changes invalidate topology inputs without changing envelope capture.
+See [construction strategies](tasks/skin-source-strategies.md).
 
 Selected-source Skin controls also expose SCP subtree quad budgets and open-Fiber FLOW
 guide selection. Closed Fibers use the loop-guide workflow, not the open FLOW flag.
@@ -1360,8 +1373,10 @@ Desktop and headless clients use the same saved mode and coordinator lifecycle:
 | `skin.status` | Read-only `pipeline` state: mode, phase, stage, reason, readiness conditions, `can_retry` and label. Polling does not submit work. |
 | `skin.retry` | Retry the failed stage and its captured builder configuration; newer pending parameter edits are not applied implicitly. |
 | `skin.build` | Select Final and explicitly build the full pipeline in one undo action. |
-| `skin.configure`, `section="draft_settings"`, `values={"backend":"FIELD"}` or `{"backend":"AVBD"}` | Selecting a builder immediately requests automatic Draft. Builder parameter edits stay pending until successfully applied. |
+| `skin.configure`, `section="draft_settings"`, `values={"backend":"AVBD"}` | AVBD is the active default. Builder parameter edits stay pending until successfully applied; legacy FIELD selection is no longer authorable. |
 | `skin.configure`, `section="draft_settings"`, `values={"root_vertices":802}` with AVBD selected | Sets the initial root sampling target (integer 4–500000, default 402). Apply with `skin.envelope.build`, then `wait`. It affects only the first envelope; later SCP/VCP stages can increase the mesh count. |
+| `guide.configure`, `values={"patch_remesh_density":1.25}` | Project-wide starting vertex multiplier for added Follow Geometry and limb patches. Default 1.0, positive finite number. Rebuild layer 0 to apply. |
+| `skin.contributor.configure`, `owner=<SCP source id>`, `values={"patch_remesh_density":2.0}` | Use this absolute multiplier for the SCP and its mirror instances. Pass `null` to inherit the project setting. Inspect authored and resolved values with `skin.contributor.inspect`. Earlier unaffected stage checkpoints remain reusable. |
 | `skin.configure`, `section="topology_settings"`, `values={"target_quads":8100}` | Sets the document's quad topology target, independently of Draft initialization. Subtree reservations draw from this total or their nearest explicit ancestor budget. |
 
 Automatic edits use the last applied builder configuration. Automatic Draft jobs reject

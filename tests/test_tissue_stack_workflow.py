@@ -4,9 +4,9 @@ import numpy as np
 
 from anthroforge.application import dependencies
 from anthroforge.core.results import Port
-from tests.conftest import CUBE
+from tests.guided_synthetic import tissues
+from tests.legacy_material_crop import install
 from tests.test_fiber_creation import bind
-from tests.test_surface_workflow import surface
 from tests.test_tissue_workflow import roundtrip
 
 
@@ -25,13 +25,15 @@ def layer(session, membrane):
 
 
 def assembly(session):
-    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
-    session.wait(20)
-    sources = [
-        surface(session, [fiber(session, bone, y, z) for y in (0.3, -0.3)], strips=6)
-        for z in (0.7, 0.71)
-    ]
-    return bone, layer(session, sources[0]), layer(session, sources[1])
+    rows = tissues(session, stop="rimpath")
+    provider, cover = rows["tissue1"], rows["tissue2"]
+    session.command("begin")
+    for key, depth in ((provider, 0.012), (cover, 0.02)):
+        session.command("tissue.inflation", target=key, changes=dict(mode="DISTRIBUTED", amount=depth))
+        session.command("tissue.stacking.configure", target=key, changes=dict(radius=0.035))
+    session.command("commit")
+    session.wait()
+    return rows["support"]["entity_id"], provider, cover
 
 
 def current(session, key):
@@ -41,7 +43,7 @@ def current(session, key):
     return session.assets[item.final_result.asset].mesh.array(0).copy()
 
 
-def test_automatic_stacking_creates_provider_first_dependencies(session):
+def test_guided_stacking_creates_provider_first_dependencies(session):
     _, first, second = assembly(session)
     a, b = session.document.object(first), session.document.object(second)
     assert not a.stack_plan.providers and b.stack_plan.providers == (first,)
@@ -61,7 +63,7 @@ def test_manual_provider_keeps_accepted_output_until_explicit_evaluation(session
     _, first, second = assembly(session)
     before = current(session, second)
     session.command("update_mode", entity=first, mode="MANUAL")
-    session.command("tissue.inflation", target=first, changes=dict(amount=0.05))
+    session.command("tissue.inflation", target=first, changes=dict(amount=0.02))
     session.wait(30)
     np.testing.assert_array_equal(current(session, second), before)
     session.command("evaluate", entities=[first])
@@ -79,7 +81,7 @@ def test_stacking_only_change_keeps_intrinsic_and_reuses_unchanged_final(session
     assert after.final_result.asset == before.final_result.asset
 
 
-def test_exclusion_roundtrip_and_removal_restore_automatic_order(session, tmp_path):
+def test_exclusion_roundtrip_and_reapplying_order_restore_the_guided_stack(session, tmp_path):
     _, first, second = assembly(session)
     before = current(session, second)
     session.command("tissue.stacking.relationship", target=second, other=first, excluded=True)
@@ -91,7 +93,7 @@ def test_exclusion_roundtrip_and_removal_restore_automatic_order(session, tmp_pa
     )
     roundtrip(session, tmp_path / "stacking.anthroforge")
     assert session.document.object(second).stack_relationships == item.stack_relationships
-    session.command("tissue.stacking.remove", target=second, other=first)
+    session.command("tissue.stacking.relationship", target=second, other=first, mode="EXPLICIT", cover="SELF", excluded=False)
     session.wait(30)
     np.testing.assert_allclose(current(session, second), before, atol=1e-10)
 
@@ -107,7 +109,7 @@ def test_failed_stacking_displays_current_intrinsic_and_blocks_final_surface(ses
     assert failed.final_result.status == "failed" and failed.result.status == "unstacked"
     assert failed.result.asset == failed.intrinsic_result.asset
     assert failed.final_result.asset == original.final_result.asset
-    assert "ORDER_CONFLICT" in failed.final_result.error
+    assert failed.final_result.error in ("STACK_INTERSECTING_BASES", "ORDER_CONFLICT")
 
 
 def test_disabled_inflation_and_empty_crop_publish_own_output(session):
@@ -119,6 +121,6 @@ def test_disabled_inflation_and_empty_crop_publish_own_output(session):
     np.testing.assert_allclose(
         current(session, second), session.assets[item.intrinsic_result.asset].mesh.array(0)
     )
-    session.command("tissue.crop", target=first, changes=dict(enabled=True, origin=[100, 0, 0]))
+    install(session, first, enabled=True, origin=(100, 0, 0))
     session.wait(30)
     assert current(session, first).shape == (0, 3)

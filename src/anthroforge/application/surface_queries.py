@@ -21,6 +21,8 @@ class Inputs:
 
 
 def base(document: Any, meshes: Any, provider: Any) -> Any:
+    if provider.reference.role == "TISSUE_BASE":
+        return provider.resource.mesh
     if provider.reference.role != "TISSUE_FINAL":
         return None
     material = document.object(provider.reference.target).final_material

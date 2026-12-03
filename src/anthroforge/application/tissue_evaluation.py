@@ -14,7 +14,6 @@ from . import (
     tissue_materials,
     tissue_relaxation,
     tissue_sources,
-    tissue_stack_evaluation,
 )
 from .tissue_output import TissueOutput
 
@@ -70,13 +69,10 @@ def finalize_surface(
 
 def final(engine: Any, document: Any, resources: Any, item: TissueVCP, cancel: int) -> TissueOutput:
     mesh = accepted(resources, item.intrinsic_result, "Intrinsic tissue")
-    if item.stacking:
-        tissue_sources.require_result(item.plan_result)
-        return tissue_stack_evaluation.evaluate(engine, document, resources, item, cancel)
     return TissueOutput(mesh=mesh)
 
 
-EVALUATORS = dict(rest=rest, plan=tissue_stack_evaluation.plan, final=final)
+EVALUATORS = dict(rest=rest, final=final)
 
 
 def evaluate(

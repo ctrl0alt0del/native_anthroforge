@@ -3,7 +3,8 @@
 from typing import Any
 
 STAGES = dict(
-    envelope="Draft",
+    scp_guide="skeletal guide layer",
+    envelope="guiding surface",
     construction="skin pipeline",
     deformation="final skin",
     downstream="final skin",
@@ -21,21 +22,21 @@ PHASES = dict(
 def describe(session: Any) -> dict[str, Any]:
     runtime = session.skin_pipeline
     jobs = runtime.active()
-    state = readiness(session)
+    inputs = session.skin_status.pipeline_inputs()
+    state = readiness(inputs)
     current_phase = "empty" if not jobs and state["sources"] == "empty" else phase(runtime, jobs)
     stage = jobs[0].kind.removeprefix("skin_") if jobs else ""
     return state | dict(
         mode=session.document.skin.update_mode,
         phase=current_phase,
         stage=stage,
-        reason=runtime.reason,
+        reason=inputs.sources.reason if inputs.sources.condition == "failed" else runtime.reason,
         can_retry=not jobs and current_phase in ("failed", "blocked"),
         label=label(current_phase, stage),
     )
 
 
-def readiness(session: Any) -> dict[str, Any]:
-    state = session.skin_status.pipeline_inputs()
+def readiness(state: Any) -> dict[str, Any]:
     return {
         name: getattr(state, name).condition
         for name in ("sources", "draft", "topology", "reference")

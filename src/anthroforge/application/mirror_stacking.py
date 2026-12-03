@@ -18,7 +18,8 @@ def material(scene: Any, owner: str, final: bool = False) -> Any:
     instance = parse(owner)
     tissue = item(scene.document, owner)
     state = tissue.final_material if final or instance else tissue.intrinsic_material
-    if state is None or (instance and not usable(tissue.final_result)):
+    # Keep retained mirror geometry in order detection while its source awaits repair.
+    if state is None or (instance and final and not usable(tissue.final_result)):
         raise ValueError("Mirrored stacking needs its source's accepted final surface.")
     if not instance:
         return state

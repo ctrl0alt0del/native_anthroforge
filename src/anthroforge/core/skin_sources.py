@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
+from .construction import Curve
 from .entities import SCP
 from .fibers import Fiber
 from .results import geometry_asset
@@ -21,6 +22,8 @@ def kind(item: Any) -> str:
         return "SCP"
     if isinstance(item, TissueVCP):
         return "TISSUE"
+    if type(item) is Curve and item.engine == "GEODESIC" and not item.paint_boundary:
+        return "GUIDED_CURVE"
     return "FIBER" if isinstance(item, Fiber) else ""
 
 
@@ -38,7 +41,7 @@ def candidates(document: Any) -> tuple[Source, ...]:
 
 def contributors(document: Any) -> tuple[Source, ...]:
     """Physical draft/deformation sources never fall back to construction objects."""
-    return tuple(source for source in candidates(document) if source.kind != "FIBER")
+    return tuple(source for source in candidates(document) if source.kind in ("SCP", "TISSUE"))
 
 
 def guides(document: Any) -> tuple[Source, ...]:
@@ -46,5 +49,5 @@ def guides(document: Any) -> tuple[Source, ...]:
     return tuple(
         source
         for source in candidates(document)
-        if source.kind == "FIBER" and (document.object(source.owner).closed or source.owner in flow)
+        if source.kind in ("FIBER", "GUIDED_CURVE") and (document.object(source.owner).closed or source.owner in flow)
     )

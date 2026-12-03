@@ -1,10 +1,10 @@
 """View-local section controls; contours share the inspection job lifecycle."""
 
-from math import isfinite
+from math import hypot, isfinite
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
-from anthroforge.application import inspection_surfaces
+from anthroforge.application import inspection_surfaces, tissue_sections
 from anthroforge.application import tissue_inspection as inspection
 from anthroforge.application.inspection_context import scene_signature
 from anthroforge.native import scene
@@ -23,6 +23,8 @@ class SectionTools(QObject):
         self.reports, self.error, self.context, self.requested = [], "", None, None
         self.pick_cache = []
         self.receipt = None
+        self.custom_normal = (1.0, 0.0, 0.0)
+        self.crop_request = None
         self.stage, self.selection = "final", ""
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
@@ -30,9 +32,14 @@ class SectionTools(QObject):
         self.timer.timeout.connect(self.submit)
 
     @property
+    def normal(self):
+        if self.axis == 3:
+            return self.custom_normal
+        return tuple(int(self.axis == i) for i in range(3))
+
+    @property
     def plane(self):
-        normal = [int(self.axis == i) * (-1 if self.flip else 1) for i in range(3)]
-        return [*normal, self.position if self.flip else -self.position]
+        return tissue_sections.view_plane(self.axis, self.normal, self.position, self.flip)
 
     @Property("QVariantMap", notify=changed)
     def state(self):
@@ -41,6 +48,7 @@ class SectionTools(QObject):
             target=self.target,
             stage=self.stage,
             axis=self.axis,
+            normal=list(self.normal),
             position=self.position,
             flip=self.flip,
             cut=self.cut,
@@ -55,13 +63,14 @@ class SectionTools(QObject):
     def restore(self, settings, report):
         self.target, self.stage = settings["target"], settings.get("stage", "final")
         self.enabled, self.axis, self.position = True, settings["axis"], settings["position"]
+        self.custom_normal = tuple(settings.get("normal") or (1.0, 0.0, 0.0))
         self.flip, self.cut, self.whole_scene = (
             settings["flip"],
             settings["cut"],
             settings["wholeScene"],
         )
         self.selection = self.controller.selection
-        self.reports, self.requested = report["surfaces"], report["plane"]
+        self.reports, self.requested, self.pick_cache = report["surfaces"], report["plane"], []
         self.timer.stop()
         self.changed.emit()
 
@@ -125,14 +134,19 @@ class SectionTools(QObject):
         session = self.controller.session
         surface = inspection_surfaces.get(session, self.target, self.stage)
         bounds = scene.bounds(session.engine, [surface.mesh(session).handle], [surface.frame])
-        self.position = (bounds[self.axis] + bounds[3 + self.axis]) * 0.5
+        self.position = sum(n * (bounds[i] + bounds[i + 3]) / 2 for i, n in enumerate(self.normal))
         self.invalidate()
 
     @Slot(str, "QVariant")
     def setting(self, name, value):
-        if name == "axis" and int(value) in range(3):
+        if name == "axis" and int(value) in range(4):
             self.axis = int(value)
             self.center()
+        elif name == "normal":
+            if len(value) != 3 or not all(map(isfinite, value)) or not hypot(*value):
+                return
+            self.custom_normal = tuple(n / hypot(*value) for n in value)
+            self.axis = 3
         elif name == "position" and isfinite(float(value)):
             self.position = float(value)
         elif name in ("flip", "cut", "whole_scene"):
@@ -146,6 +160,7 @@ class SectionTools(QObject):
         self.changed.emit()
 
     def synchronize(self):
+        self.consume_crop()
         if not self.enabled:
             return
         if self.controller.selection != self.selection or self.controller.authoring.editing:
@@ -159,6 +174,21 @@ class SectionTools(QObject):
             self.context = context
             self.invalidate()
         self.receive()
+
+    def consume_crop(self):
+        request = self.controller.session.tissue_inspection.crop
+        if request is self.crop_request:
+            return
+        self.crop_request = request
+        if not request or request.target != self.controller.selection:
+            return
+        if not request.settings.enabled:
+            return self.cancel()
+        self.enabled, self.cut, self.whole_scene, self.flip = True, True, False, False
+        self.target = self.selection = request.target
+        self.stage, self.axis = "final", 3
+        self.custom_normal, self.position = request.plane[:3], -request.plane[3]
+        self.invalidate()
 
     def submit(self):
         self.attempt(self.request)

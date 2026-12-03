@@ -30,6 +30,7 @@ def pending(document: Any, item: Surface, existing: bool) -> Surface:
     return replace(
         item,
         result=result,
+        accepted_chart=previous.accepted_chart if previous else "",
         accepted_kind=previous.accepted_kind if previous else "",
         accepted_parts=previous.accepted_parts if previous else (),
     )

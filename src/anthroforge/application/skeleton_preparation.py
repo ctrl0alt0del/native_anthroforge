@@ -24,7 +24,7 @@ def prepare(
     source: Any, options: Any, engine: Any, profiler: Any, payload: Any, cancel: Any
 ) -> Any:
     document, resources, preferences = payload
-    p = skeleton_graph.copy(source, document, resources, engine, cancel, options)
+    p = skeleton_graph.copy(selected_source(source, options), document, resources, engine, cancel, options)
     owned = resources.snapshot()
     for kind in owned.__dataclass_fields__:
         getattr(owned, kind).update(getattr(p.resources, kind))
@@ -34,6 +34,18 @@ def prepare(
     context.options = skeleton_placements.normalized(candidate, options)
     context.findings.extend(skeleton_graph.findings(p))
     return assess(context, p, context.options)
+
+
+def selected_source(source: Any, options: Any) -> Any:
+    from . import assembly_manifest
+
+    if source.document is not None:
+        return source
+    matches = options.get("matches", {})
+    chosen = set(matches) if isinstance(matches, dict) else {row["source"] for row in matches}
+    keys = chosen | set(options.get("additions", {}))
+    scene = assembly_manifest.document(source.metadata["document"], keys, options)
+    return replace(source, document=scene)
 
 
 def assess(context: Any, p: Any, options: Any) -> Any:

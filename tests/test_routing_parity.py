@@ -11,6 +11,8 @@ from anthroforge.core.curve_engines import RoutingSettings
 from anthroforge.core.entities import IDENTITY
 from anthroforge.native import routing
 
+pytestmark = pytest.mark.routed
+
 CASES = json.loads((Path(__file__).parent / "fixtures/routing/addon.json").read_text())["cases"]
 
 

@@ -13,6 +13,8 @@ from anthroforge.core.entities import IDENTITY
 from anthroforge.native import routing
 from tests.test_routing_parity import collider_meshes
 
+pytestmark = pytest.mark.routed
+
 FIXTURE = json.loads((Path(__file__).parent / "fixtures/routing/skull.json").read_text())
 
 

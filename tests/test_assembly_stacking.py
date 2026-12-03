@@ -7,11 +7,23 @@ from tests.test_assembly_repair import resolve
 from tests.test_tissue_stack_workflow import assembly
 
 
+def mirrored_provider(session, bone, provider, receiver):
+    from anthroforge.core.mirroring import MirrorInstance
+
+    session.command("begin")
+    session.command("mirror.configure", target=receiver, inherit=False)
+    session.command("mirror.configure", target=bone, enabled=True, shift=0)
+    other = MirrorInstance(provider, bone).id
+    session.command("tissue.stacking.relationship", target=receiver, other=other, mode="EXPLICIT", cover="SELF")
+    session.command("commit")
+    session.wait()
+
+
 def source_scene(session, tmp_path, mode="LIVE", mirrored=False):
     bone, provider, receiver = assembly(session)
     session.command("update_mode", entity=receiver, mode=mode)
     if mirrored:
-        session.command("mirror.configure", target=bone, enabled=True, shift=0)
+        mirrored_provider(session, bone, provider, receiver)
     session.wait(30)
     path = tmp_path / "stacking.anthroforge"
     storage.atomic_save(path, session.document, session.resources)
@@ -68,7 +80,7 @@ def test_same_provider_retains_accepted_stages_and_remaps_order_evidence(session
 
 def test_changed_provider_recalculates_stack_without_rebuilding_intrinsic(session, tmp_path):
     bone, provider, receiver, source = source_scene(session, tmp_path)
-    session.command("tissue.inflation", target=provider, changes=dict(amount=0.05))
+    session.command("tissue.inflation", target=provider, changes=dict(amount=0.02))
     session.wait(30)
     candidate = prepared(
         session, source, [receiver], dict(mappings={bone: bone, provider: provider})

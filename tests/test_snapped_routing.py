@@ -12,6 +12,8 @@ from anthroforge.core.curve_engines import RoutingSettings
 from anthroforge.native import path_collisions, paths, routing
 from tests.test_routing_parity import CASES, inputs
 
+pytestmark = pytest.mark.routed
+
 CASE = json.loads((Path(__file__).parent / "fixtures/routing/snapped_cube.json").read_text())
 
 

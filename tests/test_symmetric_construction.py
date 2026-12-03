@@ -17,7 +17,9 @@ def path(session, key):
     return session.resources.paths[session.document.object(key).result.asset].path
 
 
-@pytest.mark.parametrize("engine", ["BEZIER", "POLYLINE", "ROUTED"])
+@pytest.mark.parametrize(
+    "engine", ["BEZIER", "POLYLINE", pytest.param("ROUTED", marks=pytest.mark.routed)]
+)
 def test_symmetric_half_preserves_engine_knots_and_exact_sample_reflection(session, engine):
     key = curve(session, [(0, 0, 0), (1, 1, 0), (0, 2, 0)], engine)
     before, original = session.document.object(key), path(session, key)

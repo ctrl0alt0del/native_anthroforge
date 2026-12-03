@@ -114,12 +114,16 @@ class Workspace:
     cursor: tuple[float, ...] = (0.0, 0.0, 0.0)
     mirror_display: str = "BOTH"
     skin_display: str = "AUTO"
+    show_scp_guide: bool | None = None
+    show_vcp_guide: bool | None = None
 
     def __post_init__(self) -> None:
         if not self.name.strip():
             raise ValueError("Workspace name must not be empty.")
         factor(self.display_units)
         validate_display(self.mirror_display, self.skin_display)
+        if any(flag is not None and type(flag) is not bool for flag in (self.show_scp_guide, self.show_vcp_guide)):
+            raise ValueError("Guide visibility requires a boolean.")
         validate_categories(self.hidden_categories)
         validate_categories(self.unpickable_categories)
         validate_presentations(self.reference_images, "Image")
@@ -133,7 +137,7 @@ class Workspace:
 def validate_display(mirrors: str, skin: str) -> None:
     if mirrors not in ("BOTH", "SOURCE", "MIRROR"):
         raise ValueError("Mirror display must be BOTH, SOURCE or MIRROR.")
-    if skin not in ("AUTO", "ENVELOPE", "TOPOLOGY", "FINAL", "NONE"):
+    if skin not in ("AUTO", "SCP_GUIDE", "ENVELOPE", "TOPOLOGY", "FINAL", "NONE"):
         raise ValueError("Unknown skin display stage.")
 
 

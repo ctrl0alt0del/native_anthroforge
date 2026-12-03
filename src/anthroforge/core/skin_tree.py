@@ -30,7 +30,7 @@ def override(parent: Policy, settings: AvbdContributor | None) -> Policy:
 
 def preorder(document: "Document") -> Iterator[tuple[str, Policy]]:
     children = document.index.structure.children
-    config = decode(document.skin.draft_settings.configuration("AVBD"))
+    config = decode(document.guiding_surface.draft_settings.configuration("AVBD"))
     settings = {row.owner: row for row in config.contributors}
     stack = [(owner, Policy()) for owner in reversed(children.get("", ()))]
     while stack:

@@ -2,9 +2,9 @@
 
 from typing import Any
 
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.membranes import Membrane
-from anthroforge.core.points import Anchor
+from anthroforge.core.construction import Curve
+from anthroforge.core.surfaces import Surface
+from anthroforge.core.points import Point
 from anthroforge.core.tissue_base import TissueBaseState
 from anthroforge.native import construction, tissue_inflation, topology
 
@@ -16,21 +16,37 @@ from .tissue_output import TissueOutput
 def capture(engine: Any, document: Any, resources: Any, item: Any, cancel: int) -> TissueOutput:
     source, frames = document.object(item.source), Frames(engine, document)
     frame = construction.matrix(engine, frames.world(item.id), frames.world(source.id), True)
-    if isinstance(source, Anchor):
-        require_result(source.result)
-        frame = construction.matrix(engine, frames.world(item.id), source.resolved_frame, True)
-        return TissueOutput(base=TissueBaseState("POINT", frame))
-    if isinstance(source, Fiber):
-        accepted_path(document, resources.paths, source.id)
-        return TissueOutput(asset=source.result.asset, base=TissueBaseState("CURVE", frame))
-    if isinstance(source, Membrane):
-        return membrane(resources, item, source, frame, cancel)
-    raise ValueError("Tissue requires attached construction.")
+    if type(source) is Point and source.guide:
+        from .guide_landmarks import point_frame
+
+        frame = construction.matrix(engine, frames.world(item.id), point_frame(document, resources, source), True)
+        return TissueOutput(base=TissueBaseState("POINT", frame, material_direction_version=1))
+    if type(source) is Curve and source.engine == "GEODESIC":
+        return curve_output(document, resources, source, frame)
+    if type(source) is Surface and source.guide_interior:
+        return surface_output(engine, document, resources, item, source, frame, cancel)
+    raise ValueError("VCP requires guided construction.")
+
+
+def curve_output(document: Any, resources: Any, curve: Curve, frame: Any) -> TissueOutput:
+    asset = accepted_path(document, resources.paths, curve.id)
+    from anthroforge.core.guide_support import identity
+    if asset.guide_asset != document.guiding_surface.layer(identity(curve)).stage.asset:
+        raise ValueError("Geodesic is waiting for the current SCP guide.")
+    return TissueOutput(asset=curve.result.asset, base=TissueBaseState("CURVE", frame))
 
 
 def require_result(result: Any) -> None:
     if not result.revision or result.status in ("failed", "invalid", "cancelled"):
         raise ValueError("Tissue construction has no usable accepted output.")
+
+
+def surface_output(engine: Any, doc: Any, resources: Any, item: Any, source: Any, frame: Any, cancel: int) -> TissueOutput:
+    from . import guided_tissue_charts
+
+    if source.guide_boundaries:
+        return guided_tissue_charts.capture(engine, doc, resources, item, source, frame, cancel)
+    return membrane(resources, item, source, frame, cancel)
 
 
 def membrane(resources: Any, item: Any, source: Any, frame: Any, cancel: int) -> TissueOutput:

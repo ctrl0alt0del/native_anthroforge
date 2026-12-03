@@ -1,8 +1,12 @@
 """Frozen diagnostic views retain the selected solver step without rerunning routing."""
 
+import pytest
+
 from anthroforge.application import inspection_report
 from tests.test_routing_workflow import create
 from tests.test_tissue_interaction import controller as controller
+
+pytestmark = pytest.mark.routed
 
 
 def setup(controller):

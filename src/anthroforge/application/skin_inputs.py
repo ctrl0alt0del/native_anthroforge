@@ -15,7 +15,7 @@ def reference(source: skin_sources.Source) -> SurfaceReference:
 
 
 def source_ports(source: skin_sources.Source) -> set[Port]:
-    if source.kind != "FIBER":
+    if source.kind in ("SCP", "TISSUE"):
         return anatomical_surfaces.inputs(reference(source))
     ports = {Port(source.owner, "path"), Port(source.owner, "pose")}
     if source.instance:
@@ -24,16 +24,18 @@ def source_ports(source: skin_sources.Source) -> set[Port]:
 
 
 def envelope(document: Any) -> set[Port]:
+    from .guiding_surface import inputs as skeletal_inputs
     from .skin_builder_registry import BUILDERS
 
-    ports = BUILDERS[document.skin.draft_settings.backend].inputs(document)
+    ports = BUILDERS[document.guiding_surface.draft_settings.backend].inputs(document)
     ports |= {Port(str(document.id), name) for name in ("skin_scope", "skin_envelope_settings")}
-    return dependencies.closure(dependencies.graph(document), ports)
+    return dependencies.closure(dependencies.graph(document), ports) | skeletal_inputs(document)
 
 
 def construction(document: Any) -> set[Port]:
-    ports = envelope(document) | {Port(str(document.id), "skin_topology_settings")}
+    ports = envelope(document) | {Port(str(document.id), "skin_topology_settings"), Port(str(document.id), "skin_scp_guide")}
     ports.add(Port(str(document.id), "skin_guide_scope"))
+    ports.add(Port(str(document.id), "skin_" + document.guiding_surface.layers[-1].output))
     ports.update(set().union(*(source_ports(source) for source in skin_sources.guides(document))))
     ports.update(Port(row.id, "pose") for row in document.entities if not row.parent)
     for source in skin_sources.candidates(document):
@@ -62,6 +64,18 @@ def complete_build(document: Any) -> set[Port]:
 def revision(document: Any, port: Port) -> ReadRevision | None:
     if port.owner != str(document.id):
         return None
+    if port.output.startswith("guide_members_"):
+        from .guide_layers import membership
+
+        return membership(document, port)
+    if port.output == "guide_scp_inputs":
+        from .guiding_surface import signature
+
+        return signature(document, port)
+    return skin_revision(document, port)
+
+
+def skin_revision(document: Any, port: Port) -> ReadRevision:
     if port.output in ("skin_reference", "skin_update_mode"):
         value = getattr(document.skin, port.output.removeprefix("skin_"))
         return ReadRevision(port.owner, port.output, 0, 0, (value,))
@@ -69,9 +83,10 @@ def revision(document: Any, port: Port) -> ReadRevision | None:
         return scope_revision(document, port)
     if port.output.endswith("_settings") and port.output.startswith("skin_"):
         return settings_revision(document, port)
-    if port.output in ("skin_envelope", "skin_topology", "skin_pending_topology", "skin_final"):
-        result = getattr(document.skin, port.output.removeprefix("skin_"))
-        return ReadRevision(port.owner, port.output, result.authored_revision, result.revision)
+    if port.output.startswith("skin_layer_") or port.output in ("skin_scp_guide", "skin_envelope", "skin_topology", "skin_pending_topology", "skin_final"):
+        result = document.skin_stage(port.output.removeprefix("skin_"))
+        membership = (document.guiding_surface.layers[-1].id,) if port.output == "skin_envelope" else ()
+        return ReadRevision(port.owner, port.output, result.authored_revision, result.revision, membership)
     raise ValueError("Unknown document skin output: " + port.output)
 
 
@@ -91,7 +106,7 @@ def settings_revision(document: Any, port: Port) -> ReadRevision:
     from .skin_builder_registry import BUILDERS
 
     if port.output == "skin_envelope_settings":
-        signature = BUILDERS[document.skin.draft_settings.backend].signature(document)
+        signature = BUILDERS[document.guiding_surface.draft_settings.backend].signature(document)
     else:
         settings = getattr(document.skin, port.output.removeprefix("skin_"))
         signature = (repr(settings), repr(document.skin.contributors))

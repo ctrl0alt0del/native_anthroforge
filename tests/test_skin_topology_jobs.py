@@ -21,7 +21,7 @@ def configure(session, backend, symmetry):
         section="topology_settings",
         values=dict(backend=backend, symmetry=symmetry, target_quads=1000),
     )
-    return session.document.skin.envelope
+    return session.document.guiding_surface.layers[-1].stage
 
 
 def build(session, command="skin.build"):
@@ -43,14 +43,14 @@ def test_combined_topology_build_has_owned_quads_and_coherent_undo(
     imported(session, monkeypatch)
     before = configure(session, backend, symmetry)
     stage, report = build(session)
-    envelope = session.document.skin.envelope
+    envelope = session.document.guiding_surface.layers[-1].stage
     assert report["settings"]["backend"] == backend and report["attempts"]
     assert envelope.asset and report["requested_quads"] == 1000
     session.command("undo")
-    assert (session.document.skin.topology.asset, session.document.skin.envelope) == ("", before)
+    assert (session.document.skin.topology.asset, session.document.guiding_surface.layers[-1].stage) == ("", before)
     session.command("redo")
     session.wait()
-    assert session.document.skin.topology == stage and session.document.skin.envelope == envelope
+    assert session.document.skin.topology == stage and session.document.guiding_surface.layers[-1].stage == envelope
 
 
 def test_topology_roundtrip_and_individual_rebuild_preserves_envelope(
@@ -59,9 +59,9 @@ def test_topology_roundtrip_and_individual_rebuild_preserves_envelope(
     imported(session, monkeypatch)
     configure(session, "INSTANT", "NONE")
     stage, _ = build(session)
-    envelope = session.document.skin.envelope
+    envelope = session.document.guiding_surface.layers[-1].stage
     newer, _ = build(session, "skin.topology.build")
-    assert newer.revision == stage.revision + 1 and session.document.skin.envelope == envelope
+    assert newer.revision == stage.revision + 1 and session.document.guiding_surface.layers[-1].stage == envelope
     path = tmp_path / "quad-skin.anthroforge"
     session.command("save", path=str(path), blocked_policy="wait")
     session.wait()

@@ -6,9 +6,9 @@ from typing import Any
 
 from anthroforge.core.scheduling import Workload
 
-from . import skin_painting, tissue_painting
+from . import tissue_painting
 
-ALIASES = {"paint": "tissue_weights", "collagen": "collagen", "tissue_weights": "tissue_weights"}
+ALIASES = {"paint": "tissue_weights", "tissue_weights": "tissue_weights"}
 
 
 @dataclass(frozen=True)
@@ -31,21 +31,7 @@ def name(kind: str) -> str:
 
 
 def consumer(kind: str) -> Consumer:
-    return {"collagen": collagen, "tissue_weights": tissue}[name(kind)]()
-
-
-def collagen() -> Consumer:
-    return Consumer(
-        "collagen",
-        skin_painting.validate,
-        skin_painting.signature,
-        skin_painting.compute,
-        skin_painting.workload,
-        apply_collagen,
-        require_collagen,
-        read_values,
-        collagen_surface,
-    )
+    return {"tissue_weights": tissue}[name(kind)]()
 
 
 def tissue() -> Consumer:
@@ -60,11 +46,6 @@ def tissue() -> Consumer:
         read_values,
         tissue_surface,
     )
-
-
-def collagen_surface(context: Any, target: str, options: Any) -> Any:
-    value = skin_painting.provider(context, target)
-    return value.asset_id, tuple(value.frame)
 
 
 def tissue_surface(context: Any, target: str, options: Any) -> Any:
@@ -88,10 +69,6 @@ def require_tissue(session: Any, target: str) -> None:
     tissue(session, target)
 
 
-def require_collagen(session: Any, target: str) -> None:
-    session.editable(target)
-
-
 def apply_tissue(session: Any, value: Any) -> None:
     from . import tissue_strategy_operations
 
@@ -102,16 +79,6 @@ def apply_tissue(session: Any, value: Any) -> None:
         tissue_strategy_operations.field_set(
             session, value.target, field.name, weights, field.domain
         )
-
-
-def apply_collagen(session: Any, value: Any) -> None:
-    from . import skin_collagen
-
-    mesh = skin_collagen.mesh(session, value.target)
-    baseline = skin_painting.baseline(session, value.target, mesh)
-    weights = value.asset["resource"].values
-    if (baseline != weights).any():
-        skin_collagen.set_weights(session, value.target, weights)
 
 
 def read_values(asset: Any, offset: int, limit: int) -> tuple[int, list[float]]:

@@ -34,7 +34,7 @@ def inputs(resources: Any, document: Any) -> set[Port]:
     policy = json.loads(reference.metadata)["tissue_surface"] if reference else "FINISHED"
     ports = {
         Port(str(document.id), n)
-        for n in ("skin_scope", "skin_reference", "skin_deformation_settings")
+        for n in ("skin_scope", "skin_envelope", "skin_reference", "skin_deformation_settings")
     }
     for row in skin_sources.contributors(document):
         ports.update(skin_inputs.source_ports(row))

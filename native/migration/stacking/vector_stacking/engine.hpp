@@ -5,6 +5,7 @@
 #include "locality.hpp"
 #include "support.hpp"
 #include "quadratic.hpp"
+#include "physical_contact.hpp"
 namespace af_stack_vector {
 static void summarize_displacement(const Side& side,const Mat& raw,const std::vector<Vec>& final,const Locality& local,double* metrics) {
     double before=0,after=0;metrics[10]=raw.rowwise().norm().maxCoeff();
@@ -18,9 +19,7 @@ static void validate_solution(const Side& side,const Layout& l,const std::vector
     out.vector_metrics[8]=afs::support_violation(rows,values);require(out.vector_metrics[8]<=2e-7,"STACK_VECTOR_REMAPPED_SUPPORT_FAILED");
     out.vector_metrics[9]=afs::max_abs(l.constraints*values);require(out.vector_metrics[9]<=2e-7,"STACK_VECTOR_ATTACHMENT_MOVED");
     baseline_diagnostics(side,state,out.summary,cancel);out.vector_metrics[22]=1;validate_final(side,final);validate_collisions(side,final,state,cancel);
-    auto surface=surface_copy(side,final);
-    for(const auto& provider:p){auto other=surface_copy(provider.side,provider.side.own);
-        require(intersections(surface,other,false,cancel).empty(),"STACK_VECTOR_PROVIDER_INTERSECTION");}
+    require_separated(side,final,p,cancel);
     out.vector_metrics[21]=1;out.points=std::move(final);out.bonus=values;out.summary.status=int(StackStatus::stacked);
 }
 static void locality_metrics(const Locality& local,const Mat& raw,double* d) {
@@ -33,6 +32,18 @@ static void checked_solution(const Side& side,const Layout& l,const std::vector<
     catch(...){out.summary.validation_ms=afs::now_ms()-start;throw;}
     out.summary.validation_ms=afs::now_ms()-start;
 }
+static void stack_contacts(const Side& side,const Layout& l,const afs::Energy& energy,const Locality& local,
+                           const Mat& raw,const std::vector<Provider>& p,const State& state,Solved& out,
+                           std::vector<afs::Row>& rows,bool guided,std::atomic<bool>& cancel) {
+    for(int round=0;;++round) {
+        auto solution=contact_solution(l,energy,local,raw,rows,state,out.vector_metrics,cancel,guided);
+        try { checked_solution(side,l,p,state,out,solution.x,cancel); return; }
+        catch(const Crossing& contact) {
+            if(!guided||round>=afs::Options{}.max_rounds)throw;
+            add_physical_rows(contact,side,l,p,state,rows,cancel);
+        }
+    }
+}
 static void run(const Side& side,const Material& m,const State& state,Solved& out,std::atomic<bool>& cancel) {
     auto* d=out.vector_metrics;double start=afs::now_ms(),phase=start;auto prepared_value=prepared(side,m,state);
     const auto& l=prepared_value->layout;const auto& energy=prepared_value->energy;d[14]=afs::now_ms()-phase;
@@ -40,9 +51,9 @@ static void run(const Side& side,const Material& m,const State& state,Solved& ou
     auto locality_value=cached_locality(side,l,p,raw,energy,state,cancel);const auto& local=*locality_value;d[3]=afs::now_ms()-phase;phase=afs::now_ms();
     auto raw_points=side.own;for(int i=0;i<raw.rows();++i)raw_points[i]=add(raw_points[i],vector(raw.row(i)));
     locality_metrics(local,raw,d);auto rows=support_rows(side,l,p,raw_points,state,cancel);d[20]=rows.size();d[4]=afs::now_ms()-phase;phase=afs::now_ms();
-    auto qp=quadratic(l,energy,local,raw,rows,state);d[5]=afs::now_ms()-phase;require(!cancel,"PAIR_CANCELLED");auto solution=solve(qp,d);
-    summarize_displacement(side,raw,evaluate(side,l,solution.x),local,d);
-    checked_solution(side,l,p,state,out,solution.x,cancel);out.summary.maximum=d[11];
+    stack_contacts(side,l,energy,local,raw,p,state,out,rows,m.authored_chart,cancel);
+    summarize_displacement(side,raw,out.points,local,d);
+    out.summary.maximum=d[11];
 }
 }
 namespace af_layer {

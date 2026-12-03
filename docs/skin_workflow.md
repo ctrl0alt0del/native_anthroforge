@@ -1,50 +1,26 @@
-# Building and deforming skin
+# Author muscles on guide layers
 
-Available in 0.4.0. Qualification evidence and limits are in [the task record](tasks/skin-040.md).
-The [0.4.1 audit corrections](tasks/release-041.md) restore the reference proxy preparation,
-diagnostic reporting, budget feedback and persistent FAST weight cache described below.
+Open **Guiding Surface** and choose **Draw and snap on**. Layer 0 encloses the skeleton, including mirrored bones. Each muscle follows one support layer. All muscles on that layer contribute to the next guide. Each guide has its own status, accepted revision, overlap findings and rebuild control.
 
-Open **Skin** in the vertical inspector tabs on the right. **Update final skin** selects
-the saved update target. With the checkbox off, committed SCP/VCP edits automatically
-update Draft once required anatomy is ready. Draft does not rebuild during dragging.
-With it on, the pipeline first waits for current Draft, then prepares or updates Final.
-Compatible subsequent edits move final vertices while keeping Draft and topology fixed.
-If Final explicitly requires new Draft or topology, the pipeline builds that prerequisite
-automatically. **Build Skin** selects Final and explicitly rebuilds in one undo action.
+A raised guide follows the exposed muscle with a minimum separation of 0.001% of the skeletal normalization length, capped at 0.1 mm. The separation can be larger where a triangle bridges a change in curvature or covers another muscle. Local smoothing and correction can move the guide as far as the tissue shape requires. Every accepted layer passes whole-mesh checks for tissue clearance, skeletal enclosure and intersections.
 
-Activity shows progress; previously accepted geometry remains available. Automatic Draft
-jobs cannot be cancelled by the user. The application still invalidates obsolete work after
-mode/history changes. **Retry skin update** retries a failed request with its captured
-configuration. Failed numerical solves retain accepted output and report their reason.
+1. Import the skeleton and wait for layer 0. Set **Initial root vertices**, bending stiffness, rest length, stopping motion and remeshing settings here. The default initial count of 402 seeds the first triangulated enclosure. Later iterations can add vertices.
+2. On layer 0, author the underlying muscle using a guided point, a geodesic, or a guided surface. For a loft, select ordered rails and explicitly closed boundaries, then pick its interior. For a painted region, connect the segments, choose the interior and review the preview. A hole needs its own closed boundary.
+3. Wait for layer 1 and select it explicitly to draw the covering muscle. Its landmarks, paths and footprint now follow the raised surface of the underlying muscle. Adding this muscle creates layer 2. Selection persists per project, and changing it discards an unfinished stroke.
+4. Use **Move tissue** to change an existing muscle's support. Wait for the destination to rebuild with its old contribution removed. Choose **Place**, inspect the footprint, correct a landmark if needed and confirm. Cancelling preserves the committed anatomy. Saving before confirmation keeps the original layer assignment.
+5. **Final Skin** reads the highest layer. Set the document and subtree quad budgets there. Enable **Update final skin** to deform compatible existing topology as a muscle changes. While a higher layer rebuilds you can still draw on a current lower layer. Numeric and other edits that require no surface hit remain available.
 
-Only SCP and tissue surfaces contribute physical volume. Curves, Fibers and other
-construction do not thicken the envelope. Closed Fiber paths and enabled FLOW guides
-can still guide the separate topology stage.
+**Patch remesh density (×)** sets the project-wide starting vertex target multiplier for each new Follow Geometry or limb patch. The default is 1.00. A value of 2.00 requests twice the starting vertices. To change just one SCP, select it in the anatomy tree, open **Selected SCP** in the Guide tab and enable **Override project density**. Its mirrored patches share that value. Children use their own overrides or the project setting. Clear the checkbox to resume using the project value. Choose **Rebuild** on layer 0 to apply changes. The first enclosure uses **Initial root vertices**, and Fill Region uses its own surface construction. Enclosure validation can still retry a patch at higher density.
 
-## Shape and topology
+Peers with overlapping volumes receive a warning. A raised guide that fails the enclosure audit or crosses into an underlying muscle retains its accepted revision and reports the failure. Delete an empty pass-through layer through its reviewed rebind operation.
 
-Choose **Field envelope** or **AVBD (experimental)**. Selecting a builder immediately
-requests Draft construction. Each builder owns its parameters: skin distance, collagen
-and gap filling belong to FIELD, and are hidden for AVBD. Other parameter edits remain
-pending until an explicit successful rebuild applies them. Automatic anatomy updates use
-the last successfully applied configuration. If switching builders fails, later anatomy
-updates keep using that applied builder; Retry uses the failed selection.
+Under **Preferences → Computation**, **Minimum SCP enclosure thickness** controls how thin skeletal shapes contribute to the next guide build. The default is 0.01 metres (10 mm). Choose **Rebuild** on layer 0 to apply a change immediately. An open sheet gets a closed rim and half the thickness on each side for this calculation. The authored shape remains available for editing.
 
-FIELD envelope settings control skin distance, collagen and gap filling. Distances are
-percentages of the model's longest axis. Select an SCP to set or paint its collagen
-weights. Select a compatible source to override
-its gap settings. Display hiding does not remove physical contributors.
-Inherited gap fields show their effective document values. Automatic collagen shows the
-resolved value and is read-only; select Uniform to enter a custom scalar. Switching modes
-preserves inactive overrides. **Reset defaults** restores all six envelope settings in one
-undo action without clearing source settings, paint, topology settings or saved geometry.
+If an SCP collapses to a line or point, layer 0 identifies the shape and waits. Its last complete guide stays visible if one exists. Editing the SCP back into a surface restarts the build automatically.
 
-AVBD exposes **Initial root vertices** (default 402). This is the existing native sampling
-target for the first envelope only; it is not a triangle count or a cap on later SCP/VCP
-refinement. Achieved counts depend on geometry. Edit it and **Rebuild envelope** to apply;
-automatic anatomy edits continue using the last successfully applied configuration. A
-changed root target invalidates all dependent construction checkpoints. Old projects
-without this setting use 402. Native geometry admission and failure retention still apply.
+For existing projects, opening a file containing older VCPs identifies the unsupported record and scope. To reuse its skeleton, choose **Import Anatomy from Project** and select the bones. When importing current-format muscles, choose the lower supporting anatomy or explicitly map source guides and review the proposed footprint.
+
+## Final topology
 
 Under **Topology**, choose QuadWild or Instant Meshes, **Document target quads**, refinement
 and symmetry. The selected SCP's **Set subtree budget** reserves quads inside the nearest
@@ -129,9 +105,9 @@ Schema 10 reads versions 4–10. Legacy Draft without applied provenance remains
 unknown until a successful build; migration does not invent a successful configuration.
 
 Ordinary **`.anthroforge`** files omit construction checkpoints. Extended **`.anthroforgex`**
-files additionally retain one eligible checkpoint per SCP and the complete combined VCP
-checkpoint. Save preserves the chosen format. AVBD reuses only a complete compatible prefix
-of the saved parent-first SCP order followed by VCP order. Changed geometry, ordering,
+files additionally retain one eligible checkpoint per enclosure source and the complete
+combined displacement checkpoint. Save preserves the chosen format. AVBD reuses only a
+complete compatible prefix of the compiled source order. Changed geometry, ordering,
 configuration, normalization or runtime identity invalidates the affected suffix. Checkpoint
 resources belong to document/history and are checksummed; transient failed VCP prefixes
 are retained only in the current session.
@@ -145,7 +121,17 @@ environment variable or separate runtime checkout is needed. Keep the `_runtime/
 folder with the app when moving it. An incomplete bundle reports an error without replacing
 accepted Draft. AVBD remains experimental and retains its NVIDIA GPU/driver requirements.
 Source development can still select a qualified runtime with `ANTHROFORGE_AVBD_RUNTIME`;
-packaged applications ignore that override. FIELD remains independent of AVBD.
+packaged applications ignore that override. Legacy FIELD output remains readable; new
+draft construction uses AVBD.
+
+Point-based tissues use their finished volume as an enclosure obstacle, through the same
+Follow geometry strategy as SCPs. Surface-based tissues retain their displacement strategy.
+Select an SCP or point tissue to edit its **Draft skin** section in Skin or Inspector.
+Point tissues use **Default → Follow geometry** independently of their anchor's SCP settings;
+SCPs retain tree inheritance and child limb controls. Both use the same authoring command.
+Fill Region remains unavailable for construction until explicit compartment inputs exist.
+This skin routing does not enable overlapping-tissue stacking. See
+[source strategies](tasks/skin-source-strategies.md) for ordering and checkpoint behavior.
 
 **Export OBJ…** writes only the skin mesh, retaining polygon/quad connectivity in metres
 and application axes. It does not export anatomy, fit bones, weights or drivers. For

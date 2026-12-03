@@ -8,13 +8,14 @@ from .assembly import ExternalReference, ImportProvenance
 from .construction import Control
 from .document_index import DocumentIndex, build
 from .entities import SCP, Workspace
+from .guiding_surface import GuidingSurface
 from .junctions import Junction
 from .mirror_resolution import MirrorIndex
 from .mirroring import MirrorRule, SharedMirrorTarget
 from .reconstruction import EditingScope, Reconstruction
 from .shortcut_edits import ShortcutEdit
 from .shortcuts import DrivingShortcut, FormulaResult, Shortcut
-from .skin import Skin
+from .skin import Skin, SkinStage
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,10 +39,12 @@ class Document:
     mirror_rules: tuple[MirrorRule, ...] = ()
     shared_mirror_targets: tuple[SharedMirrorTarget, ...] = ()
     skin: Skin = field(default_factory=Skin)
+    guiding_surface: GuidingSurface = field(default_factory=GuidingSurface)
     imports: tuple[ImportProvenance, ...] = ()
     external_references: tuple[ExternalReference, ...] = ()
     reconstruction: Reconstruction = field(default_factory=Reconstruction)
     editing_scope: EditingScope | None = None
+    _excluded_tissues: frozenset[str] = field(default_factory=frozenset, repr=False, kw_only=True)
     _mirrors: MirrorIndex | None = field(default=None, repr=False, compare=False, kw_only=True)
     _index: DocumentIndex | None = field(default=None, repr=False, compare=False, kw_only=True)
     _registry: object_registry.ObjectRegistry | None = field(
@@ -82,6 +85,15 @@ class Document:
 
     def object(self, object_id: str) -> object_registry.SceneObject:
         return self.registry.get(object_id)
+
+    def skin_stage(self, name: str) -> SkinStage:
+        if name == "envelope":
+            return self.guiding_surface.layers[-1].stage
+        if name == "scp_guide":
+            return self.guiding_surface.layers[0].stage
+        if name.startswith("layer_"):
+            return self.guiding_surface.layer(name[6:]).stage
+        return getattr(self.skin, name)
 
     @property
     def index(self) -> DocumentIndex:

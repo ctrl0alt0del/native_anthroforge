@@ -11,6 +11,8 @@ from anthroforge.native.stacking import StackSession, dependencies, surface
 from anthroforge.native.stacking_leases import acquire
 from anthroforge.native.tissue_stacking import assemble
 
+from . import dependencies as graph_walk
+from .construction_policy import mode
 from . import mirror_stacking
 from . import tissue_stack_policy as policy
 from . import tissue_stack_scene as scene_inputs
@@ -93,10 +95,19 @@ def order(scene: Any, row: Any) -> StackOrder:
     )
 
 
-def frozen(scene: Any) -> tuple[dict[int, Any], list[Any]]:
+def advancing_covers(scene: Any, native: StackSession, targets: set[str]) -> set[str]:
+    consumers: dict[str, set[str]] = {}
+    for cover, provider in dependencies(native):
+        owner = scene.identities[cover][0]
+        if not owner.startswith("mirror/") and mode(scene.document, owner) == "LIVE":
+            consumers.setdefault(scene.identities[provider][0], set()).add(owner)
+    return graph_walk.closure(consumers, targets) - targets
+
+
+def frozen(scene: Any, excluded: set[str]) -> tuple[dict[int, Any], list[Any]]:
     rows, leases = {}, []
     for key, (owner, side) in scene.identities.items():
-        if owner == scene.target:
+        if owner in excluded:
             continue
         item = mirror_stacking.item(scene.document, owner)
         if not usable_final(item):
@@ -132,13 +143,14 @@ def evaluate(engine: Any, document: Any, resources: Any, item: Any, cancel: int)
 
 def resolve(scene: Any, native: StackSession, item: Any, cancel: int) -> TissueOutput:
     require_order(scene, native, item)
-    accepted, _leases = frozen(scene)
+    advancing = advancing_covers(scene, native, {item.id})
+    accepted, _leases = frozen(scene, advancing | {item.id})
     targets = tuple(key for key, row in scene.identities.items() if row[0] == item.id)
     if not targets:
         return TissueOutput(asset=item.intrinsic_result.asset)
     output, _ = native.resolve(accepted, targets, cancel)
     result = assembled(scene, item, output, targets)
-    native.validate_surfaces(complete_surfaces(scene, item, result.mesh), cancel)
+    native.validate_surfaces(complete_surfaces(scene, item, result.mesh, advancing), cancel)
     return result
 
 
@@ -165,10 +177,10 @@ def output_points(output: Any, target: str, side: str) -> Any:
     return row["points"] if row else np.empty((0, 3))
 
 
-def complete_surfaces(scene: Any, item: Any, final: Any) -> list[Any]:
+def complete_surfaces(scene: Any, item: Any, final: Any, advancing: set[str]) -> list[Any]:
     meshes, state = scene.resources.meshes, item.intrinsic_material
     rows = [surface(meshes[state.own].mesh, final, state.frame)]
-    for owner in {key[0] for key in scene.leases}:
+    for owner in {key[0] for key in scene.leases} - advancing:
         if owner == item.id or not usable_final(mirror_stacking.item(scene.document, owner)):
             continue
         accepted = mirror_stacking.material(scene, owner, True)

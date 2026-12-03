@@ -51,7 +51,7 @@ def plan(mode: str, inputs: Inputs, handoff: bool = False) -> Plan:
         return draft_plan(inputs.draft)
     if mode != "FINAL":
         raise ValueError("Unknown skin target mode.")
-    if handoff and inputs.draft.condition != Condition.READY:
+    if inputs.draft.condition != Condition.READY:
         return draft_plan(inputs.draft)
     return final_plan(inputs)
 

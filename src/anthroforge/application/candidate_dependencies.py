@@ -33,6 +33,8 @@ def evaluate(context: Any, seeds: set[Port], restrict: set[str] | None = None) -
 def remaining(context: Any, seeds: Any, done: Any, restrict: Any) -> Any:
     graph = dependencies.graph(context.document)
     pending = dependencies.closure(dependencies.reverse(graph), seeds) - done
+    if limit := context.options.get("limit_outputs"):
+        pending &= limit
     if restrict is not None:
         pending = {p for p in pending if p.owner in restrict}
     context.pending = pending

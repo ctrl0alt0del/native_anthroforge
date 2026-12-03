@@ -29,6 +29,8 @@ def complete_metadata(data: Any, found: dict[str, set[str]]) -> None:
         visited |= pending
         for kind, key in pending:
             if kind == "paths":
+                if guide := data["paths"][key].get("guide_asset"):
+                    found["meshes"].add(guide)
                 item = object_codec.decode(data["paths"][key]["authored"])
                 nested = references((), (item,))
                 for group, values in nested.items():
@@ -79,7 +81,8 @@ def transfer(resources: Resources, identities: dict[str, str]) -> tuple[Resource
 
 def remapped(value: Any, kind: str, ids: dict[str, str], assets: dict[str, str]) -> Any:
     if kind == "paths":
-        return replace(value, authored=graph_records.rewritten(value.authored, ids, assets))
+        return replace(value, authored=graph_records.rewritten(value.authored, ids, assets),
+                       guide_asset=assets.get(value.guide_asset, value.guide_asset))
     if kind == "attachments":
         return replace(value, targets=graph_records.rewritten(value.targets, ids, assets))
     return value

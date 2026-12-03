@@ -7,11 +7,6 @@ static Adjacency adjacency(const afs::Mesh& mesh) {
     for(int f=0;f<mesh.faces.rows();++f)for(int j=0;j<3;++j)edges.insert(std::minmax(mesh.faces(f,j),mesh.faces(f,(j+1)%3)));
     for(auto [a,b]:edges){double d=(mesh.vertices.row(a)-mesh.vertices.row(b)).norm();graph[a].push_back({d,b});graph[b].push_back({d,a});}return graph;
 }
-static FixedPolygon clipped_bary(FixedPolygon poly,const Mask& mask) {
-    double sign=0;for(size_t j=0;j<mask.barycentrics.size();++j){auto a=mask.barycentrics[j],b=mask.barycentrics[(j+1)%mask.barycentrics.size()];sign+=a.y*b.z-a.z*b.y;}
-    for(size_t j=0;j<mask.barycentrics.size();++j){auto a=mask.barycentrics[j],b=mask.barycentrics[(j+1)%mask.barycentrics.size()];
-        poly=fixed_clip(poly,[&](Vec p){return (sign<0?-1:1)*((b.y-a.y)*(p.z-a.z)-(b.z-a.z)*(p.y-a.y));},1e-12);}return poly;
-}
 static Result base_footprint(const Side& under,const Side& cover,std::atomic<bool>& cancel) {
     auto a=surface_copy(under,under.base),b=surface_copy(cover,cover.base);Session s;auto config=s.settings;config.search=extent(under,cover)*4;
     std::vector<Side> values;values.push_back(std::move(a));values.push_back(std::move(b));synchronize(s,values,config);
@@ -24,9 +19,18 @@ static void seed_polygon(const Side& cover,int f,const FixedPolygon& poly,std::v
         for(size_t k=1;k+1<poly.size();++k){Vec points[3]={weighted(tri,poly[0]),weighted(tri,poly[k]),weighted(tri,poly[k+1])};
             distance[v]=std::min(distance[v],point_triangle(cover.base[v],points));}}
 }
+static void seed_material(const Side& cover,const PatchContact& patch,std::vector<double>& distance) {
+    for(const auto& span:patch.spans) {
+        FixedPolygon polygon;
+        for(size_t i=span.start;i<span.end;++i)polygon.push_back(patch.points[i].cover);
+        seed_polygon(cover,span.cover,polygon,distance);
+    }
+}
 static std::vector<double> seeds(const Side& cover,const std::vector<Provider>& providers,std::atomic<bool>& cancel) {
     std::vector<double> distance(cover.base.size(),INFINITY);
-    for(const auto& p:providers){auto footprint=base_footprint(p.side,cover,cancel);std::map<int,std::vector<const Mask*>> masks;
+    for(const auto& p:providers){
+        if(p.material){seed_material(cover,p.patch,distance);continue;}
+        auto footprint=base_footprint(p.side,cover,cancel);std::map<int,std::vector<const Mask*>> masks;
         for(const auto& m:p.masks)masks[m.face].push_back(&m);
         for(const auto& f:footprint.fragments){FixedPolygon poly;for(int64_t j=0;j<f.count;++j)poly.push_back(load3(footprint.points[f.start+j].provider));
             for(auto m:masks[int(f.provider_face)])seed_polygon(cover,int(f.provider_face),clipped_bary(poly,*m),distance);}}

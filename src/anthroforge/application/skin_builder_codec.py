@@ -1,6 +1,6 @@
 """Migration and serialization of builder-owned authored and accepted configurations."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any
 
 from anthroforge.core import skin_avbd_settings, skin_field
@@ -54,7 +54,10 @@ def upgrade(data: dict[str, Any]) -> dict[str, Any]:
     draft = settings(data)
     migration = data.get("migration_draft")
     legacy = "applied_draft" not in data and data.get("envelope", {}).get("asset")
-    baseline = draft.configuration() if legacy else None
+    old_backend = data.get("draft_settings", {}).get("backend", "FIELD")
+    baseline = draft.configuration(old_backend) if legacy else None
+    if draft.backend == "FIELD":
+        draft = replace(draft, backend="AVBD")
     return dict(
         draft_settings=draft,
         applied_draft=applied(data.get("applied_draft")),

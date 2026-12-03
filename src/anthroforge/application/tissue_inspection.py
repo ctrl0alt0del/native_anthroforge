@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from anthroforge.core.jobs import Job
 from anthroforge.core.scheduling import Workload
@@ -14,10 +14,14 @@ from . import tissue_inspection_stages as stages
 from .inspection_queries import definition
 from .previews import Preview, completed
 
+if TYPE_CHECKING:
+    from .tissue_crop_view import CropView
+
 
 @dataclass
 class Inspection:
     values: dict[str, Preview[Any]] = field(default_factory=dict)
+    crop: "CropView | None" = None
 
 
 def start(session: Any, kind: str, target: str, **options: Any) -> dict[str, Any]:
@@ -101,6 +105,8 @@ def comparison(context: Any, target: str, options: Any, cancel: int) -> dict[str
     reference, stage = options.get("reference", "rest"), options["stage"]
     stages.compatible(stages.tissue(context, target), reference, stage)
     first, second = stages.mesh(context, target, reference), stages.mesh(context, target, stage)
+    if not first.counts[3] or not second.counts[3]:
+        raise ValueError("No surface remains to compare in the empty tissue stage.")
     output = native.Comparison(
         first,
         second,

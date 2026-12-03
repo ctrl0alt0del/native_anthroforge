@@ -39,7 +39,6 @@ from .spatial_evidence_tools import SpatialEvidenceTools
 from .surface_creation import SurfaceCreation
 from .surface_measurement_tools import SurfaceMeasurementTools
 from .tissue_inspection_tools import TissueInspectionTools
-from .tissue_region_tools import TissueRegionTools
 from .tissue_retarget_panel import TissueRetargetPanel
 from .variant_panel import VariantPanel
 from .weight_painting_tools import WeightPaintingTools
@@ -114,7 +113,6 @@ class Controller(QObject):
         self.skin_panel = SkinPanel(self)
         self.shortcut_comparison = ShortcutComparisonView(self)
         self.shortcut_panel = ShortcutPanel(self)
-        self.tissue_region_tools = TissueRegionTools(self)
         self.tissue_inspection = TissueInspectionTools(self)
         self.tissue_painting = WeightPaintingTools(self)
         self.section_tools = SectionTools(self)
@@ -203,7 +201,7 @@ class Controller(QObject):
         self.selection_view.objects.choose(value)
 
     def conversion_key(self):
-        return tuple(
+        return (id(self.session.guide_paint.preview),) + tuple(
             (v.token, v.state, id(v.asset))
             for v in (
                 self.session.conversion,
@@ -233,7 +231,6 @@ class Controller(QObject):
         self.inspection_tools.synchronize()
         self.image_tools.synchronize()
         self.drawing_tools.synchronize()
-        self.tissue_region_tools.synchronize()
         self.tissue_painting.synchronize()
         self.tissue_inspection.synchronize()
         self.section_tools.synchronize()

@@ -20,8 +20,9 @@ Item {
             if(repaintAll) { ctx.clearRect(0,0,width,height); painted=0; repaintAll=false; }
             ctx.strokeStyle=Theme.curveColor; ctx.lineWidth=2; ctx.beginPath();
             for(let i=Math.max(0,painted-1);i<points.length;i++) {
+                if (!points[i].length) continue;
                 const p=viewport.projectPoint(points[i][0],points[i][1],points[i][2]);
-                if(i===Math.max(0,painted-1)) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+                if(i===Math.max(0,painted-1) || !points[i-1]?.length) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
             }
             ctx.stroke(); painted=points.length;
         }

@@ -3,12 +3,13 @@
 import argparse
 import importlib
 import json
+import os
 import sys
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-from . import bones, tissues
+from . import displacements, enclosures, process_observation
 
 
 @cache
@@ -37,8 +38,8 @@ def execute(args: Any) -> int:
     output.mkdir()
     try:
         module("skin_tissue_run").preflight(recipe.muscles)
-        skeleton = bones.run(recipe, output, read(args.folder / "resume.json"), root_vertices)
-        skin = tissues.run(skeleton, recipe, output, read(args.folder / "resume.json"))
+        shell = enclosures.run(recipe, output, read(args.folder / "resume.json"), root_vertices)
+        skin = displacements.run(shell, recipe, output, read(args.folder / "resume.json"))
         write(output / "result.json", dict(accepted=True, skin=str(skin)))
         return 0
     except Exception as error:
@@ -51,7 +52,10 @@ def load_recipe(args: Any) -> tuple[Any, int]:
     path = args.folder / "recipe.json"
     recipe = module("skin_recipe").load(path, args.folder)
     module("skin_experiment").configure(recipe.frame)
-    return recipe, read(path).get("root_vertices", 402)
+    process_observation.configure()
+    settings = read(path)
+    os.environ["AF_REPLAY_BEND_MULTIPLIER"] = str(settings.get("bending_multiplier", 1.0))
+    return recipe, settings.get("root_vertices", 402)
 
 
 def receipt(output: Path, kind: str, index: int, files: Any, state: Any) -> None:

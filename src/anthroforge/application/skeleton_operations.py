@@ -5,6 +5,7 @@ from typing import Any
 from anthroforge.core.skeleton_update import require_review
 
 PUBLICATION_FIELDS = (
+    "guiding_surface",
     "skin",
     "shortcut_order",
     "editing_scope",

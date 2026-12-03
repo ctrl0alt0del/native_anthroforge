@@ -4,7 +4,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from anthroforge.core import tissue_policy, tissue_presets
-from anthroforge.core.membranes import Membrane
+from anthroforge.core.surfaces import Surface
 from anthroforge.core.replacement_reviews import Change
 from anthroforge.core.tissue_settings import TissuePart
 
@@ -22,13 +22,13 @@ class Edits:
 
 def prepare(item: Any, source: Any, records: Any, edits: Edits) -> Any:
     allowed = set(tissue_policy.inflation_modes(source))
-    closed = isinstance(source, Membrane) and any(records[u.curve].closed for u in source.curves)
+    closed = isinstance(source, Surface) and any(records[u.curve].closed for u in source.curves)
     if closed:
         allowed.discard("SECTION_PROFILE")
     default = tissue_presets.mode(source, item.preset)
     parts = tuple(part(p, allowed, default, edits) for p in item.parts)
     updated = replace(item, source=source.id, parts=parts)
-    two_sided = isinstance(source, Membrane) and not source.close_across and not closed
+    two_sided = isinstance(source, Surface) and not source.close_across and not closed
     updated = strategy_changes(updated, source, edits, two_sided)
     return compatible_regions(updated, edits)
 
@@ -56,7 +56,6 @@ def side(item: Any, allowed: set[str], default: str, edits: Edits, key: str) -> 
 
 def strategy_changes(item: Any, source: Any, edits: Edits, two_sided: bool) -> Any:
     modes = {p.a.inflation.mode for p in item.parts}
-    surface = tissue_policy.domain(source) == "SURFACE"
     if item.relaxation.mode != "NONE" and modes & GRID_MODES:
         edits.note(
             "relaxation", "Disable relaxation for muscle-grid inflation; retain its parameters."
@@ -68,20 +67,6 @@ def strategy_changes(item: Any, source: Any, edits: Edits, two_sided: bool) -> A
     if item.both_sides and (not two_sided or modes - GRID_MODES):
         edits.note("both_sides", "Disable unsupported two-sided composition.")
         item = replace(item, both_sides=False)
-    return stacking_changes(item, surface, edits)
-
-
-def stacking_changes(item: Any, surface: bool, edits: Edits) -> Any:
-    if not surface and item.stacking:
-        edits.note(
-            "stacking", "Disable stacking for this non-surface construction; keep its settings."
-        )
-        item = replace(item, stacking=False)
-    if not surface and item.stack_relationships:
-        edits.note(
-            "stack_relationships", "Remove stacking relationships from this non-surface tissue."
-        )
-        item = replace(item, stack_relationships=())
     return item
 
 

@@ -61,8 +61,6 @@ SCALARS = (
     "both_sides",
     "reverse",
     "resolution",
-    "stacking",
-    "group",
     "update_mode",
 )
 
@@ -70,31 +68,9 @@ SCALARS = (
 def settings(item):
     row = {name: getattr(item, name) for name in SCALARS}
     row["parts"] = [asdict(part) for part in active(item)]
-    for name in ("relaxation", "crop", "stack_settings", "stack_plan"):
-        row[name] = asdict(getattr(item, name))
+    row["relaxation"] = asdict(item.relaxation)
     row["fields"] = [dict(name=f.name, domain=f.domain, count=len(f.values)) for f in item.fields]
-    for name in ("constraints", "diagnostics", "stack_relationships"):
+    for name in ("constraints", "diagnostics"):
         row[name] = [asdict(value) for value in getattr(item, name)]
     return row
 
-
-def choices(controller):
-    from anthroforge.application.mirror_stacking import participants
-
-    document = controller.session.document
-    mirrors = [mirror_choice(document, v) for v in participants(document)]
-    return [
-        dict(id=item.id, name=item.name, both_sides=item.both_sides, enabled=item.stacking)
-        for item in controller.session.document.objects
-        if isinstance(item, TissueVCP) and item.base_state.kind == "SURFACE"
-    ] + mirrors
-
-
-def mirror_choice(document, instance):
-    item = document.object(instance.source)
-    return dict(
-        id=instance.id,
-        name=item.name + " · mirrored",
-        both_sides=item.both_sides,
-        enabled=item.stacking,
-    )

@@ -1,6 +1,6 @@
 """Worker-owned skin stage bundles, independent of publication and editor state."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from anthroforge.native.mesh import Mesh
 
@@ -15,6 +15,7 @@ class ComputedStage:
     reference: SkinAsset | None = None
     sources: tuple[str, ...] = ()
     checkpoints: tuple[Bundle, ...] = ()
+    mirror_meshes: dict[str, Mesh] = field(default_factory=dict)
 
 
 class IncompleteBuild(Exception):

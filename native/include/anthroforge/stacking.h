@@ -4,7 +4,8 @@
 struct AfStackMaterial {
     const double *vertices, *weights, *constraint_weights;
     const int64_t *faces, *interpolation, *fixed, *constraints;
-    int vertices_count, faces_count, samples, width, fixed_count, constraint_count;
+    int vertices_count, faces_count, samples, width, fixed_count, constraint_count, authored_chart;
+    const int64_t* guide_faces;
 };
 struct AfStackDomain {
     uint64_t id;

@@ -31,6 +31,11 @@ class ReadSet:
 
 
 def read_record(document: Any, key: str) -> Any:
+    if key == "guide_layers":
+        return document.guiding_surface.layers
+    if key == "guide_settings":
+        guide = document.guiding_surface
+        return guide.draft_settings, guide.applied_draft, guide.migration_draft
     if key.startswith("formula-result:"):
         return document.formula_index.results.get(key.removeprefix("formula-result:"))
     if key.startswith("mirror:"):
@@ -78,20 +83,23 @@ class Candidate:
     prepared_from: Document | None = field(default=None, repr=False, compare=False)
     prepared_document: Document | None = field(default=None, repr=False, compare=False)
     reconstruction: Reconstruction = field(default_factory=Reconstruction)
+    guide_settings: Any = None
+    guide_layers: tuple[Any, ...] = ()
 
     @property
     def ready(self) -> bool:
         return not any(v.get("blocking", False) for v in self.findings)
 
     def merge(self, document: Document) -> Document:
+        from .assembly_guide import install as guide_with_settings
         from .assembly_reconstruction import merge
 
         self.reads.require(document)
         if document is self.prepared_from and self.prepared_document is not None:
             return self.prepared_document
-        changes: dict[str, Any] = {
-            key: (*getattr(document, key), *value) for key, value in self.additions.items()
-        }
+        changes = {key: (*getattr(document, key), *value) for key, value in self.additions.items()}
+        guide = replace(document.guiding_surface, layers=self.guide_layers) if self.guide_layers else document.guiding_surface
+        changes["guiding_surface"] = guide_with_settings(guide, self.guide_settings)
         changes["imports"] = (*document.imports, self.provenance)
         changes["external_references"] = (*document.external_references, *self.references)
         changes["reconstruction"] = merge(document.reconstruction, self.reconstruction)
@@ -120,7 +128,7 @@ def adopt(session: Any, candidate: Any, updated: Document) -> None:
         "_formulas",
     )
     if isinstance(candidate, Candidate):
-        keys += ("imports", "reconstruction")
+        keys += ("imports", "reconstruction", "guiding_surface")
     session.replace_document(
         accepted_outputs=accepted_outputs(candidate), **{key: getattr(updated, key) for key in keys}
     )

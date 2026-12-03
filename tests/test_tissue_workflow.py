@@ -3,22 +3,43 @@
 import numpy as np
 import pytest
 
-from anthroforge.core.membranes import Membrane
 from anthroforge.core.tissues import TissueVCP
 from tests.conftest import CUBE
-from tests.test_fiber_creation import bind
-from tests.test_surface_workflow import curve, surface
+from tests.test_skin_jobs import mock_builder
+
+
+@pytest.fixture(autouse=True)
+def bounded_enclosure(monkeypatch):
+    mock_builder(monkeypatch)
+
+
+def guided_bone(session):
+    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    session.wait()
+    return bone
+
+
+def geodesic(session, corners, closed=False):
+    return session.command("curve.create", engine="GEODESIC", closed=closed,
+                           points=[dict(position=[x, y, 0.5]) for x, y in corners])
+
+
+def footprint(session, offset=0.0):
+    corners = [(x + offset, y) for x, y in ((-0.4, -0.2), (0.4, -0.2), (0.4, 0.2), (-0.4, 0.2))]
+    loop = geodesic(session, corners, True)
+    rails = [geodesic(session, corners[:2]), geodesic(session, corners[:1:-1])]
+    session.wait()
+    session.command("surface.create", curves=rails, kind="LOFT", strips=6,
+                    boundaries=[loop], interior=[offset + 0.01, 0.03, 0.5])
+    session.wait()
+    return next(o.id for o in session.document.objects if any(u.curve == loop for u in getattr(o, "guide_boundaries", ())))
 
 
 def assembly(session):
-    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
-    session.wait()
-    sources = [bind(session, bone, curve(session, y)).id for y in (0, 0.4)]
-    membrane = surface(session, sources, strips=6)
-    assert isinstance(session.document.object(membrane), Membrane)
+    bone = guided_bone(session)
+    membrane = footprint(session)
     tissue = session.command("tissue.create", source=membrane)
     session.wait()
-    session.command("tissue.configure", target=tissue, changes=dict(stacking=False))
     session.wait()
     return bone, membrane, tissue
 
@@ -29,7 +50,7 @@ def mesh(session, tissue):
     return session.assets[item.result.asset].mesh.array(0).copy()
 
 
-def test_tissue_stages_use_attached_membrane_and_settings_reuse_base(session):
+def test_tissue_stages_use_guided_surface_and_settings_reuse_base(session):
     _, source, key = assembly(session)
     item = session.document.object(key)
     assert isinstance(item, TissueVCP), session.scheduler.errors

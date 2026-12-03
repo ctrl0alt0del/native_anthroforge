@@ -10,6 +10,8 @@ from anthroforge.native import routing, routing_trace
 from tests.routing_backend_cases import all_cases, inputs
 from tests.test_routing_backends import quality
 
+pytestmark = pytest.mark.routed
+
 
 @pytest.mark.parametrize("backend", ["CUSTOM", "PIQP"])
 def test_checkpoint_quantum_changes_boundaries_without_changing_route(session, backend):

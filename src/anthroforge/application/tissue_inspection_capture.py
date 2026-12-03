@@ -25,33 +25,25 @@ def evidence(session: Any, selected: str, stage: str, settings: Any) -> dict[str
     return dict(
         point=point(session, selected, stage),
         finding=finding(session, selected, settings),
-        stacking=stacking(session, selected, stage),
         paint=paint(session, selected, stage),
         section=section(session, selected, settings.get("section", {})),
     )
 
 
 def section(session: Any, selected: str, settings: Any) -> dict[str, Any]:
-    from math import isfinite
+    from .tissue_sections import view_plane
 
     if not settings.get("enabled"):
         return {}
-    if settings.get("target") != selected or settings.get("axis") not in (0, 1, 2):
-        raise ValueError("Section target and axis must match the inspected tissue.")
-    if not isfinite(settings["position"]):
-        raise ValueError("Section position must be finite.")
+    if settings.get("target") != selected:
+        raise ValueError("Section target must match the inspected tissue.")
+    normal = settings.get("normal", ())
+    plane = view_plane(settings["axis"], normal, settings["position"], settings["flip"])
     fields = ("enabled", "target", "axis", "position", "flip", "cut", "wholeScene")
     state = inspection.status(session, "section")
     report = state.get("report", {}) if state["state"] == "ready" else {}
-    return dict(settings={key: settings[key] for key in fields}, report=report)
-
-
-def stacking(session: Any, selected: str, stage: str) -> dict[str, Any]:
-    value = inspection.status(session, "stacking")
-    if stage != "intrinsic" or value["state"] != "ready" or value["target"] != selected:
-        return {}
-    asset = session.tissue_inspection.values["stacking"].asset
-    return dict(options=asset["options"], report=value["report"])
+    view = dict({key: settings[key] for key in fields}, normal=normal, plane=plane)
+    return dict(settings=view, report=report if report.get("plane") == plane else {})
 
 
 def paint(session: Any, selected: str, stage: str) -> dict[str, Any]:

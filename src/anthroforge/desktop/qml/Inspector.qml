@@ -47,6 +47,7 @@ UiScrollView {
             UiButton { text: "Isolate"; Layout.fillWidth: true; onClicked: App.runtime.run("view.isolate",{targets:[inspector.selected.id]}) }
             UiButton { text: "Show all"; Layout.fillWidth: true; onClicked: App.runtime.run("view.show_all",{}) }
         }
+        DraftSkinContributorSettings { source: App.skinPanel.state.contributor || ({}) }
         ColumnLayout {
             visible: !!inspector.selected.id && !inspector.selected.is_control && !inspector.selected.is_construction && !inspector.selected.is_tissue
             enabled: !inspector.selected.readonly && !App.runtime.state.waiting
@@ -63,7 +64,6 @@ UiScrollView {
             }
             Label { text: (inspector.selected.parent ? "Child SCP" : "Document root") + (inspector.selected.primitive ? "  ·  " + DisplayNames.label(inspector.selected.primitive.kind) : "  ·  Empty group"); color: Theme.muted; font.pixelSize: 11; Layout.fillWidth:true; wrapMode:Text.Wrap }
             PrimitiveInspector { visible: !!inspector.selected.primitive }
-            ScpSkinSettings { source: App.skinPanel.state.contributor || ({}) }
             UiSection {
                 title: "Transform"; stateKey:"scp/transform"; expanded:false; objectName: "transformSection"
                 Repeater {

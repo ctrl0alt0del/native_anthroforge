@@ -14,6 +14,9 @@ INT = c.POINTER(c.c_int)
 
 
 def configure(engine: GeometryEngine) -> None:
+    from . import guided_paths
+
+    guided_paths.configure(engine)
     engine.bind("af_path_symmetric", [U, D, U], U)
     engine.bind("af_path_evaluate", [D, c.c_int, c.c_int, c.c_int, c.c_int, U], U)
     engine.bind("af_path_restore", [D, D, c.c_int, c.c_int], U)

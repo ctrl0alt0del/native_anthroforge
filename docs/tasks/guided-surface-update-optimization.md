@@ -370,6 +370,8 @@ The later VCP integration prototype should exercise the complete SCP → layer-0
 
 ### 6.8 Initial refactor boundary and remaining decisions
 
+The detailed [DTO and propagation pseudocode](attachment-propagation-pseudocode.md) defines parent/child contracts, retained bindings, graph assembly, traversal, calculation and coordinated distribution for this scope.
+
 The user explicitly deferred guide-to-VCP attachment integration on 3 December. This narrows implementation scope, not the consumer-independent numerical contract. Existing VCP behavior remains operational through its current evaluator; this refactor does not promise to remove the measured downstream geodesic cost. A VCP-related caller of a shared kernel remains a regression responsibility if that kernel changes, without requiring migration of its complete support lifecycle.
 
 The numbered concerns from the architecture discussion resolve as follows:
@@ -560,6 +562,7 @@ Step 1 used the supplied 58-SCP inventory and 16 synthetic muscles. See the [aud
 - Starting revision: `f7cf75bf282ea8aaa2e99e2b5c8f9cb5760ed950`.
 - Active writer: this Codex chat; documentation only.
 - Current state: completed baseline measurements; revised architectural contract, scope and verification criteria for the shared attachment refactor and guide integration.
+- Concrete design: [attachment propagation pseudocode](attachment-propagation-pseudocode.md) specifies DTOs, dependency waves, numerical placement, failures and accepted result routing. It remains a proposed API; no production implementation or new performance result accompanies it.
 - Additional design assessment: section 6.7 records the proposed parent/consumer DTO graph, existing numerical batching and critical preservation cases. Section 6.8 records the confirmed exclusion of guide-to-VCP integration from the first refactor, while retaining SCP material correspondence, mirrored parents, shortcuts and coordinated publication. Staged VCP geometry/path integration remains a later requirement, not a prerequisite to the first refactor.
 - Document verification: current dependency and attachment call sites inspected; local links and diff whitespace reviewed. Historical measurements remain unchanged.
 - Application verification: no new experiments, automated application tests, GUI checks or packaging builds apply to this latest documentation revision. Existing measurements are linked above; numerical correction quality and performance remain unproven.

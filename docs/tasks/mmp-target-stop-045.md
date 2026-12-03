@@ -3,7 +3,7 @@
 - Task branch: `codex/mmp-target-stop-045`
 - Integration branch: `main`
 - Starting revision: `5c2276dfa607e597e6a9cd7cd83d547dc5c34953`
-- Status: implementation and qualification complete; canonical promotion pending
+- Status: complete; installed 0.4.5 and integrated into main
 - Last updated: 2026-12-03, Europe/Bucharest
 - Active writer: desktop Codex chat; no delegated writers
 
@@ -66,10 +66,22 @@ Normal desktop smoke opens that saved copy with zero warnings; its 2160x1350 cap
 visually inspected for normal skeleton/project display. This is startup evidence, not an
 interactive curve-editing usability assessment. The original project is unchanged.
 
-Remaining: refresh the source archive, promote the full staged package after the user's
-running app releases its binary files, then merge/push into main and verify delivery hashes.
+The user closed the running app before promotion. The complete distribution is installed
+at the canonical 0.4.5 path, and the matching source archive is refreshed. Installed-path
+doctor, saved-project inspection and normal desktop smoke all pass. The delivered DLL hash
+matches the qualified binary. Source ZIP integrity, unique members and corrected-source
+content pass. The original project SHA-256 remains
+`91f421f3bccc2d1174a5d497be4c9471d15584dfe9241fbb190840adde5c1f6c`.
+Implementation commit `f37c48e5` is integrated into main through `e2df6052` and pushed;
+the final delivery record follows in the same task history. No product-code work remains.
 Raw qualification inputs/results and the inspected screenshot are local release evidence
 under `dist/0.4.5/mmp-target-stop-qualification`; they are not bundled into Git.
+
+The qualification scripts use Python 3.12, NumPy 1.26.4, the source checkout on `PYTHONPATH`,
+and `geodesic-benchmark-20261203` for the original endpoint/reference data. Run
+`qualify_mmp.py <absolute-DLL-path> <output-label>` to reproduce the geometry checks and
+five timing repetitions. `qualify_package.py` accepts `ANTHROFORGE_QUALIFICATION_PACKAGE`
+to select a complete distribution, using a project copy for authored test curves.
 
 ## Recovery inputs
 

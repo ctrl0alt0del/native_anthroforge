@@ -8,6 +8,8 @@
 
 **Confirmed architectural direction, 3 December 2026:** automatic SCP-tree changes reconstruct the guide and establish its bindings; edits to an existing SCP resolve attachments through the common dependency lifecycle. These are mutually exclusive construction and resolution triggers, not strategies selected by a guide-builder compatibility test. Sections 6.2 and 6.5–6.6 supersede the earlier proposal of a compatibility-gated fast path inside AVBD.
 
+**Additional architecture proposal:** section 6.7 assesses consumer-independent propagation assembled from parent/child mathematical DTOs, including VCP responses to guide-layer changes. The inspected functionality presents constraints on that contract, but no identified requirement for the numerical core to know actor types. The proposed DTO layout and execution boundaries still need implementation qualification.
+
 **Application baseline inspected:** `f7cf75bf282ea8aaa2e99e2b5c8f9cb5760ed950`, the main branch after the 0.4.5 release merge.
 
 Contents: [Existing behavior](#2-existing-behavior-and-evidence) · [Shared protocol](#3-shared-experiment-protocol) · [Step 1 Validation](#4-step-1-persistent-incremental-validation-and-contact-queries) · [Step 2 Material mappings](#5-step-2-reusable-vcp-material-mappings-and-contributor-indexes) · [Step 3 SCP updates](#6-step-3-scp-deformation-followed-by-correction) · [Step 4 GPU](#7-step-4-persistent-gpu-execution) · [Step 5 Previews](#8-step-5-optional-immediate-previews) · [Approval and integration](#9-approval-and-integration-sequence).
@@ -313,6 +315,57 @@ Architectural acceptance tests must observe scheduled work as well as geometry:
 
 Large edits and SCP mesh remeshing must be tested through the same attachment-material rules. Replacing a material domain or explicitly rebinding is a declared lifecycle operation; a failed per-vertex lookup must not quietly become a guide-builder selection policy. Any unsupported numerical behavior is reported for review, rather than changing the confirmed automatic triggers.
 
+### 6.7 Consumer-independent propagation assembled from actor DTOs
+
+The proposed propagation service queries attachment participants through adapters against one immutable document snapshot, assembles their numerical descriptions into a common graph, computes propagation, and routes accepted results back through the coordinator. Actors supply their meaning at capture and publication boundaries. The numerical core handles surfaces, material coordinates, frames, point arrays, weights, constraints and explicit operation inputs/outputs. It must not inspect whether a consumer is an SCP, guide, VCP, anchor or curve.
+
+There is a concrete starting point: [native/attachments.py](../../src/anthroforge/native/attachments.py) already packs SCP inputs into arrays, calls native propagation and unpacks the results. Its adapter still accepts SCP objects and emits SCP objects. The migrated [attachment wave kernel](../../native/migration/attachment_wave_reference.hpp) also has numerical operations and wave offsets, but separates SCP and fiber operation types; the active `af_propagate_spatial` route is an ordered SCP traversal. This is evidence to reuse and generalize the existing numerical operations, not evidence that the proposed complete service already exists.
+
+The proposed contract has five data boundaries. Names below describe responsibilities, not a commitment to five new classes:
+
+| Data boundary | Required content | Ownership |
+| --- | --- | --- |
+| Parent geometry description | Stable output identity/revision, owned current/reference geometry, topology and material domain, coordinate transform, instance/reflection data | Producer adapter captures accepted geometry or declares a dependency on a pending producer output |
+| Consumer response description | Output slots, retained local points/frames and rest/reference state, numeric response rules, editable degrees of freedom and constraints | Consumer adapter describes its required calculation; it supplies no live actor callback to the numerical worker |
+| Attachment relation | Binding identity, source output/material address, destination slot/range, local offset, influences/weights and orientation/transport rule | The retained binding is authoritative; parent capabilities and consumer requirements are checked when assembling it, not independently recaptured by both sides |
+| Propagation graph | Read/write slots, operation kinds, array ranges, dependencies, independent waves and required construction/acceptance boundaries | Shared assembler compiles the affected dependency closure; reusable structure is retained across value edits |
+| Result and provenance | Slot values, per-operation outcome, material provenance, input revisions and structural generation | Worker-owned candidate; an external routing table maps opaque slots to actors only after coordinator acceptance |
+
+An actor can be both producer and consumer. A guide consumes SCP surfaces and produces a surface used by VCP construction; an attached SCP can produce the frame and geometry consumed by further attachments. The representation is a dependency graph with multiple inputs, not a single-parent tree. Many per-vertex bindings are array ranges, not individual scene entities or jobs. Output addresses remain explicit and traceable; consumer independence must not erase identity needed for debugging or ownership.
+
+Compile mathematical operations such as material-location resolution, frame placement, weighted point transport and constraint-goal evaluation. A new actor combining existing operations should require only an adapter. A genuinely new mathematical response can require a new numerical operation and its tests; generalization does not make all response models equivalent. For comparison, [UsdSkelSkinningQuery](https://openusd.org/release/api/class_usd_skel_skinning_query.html) exposes point/normal and transform evaluation over numerical transforms and influences, but its transform operation cannot represent nonconstant point influences. AnthroForge should likewise distinguish mathematical output contracts without actor-type switches or a new USD dependency.
+
+**Layered VCP execution is the main boundary to get right.** Today a guide change can affect material landmarks, exact geodesics, guided patches/charts, VCP Base, Rest, Intrinsic and Final, and then the next guide. The common propagation service must cover that chain's attachment relationships. It must not silently replace its construction semantics with deformation of a previously generated mesh.
+
+The ordered chain is: current layer N → resolve support attachments → required path/patch construction → VCP base/rest/intrinsic/final evaluation → layer N+1 composition/correction → next attachment wave. Actor adapters describe these dependencies and produced numerical data. Existing geometry evaluators can initially remain coordinated producers between propagation waves. Alternatively, an evaluator can become an explicit numerical operation in the common graph after its contract is extracted. Either way, the engine sees an input/output dependency and mathematical operation, rather than an `if VCP` branch.
+
+One common data representation does not require one uninterrupted solve from a frozen set of parent meshes. New parent geometry may be produced partway through the chain. The executor must respect those readiness and acceptance boundaries. It must also preserve the current behavior that an accepted lower guide remains usable if a later layer fails; a single all-scene commit would change that contract. The existing coordinator owns queues, cancellation, read validation and publication, while the propagation service owns attachment assembly and computation. Notifications to actors occur through accepted publication rather than worker-side mutation or callbacks that independently reschedule the same work.
+
+Critical cases found in the inspected implementation:
+
+| Case | Why a minimal points-and-triangles DTO is insufficient | Required representation or boundary |
+| --- | --- | --- |
+| Material correspondence after remeshing | [guide_correspondence.py](../../src/anthroforge/application/guide_correspondence.py) uses layer identity, original geometry, contributor ancestry, normals and ambiguity-aware recovery | Retain material addresses and reference geometry, with qualified resolution operators. Bare face indices or nearest-point reassignment cannot replace this behavior. |
+| VCP shape semantics | [tissue_sources.py](../../src/anthroforge/application/tissue_sources.py), [guided_tissue_charts.py](../../src/anthroforge/application/guided_tissue_charts.py) and [tissue_evaluation.py](../../src/anthroforge/application/tissue_evaluation.py) distinguish guided point/curve/surface bases, charts, profiles, relaxation and cropping | Transport material supports through the shared service, then run required numerical construction operations. Transporting old vertices is a separate shape-policy experiment if it changes these results. |
+| Shortest paths | [guided_geodesic.cpp](../../native/src/guided_geodesic.cpp) performs exact propagation between material landmarks | Moving landmarks or old path samples does not establish a new shortest path. Retain an exact-path operation, prove reuse, or explicitly qualify a changed path contract. |
+| Layer ordering and geometry feedback | [guide_dependencies.py](../../src/anthroforge/core/guide_dependencies.py) and [guide_layers.py](../../src/anthroforge/application/guide_layers.py) require accepted preceding guides and current tissue contributions | Represent the staged DAG explicitly; prevent a VCP from consuming the successor guide to which it contributes. Inputs may refer to produced geometry slots, not only initial meshes. |
+| Mirrored counterparts | [vcp_mirror_construction.py](../../src/anthroforge/application/vcp_mirror_construction.py) reflects landmarks, projects onto the actual support, reconstructs paths/patches and corrects chart winding | Preserve reflection, physical instance identity, projection and handedness operations. Reflecting a final mesh alone is not the current behavior on an asymmetric guide. |
+| Shortcut back-solving | [shortcut_attachment_evaluation.py](../../src/anthroforge/application/shortcut_attachment_evaluation.py) keeps temporary bindings and preserves owner anchors while solving placement | Compile the existing inverse-placement constraint and its evaluation order. Do not assume every relationship is simple forward following or add unrestricted reverse dependency edges. |
+| Different frame responses | The attachment kernel distinguishes anchor origin/offset, follow-rotation, deformation flow and retained scale | Express those as mathematical response rules. A full frame, a translation and a weighted point field are distinct outputs; do not reduce them all to a position delta. |
+| Nonattachment interactions | Guide correction and tissue relaxation see obstacles and constraints beyond the direct binding owners | Declare those inputs explicitly, including an SCP with zero directly attached guide vertices. Keep solver/rest/contact state separate from bind definitions and authored parameters. |
+| Asynchronous lifetime | Jobs and the coordinator own snapshots, leases, revisions and accepted output boundaries | DTOs must reference owned immutable buffers or leased resources. Reject stale results before routing them to actors; preserve undo, manual evaluation, variants, cancellation and save/reopen semantics. |
+
+None of these cases currently establishes a fundamental blocker to consumer-independent propagation. They do prevent a narrower implementation that assumes one generic point transform, static parent geometry for the entire update, or unconditional immediate mutation of every child. This assessment is based on source inspection; it is not a passing implementation or behavioral qualification.
+
+Performance and traceability requirements:
+
+- Retain compiled relationships and shared immutable geometry; update the affected buffers and dependency closure. A common representation does not justify repacking/copying the entire scene on each edit.
+- Preserve stable operation IDs, source/output slots, binding IDs, input revisions, status and timings. A failing numerical case should be exportable as owned DTO data plus a routing/provenance manifest, so it can be replayed without the application actors.
+- Test the same mathematical DTOs through different synthetic actor adapters and require equal results. Trace that normal SCP edits still schedule zero guide-construction operations and that structural construction replaces the binding generation once.
+- Differentially qualify current SCP/anchor/constraint/shortcut behavior, material-remesh recovery, asymmetric mirrors, layer ordering, failure retention and VCP shape/path contracts before switching their consumers to the service.
+
+The first architectural prototype should exercise the complete SCP → layer-0 guide → guided VCP → successor-guide chain, including one intermediate geometry-production boundary, plus a shortcut or mirrored case. A test limited to SCP transforms or fiber samples would not resolve the hardest questions in this proposal. Preserve the previously confirmed separation of structural construction and ordinary attachment resolution throughout this prototype.
+
 ## 7 Step 4 Persistent GPU execution
 
 ### 7.1 Choose workloads after the earlier experiments
@@ -479,6 +532,7 @@ Step 1 used the supplied 58-SCP inventory and 16 synthetic muscles. See the [aud
 - Starting revision: `f7cf75bf282ea8aaa2e99e2b5c8f9cb5760ed950`.
 - Active writer: this Codex chat; documentation only.
 - Current state: completed baseline measurements; revised architectural contract, scope and verification criteria for the shared attachment refactor and guide integration.
+- Additional design assessment: section 6.7 records the proposed parent/consumer DTO graph, VCP layer integration, existing numerical batching and critical preservation cases. No inspected feature requires actor types inside the propagation mathematics; staged geometry production and material/path semantics must be represented explicitly.
 - Document verification: current dependency and attachment call sites inspected; local links and diff whitespace reviewed. Historical measurements remain unchanged.
 - Application verification: no new experiments, automated application tests, GUI checks or packaging builds apply to this latest documentation revision. Existing measurements are linked above; numerical correction quality and performance remain unproven.
 - Next action: follow section 10's attachment lifecycle and trigger work, then numerical qualification. A compatibility-gated fast path inside the existing builder is no longer the proposed architecture.

@@ -24,7 +24,7 @@ COMMANDS = (
     edit("fiber.create", fiber_operations.create),
     edit("fiber.place", quick_fiber.create),
     edit("fiber.binding.scope", fiber_operations.binding_scope),
-    edit("fiber.binding.set", fiber_bindings.assign),
+    edit("fiber.binding.set", fiber_bindings.assign, edit_subjects=("curve",)),
     edit("fiber.binding.remove", fiber_bindings.remove),
     edit("fiber.binding.offset", fiber_bindings.normal_offset),
     edit("fiber.rebind", fiber_bindings.rebind_all),

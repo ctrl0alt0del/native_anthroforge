@@ -7,6 +7,7 @@ from types import MappingProxyType
 from typing import Any, Literal
 
 Handler = Callable[..., Any]
+EDIT_SUBJECTS = ("entity", "target", "curve", "control", "source")
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class Policy:
     transaction: bool = False
     journal: Literal["none", "edit", "direct"] = "none"
     project_scope: bool = False
+    edit_subjects: tuple[str, ...] = EDIT_SUBJECTS
 
 
 @dataclass(frozen=True)
@@ -29,9 +31,15 @@ class Command:
 
 
 def edit(
-    name: str, handler: Handler, *, isolated: bool = False, project_scope: bool = False
+    name: str,
+    handler: Handler,
+    *,
+    isolated: bool = False,
+    project_scope: bool = False,
+    edit_subjects: tuple[str, ...] = EDIT_SUBJECTS,
 ) -> Command:
-    return Command(name, handler, "edit", Policy(True, True, isolated, True, "edit", project_scope))
+    policy = Policy(True, True, isolated, True, "edit", project_scope, edit_subjects)
+    return Command(name, handler, "edit", policy)
 
 
 def query(name: str, handler: Handler) -> Command:

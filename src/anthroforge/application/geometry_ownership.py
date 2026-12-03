@@ -34,8 +34,9 @@ def retained_documents(session: "Session") -> list[Document]:
 def collect(session: "Session") -> None:
     session.contexts.prune()
     references = session.reachability.references(retained_documents(session))
-    for kind in session.resources.__dataclass_fields__:
-        used = set().union(*(keys[kind] for keys in references))
+    groups = session.resources.__dataclass_fields__
+    retained = {kind: set().union(*(keys[kind] for keys in references)) for kind in groups}
+    for kind, used in session.resources.retain_dependencies(retained).items():
         catalogue = getattr(session.resources, kind)
         for key in tuple(catalogue):
             if key not in used:

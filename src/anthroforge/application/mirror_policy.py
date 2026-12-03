@@ -21,8 +21,8 @@ RELATIONSHIPS = (
 )
 
 
-def require_edit(arguments: dict[str, Any]) -> None:
-    for key in ("entity", "target", "curve", "control", "source"):
+def require_edit(arguments: dict[str, Any], subjects: tuple[str, ...]) -> None:
+    for key in subjects:
         value = arguments.get(key)
         if isinstance(value, str):
             require_source(value)

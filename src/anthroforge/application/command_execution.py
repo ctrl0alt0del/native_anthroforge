@@ -16,7 +16,7 @@ def execute(session: Any, command: Command, arguments: dict[str, Any]) -> Any:
 def require(session: Any, command: Command, arguments: dict[str, Any]) -> None:
     policy = command.policy
     if policy.mirror_guard:
-        mirror_policy.require_edit(arguments)
+        mirror_policy.require_edit(arguments, policy.edit_subjects)
     if policy.variant_guard:
         variant_policy.command(session, arguments, project_scope=policy.project_scope)
     if policy.isolated and session.history.before is not None:

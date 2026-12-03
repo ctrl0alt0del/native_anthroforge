@@ -10,6 +10,10 @@ The delivered Windows app rebuilt the 58-SCP sternum-edit project with project d
 
 At release close, 48 tests covering layer lifecycle, boundaries, VCP batching, patch density, SCP policy, checkpoints and skeletal enclosure passed. The repository-wide static checks remain open. Ruff reported 375 lint findings and 165 files that needed formatting. Strict mypy reported 614 errors.
 
+## Fiber assembly and editing
+
+An imported standalone fiber keeps its captured support geometry when the project is saved and reopened, so its path can be edited again. Several source supports can map to one destination SCP. Matching references merge, while distinct roles and mirrored instances remain separate. A support that becomes both included and excluded is rejected. A source fiber can bind to a mirrored SCP, and the mirrored fiber remains read-only.
+
 ## Numerical source recovery
 
 The complete AVBD source snapshot is inside the release source archive at `anthroforge/avbd-runtime/avbd-sources.zip`. Its SHA-256 is `5a4e031df8b6f1e144971324931c0d9e227155dd6bacada3c6c8efeb709a96ec`.

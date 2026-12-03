@@ -46,8 +46,8 @@ class Resources:
         )
 
     def selected(self, document: Document) -> "Resources":
-        self.require(document)
         keys = self.required_keys(document)
+        self.require_keys(keys)
         return Resources(
             **{
                 kind: {key: getattr(self, kind)[key] for key in required}
@@ -56,18 +56,41 @@ class Resources:
         )
 
     def required_keys(self, document: Document) -> dict[str, set[str]]:
-        keys = referenced(document)
-        guides = {self.paths[k].guide_asset for k in keys['paths'] if k in self.paths}
-        keys['meshes'].update(guides - {''})
+        return self.retain_dependencies(referenced(document))
+
+    def retain_dependencies(self, keys: dict[str, set[str]]) -> dict[str, set[str]]:
+        pending = list(keys["paths"])
+        while pending:
+            path = self.paths.get(pending.pop())
+            if path is None:
+                continue
+            if path.guide_asset:
+                keys["meshes"].add(path.guide_asset)
+            if isinstance(path.authored, Fiber):
+                retain_fiber_capture(path.authored, keys, pending)
+        for key in keys["attachments"]:
+            if key in self.attachments:
+                keys["meshes"].update(t.material_asset for t in self.attachments[key].targets)
         return keys
 
     def require(self, document: Document) -> None:
-        for kind, keys in self.required_keys(document).items():
+        self.require_keys(self.required_keys(document))
+
+    def require_keys(self, required: dict[str, set[str]]) -> None:
+        for kind, keys in required.items():
             missing = keys - getattr(self, kind).keys()
             if missing:
                 raise ValueError(
                     f"Project is missing required {kind}: {', '.join(sorted(missing))}"
                 )
+
+
+def retain_fiber_capture(fiber: Fiber, keys: dict[str, set[str]], pending: list[str]) -> None:
+    if fiber.attachment_asset:
+        keys["attachments"].add(fiber.attachment_asset)
+    if fiber.edit and fiber.edit.baseline not in keys["paths"]:
+        keys["paths"].add(fiber.edit.baseline)
+        pending.append(fiber.edit.baseline)
 
 
 def referenced(document: Document) -> dict[str, set[str]]:

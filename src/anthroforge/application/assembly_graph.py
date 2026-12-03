@@ -82,7 +82,13 @@ def boundary_key(item: Any, ref: graph_records.Reference) -> tuple[str, Property
     container = at(item, ref.path[:-1])
     prop = container if isinstance(container, PropertyRef) else None
     address = (prop.path, prop.component) if prop else ()
-    return json.dumps((ref.target, ref.relationship, ref.role, address, ref.instance)), prop
+    return reference_key(ref.target, ref.relationship, ref.role, address, ref.instance), prop
+
+
+def reference_key(
+    target: str, relationship: str, role: str, address: tuple[Any, ...], instance: str
+) -> str:
+    return json.dumps((target, relationship, role, address, instance))
 
 
 def boundary(document: Any, key: str, source: Any, uses: Any) -> Boundary:

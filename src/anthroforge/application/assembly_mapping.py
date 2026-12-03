@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from anthroforge.core import anatomical_surfaces, graph_records, numeric_properties
 from anthroforge.core.assembly import ExternalReference, ReferenceUse, declaration
+from anthroforge.core.fibers import Fiber
 from anthroforge.core.results import Port
 from anthroforge.core.surface_references import SurfaceReference
 
@@ -82,7 +83,11 @@ class Mappings:
     def patch(self, original: Any, item: Any) -> Any:
         if getattr(original, "id", "") not in self.replacements:
             return self.outputs(original, item)
+        if isinstance(original, Fiber):
+            item = replace(item, support_policy=original.support_policy.remapped(self.surface))
         for ref in graph_records.references(original):
+            if ref.path[0] == "support_policy":
+                continue
             selected = self.choices_by_reference.get(assembly_graph.boundary_key(original, ref)[0])
             if selected is None:
                 continue
@@ -95,14 +100,13 @@ class Mappings:
         return disable_external_outputs(original, item, self.identities, self.internal)
 
     def surface(self, reference: SurfaceReference) -> SurfaceReference:
-        for replacements in self.replacements.values():
-            for ref, _choice, target in replacements:
-                if ref.relationship == "support" and (ref.target, ref.role, ref.instance) == (
-                    reference.target,
-                    reference.role,
-                    reference.instance,
-                ):
-                    return replace(reference, target=target, instance=_choice.get("instance", ""))
+        key = assembly_graph.reference_key(
+            reference.target, "support", reference.role, (), reference.instance
+        )
+        selected = self.choices_by_reference.get(key)
+        if selected is not None:
+            choice, target = selected
+            return replace(reference, target=target, instance=choice.get("instance", ""))
         return cast(SurfaceReference, graph_records.rewritten(reference, self.identities))
 
 

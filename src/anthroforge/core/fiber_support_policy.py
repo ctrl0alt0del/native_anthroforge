@@ -1,7 +1,7 @@
 """Authored deformation support intent, independent of accepted fields and obstacles."""
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
 
 from .surface_references import SurfaceReference
 
@@ -20,6 +20,15 @@ class FiberSupportPolicy:
                 raise ValueError("Deformation support overrides must be unique.")
         if set(self.included) & set(self.excluded):
             raise ValueError("A deformation support cannot be included and excluded.")
+
+    def remapped(
+        self, resolve: Callable[[SurfaceReference], SurfaceReference]
+    ) -> "FiberSupportPolicy":
+        return replace(
+            self,
+            included=tuple(dict.fromkeys(map(resolve, self.included))),
+            excluded=tuple(dict.fromkeys(map(resolve, self.excluded))),
+        )
 
 
 def deformation_targets(

@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.curve_engines import RoutingSettings
+from anthroforge.core.fiber_support_policy import FiberSupportPolicy
 from anthroforge.core.fibers import Fiber
 from anthroforge.core.parametric import ParametricSettings
 from anthroforge.core.results import EvaluationResult
@@ -75,13 +76,8 @@ def binding_changes(curve: Curve, identities: dict[str, str]) -> dict[str, Any]:
     )
 
 
-def remapped_support_policy(curve: Fiber, identities: dict[str, str]) -> Any:
-    policy = curve.support_policy
-    return replace(
-        policy,
-        included=tuple(remap(r, identities) for r in policy.included),
-        excluded=tuple(remap(r, identities) for r in policy.excluded),
-    )
+def remapped_support_policy(curve: Fiber, identities: dict[str, str]) -> FiberSupportPolicy:
+    return curve.support_policy.remapped(lambda ref: remap(ref, identities))
 
 
 def copied_edit(curve: Fiber, identities: dict[str, str]) -> Any:

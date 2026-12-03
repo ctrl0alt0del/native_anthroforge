@@ -118,6 +118,8 @@ native algorithms and retained material-binding semantics. Final evidence is bel
 | C06 | Routed path solving: capture obstacles, classify contacts, plan corridors, retain required bends with adaptive sampling, validate warm starts, solve constrained SQP with collision/clearance checks and report termination. Open/cyclic paths share the engine. Geometry and correspondence use one prepared layout. Application preferences choose Custom or PIQP (CH-020). Optional bounded read-only path/contact snapshots use the same execution (CH-026), without changing accepted geometry. | [routing.cpp](../native/src/routing.cpp), [routing_planner.cpp](../native/src/routing_planner.cpp), [routing_handoff.cpp](../native/src/routing_handoff.cpp), [routing_trace.cpp](../native/src/routing_trace.cpp) | [routing parity](../tests/test_routing_parity.py), [surface pins](../tests/test_routing_surface_pins.py), [snapped routing](../tests/test_snapped_routing.py), [route diagnostics](../tests/test_route_inspection.py) |
 | C07 | Explicit junction resolution: canonical shared-point identity, incident-curve updates, transforms and atomic propagation. Branched placement creates/reuses a junction in the new curve's single transaction (CH-015). Proximity alone never creates a junction. | [junction evaluation](../src/anthroforge/application/junction_evaluation.py), [junction edits](../src/anthroforge/application/junction_edits.py), [branch creation](../src/anthroforge/application/curve_branch_creation.py) | [junction workflow](../tests/test_junction_workflow.py), [fiber junctions](../tests/test_fiber_junctions.py), [branch creation](../tests/test_branch_creation.py) |
 
+| C08 | Exact geodesic guide curves: MMP propagation stops once the destination bound is covered, including history retraces (CH-103). Face-interior endpoints, supporting triangles and equal-length history preference are preserved. Full-field section queries retain their separate propagation contract. | [guided geodesics](../native/src/guided_geodesic.cpp) | [guided paths](../tests/test_guided_paths.py) |
+
 ### Attachments and attached construction
 
 | ID | Computation and current approach | Owning implementation | Validation entry point |
@@ -4144,3 +4146,34 @@ Visual comparison exposes pronounced torso bulging and long foot extensions; tig
 fit is not qualified by the successful stage audits. These shape defects remain explicitly
 unresolved in this performance release. Original authored anatomy and the source file remain
 unchanged; the result is delivered as a separate extended project.
+
+## CH-103 — MMP destination stopping for guide curves (2026-12-03)
+
+- **Inventory:** C08; version 0.4.5, exact point-to-point guided paths and history retraces.
+- **Observed cause:** `guided_geodesic.cpp::solve` supplied a destination list together
+  with an infinite distance floor. The vendored MMP implementation checks the floor first,
+  so its destination-coverage condition never ran and each segment traversed the component.
+- **Change:** pass zero to enable that existing condition. Keep MMP, face-interior
+  endpoints, original mesh topology, supporting triangles, equal-length history preference,
+  disconnected-input diagnostics and the shared evaluation/publication lifecycle. Section
+  footpoint/window and full-field consumers have different contracts and are unchanged.
+- **Evidence:** on the user's closed layer-0 surface (13,009 vertices, 26,014 triangles),
+  48 deterministic pairs repeated five times improved from 267.356 ms to 41.376 ms median.
+  Short-query medians improved from 265.058 ms to 0.625 ms; very long queries improve only
+  from 267.640 ms to 224.455 ms. All 240 path coordinate arrays match the shipped references
+  exactly; all 30,240 supporting spans pass triangle containment. The planar near/far
+  regression fails on the old DLL and passes on the correction. Four native tests pass;
+  18 relevant Python tests pass, with nine additional failures reproduced on both DLLs.
+- **Packaged checks:** relocated native loading, four guide curves, persistence/reopen and
+  normal desktop startup pass. The original project remains unchanged. The full development
+  gate stops at 374 unrelated lint findings; this is not a globally clean-suite claim.
+- **Alternatives and limits:** FlipOut can be faster but is locally shortest and changed
+  routes in the comparison. The tested VTP reference offers distance fields without the
+  required traceback API. Neither replacement is necessary for this defect. Work approaching
+  the guide's diameter still visits most of the component, and these measurements cover one
+  mesh/machine, not a universal speed guarantee. The public
+  [Kirsanov/libigl implementation](https://github.com/libigl/libigl/blob/main/include/igl/exact_geodesic.cpp)
+  confirms the distance-floor ordering; the vendored code determines this build's behavior.
+
+See [the correction and release evidence](tasks/mmp-target-stop-045.md) for reproducibility,
+baseline failures, packaging scope and delivery status.

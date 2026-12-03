@@ -14,6 +14,21 @@ At release close, 48 tests covering layer lifecycle, boundaries, VCP batching, p
 
 An imported standalone fiber keeps its captured support geometry when the project is saved and reopened, so its path can be edited again. Several source supports can map to one destination SCP. Matching references merge, while distinct roles and mirrored instances remain separate. A support that becomes both included and excluded is rejected. A source fiber can bind to a mirrored SCP, and the mirrored fiber remains read-only.
 
+## Exact guide curve performance correction (2026-12-03)
+
+MMP curve evaluation now stops at the existing destination bound instead of propagating
+over the whole guide. The version remains 0.4.5. On the supplied 13,009-vertex layer-0
+surface, 48 pairs repeated five times improved from a 267.36 ms median to 41.38 ms (6.46x).
+Short paths improved from 265.06 ms to 0.625 ms. All 240 coordinate arrays match the
+original exact paths, and all 30,240 supporting spans pass containment checks.
+
+The native suite passes 4/4. The relevant Python selection passes 18 tests; nine broader
+guide failures also reproduce with the original DLL. The full development gate stops at
+374 unrelated lint findings. The relocated complete package passes native loading,
+four-curve creation/save/reopen and normal desktop smoke with no warnings. Its unchanged
+executable uses the rebuilt native library; the independent AVBD runtime is retained.
+See [the correction record](mmp-target-stop-045.md) for evidence and delivery status.
+
 ## Numerical source recovery
 
 The complete AVBD source snapshot is inside the release source archive at `anthroforge/avbd-runtime/avbd-sources.zip`. Its SHA-256 is `5a4e031df8b6f1e144971324931c0d9e227155dd6bacada3c6c8efeb709a96ec`.

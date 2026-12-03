@@ -6,6 +6,8 @@
 
 **Execution requirement:** numerical propagation must support a CUDA backend through the same mathematical contract. The CPU interpreter below specifies reference behavior, not a requirement to iterate on the host or download intermediate values. Section 13 defines the packed device representation, asynchronous execution and integration boundaries.
 
+**Confirmed attachment-domain contract:** attached SCPs retain topology, indexing and element identity during ordinary edits. Domain changes require full affected recapture/rebuild through the construction lifecycle. General SCP remesh correspondence is consequently excluded from the ordinary propagation/CUDA path. This corrects the earlier proposal to preserve that current-code behavior. See the [Boolean usage audit](scp-boolean-usage-audit.md) for the existing enforcement gap and remaining Boolean consumers.
+
 The service gathers mathematical descriptions from both sides of an attachment, joins them using retained binding identities, compiles a dependency graph, evaluates its numerical operations and distributes accepted results. An actor can supply both parent and child descriptions. Actor identity is needed for routing and diagnostics, but actor type is absent from the numerical graph.
 
 ## 1. Responsibilities and lifetime
@@ -32,7 +34,7 @@ There are three lifetimes:
 
 | Lifetime | Data | When it changes |
 | --- | --- | --- |
-| Retained definition | Material bindings, reference assets, captured offsets and local attachment bases | Initial capture, structural construction or explicit authored rebind |
+| Retained definition | Indexed bindings, attachment-domain generation, reference assets, captured offsets and local attachment bases | Initial capture, structural construction, domain-changing recapture/rebuild or explicit authored rebind |
 | Compiled plan | Slot layout, operations, dependency edges, batching, routing layout | Attachment relationship or mathematical response/layout changes |
 | Evaluation | Current geometry leases, source values, candidate outputs, statuses and read revisions | Each affected value update |
 
@@ -52,7 +54,7 @@ SupportFrame = { position: Vec3, basis: OrthonormalBasis } # both world-space
 Outcome<T> = Success(T) | Failed(reason, binding_ids) | Blocked(input_ids)
 ```
 
-`output_key`, `slot_key`, `source_key` and binding IDs are opaque identifiers. Mathematical types, shapes, coordinate spaces and material-domain identities are checked by the assembler. A geometry lease includes the data needed by retained-material resolution, not just its visible triangle array. Resource handles alone are not persistent identities or revision tokens.
+`output_key`, `slot_key`, `source_key` and binding IDs are opaque identifiers. Mathematical types, shapes, coordinate spaces and attachment-domain identities are checked by the assembler. A geometry lease includes current coordinates and the fixed indexed surface domain. Domain identity includes its generation and element/indexing contract; matching counts alone is insufficient. Resource handles alone are not persistent identities or revision tokens.
 
 ## 3. What the parent supplies
 
@@ -101,7 +103,7 @@ MaterialLocation:
     address: RetainedMaterialAddress
 ```
 
-`RetainedMaterialAddress` contains the existing captured primary triangle/barycentric address and, when used, the secondary deformation-flow address. `RetainedFrameRule` carries the retained tangent hint and the established stable/flow frame policy. The reference geometry and its material correspondence give those coordinates meaning after remeshing. A bare triangle index into the new mesh is insufficient.
+For this scope, `RetainedMaterialAddress` contains the existing captured primary triangle vertex identities/barycentric weights and, when used, the secondary deformation-flow address in the same fixed domain. `RetainedFrameRule` carries the retained tangent hint and the established stable/flow frame policy. Reference geometry remains useful for capture and provenance; ordinary evaluation directly indexes the current coordinates. Reusing an address after indexing or domain replacement is prohibited: that change enters recapture/rebuild before dependent propagation.
 
 The adapter decodes existing capture records without changing their meaning. The current 28-double record contains both support and child information; this DTO names those components explicitly. Neither side independently recreates them. Binding storage remains the authority, including effective temporary bindings during a shortcut gesture.
 
@@ -272,12 +274,11 @@ function resolve_support(parent, binding, values):
         return established_origin_frame(instance @ owner, binding.frame_rule)
     geometry = values.read(parent.current_geometry)
     world = instance @ owner @ values.read(parent.owner_from_geometry)
-    return existing_material_frame(
-        binding.locator.reference_geometry, geometry, world,
-        binding.locator.address, binding.frame_rule, offset=ZERO)
+    return existing_indexed_frame(
+        geometry, world, binding.locator.address, binding.frame_rule, offset=ZERO)
 ```
 
-`existing_material_frame` means preserve/extract the current native resolution semantics, including direct-topology resolution where valid, retained material correspondence, deformation-flow tangent handling and failure behavior. Reflected surface normals, tangent handedness and nonuniform transforms must use that established frame construction. A reflection matrix cannot simply be treated as a rotation quaternion. No nearest-point recapture is introduced on failure.
+`existing_indexed_frame` denotes extraction of the existing fixed-domain frame mathematics: indexed triangle evaluation, retained frame coefficients, deformation-flow tangent handling and numerical failure behavior. The implementation must not route ordinary SCP edits through source-triangle searches or exterior recovery after remeshing. The producer/lifecycle enforces domain stability before this operation is scheduled. Reflected surface normals, tangent handedness and nonuniform transforms retain their established frame construction; a reflection matrix cannot simply be treated as a rotation quaternion. Numerical degeneracy is an attachment failure, not a reason to recapture silently.
 
 For ordinary TRS placement, let the resolved support be `(p, B)`, offset be `o`, captured child-local anchor be `a`, and captured support basis expressed in the child be `C`. The frame-following rotation is `R = B @ transpose(C)`. With retained child scale `s`, place the child so that its anchor reaches `p + B @ o`:
 
@@ -394,7 +395,7 @@ Adapters do not individually call `update_children()` after receiving results. T
 
 ```text
 function route_edit(change_set, lifecycle):
-    if change_set.changes_scp_structure_or_explicit_construction_definition:
+    if change_set.changes_scp_structure_or_attachment_domain_or_construction_definition:
         lifecycle.supersede_old_guide_generation(change_set)
         lifecycle.request_construction_after_skeleton_evaluation(change_set)
         return
@@ -402,7 +403,7 @@ function route_edit(change_set, lifecycle):
     lifecycle.invalidate_declared_correction_inputs(change_set.changed_outputs)
 ```
 
-This routes one coalesced edit transaction. Structural construction includes hierarchy resolution for the final evaluated skeleton; it suppresses resolution of the superseded guide. An explicit authored rebind follows its existing binding lifecycle and invalidates consumers. Neither an unresolved material binding nor a failed correction is converted into automatic structural reconstruction. Publication revision checks do not change that routing rule.
+This routes one coalesced edit transaction. Structural construction includes hierarchy resolution for the final evaluated skeleton; it suppresses resolution of the superseded guide. A change to attached SCP topology/indexing enters full affected recapture/rebuild, even if the SCP tree is unchanged. Known domain-changing authoring operations use that lifecycle explicitly; unexpected changes detected in generated geometry are intercepted before ordinary geometry publication and attachment scheduling. An explicit authored rebind follows its binding lifecycle. A numerical failure within the unchanged domain or failed correction is not converted into structural reconstruction. Publication revision checks do not choose that strategy.
 
 The expected recurring work is updating changed input slots, evaluating the affected numerical closure, and publishing qualified results. Retain immutable bindings, geometry leases and compiled schedules. Partition guide rows into stable batches so an unchanged batch can be reused; route batch rows deterministically and verify complete coverage. Global correction can still touch the whole enclosure even when attachment transport is local. End-to-end measurements must include correction, validation, publication and the unchanged downstream VCP pipeline.
 
@@ -413,7 +414,8 @@ The expected recurring work is updating changed input slots, evaluating the affe
 | SCP A → B → C plus independent sibling | C uses B's newly calculated frame; the sibling has no false dependency on B. |
 | Child also exports a parent surface | Descendants use its produced pose and the correct local geometry, without a live actor callback. |
 | Newly generated intermediate geometry | Coordinator prerequisite is respected; no stale mesh enters a downstream segment. |
-| Material edit with changed triangulation | Retained reference/current correspondence agrees with existing SCP attachment output or reports the same failure. |
+| Fixed-domain deformation | Indexed support frames agree with the existing direct attachment mathematics; no remesh lookup occurs. |
+| Changed topology, indexing or element identity | Old bindings cannot enter ordinary propagation; full affected recapture/rebuild creates a new domain generation. Include equal-count reindexing and unexpected generated union changes. |
 | Follow rotation, retained rotation/scale, deformation flow, reflected parent | Differential parity with current native placement, including frame/offset conventions. |
 | Shortcut owner anchor and descendants | Correct existing order, preserved anchor and effective-binding provenance, authored settings restored. |
 | Bind-point reversal and repeated sequence | Rest/bind data is unchanged by evaluation; drift and history-dependent policies are measured separately. |
@@ -421,7 +423,7 @@ The expected recurring work is updating changed input slots, evaluating the affe
 | Failed source or support row | Dependents blocked, independent work allowed, no invalid geometry accepted or hidden rebuild. |
 | Edit, undo, cancellation or structural replacement during work | Stale candidate rejected before any unit mutation; resource leases survive until work finishes. |
 | Different synthetic actor adapters, identical numerical inputs | Equal graph results; core imports and parameters contain no actor types or callbacks. |
-| Ordinary edit versus structural edit | Zero guide constructions for ordinary edits; one new guide/binding generation for a coalesced structural edit. |
+| Ordinary edit versus structural/domain edit | Zero guide constructions for fixed-domain ordinary edits; one new guide/binding generation for a coalesced structural/domain change. |
 | Guide correction and downstream VCP behavior | Guide publishes only after correction/validation; VCPs retain their established evaluation path. |
 
 For source reuse, inspect [the SCP adapter](../../src/anthroforge/native/attachments.py), [shared point capture](../../src/anthroforge/native/point_attachments.py), [retained material frames](../../src/anthroforge/native/material_bindings.py), [the active native attachment implementation](../../native/src/attachment.cpp), [shortcut evaluation](../../src/anthroforge/application/shortcut_attachment_evaluation.py), [job contracts](../../src/anthroforge/core/jobs.py) and [the coordinator](../../src/anthroforge/application/coordinator.py). The migrated wave implementation is reference material, not proof that the active application already uses the proposed graph.
@@ -460,7 +462,8 @@ PackedDevicePlan:
     source_indices[]
     binding_record_arrays[]
     geometry_offsets_and_counts[]
-    material_index_offsets[]     # packed sparse/ragged lookup tables
+    triangle_vertex_indices[]    # fixed primary/secondary attachment addresses
+    barycentric_weights[]
     reference_and_current_buffers[]
 
 BufferView:
@@ -479,12 +482,12 @@ An executable specializes batches and dependencies, not actor types. The CPU ref
 | --- | --- | --- |
 | Frame-origin and direct triangle support resolution | Suitable for batched kernels | Port the existing frame, normal, offset, reflection and degeneracy conventions. |
 | Frame placement, pin placement and point placement | Suitable for batched kernels | One logical item per row/thread initially; fuse support and placement when no other operation needs the intermediate frame. |
-| Retained material correspondence after remeshing | Feasible, but a substantial port | Pack source ancestry and candidate lists; implement material lookup, small solves and existing exterior recovery with equivalent outcomes. |
+| SCP topology/indexing changes | Outside ordinary propagation | Full affected recapture/rebuild establishes a new fixed domain; no remesh-search CUDA kernel is required for this path. |
 | Dependency compilation and actor routing | Keep on CPU | Compile once per relevant plan/layout change and reuse for edits. |
 | Geometry-producing stages | Explicit producer boundaries | Keep existing CPU producers initially; upload their changed outputs before dependent device work. |
 | Guide correction | Existing CUDA machinery is relevant | Integrate ownership and execution with the solver runtime; current process boundaries do not supply shared device buffers automatically. |
 
-In particular, [triangle_material_frames.cpp](../../native/src/triangle_material_frames.cpp) uses maps, candidate traversal, small matrix solves and [exterior recovery](../../native/src/triangle_material_exterior.cpp). These cannot be called unchanged from a CUDA kernel. A first hybrid executor can resolve such supports with the existing CPU implementation, upload the resulting frames, and perform the large placement batches on CUDA. This is an explicit backend partition with recorded transfers and timing, not a completed fully resident implementation or a silent semantic fallback. The full GPU path requires qualifying the difficult support operations too.
+The earlier concern about porting [triangle_material_frames.cpp](../../native/src/triangle_material_frames.cpp) and [exterior recovery](../../native/src/triangle_material_exterior.cpp) is superseded for ordinary attached-SCP updates by the fixed-domain contract. Those CPU routines remain current-code capabilities, not requirements of this CUDA path. Enforce topology/indexing stability and route changes into recapture/rebuild before replacing their current dispatch; simply deleting recovery while allowing remeshing would be incorrect. Other consumers and initial confirmed capture may retain CPU geometry services independently. See the [usage audit](scp-boolean-usage-audit.md).
 
 ### 13.3 Dependency execution without host synchronization per wave
 
@@ -500,13 +503,13 @@ function submit_cuda(executable, inputs, requested_outputs):
 
 `enqueue_execution` dispatches typed batched kernels; it does not call the Python `evaluate_operation` function for every row. A single CUDA stream provides sequential dependencies for an initial implementation. Cross-stream branches require events or explicit CUDA Graph edges. The conceptual wave barrier becomes a device execution dependency, not a `cudaDeviceSynchronize()` and CPU readback after every wave. A normal kernel's block barrier cannot synchronize an arbitrary whole attachment graph; separate dependent launches or a qualified graph implementation provide that ordering.
 
-Stable batch layouts are candidates for CUDA Graph replay, amortizing repeated submission setup. Changed data can be uploaded into retained buffers; layout, capacity or pointer changes require a supported graph update or new executable. An unchanged SCP tree does not guarantee unchanged mesh connectivity or buffer sizes. Rebuilding a device executable or material index is distinct from rebuilding the guide or recapturing attachments. Verify runtime/toolkit support against the packaged application before choosing graph-update APIs. [NVIDIA CUDA Graphs](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/cuda-graphs.html)
+Stable batch layouts are candidates for CUDA Graph replay, amortizing repeated submission setup. Changed values can be uploaded into retained buffers; execution-layout, capacity or pointer changes require a supported graph update or new executable. Fixed-domain SCP updates retain connectivity/indexing, while actual domain changes use recapture/rebuild. A device executable may also change for execution-only reasons without rebuilding the guide. Verify runtime/toolkit support against the packaged application before choosing graph-update APIs. [NVIDIA CUDA Graphs](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/cuda-graphs.html)
 
 Kernels write per-item status codes and diagnostic indices; they do not throw host exceptions or invoke actor callbacks. Dependent kernels check producer statuses before reading outputs. Cancellation prevents new submissions where possible; already queued work may finish and have its result discarded. Prompt interruption of a long batch requires a separately designed bounded-work/cooperative mechanism. Never release or overwrite buffers used by an in-flight run. An executable with mutable graph parameters or shared scratch storage must be serialized or have an independent in-flight instance.
 
 ### 13.4 Residency and the current AVBD boundary
 
-Keep retained bindings, reference geometry, current geometry, material indexes and intermediate results resident across value edits where their revisions permit reuse. Upload changed transforms or changed geometry buffers, not an unconditional complete scene. Mesh connectivity, material coordinates or ancestry changes invalidate the corresponding device indexes even if the SCP tree is unchanged. Use owned pinned staging buffers when transfer overlap is required; lifetime extends through the completion event. [NVIDIA asynchronous execution](https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/asynchronous-execution.html)
+Keep retained bindings, reference geometry, current coordinates, indexed topology and intermediate results resident across value edits where their revisions permit reuse. Upload changed transforms or coordinate buffers, not an unconditional complete scene. A domain-changing recapture/rebuild installs a new generation and supersedes old device work; it does not continue evaluating the old indexed bindings. Use owned pinned staging buffers when transfer overlap is required; lifetime extends through the completion event. [NVIDIA asynchronous execution](https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/asynchronous-execution.html)
 
 The target guide pipeline is device transport → device correction → required validation/output transfer. This removes an intermediate GPU-to-CPU-to-GPU round trip only when those stages share a compatible memory/execution owner. The current [AVBD bootstrap](../../src/anthroforge/avbd_runtime/bootstrap.py) and [worker](../../src/anthroforge/avbd_runtime/worker.py) use an isolated interpreter and file-based orchestration around the bundled numerical runtime. The main [native build](../../CMakeLists.txt) currently declares C/C++, not CUDA. A new attachment CUDA module needs build/packaging integration, and resident handoff to AVBD needs an explicit runtime change.
 
@@ -515,11 +518,11 @@ The first option to investigate is running the attachment device stage inside th
 ### 13.5 Qualification and useful acceleration
 
 1. Extract the logical contract and CPU reference behavior, while adding a small CUDA vertical slice for support/frame/point placement against the same packed inputs. Prove device execution before treating the first refactor as CUDA-capable.
-2. Preserve difficult material lookup on the CPU in an explicit hybrid experiment, then port and qualify it separately. Report CPU-support time and transfer bytes so moving only cheap final arithmetic cannot appear to solve the whole update.
-3. Compare current CPU behavior, the refactored CPU executor and the available CUDA path on the supplied SCP inventory and representative guide batches. Include pose-only and remeshing edits, reversals, reflected parents, shortcut pins, degeneracies, cancellation and structural replacement. Compare statuses and geometry with declared tolerances; bitwise identity is not assumed.
+2. Enforce the fixed attachment domain at authoring and geometry publication. Qualify topology/index changes, including output changes caused by Boolean construction, as recapture/rebuild cases. Existing tests that preserve an old SCP attachment across changed union triangulation must be revised to this confirmed contract, not ported as ordinary-update requirements.
+3. Compare current direct CPU mathematics, the refactored CPU executor and CUDA on the supplied SCP inventory and representative guide batches. Include pose-only and fixed-domain deformation, reversals, reflected parents, shortcut pins, degeneracies, cancellation and structural/domain replacement. Compare statuses and geometry with declared tolerances; bitwise identity is not assumed. Report any remaining CPU capture/producer work and transfers separately.
 4. Measure cold setup separately from warm consecutive edits. Record gather/compile, packing, uploads, GPU support resolution and placement, downloads, correction, validation and publication, plus downstream VCP time. Include peak resident memory, p50/p95 latency, transfer counts and CPU/GPU crossover for small batches.
 5. Qualify shared residency with correction, then use graph replay where measured submission overhead warrants it. Fifty-eight SCP transforms alone may not amortize GPU overhead; dense guide-vertex batches are the primary initial throughput candidate. This is a hypothesis until measured.
 
 The acceptance criterion is equivalent behavior and a meaningful improvement in complete accepted-update latency. CUDA support is now an architectural requirement; a particular batch is not promised to be faster on a GPU. The contract permits explicit workload-based CPU/CUDA selection and preserves the same actor adapters, binding definitions and publication rules.
 
-**Continuity:** Documentation contract only. CUDA feasibility and required backend boundaries have been checked against the current source and NVIDIA documentation. No CUDA attachment kernel, GPU parity test or new timing result is delivered by this revision. The next implementation step combines extraction of existing numerical semantics with a CUDA vertical slice before guide integration.
+**Continuity:** Documentation contract only. CUDA feasibility and backend boundaries have been checked against current source and NVIDIA documentation. The latest user clarification excludes ordinary SCP remeshing and requires full affected recapture/rebuild on domain changes. [The Boolean audit](scp-boolean-usage-audit.md) records current consumers and enforcement gaps. No topology enforcement, Boolean removal, CUDA kernel, GPU parity test or new timing result is delivered by this revision.

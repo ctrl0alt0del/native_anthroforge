@@ -4,6 +4,8 @@
 
 **Scope:** First refactor from [the optimization plan, section 6.8](guided-surface-update-optimization.md#68-initial-refactor-boundary-and-remaining-decisions): existing SCP attachment behavior and SCP-to-guide point batches. Guide-to-VCP integration is deferred; existing VCP evaluation remains operational.
 
+**Execution requirement:** numerical propagation must support a CUDA backend through the same mathematical contract. The CPU interpreter below specifies reference behavior, not a requirement to iterate on the host or download intermediate values. Section 13 defines the packed device representation, asynchronous execution and integration boundaries.
+
 The service gathers mathematical descriptions from both sides of an attachment, joins them using retained binding identities, compiles a dependency graph, evaluates its numerical operations and distributes accepted results. An actor can supply both parent and child descriptions. Actor identity is needed for routing and diagnostics, but actor type is absent from the numerical graph.
 
 ## 1. Responsibilities and lifetime
@@ -426,4 +428,98 @@ For source reuse, inspect [the SCP adapter](../../src/anthroforge/native/attachm
 
 The traversal uses the standard DAG/topological-order requirement documented by [Boost.Graph](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/topological_sort/topological_sort.html). The distinction between point-array and transform response mathematics also appears in [OpenUSD's skinning query](https://openusd.org/release/api/class_usd_skel_skinning_query.html). These are design precedents; neither library is a proposed new dependency.
 
-**Continuity:** Documentation contract only. The next implementation step is extracting a small numerical graph and adapters around existing SCP kernels, then proving parity and the generic point-batch path before guide integration. No speedup or application behavior is claimed by this pseudocode.
+## 13. CUDA execution contract
+
+The frame and point calculations can run on CUDA. The operation graph also permits dependency-ordered GPU execution: different branches and rows in a point batch are independent, while parent-to-child dependencies remain ordered. Gathering actor descriptions, compiling dependencies and publishing accepted changes remain coordinator/CPU responsibilities. CUDA support requires lowering the numerical graph into device data and kernels; placing the current Python/C++ objects behind a backend interface is insufficient.
+
+### 13.1 Logical DTOs versus packed device data
+
+The DTOs above remain the application-facing mathematical contract. The backend owns its compiled executable, numerical buffers and resource lifetimes:
+
+```text
+NumericalBackend:
+    compile(logical_plan, capabilities) -> Executable
+    submit(executable, owned_inputs, requested_outputs) -> ExecutionTicket
+
+ExecutionTicket:
+    completion_event
+    owned_output_buffers
+    status_buffer
+    input_provenance
+    leases_until_completion
+```
+
+Both a CPU reference executor and a CUDA executor implement this boundary. `submit` is asynchronous; CPU-visible results are materialized only after completion where required by the next consumer or publication. It can instead return an owned device output to another compatible GPU stage.
+
+```text
+PackedDevicePlan:
+    batches[]                    # homogeneous kernel kind and row ranges
+    input_slot_indices[]
+    output_slot_indices[]
+    dependencies[]               # ordered batches or CUDA Graph edges
+    source_indices[]
+    binding_record_arrays[]
+    geometry_offsets_and_counts[]
+    material_index_offsets[]     # packed sparse/ragged lookup tables
+    reference_and_current_buffers[]
+
+BufferView:
+    allocation_id, byte_offset, element_type, count, stride
+    content_revision
+    memory_owner                 # process, device and CUDA context for device data
+```
+
+These are flat buffers, numeric indices, offsets and explicit ranges, not Python dictionaries, actor references, CPU mesh-registry handles or pointer-rich `std::map` structures. `BufferView` ownership metadata is managed by the backend; kernels receive validated device pointers and scalar dimensions. Use layouts that make adjacent threads access adjacent rows where practical, and group by numerical operation/material rule to limit divergent branches. Keep the existing double-precision contract initially; changing to float is a separate measured accuracy decision. Validate integer index widths before packing.
+
+An executable specializes batches and dependencies, not actor types. The CPU reference must implement the same statuses and mathematical policies. Backend selection is an execution decision; it never selects guide reconstruction or changes binding semantics.
+
+### 13.2 Mapping the current operations
+
+| Operation or stage | CUDA suitability | Work required |
+| --- | --- | --- |
+| Frame-origin and direct triangle support resolution | Suitable for batched kernels | Port the existing frame, normal, offset, reflection and degeneracy conventions. |
+| Frame placement, pin placement and point placement | Suitable for batched kernels | One logical item per row/thread initially; fuse support and placement when no other operation needs the intermediate frame. |
+| Retained material correspondence after remeshing | Feasible, but a substantial port | Pack source ancestry and candidate lists; implement material lookup, small solves and existing exterior recovery with equivalent outcomes. |
+| Dependency compilation and actor routing | Keep on CPU | Compile once per relevant plan/layout change and reuse for edits. |
+| Geometry-producing stages | Explicit producer boundaries | Keep existing CPU producers initially; upload their changed outputs before dependent device work. |
+| Guide correction | Existing CUDA machinery is relevant | Integrate ownership and execution with the solver runtime; current process boundaries do not supply shared device buffers automatically. |
+
+In particular, [triangle_material_frames.cpp](../../native/src/triangle_material_frames.cpp) uses maps, candidate traversal, small matrix solves and [exterior recovery](../../native/src/triangle_material_exterior.cpp). These cannot be called unchanged from a CUDA kernel. A first hybrid executor can resolve such supports with the existing CPU implementation, upload the resulting frames, and perform the large placement batches on CUDA. This is an explicit backend partition with recorded transfers and timing, not a completed fully resident implementation or a silent semantic fallback. The full GPU path requires qualifying the difficult support operations too.
+
+### 13.3 Dependency execution without host synchronization per wave
+
+```text
+function submit_cuda(executable, inputs, requested_outputs):
+    run = executable.acquire_owned_run_buffers(inputs.provenance)
+    enqueue_changed_input_uploads(run, inputs)
+    enqueue_execution(run, executable.cuda_graph_or_stream_batches)
+    enqueue_requested_host_copies(run, requested_outputs.host_values)
+    completion = record_event(run.stream)
+    return execution_ticket(run, completion, requested_outputs)
+```
+
+`enqueue_execution` dispatches typed batched kernels; it does not call the Python `evaluate_operation` function for every row. A single CUDA stream provides sequential dependencies for an initial implementation. Cross-stream branches require events or explicit CUDA Graph edges. The conceptual wave barrier becomes a device execution dependency, not a `cudaDeviceSynchronize()` and CPU readback after every wave. A normal kernel's block barrier cannot synchronize an arbitrary whole attachment graph; separate dependent launches or a qualified graph implementation provide that ordering.
+
+Stable batch layouts are candidates for CUDA Graph replay, amortizing repeated submission setup. Changed data can be uploaded into retained buffers; layout, capacity or pointer changes require a supported graph update or new executable. An unchanged SCP tree does not guarantee unchanged mesh connectivity or buffer sizes. Rebuilding a device executable or material index is distinct from rebuilding the guide or recapturing attachments. Verify runtime/toolkit support against the packaged application before choosing graph-update APIs. [NVIDIA CUDA Graphs](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/cuda-graphs.html)
+
+Kernels write per-item status codes and diagnostic indices; they do not throw host exceptions or invoke actor callbacks. Dependent kernels check producer statuses before reading outputs. Cancellation prevents new submissions where possible; already queued work may finish and have its result discarded. Prompt interruption of a long batch requires a separately designed bounded-work/cooperative mechanism. Never release or overwrite buffers used by an in-flight run. An executable with mutable graph parameters or shared scratch storage must be serialized or have an independent in-flight instance.
+
+### 13.4 Residency and the current AVBD boundary
+
+Keep retained bindings, reference geometry, current geometry, material indexes and intermediate results resident across value edits where their revisions permit reuse. Upload changed transforms or changed geometry buffers, not an unconditional complete scene. Mesh connectivity, material coordinates or ancestry changes invalidate the corresponding device indexes even if the SCP tree is unchanged. Use owned pinned staging buffers when transfer overlap is required; lifetime extends through the completion event. [NVIDIA asynchronous execution](https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/asynchronous-execution.html)
+
+The target guide pipeline is device transport → device correction → required validation/output transfer. This removes an intermediate GPU-to-CPU-to-GPU round trip only when those stages share a compatible memory/execution owner. The current [AVBD bootstrap](../../src/anthroforge/avbd_runtime/bootstrap.py) and [worker](../../src/anthroforge/avbd_runtime/worker.py) use an isolated interpreter and file-based orchestration around the bundled numerical runtime. The main [native build](../../CMakeLists.txt) currently declares C/C++, not CUDA. A new attachment CUDA module needs build/packaging integration, and resident handoff to AVBD needs an explicit runtime change.
+
+The first option to investigate is running the attachment device stage inside the same numerical worker/context as correction, with a reusable session for consecutive edits. This preserves isolation while allowing owned buffer handoff. A separate-process design would instead need supported interprocess memory/event sharing or explicit copies, with measured cost; a raw device pointer from one process is not a portable DTO. Renderer sharing is also a separate integration requirement. Existing CPU mesh publication may still require a final download.
+
+### 13.5 Qualification and useful acceleration
+
+1. Extract the logical contract and CPU reference behavior, while adding a small CUDA vertical slice for support/frame/point placement against the same packed inputs. Prove device execution before treating the first refactor as CUDA-capable.
+2. Preserve difficult material lookup on the CPU in an explicit hybrid experiment, then port and qualify it separately. Report CPU-support time and transfer bytes so moving only cheap final arithmetic cannot appear to solve the whole update.
+3. Compare current CPU behavior, the refactored CPU executor and the available CUDA path on the supplied SCP inventory and representative guide batches. Include pose-only and remeshing edits, reversals, reflected parents, shortcut pins, degeneracies, cancellation and structural replacement. Compare statuses and geometry with declared tolerances; bitwise identity is not assumed.
+4. Measure cold setup separately from warm consecutive edits. Record gather/compile, packing, uploads, GPU support resolution and placement, downloads, correction, validation and publication, plus downstream VCP time. Include peak resident memory, p50/p95 latency, transfer counts and CPU/GPU crossover for small batches.
+5. Qualify shared residency with correction, then use graph replay where measured submission overhead warrants it. Fifty-eight SCP transforms alone may not amortize GPU overhead; dense guide-vertex batches are the primary initial throughput candidate. This is a hypothesis until measured.
+
+The acceptance criterion is equivalent behavior and a meaningful improvement in complete accepted-update latency. CUDA support is now an architectural requirement; a particular batch is not promised to be faster on a GPU. The contract permits explicit workload-based CPU/CUDA selection and preserves the same actor adapters, binding definitions and publication rules.
+
+**Continuity:** Documentation contract only. CUDA feasibility and required backend boundaries have been checked against the current source and NVIDIA documentation. No CUDA attachment kernel, GPU parity test or new timing result is delivered by this revision. The next implementation step combines extraction of existing numerical semantics with a CUDA vertical slice before guide integration.

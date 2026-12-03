@@ -34,6 +34,18 @@ changes global-shortest-path behavior. Neither is needed to remove this failure 
 
 ## Verification and next actions
 
+The new planar-grid regression fails on the delivered old DLL as expected: nearby
+paths take 28.68 ms versus 28.00 ms for distant paths after warm-up. It requires a broad
+4x local-query advantage and independently checks exact lengths and supporting faces.
+The production solve now uses the existing target check. The rebuilt native CTest suite
+passes all four tests. The guided Python selection reports 18 passed and nine failures;
+the original delivered DLL reproduces the same nine failures plus the new performance
+regression (17 passed, ten failed). Changed-file Ruff and the 15-line function check pass.
+The full development gate stops at 376 existing repository lint findings. Production
+qualification on all 48 skeleton-guide pairs passes lengths, endpoints and supporting
+faces across 240 evaluations; its median is 41.38 ms. A fresh baseline and packaged
+CLI/GUI checks are still in progress. The complete distribution has been staged.
+
 1. Add and demonstrate a local-versus-distant propagation regression against the old DLL.
 2. Correct the shared curve solve, rebuild native and run relevant geometry/lifecycle tests.
 3. Repeat the 48 original-guide queries through the rebuilt production evaluator.

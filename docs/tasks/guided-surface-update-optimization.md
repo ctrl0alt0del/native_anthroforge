@@ -4,6 +4,8 @@
 
 **Date:** 3 December 2026, Europe/Bucharest.
 
+**Measured priority update:** the [complete SCP experiment](guided-surface-scp-profile-results.md) reproduced 165.4–167.2-second accepted updates. Ordered enclosure reconstruction and dependent geodesics dominate; downstream VCP auditing totals under one second. For this workload, run step 3's complete-enclosure update experiment before further step 1 integration. The numbered workstreams below retain their original identifiers.
+
 **Application baseline inspected:** `f7cf75bf282ea8aaa2e99e2b5c8f9cb5760ed950`, the main branch after the 0.4.5 release merge.
 
 Contents: [Existing behavior](#2-existing-behavior-and-evidence) · [Shared protocol](#3-shared-experiment-protocol) · [Step 1 Validation](#4-step-1-persistent-incremental-validation-and-contact-queries) · [Step 2 Material mappings](#5-step-2-reusable-vcp-material-mappings-and-contributor-indexes) · [Step 3 SCP updates](#6-step-3-scp-deformation-followed-by-correction) · [Step 4 GPU](#7-step-4-persistent-gpu-execution) · [Step 5 Previews](#8-step-5-optional-immediate-previews) · [Approval and integration](#9-approval-and-integration-sequence).

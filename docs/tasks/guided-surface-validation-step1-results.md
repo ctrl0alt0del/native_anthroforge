@@ -4,7 +4,9 @@ Date: 3 December 2026. Status: first experimental study complete; production int
 
 ## Decision supported by this study
 
-Continue with a persistent validation worker that retains source preparation and accepted findings. The largest measured benefit comes from proving that distant, unchanged objects cannot have acquired a new violation. Keeping the external process alive alone gives a small improvement.
+**Subsequent end-to-end evidence:** the [complete SCP experiment](guided-surface-scp-profile-results.md) reproduced 165.4–167.2 seconds for a real Sternum edit with these muscles. Its two VCP audits totaled only 0.96 seconds. For that workload, prioritize complete-enclosure updates and dependent geodesic work; the audit work below is not the primary optimization. The original integration sequence remains a proposal for the audit subsystem.
+
+Within the audit subsystem, retain source preparation and accepted findings. The largest measured benefit comes from proving that distant, unchanged objects cannot have acquired a new violation. Keeping the external process alive alone gives a small improvement.
 
 On the eligible warm subset, median audit execution fell from **309.5 ms to 84.4 ms**, a **3.67× reduction in elapsed time / 72.7% reduction in latency**. Prototype p95 was **93.0 ms**. On the complete mixed sequence, prototype p95 was **280.6 ms** because cold or incompatible states still require full validation. This is sufficient evidence to develop the integration boundary, but insufficient evidence to enable incremental acceptance in the released application.
 

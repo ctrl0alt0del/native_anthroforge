@@ -26,21 +26,39 @@ def reference(session, name):
     return dict(target=entity.id, path=["transform", "scale"], component=0)
 
 
-def edit(session, label, name, value):
+def profile_start(session, enabled):
+    if enabled:
+        session.command("profile.start", seconds=1800, memory_mib=128)
+
+
+def profile_stop(session, folder, enabled):
+    if enabled:
+        session.command("profile.stop", path=str(folder / "app-profile.zip"), wait=True)
+
+
+def record_result(folder, label, name, value, seconds, before, after):
+    result = dict(label=label, bone=name, value=value, seconds=seconds, before=before, after=after)
+    write_json(folder / "result.json", result)
+    print(json.dumps(dict(label=label, seconds=seconds, layers=after["layers"])), flush=True)
+    previous = {job["id"] for job in before["jobs"]}
+    failures = [j for j in after["jobs"] if j["id"] not in previous and j["state"] != "succeeded"]
+    if failures or not all(row["current"] for row in after["layers"]):
+        raise RuntimeError(f"Unaccepted update: {label}; inspect {folder / 'result.json'}")
+    return True
+
+
+def edit(session, label, name, value, profile=True):
     observation.LABEL = label
     folder = observation.ROOT / label
     folder.mkdir()
     before = snapshot(session)
-    session.command("profile.start", seconds=1800, memory_mib=128)
+    profile_start(session, profile)
     started = time.perf_counter()
     session.command("property.set", reference=reference(session, name), value=value)
     session.wait(1800)
     elapsed, after = time.perf_counter() - started, snapshot(session)
-    session.command("profile.stop", path=str(folder / "app-profile.zip"), wait=True)
-    result = dict(label=label, bone=name, value=value, seconds=elapsed, before=before, after=after)
-    write_json(folder / "result.json", result)
-    print(json.dumps(dict(label=label, seconds=elapsed, layers=after["layers"])), flush=True)
-    return all(row["current"] for row in after["layers"])
+    profile_stop(session, folder, profile)
+    return record_result(folder, label, name, value, elapsed, before, after)
 
 
 def skeletal_sequence(session):

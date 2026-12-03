@@ -46,3 +46,23 @@ The shipped auditor serves as the oracle. `verify.py` compares all acceptance-re
 ## Remaining qualification
 
 The experiment does not certify arbitrary meshes, large projects, application cancellation/publication, undo/redo, zero-tissue dispatch, stale provenance, GUI latency or packaging. The `support-count` epoch is specific to this sequential fixture and must be replaced by actual document/layer/revision identity before integration. Source blobs are trusted immutable experiment artifacts; a service must enforce owned-buffer identity and reject stale descriptors. Consult the results document for the concrete integration sequence.
+
+## Complete SCP update experiment
+
+The [SCP results](../../../docs/tasks/guided-surface-scp-profile-results.md) measure actual bone edits through all current guide layers. They supersede the audit-first priority for the reported 150+ second workload. No production acceleration is installed.
+
+Use a fresh `AF_GUIDE_STUDY_OUTPUT` as above. First create the accepted fixture with `inventory.py` and `fixture.py`, or copy the already inspected `synthetic-muscles.anthroforge` into that new output root. Do not replace the user's original inventory. Then run sequentially:
+
+```powershell
+& $studyPython tools/experiments/guided_surface_updates/scp_profile.py
+& $studyPython tools/experiments/guided_surface_updates/scp_with_tissues.py
+& $studyPython tools/experiments/guided_surface_updates/scp_control.py
+& $studyPython tools/experiments/guided_surface_updates/scp_results.py
+& $studyPython tools/experiments/guided_surface_updates/scp_provenance.py
+```
+
+`scp_profile.py` executes the SCP-only Sternum edit, reversal, then toe edit in one session. `scp_with_tissues.py` executes the Sternum edit on the 16-muscle saved fixture with app and child-stage profiling. `scp_control.py` repeats that fixture edit with detailed profiling disabled. Every run retains its worker directories; keep disk space available. Trial roots refuse to overwrite existing results. The final harness records and raises on any non-current guide or unsuccessful new job.
+
+`scp_results.py` writes `scp-profile-results.json`: actual end-to-end time, accepted states, new-job counts, worker stage counts and timings, and overlap-aware app execution summaries. It excludes restored historical stage rows and counts shared mirror folders once. `scp_timeline.py` computes interval unions; aggregate task seconds must not be presented as wall time. `scp_provenance.py` writes `scp-profile-provenance.json` with current input/runtime/source hashes and the physical mesh changes between consecutive captured states. The committed report combines these two JSON outputs without the large raw profiles.
+
+Timing boundaries exclude project opening, initial fixture creation, saving and profiler export. The control retains lightweight boundary timers and artifacts. All paths and runtime selection are isolated to the experiment process; no application source, native binaries or original project are rewritten. Profiling establishes work attribution, not a new end-to-end speedup, GUI latency, or a statistical tail estimate.

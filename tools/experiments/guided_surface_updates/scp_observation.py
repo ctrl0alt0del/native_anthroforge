@@ -6,6 +6,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import replace
 from functools import wraps
+from pathlib import Path
 
 from environment import OUTPUT, write_json
 
@@ -66,8 +67,12 @@ def retained_directory(prefix):
 
 def process_request(request, detailed):
     args = request.arguments
-    if detailed and len(args) > 3 and args[3].endswith("avbd_runtime/bootstrap.py"):
-        script = __import__("pathlib").Path(__file__).with_name("scp_worker_profile.py")
+    if (
+        detailed
+        and len(args) > 3
+        and Path(args[3]).as_posix().endswith("avbd_runtime/bootstrap.py")
+    ):
+        script = Path(__file__).with_name("scp_worker_profile.py")
         return replace(request, arguments=(*args[:3], str(script), *args[4:]))
     return request
 

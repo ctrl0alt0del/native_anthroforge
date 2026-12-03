@@ -81,7 +81,8 @@ static Segment solve(Component& part,const Hit& first,const Hit& last) {
     auto destination=endpoint(part,last);
     std::vector<geo::SurfacePoint> stops{destination};
     geo::GeodesicAlgorithmExact solver(&part.mesh);
-    solver.propagate(sources,geo::GEODESIC_INF,&stops);
+    // MMP checks destinations only after the distance floor; infinity disables them.
+    solver.propagate(sources,0.0,&stops);
     solver.trace_back(destination,path);
     if(path.size()<2) throw std::runtime_error("Guided segment has coincident or unreachable landmarks.");
     return ordered(part,path);

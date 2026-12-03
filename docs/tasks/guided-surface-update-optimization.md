@@ -14,6 +14,8 @@
 
 **Confirmed SCP attachment-domain contract:** ordinary attached-SCP edits preserve topology, indexing and element identity. A domain change requires full affected recapture/rebuild, even with an unchanged SCP tree. This supersedes the earlier requirement to preserve SCP remesh recovery in ordinary propagation. The [Boolean usage audit](scp-boolean-usage-audit.md) records existing producers, consumers and incomplete enforcement; no Boolean code has been removed.
 
+**Confirmed Boolean boundary:** retain Boolean construction for the first refactor. Geometry producers report topology/indexing replacement before admitting dependent attachment updates; the shared lifecycle performs recapture/rebuild. The numerical attachment core has no Boolean-specific recovery responsibility. The [producer/publication pseudocode](attachment-propagation-pseudocode.md#11-trigger-routing-and-performance-boundaries) makes this boundary explicit.
+
 **Application baseline inspected:** `f7cf75bf282ea8aaa2e99e2b5c8f9cb5760ed950`, the main branch after the 0.4.5 release merge.
 
 Contents: [Existing behavior](#2-existing-behavior-and-evidence) · [Shared protocol](#3-shared-experiment-protocol) · [Step 1 Validation](#4-step-1-persistent-incremental-validation-and-contact-queries) · [Step 2 Material mappings](#5-step-2-reusable-vcp-material-mappings-and-contributor-indexes) · [Step 3 SCP updates](#6-step-3-scp-deformation-followed-by-correction) · [Step 4 GPU](#7-step-4-persistent-gpu-execution) · [Step 5 Previews](#8-step-5-optional-immediate-previews) · [Approval and integration](#9-approval-and-integration-sequence).

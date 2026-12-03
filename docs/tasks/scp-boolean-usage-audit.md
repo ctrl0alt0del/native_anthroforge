@@ -58,7 +58,9 @@ The source currently dispatches some retained SCP attachments into [triangle mat
 
 The hypothesis that exterior Boolean surfaces exist only for obsolete fiber attachment is false for the inspected checkout. Blanket removal is not justified by that condition. This does not establish that all existing Boolean use remains a desired product requirement.
 
-Two independent changes can be assessed:
+**Confirmed first-refactor decision:** keep the existing Boolean producers. When a produced SCP result changes topology/indexing, classify it as an attachment-domain replacement at geometry publication and schedule affected recapture/rebuild. The ordinary attachment engine requires only fixed-domain mathematical inputs and needs no Boolean or remesh recovery logic. Replacing Boolean construction with a stable-topology representation is not a prerequisite to this refactor. See [the producer/publication pseudocode](attachment-propagation-pseudocode.md#11-trigger-routing-and-performance-boundaries).
+
+Two independent changes could later be assessed if measurements justify them; neither blocks the confirmed first refactor:
 
 1. **Segment-chain output:** compare existing unioned geometry with a fixed-topology segment representation for guide construction, enclosure/contact acceptance and actual display/placement behavior. If a change is chosen, migrate existing `unite` definitions and retained bindings explicitly. Keeping union generation is also possible, but topology-changing union results must trigger recapture/rebuild under the confirmed contract; that can make frequent digit edits expensive. Freezing a union topology and deforming it is another candidate algorithm, not equivalent behavior already implemented.
 2. **Confirmed exterior queries:** decide the intended capture/snapping behavior for overlapping/interior surfaces across SCP parenting, anchors, drawing and constraints. Then remove or replace the shared operation for all affected callers. Moving fibers to guides alone does not answer those other cases. Initial capture may retain a CPU query stage without burdening ordinary CUDA propagation.

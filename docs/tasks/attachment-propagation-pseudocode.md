@@ -393,6 +393,33 @@ Adapters do not individually call `update_children()` after receiving results. T
 
 ## 11. Trigger routing and performance boundaries
 
+Boolean construction may remain in place. Its geometry producer must classify the accepted result as a value change or an attachment-domain replacement. This classification belongs before downstream attachment work is admitted, at the construction publication boundary currently represented by [construction_tasks.publish](../../src/anthroforge/application/construction_tasks.py). It applies to every geometry producer, not a Boolean-specific branch inside propagation.
+
+```text
+function classify_geometry_result(previous, candidate, producer):
+    if previous is None:
+        return DomainCreated(new_domain_generation())
+    if producer.preserves_attachment_domain(previous, candidate):
+        return ValuesChanged(previous.domain_generation)
+    return DomainReplaced(new_domain_generation())
+```
+
+Every change record carries its resulting domain generation. `preserves_attachment_domain` compares topology, indexing/order and stable element identity, excluding ordinary coordinate/pose changes. It is a producer guarantee, not a test of whether a guide or its bindings look compatible. Equal vertex/triangle counts alone cannot establish it. A producer that cannot establish stable indexing reports domain replacement.
+
+```text
+function accept_geometry_result(source, candidate, change, provenance):
+    with existing_publication_guard():
+        require_current_reads(provenance)
+        install_geometry_and_domain(source, candidate, change.generation)
+        if change is DomainReplaced:
+            invalidate_old_binding_generation(source)
+            supersede_old_attachment_jobs(source)
+        record_change_for_shared_lifecycle(source, change)
+    dispatch_coalesced_changes()
+```
+
+The geometry and invalidation become visible together. `DomainReplaced` schedules affected recapture and guide reconstruction after required skeleton evaluation; it does not also emit an ordinary attachment-resolution request for the old domain. Several such changes in one update coalesce into the required reconstruction. The propagation worker receives only valid bindings for its declared generation and still rejects stale publication. It neither identifies Boolean meshes nor repairs their topology.
+
 ```text
 function route_edit(change_set, lifecycle):
     if change_set.changes_scp_structure_or_attachment_domain_or_construction_definition:
@@ -525,4 +552,4 @@ The first option to investigate is running the attachment device stage inside th
 
 The acceptance criterion is equivalent behavior and a meaningful improvement in complete accepted-update latency. CUDA support is now an architectural requirement; a particular batch is not promised to be faster on a GPU. The contract permits explicit workload-based CPU/CUDA selection and preserves the same actor adapters, binding definitions and publication rules.
 
-**Continuity:** Documentation contract only. CUDA feasibility and backend boundaries have been checked against current source and NVIDIA documentation. The latest user clarification excludes ordinary SCP remeshing and requires full affected recapture/rebuild on domain changes. [The Boolean audit](scp-boolean-usage-audit.md) records current consumers and enforcement gaps. No topology enforcement, Boolean removal, CUDA kernel, GPU parity test or new timing result is delivered by this revision.
+**Continuity:** Documentation contract only. CUDA feasibility and backend boundaries have been checked against current source and NVIDIA documentation. Boolean producers remain supported; they report domain replacement before ordinary attachment admission, and the shared lifecycle handles recapture/rebuild. [The Boolean audit](scp-boolean-usage-audit.md) records current consumers and enforcement gaps. No topology enforcement, Boolean removal, CUDA kernel, GPU parity test or new timing result is delivered by this revision.

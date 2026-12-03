@@ -258,6 +258,7 @@ def construction_schedulers() -> dict[str, TaskScheduler]:
         **curve_schedulers(),
         **anchor_schedulers(),
         "skin_envelope": SkinEnvelopeTaskScheduler(),
+        "skin_scp_guide": SkinEnvelopeTaskScheduler(),
         "skin_topology": SkinTopologyTaskScheduler(),
         "skin_construction": SkinTopologyTaskScheduler(),
         "skin_downstream": SkinTopologyTaskScheduler(),
@@ -374,12 +375,14 @@ class PaintingTaskScheduler(MeasuredTaskScheduler):
 
 
 def curve_schedulers() -> dict[str, TaskScheduler]:
-    return {
+    return dict(guide_move=SkinEnvelopeTaskScheduler()) | {
         "curve_path": CurvePathTaskScheduler(),
         "curve_parametric": ParametricTaskScheduler(),
         "curve_routing": RoutingTaskScheduler(),
         "curve_draw": CurveDrawingTaskScheduler(),
         "surface_layout": SurfaceLayoutTaskScheduler(),
+        "guide_paint": SurfaceLayoutTaskScheduler(),
+        "curve_geodesic": SurfaceLayoutTaskScheduler(),
         "fiber_capture": FiberCaptureTaskScheduler(),
         "fiber_create": FiberCreationTaskScheduler(),
         "fiber_display": FiberDisplayTaskScheduler(),

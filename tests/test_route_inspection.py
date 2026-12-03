@@ -10,6 +10,8 @@ from tests.test_fiber_creation import bind, scene
 from tests.test_native_routing import curve
 from tests.test_routing_workflow import accepted, convert, create
 
+pytestmark = pytest.mark.routed
+
 
 def inspect(session, key, **options):
     session.command("curve.inspect.route", target=key, **options)

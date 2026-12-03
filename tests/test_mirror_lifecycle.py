@@ -22,7 +22,7 @@ def test_repeated_plane_edits_reuse_source_assets_and_restore_plane_on_undo(sess
 
 
 def non_skin_assets(session):
-    retained = set().union(*(references(e.document.skin)[0] for e in session.history.entries))
+    retained = set().union(*(references(e.document)[0] for e in session.history.entries))
     return set(session.assets) - retained
 
 

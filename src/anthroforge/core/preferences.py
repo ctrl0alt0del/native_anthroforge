@@ -1,6 +1,9 @@
 """Application execution choices, independent of authored project state."""
 
 from dataclasses import dataclass
+from math import isfinite
+
+DEFAULT_SCP_THICKNESS = 0.01
 
 
 @dataclass(frozen=True)
@@ -11,8 +14,15 @@ class Preferences:
     autosave_enabled: bool = True
     autosave_minutes: int = 5
     skin_tissue_surface: str = "FINISHED"
+    scp_minimum_thickness: float = DEFAULT_SCP_THICKNESS
 
     def __post_init__(self) -> None:
+        value = self.scp_minimum_thickness
+        if type(value) not in (int, float) or not isfinite(value) or value <= 0:
+            raise ValueError("Minimum SCP enclosure thickness must be a finite positive length.")
+        self.validate_choices()
+
+    def validate_choices(self) -> None:
         if self.routing_backend not in ("CUSTOM", "PIQP"):
             raise ValueError("ROUTED solver must be CUSTOM or PIQP.")
         if self.routing_conversion_points not in ("ENDPOINTS", "ALL_POINTS"):

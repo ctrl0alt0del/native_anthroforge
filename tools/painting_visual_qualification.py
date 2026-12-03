@@ -10,7 +10,6 @@ from tissue_scene_acceptance import frames, settle
 from anthroforge.desktop.controller import Controller
 from anthroforge.desktop.offscreen import Offscreen
 from anthroforge.desktop.runtime import native_runtime
-from tests.test_skin_painting_view import brush as collagen_brush
 from tests.test_tissue_painting_view import brush as tissue_brush
 
 OUTPUT = Path("build/painting/visual")
@@ -49,7 +48,7 @@ def painted_view(controller, renderer, app, tool, name, angle):
 def run(app):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     evidence = []
-    for name, factory in (("tissue", tissue_brush), ("collagen", collagen_brush)):
+    for name, factory in (("tissue", tissue_brush),):
         controller, warnings = Controller(), []
         renderer = Offscreen(controller, warnings)
         try:

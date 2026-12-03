@@ -106,7 +106,7 @@ def schedule(
 
 
 def edited(session: Any, seeds: set[Port]) -> None:
-    ports = dep.closure(dep.reverse(dep.graph(session.document)), seeds)
+    ports = dep.after_publication(session.document, seeds)
     targets = {p.owner for p in ports if p.output == "binding"}
     if not targets:
         return

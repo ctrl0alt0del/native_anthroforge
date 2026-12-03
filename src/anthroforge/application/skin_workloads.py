@@ -38,7 +38,7 @@ def sizes_for(resources: Any, document: Any, sources: Any, builder: str) -> Any:
     sizes = [counts(resources, document, source) for source in sources]
     if builder == "AVBD":
         sizes.extend(base_counts(resources, document, sources))
-    envelope = resources.meshes.get(document.skin.envelope.asset)
+    envelope = resources.meshes.get(document.guiding_surface.layers[-1].stage.asset)
     if envelope:
         sizes.append(mesh_counts(envelope.mesh))
     return sizes
@@ -47,7 +47,7 @@ def sizes_for(resources: Any, document: Any, sources: Any, builder: str) -> Any:
 def estimate(resources: Any, document: Any, builder: str = "") -> Workload:
     from .skin_builder_registry import BUILDERS
 
-    builder = builder or document.skin.draft_settings.backend
+    builder = builder or document.guiding_surface.draft_settings.backend
     sources = skin_sources.contributors(document)
     sizes = sizes_for(resources, document, sources, builder)
     return SkinWorkload(

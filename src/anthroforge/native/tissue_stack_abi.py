@@ -19,7 +19,7 @@ class Source(c.Structure):
         ("regions", c.POINTER(Region)),
         ("region_count", c.c_int),
     ]
-    _fields_ += [("pins", INT64), ("pin_weights", D), ("pin_count", c.c_int)]
+    _fields_ += [("pins", INT64), ("pin_weights", D), ("pin_count", c.c_int), ("chart", U)]
 
 
 def configure(engine: Any) -> None:

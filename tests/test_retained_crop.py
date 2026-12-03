@@ -6,12 +6,13 @@ import numpy as np
 import pytest
 
 from anthroforge.application import geometry_ownership, tissue_materials
+from tests.legacy_material_crop import install
 from tests.test_tissue_workflow import assembly, mesh, roundtrip
 
 
 def cropped(session):
     bone, _, tissue = assembly(session)
-    session.command("tissue.crop", target=tissue, changes=dict(enabled=True, origin=(0.4, 0, 0)))
+    install(session, tissue, enabled=True, origin=(0.4, 0, 0))
     session.wait()
     assert not session.scheduler.errors
     return bone, tissue
@@ -41,7 +42,7 @@ def test_plane_edit_defines_new_cut_and_undo_restores_previous_reference(session
     bone, target = cropped(session)
     move(session, bone, 0.5)
     before = session.document.object(target).intrinsic_material
-    session.command("tissue.crop", target=target, changes=dict(origin=(0.8, 0, 0)))
+    install(session, target, origin=(0.8, 0, 0))
     session.wait()
     current = session.document.object(target).intrinsic_material
     assert current.crop_base == current.base and current.crop_base != before.crop_base

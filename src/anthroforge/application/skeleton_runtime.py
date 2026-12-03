@@ -10,7 +10,7 @@ from anthroforge.core.jobs import ObsoleteInputs
 from anthroforge.core.scheduling import Workload
 from anthroforge.native.mesh import NativeCancellation
 
-from . import skeleton_control_review, skeleton_matching, skeleton_preparation
+from . import assembly_manifest, skeleton_control_review, skeleton_matching, skeleton_preparation
 from .assembly_runtime import Assembly, State
 
 
@@ -128,7 +128,8 @@ def inventory(service: SkeletonUpdate) -> Any:
     if key != service.inventory_key:
         service.inventory_key = key
         service.inventory_rows = (
-            skeleton_matching.inventory(source.document, service.session.document) if source else []
+            skeleton_matching.inventory(assembly_manifest.skeleton_inventory(source), service.session.document)
+            if source else []
         )
     return service.inventory_rows
 

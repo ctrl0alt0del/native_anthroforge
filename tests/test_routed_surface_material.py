@@ -6,6 +6,8 @@ import pytest
 from tests import routed_surface_scene as scene
 from tests.test_tissue_workflow import roundtrip
 
+pytestmark = pytest.mark.routed
+
 
 def attached_exact_surface(session):
     objects = scene.create(session)

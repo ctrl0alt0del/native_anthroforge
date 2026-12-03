@@ -8,6 +8,8 @@ from anthroforge.application import dependencies, storage
 from anthroforge.core.results import Port
 from anthroforge.core.routing_obstacles import targets
 
+pytestmark = pytest.mark.routed
+
 CUBE = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
 LINE = [dict(position=(-2, 0, 0)), dict(position=(2, 0, 0))]
 

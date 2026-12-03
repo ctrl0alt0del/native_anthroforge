@@ -47,6 +47,7 @@ def mesh_metadata(asset: Asset) -> dict[str, Any]:
 def path_metadata(asset: PathAsset) -> dict[str, Any]:
     return dict(
         authored=object_codec.encode(asset.authored),
+        guide_asset=asset.guide_asset,
         diagnostics=asdict(asset.diagnostics) if asset.diagnostics else None,
     )
 
@@ -61,6 +62,13 @@ def read_array(archive: zipfile.ZipFile, name: str) -> Any:
         return np.load(io.BytesIO(stream.read()), allow_pickle=False)
 
 
+def write_path(archive: zipfile.ZipFile, key: str, curve: Any) -> None:
+    write_array(archive, f"paths/{key}/samples.npy", curve.path.array())
+    write_array(archive, f"paths/{key}/parameters.npy", curve.path.array(1))
+    if curve.guide_asset:
+        write_array(archive, f"paths/{key}/guide_faces.npy", curve.guide_faces)
+
+
 def write(archive: zipfile.ZipFile, resources: Resources) -> None:
     skin_storage.write(archive, resources.skin)
     for key, data in resources.evidence.items():
@@ -68,8 +76,7 @@ def write(archive: zipfile.ZipFile, resources: Resources) -> None:
     for key, asset in resources.meshes.items():
         write_mesh(archive, key, asset)
     for key, curve in resources.paths.items():
-        write_array(archive, f"paths/{key}/samples.npy", curve.path.array())
-        write_array(archive, f"paths/{key}/parameters.npy", curve.path.array(1))
+        write_path(archive, key, curve)
     for key, image in resources.images.items():
         archive.writestr(f"images/{key}/source", image.encoded)
     attachment_storage.write(archive, resources.attachments)
@@ -149,9 +156,9 @@ def read_path(archive: zipfile.ZipFile, key: str, source: Any, engine: GeometryE
     samples = read_array(archive, f"paths/{key}/samples.npy")
     parameters = read_array(archive, f"paths/{key}/parameters.npy")
     diagnostics = read_routing_report(source["diagnostics"])
-    return PathAsset(
-        paths.restore(engine, samples, parameters, authored.closed), authored, diagnostics
-    )
+    guide = source.get("guide_asset", "")
+    faces = read_array(archive, f"paths/{key}/guide_faces.npy") if guide else None
+    return PathAsset(paths.restore(engine, samples, parameters, authored.closed), authored, diagnostics, guide, faces)
 
 
 def read_routing_report(report: Any) -> Report | None:

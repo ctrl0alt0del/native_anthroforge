@@ -4,21 +4,20 @@ import sys
 
 import pytest
 
-from tests.test_skin_jobs import imported
 from tests.test_tissue_painting import setup
 from tests.test_tissue_painting_native import VIEW
 
 
-@pytest.fixture(params=["tissue_weights", "collagen"])
-def painting_case(session, monkeypatch, request):
-    kind = request.param
-    target = setup(session) if kind == "tissue_weights" else imported(session, monkeypatch)
-    if kind == "collagen":
-        session.command("skin.collagen.fill", owner=target, value=0)
-    options = dict(consumer=kind, target=target, view=VIEW, brush=[1000, 1, 1, 1, True])
-    if kind == "tissue_weights":
-        options.update(name="paint", stage="final")
-    return options
+@pytest.fixture
+def painting_case(session):
+    return dict(
+        consumer="tissue_weights",
+        target=setup(session),
+        view=VIEW,
+        brush=[1000, 1, 1, 1, True],
+        name="paint",
+        stage="final",
+    )
 
 
 def begin(session, options):

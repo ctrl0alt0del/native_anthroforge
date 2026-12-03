@@ -8,6 +8,8 @@ from anthroforge.core.curve_engines import RoutingSettings
 from anthroforge.native import routing
 from anthroforge.native.mesh import NativeCancellation
 
+pytestmark = pytest.mark.routed
+
 
 def curve(points, closed=False):
     return Curve(

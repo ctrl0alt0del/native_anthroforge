@@ -18,8 +18,11 @@ class Material(c.Structure):
             "width",
             "fixed_count",
             "constraint_count",
+            "authored_chart",
         )
     ]
+
+    _fields_ += [("guide_faces", INT64)]
 
 
 class Domain(c.Structure):

@@ -9,7 +9,7 @@ def describe(session: Any) -> dict[str, Any]:
 
 
 def stage(session: Any, name: str) -> dict[str, Any]:
-    accepted = getattr(session.document.skin, name)
+    accepted = session.document.skin_stage(name)
     data = session.resources.skin.get(accepted.data)
     if data is None:
         return {}

@@ -14,6 +14,7 @@ from anthroforge.native import skin_contact, skin_deformation, skin_proxy, skin_
 from . import (
     skin_assets,
     skin_final_diagnostics,
+    skin_guide_deformation,
     skin_support_capture,
     skin_topology_evaluation,
     tetrahedral_backend,
@@ -53,17 +54,18 @@ def initialize(
     policy: str,
     envelope: Any = None,
 ) -> ComputedStage:
-    support = skin_support_capture.capture(engine, document, resources, policy, cancel.handle)
+    support = skin_support_capture.capture(engine, document, resources, policy, cancel.handle, skeletal=True)
     source, kind = proxy_source(document, resources, mesh, envelope)
     arrays, info = reference_inputs(engine, document, mesh, source, support, cancel)
     info["proxy"].update(source=kind, input_triangles=source.counts[3], target_triangles=64000)
-    return prepare(engine, mesh, arrays, info, support.sources, cancel.handle)
+    bindings, key = skin_guide_deformation.capture(document, resources, mesh, source, cancel.handle)
+    return prepare(engine, mesh, arrays | bindings, info | dict(skeletal_guide=key), (*support.sources, key), cancel.handle)
 
 
 def proxy_source(document: Any, resources: Any, mesh: Any, envelope: Any) -> tuple[Any, str]:
     if envelope is not None:
         return envelope, "draft_envelope"
-    key = document.skin.envelope.asset
+    key = document.guiding_surface.layers[-1].stage.asset
     if key:
         return resources.meshes[key].mesh, "draft_envelope"
     return mesh, "topology_fallback"

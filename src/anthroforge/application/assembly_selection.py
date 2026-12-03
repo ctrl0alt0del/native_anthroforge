@@ -5,9 +5,7 @@ from typing import Any
 
 from anthroforge.core import graph_records, junctions
 from anthroforge.core.entities import descendants
-from anthroforge.core.fibers import Fiber
 from anthroforge.core.mirroring import source as original
-from anthroforge.core.tissues import TissueVCP
 
 
 @dataclass(frozen=True)
@@ -19,7 +17,7 @@ class Selection:
     shortcuts: tuple[Any, ...] = ()
 
 
-def expand(document: Any, selected: list[str], attached: bool = False) -> Selection:
+def expand(document: Any, selected: list[str], supports: dict[str, set[str]] | None = None) -> Selection:
     records = document.registry.records
     seeds = {original(key) for key in selected}
     if not seeds or seeds - records.keys():
@@ -27,8 +25,9 @@ def expand(document: Any, selected: list[str], attached: bool = False) -> Select
     reasons = {key: "Selected" for key in seeds}
     for key in tuple(seeds & document.index.entities.keys()):
         reasons.update({v: "SCP subtree" for v in descendants(document.entities, key) - seeds})
-    if attached:
-        reasons.update({key: "Attached tissue" for key in attached_tissues(document, set(reasons))})
+    if supports:
+        associated = {key for key, targets in supports.items() if targets.intersection(reasons)}
+        reasons.update({key: "Associated tissue" for key in associated - reasons.keys()})
     complete_sources(document, reasons)
     picked = {key: records[key] for key in reasons}
     shared = selected_junctions(document, picked)
@@ -60,31 +59,14 @@ def selected_junctions(document: Any, records: dict[str, Any]) -> tuple[Any, ...
     return tuple(row for row in document.junctions if row.id in shared)
 
 
-def attached_tissues(document: Any, selected: set[str]) -> set[str]:
-    supports = {
-        v.id: tissue_supports(document, v.source, set())
-        for v in document.objects
-        if isinstance(v, TissueVCP)
-    }
-    found = set(selected)
-    while added := {key for key, targets in supports.items() if targets & found} - found:
-        found |= added
-    return found - selected
-
-
-def tissue_supports(document: Any, key: str, visited: set[str]) -> set[str]:
-    if key in visited:
-        return set()
-    visited.add(key)
-    item = document.registry.records.get(key)
-    if isinstance(item, Fiber):
-        return {binding.target for binding in item.bindings}
-    if isinstance(item, TissueVCP):
-        return tissue_supports(document, item.source, visited)
-    result = {item.binding.reference.target} if hasattr(item, "binding") else set()
-    for use in getattr(item, "curves", ()):
-        result |= tissue_supports(document, use.curve, visited)
-    return result
+def physical_supports(fields: Any) -> dict[str, set[str]]:
+    supports: dict[str, set[str]] = {}
+    for row in fields:
+        if not row.get("contributors"):
+            raise ValueError("An accepted tissue patch lacks SCP provenance. Select it explicitly.")
+        tissue = row.get("owner") or row["key"].rsplit("/", 1)[0]
+        supports.setdefault(tissue, set()).update(original(key) for key in row["contributors"])
+    return supports
 
 
 def selected_drivers(document: Any, selected: set[str]) -> tuple[Any, ...]:

@@ -9,7 +9,6 @@ import pytest
 from anthroforge.application import (
     skin_avbd,
     skin_capture,
-    skin_codec,
     skin_evaluation,
     skin_inputs,
     storage,
@@ -19,7 +18,7 @@ from anthroforge.application.skin_avbd_capture import indexed_surfaces, stage_li
 from anthroforge.application.skin_draft_build import DraftOutput
 from anthroforge.core.results import Port
 from anthroforge.core.skin_avbd_settings import decode
-from tests.test_skin_jobs import build, imported
+from tests.test_skin_jobs import build, imported, mock_builder
 from tests.test_tissue_workflow import assembly as tissue_assembly
 
 
@@ -45,13 +44,13 @@ def install_builder(monkeypatch):
     )
 
 
-def test_opt_in_is_persisted_and_field_survives_switch(session, monkeypatch, tmp_path):
+def test_root_edit_preserves_skin_and_persists(session, monkeypatch, tmp_path):
     imported(session, monkeypatch)
-    assert skin_codec.decode({}).draft_settings.backend == "FIELD"
+    assert storage.decode_guiding_surface({}).draft_settings.backend == "AVBD"
     field = build(session)
     install_builder(monkeypatch)
-    choose(session, "AVBD")
-    assert session.document.skin.envelope == field
+    choose(session, "AVBD", root_vertices=802)
+    assert session.document.guiding_surface.layers[-1].stage == field
     avbd = build(session)
     info = session.resources.skin[avbd.data]
     assert json.loads(info.metadata)["builder"] == "AVBD"
@@ -66,14 +65,15 @@ def test_unavailable_worker_keeps_accepted_draft_and_selection(session, monkeypa
     imported(session, monkeypatch)
     previous = build(session)
     monkeypatch.setenv("ANTHROFORGE_AVBD_RUNTIME", str(tmp_path))
+    mock_builder(monkeypatch, skin_avbd.build)
     choose(session, "AVBD")
-    job = session.command("skin.envelope.build")
+    job = session.command("guide.layer.build", layer="root")
     session.wait()
     error = session.scheduler.registry.by_id[job]
     assert error.state == "failed" and "runtime unavailable" in error.error
-    assert session.document.skin.envelope == previous
-    choose(session, "FIELD")
-    assert json.loads(session.resources.skin[build(session).data].metadata)["builder"] == "FIELD"
+    assert session.document.guiding_surface.layers[-1].stage == previous
+    with pytest.raises(ValueError, match="Unknown draft skin builder"):
+        choose(session, "FIELD")
 
 
 def import_plan(session, tmp_path, bone, tissue):
@@ -89,13 +89,13 @@ def test_plan_import_is_owned_and_revisions_follow_selected_builder(session, tmp
     previous = session.document
     import_plan(session, tmp_path, bone, tissue)
     document = session.document
-    plan = json.loads(decode(document.skin.draft_settings.configuration("AVBD")).plan)
+    plan = json.loads(decode(document.guiding_surface.draft_settings.configuration("AVBD")).plan)
     assert plan["muscles"][0]["frames"] == 40
     assert Port(tissue, "base") in skin_inputs.envelope(document)
     p = Port(str(document.id), "skin_envelope_settings")
     assert revisions(previous, {p}) != revisions(document, {p})
     session.command("undo")
-    assert decode(session.document.skin.draft_settings.configuration("AVBD")).plan == "{}"
+    assert decode(session.document.guiding_surface.draft_settings.configuration("AVBD")).plan == "{}"
 
 
 def test_explicit_plan_cannot_silently_drop_a_bone(session, monkeypatch):
@@ -103,18 +103,19 @@ def test_explicit_plan_cannot_silently_drop_a_bone(session, monkeypatch):
     previous = build(session)
     choose(session, "AVBD", plan={"bones": [{"id": "another-bone"}]})
     monkeypatch.setattr(skin_avbd, "runtime", lambda: (None, None))
-    job = session.command("skin.envelope.build")
+    mock_builder(monkeypatch, skin_avbd.build)
+    job = session.command("guide.layer.build", layer="root")
     session.wait()
     error = session.scheduler.registry.by_id[job].error
     assert "source mismatch" in error and owner in error and "another-bone" in error
-    assert session.document.skin.envelope == previous
+    assert session.document.guiding_surface.layers[-1].stage == previous
 
 
 def test_newer_unavailable_selection_still_allows_opening_project(session, monkeypatch):
     imported(session, monkeypatch)
-    chosen = skin_codec.decode({"draft_settings": {"backend": "FUTURE"}})
+    chosen = storage.decode_guiding_surface({"guiding_surface": {"draft_settings": {"backend": "FUTURE"}}})
     session.replace_document(
-        skin=replace(session.document.skin, draft_settings=chosen.draft_settings)
+        guiding_surface=replace(session.document.guiding_surface, draft_settings=chosen.draft_settings)
     )
     assert "unavailable" in session.skin_status.snapshot().operations["build"].reason
 

@@ -19,7 +19,7 @@ FAMILIES = (
     ({"formula"}, formula_tasks),
     ({"path"}, path_tasks),
     ({"binding"}, anchor_tasks),
-    ({"base", "rest", "intrinsic", "plan", "final"}, tissue_tasks),
+    ({"base", "rest", "intrinsic", "final"}, tissue_tasks),
 )
 
 
@@ -74,4 +74,5 @@ def producers(document: Any) -> set[Port]:
         for port in dependencies.graph(document)
         if port.output in roles and port.owner in document.registry.records
     }
+    result.update(Port(str(document.id), "skin_" + row.output) for row in document.guiding_surface.layers)
     return result | {Port(item.id, "geometry") for item in geometry_outputs.items(document)}

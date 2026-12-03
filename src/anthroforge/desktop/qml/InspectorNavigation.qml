@@ -9,11 +9,11 @@ ColumnLayout {
     Layout.preferredWidth: 34
     Layout.fillHeight: true
     Repeater {
-        model: ["Shape", "Shortcuts", "Inspect", "Skin"]
+        model: ["Shape", "Shortcuts", "Inspect", "Guide", "Skin"]
         UiTabButton {
             required property string modelData
             objectName: modelData.toLowerCase()+"Tab"
-            text: modelData; vertical: true
+            text: modelData === "Skin" ? "Final Skin" : modelData; vertical: true
             Layout.fillWidth: true; Layout.preferredHeight: 92
             checked: navigation.header.page===modelData
             onClicked: navigation.header.choose(modelData)

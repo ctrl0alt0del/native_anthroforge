@@ -32,6 +32,7 @@ class Reads:
     attachments_enabled: bool
     scene: tuple[Any, ...] = ()
     skin: Any = None
+    guide: Any = None
 
     def require(self, document: Any) -> None:
         self.records.require(document)
@@ -74,6 +75,8 @@ class Candidate:
         if current is self.baseline:
             return self.document
         updates = self.merged_groups(current)
+        if self.document.guiding_surface != self.baseline.guiding_surface:
+            updates["guiding_surface"] = self.document.guiding_surface
         if self.document.skin != self.baseline.skin:
             updates["skin"] = self.document.skin
         if self.document.editing_scope != self.baseline.editing_scope:
@@ -124,4 +127,5 @@ def reads(context: Any, seeds: set[Port], extra: set[str]) -> Reads:
         context.baseline.attachments_enabled,
         skeleton_reads.observed_scene(context, required),
         context.baseline.skin if context.baseline.skin.reference else None,
+        context.baseline.guiding_surface,
     )

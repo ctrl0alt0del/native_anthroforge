@@ -45,17 +45,30 @@ std::vector<int64_t> triangles(const Mesh& mesh) {
         output.insert(output.end(),{face[0],face[i],face[i+1]});
     return output;
 }
-void append_row(const Row& row,std::vector<int64_t>& indices,std::vector<double>& weights) {
-    if(row.empty()||row.size()>4) throw std::runtime_error("Stacking requires at most four exact material weights per sample.");
+Row solver_row(const Prepared& p,const Row& patch) {
+    if(!p.chart) return patch;
+    Row combined;
+    for(const auto& [vertex,coefficient]:patch) if(coefficient!=0.) {
+        for(const auto& [node,weight]:row(p.base->tissue,vertex))
+            if(weight!=0.) combined[node]+=coefficient*weight;
+    }
+    return combined;
+}
+void append_row(const Row& row,std::vector<int64_t>& indices,std::vector<double>& weights,int width) {
+    if(row.empty()||int(row.size())>width) throw std::runtime_error("Stacking material address exceeds the supported interpolation width.");
     for(const auto& [index,weight]:row) { indices.push_back(index); weights.push_back(weight); }
-    for(size_t i=row.size();i<4;++i) { indices.push_back(row.begin()->first); weights.push_back(0); }
+    for(size_t i=row.size();i<size_t(width);++i) { indices.push_back(row.begin()->first); weights.push_back(0); }
 }
 void pack_material(Prepared& output,uint64_t cancel) {
-    output.material=output.base->vertices;
+    const auto mesh=output.chart?output.chart:output.base;
+    output.material=mesh->vertices;
     for(int64_t i=0;i<output.material.rows();++i) {
-        check_cancel(cancel); output.material.row(i)=point(output.frame,output.base->vertices.row(i));
+        check_cancel(cancel); output.material.row(i)=point(output.frame,mesh->vertices.row(i));
     }
-    output.material_faces=triangles(*output.base);
-    for(auto index:output.selected) append_row(row(output.visible->tissue,size_t(index)),output.interpolation,output.weights);
+    output.material_faces=triangles(*mesh);
+    for(auto index:output.selected) {
+        const auto address=solver_row(output,row(output.visible->tissue,size_t(index)));
+        append_row(address,output.interpolation,output.weights,output.material_width);
+    }
 }
 }

@@ -10,7 +10,8 @@ UiSection {
     UiCheck { objectName: "sectionEnabled"; text: "Show section"; checked: panel.tool.state.enabled; onToggled: panel.tool.enable(checked) }
     ColumnLayout {
         visible: panel.tool.state.enabled; Layout.fillWidth: true
-        UiCombo { objectName: "sectionAxis"; Layout.fillWidth: true; model: ["X plane","Y plane","Z plane"]; currentIndex: panel.tool.state.axis; onActivated: panel.tool.setting("axis",currentIndex) }
+        UiCombo { objectName: "sectionAxis"; Layout.fillWidth: true; model: ["X plane","Y plane","Z plane","Custom plane"]; currentIndex: panel.tool.state.axis; onActivated: panel.tool.setting("axis",currentIndex) }
+        VectorSetting { visible: panel.tool.state.axis === 3; label: "Plane normal"; values: panel.tool.state.normal; onEdited: values => panel.tool.setting("normal", values) }
         NumericSetting { objectName: "sectionPosition"; label: "Plane position · m"; value: panel.tool.state.position; onEdited: value=>panel.tool.setting("position",value) }
         UiButton { text: "Center on surface"; Layout.fillWidth: true; onClicked: panel.tool.center() }
         UiCheck { text: "Cut away one side"; checked: panel.tool.state.cut; onToggled: panel.tool.setting("cut",checked) }

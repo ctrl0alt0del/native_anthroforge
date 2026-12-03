@@ -5,10 +5,16 @@ import pytest
 
 from anthroforge.core.fibers import Fiber
 from anthroforge.core.membranes import Membrane
-from anthroforge.core.points import Anchor
-from anthroforge.core.tissues import TissueVCP
+from anthroforge.core.points import Point
+from tests.test_skin_jobs import mock_builder
+from tests.test_tissue_workflow import guided_bone, footprint
 from tests.test_fiber_creation import path, scene
 from tests.test_surface_workflow import surface, vertices
+
+
+@pytest.fixture(autouse=True)
+def bounded_enclosure(monkeypatch):
+    mock_builder(monkeypatch)
 
 
 def created(session, operation, **arguments):
@@ -36,47 +42,45 @@ def surface_scene(session):
     return target, surface, (first, second)
 
 
-def test_point_tissue_converts_to_anchor_once(session):
-    target, _ = scene(session)
+def test_point_tissue_snaps_shared_source_and_undo_restores_it(session):
+    guided_bone(session)
     source = session.command("construction.point.create", position=[0, 0, 0.7])
     original, cursor = session.document.object(source), session.history.cursor
-    item = created(session, "tissue.create", source=source)
-    anchor = session.document.object(item.source)
-    assert isinstance(item, TissueVCP) and isinstance(anchor, Anchor)
-    assert anchor.binding.reference.target == target and anchor.id != source
-    assert session.document.object(source) == original
-    assert session.history.cursor == cursor + 1 and item.result.asset
-    undo_redo(session, item, anchor)
-
-
-def undo_redo(session, item, anchor):
+    tissue = created(session, "tissue.create", source=source)
+    point = session.document.object(source)
+    assert isinstance(point, Point) and tissue.source == source and point.guide
+    assert session.history.cursor == cursor + 1 and tissue.final_result.asset
     session.command("undo")
-    assert not {anchor.id, item.id} & session.document.registry.records.keys()
+    assert session.document.object(source) == original and tissue.id not in session.document.registry.records
     session.command("redo")
     session.wait()
-    assert session.document.object(item.id).source == anchor.id
+    assert session.document.object(tissue.id).source == source
 
 
 @pytest.mark.parametrize("closed", [False, True])
-def test_curve_tissue_keeps_visible_path_and_original(session, closed):
-    target, source = scene(session, closed)
-    original, before = session.document.object(source), path(session, source)
-    item = created(session, "tissue.create", source=source)
-    fiber = session.document.object(item.source)
-    assert isinstance(fiber, Fiber) and {b.target for b in fiber.bindings} == {target}
-    np.testing.assert_array_equal(path(session, fiber.id), before)
-    assert session.document.object(source) == original
-    assert not {p.id for p in fiber.points} & {p.id for p in original.points}
-    assert item.result.asset
+def test_curve_tissue_reuses_guided_landmarks(session, closed):
+    _, source = scene(session, closed)
+    original = session.document.object(source)
+    tissue = created(session, "tissue.create", source=source)
+    guided = session.document.object(source)
+    assert guided.engine == "GEODESIC" and tissue.source == source
+    assert [p.id for p in guided.points] == [p.id for p in original.points]
+    assert all(p.guide for p in guided.points) and tissue.final_result.asset
 
 
-@pytest.mark.parametrize("operation", ["membrane.create", "tissue.create"])
-def test_surface_conversion_is_independent_and_keeps_geometry(session, operation):
+def test_unguided_surface_rejected_atomically(session):
+    _, source, _ = surface_scene(session)
+    before, cursor = session.document, session.history.cursor
+    with pytest.raises(ValueError, match="guided"):
+        session.command("tissue.create", source=source.id)
+    assert session.document == before and session.history.cursor == cursor
+
+
+def test_membrane_conversion_is_independent_and_keeps_geometry(session):
     _, source, curves = surface_scene(session)
     originals, cursor = session.document.objects, session.history.cursor
     before = session.assets[source.result.asset].mesh.array(0).copy()
-    item = created(session, operation, source=source.id)
-    membrane = session.document.object(item.source) if isinstance(item, TissueVCP) else item
+    membrane = created(session, "membrane.create", source=source.id)
     assert isinstance(membrane, Membrane)
     assert all(isinstance(session.document.object(u.curve), Fiber) for u in membrane.curves)
     assert not {u.curve for u in membrane.curves} & set(curves)
@@ -104,7 +108,7 @@ def test_missing_scp_rejects_without_partial_construction(session):
     source = session.command("curve.create")
     session.wait()
     before, cursor = session.document, session.history.cursor
-    with pytest.raises(ValueError, match="No ready SCP"):
+    with pytest.raises(ValueError, match="current guiding surface"):
         session.command("tissue.create", source=source)
     assert session.document == before and session.history.cursor == cursor
 
@@ -176,8 +180,9 @@ def test_new_membrane_follows_bone_and_is_independent_of_original_curves(session
 
 
 def test_converted_surface_roundtrips_without_recomputation(session, tmp_path):
-    _, source, _ = surface_scene(session)
-    tissue = created(session, "tissue.create", source=source.id)
+    guided_bone(session)
+    source = footprint(session)
+    tissue = created(session, "tissue.create", source=source)
     before = session.document.objects
     location = tmp_path / "automatic.anthroforge"
     session.command("save", path=str(location), blocked_policy="wait")

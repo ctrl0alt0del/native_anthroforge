@@ -8,6 +8,8 @@ from anthroforge.native import routing
 from tests.conftest import CUBE
 from tests.test_routing_layout import CASE, require_clear
 
+pytestmark = pytest.mark.routed
+
 
 def scene(session):
     session.command("preferences.set", routing_conversion_points="ALL_POINTS")

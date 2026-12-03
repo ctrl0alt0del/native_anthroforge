@@ -21,10 +21,10 @@ class Intent:
 
 
 def capture(session: Any, stage: str, automatic: bool = False, config: Any = None) -> Intent:
-    skin = session.document.skin
+    skin = session.document.guiding_surface
     selected = skin.draft_settings.configuration()
     config = config or (
-        selected if stage in ("envelope", "construction") else builders.automatic(skin)
+        selected if stage in ("scp_guide", "envelope", "construction") else builders.automatic(skin)
     )
     return Intent(config, session.skin_pipeline.epoch, automatic)
 
@@ -32,7 +32,7 @@ def capture(session: Any, stage: str, automatic: bool = False, config: Any = Non
 def require(session: Any, intent: Intent, stage: str) -> None:
     if intent.epoch != session.skin_pipeline.epoch:
         raise ObsoleteInputs("Skin target intent changed before publication.")
-    if stage != "envelope" and session.document.skin.update_mode != "FINAL":
+    if not stage.startswith("layer_") and stage not in ("scp_guide", "envelope") and session.document.skin.update_mode != "FINAL":
         raise ObsoleteInputs("Final pipeline work is no longer requested.")
 
 
@@ -43,6 +43,8 @@ def prepare(session: Any, intent: Intent, stage: str, document: Any) -> tuple[An
 
 def inputs(intent: Intent, policy: Any, document: Any) -> Any:
     ports = policy.inputs(intent.project(document))
+    if "envelope" in policy.outputs:
+        ports.add(Port(str(document.id), "skin_" + document.guiding_surface.layers[-1].output))
     if "topology" in policy.outputs or "final" in policy.outputs:
         ports.add(Port(str(document.id), "skin_update_mode"))
     return ports

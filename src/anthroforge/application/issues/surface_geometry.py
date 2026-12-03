@@ -28,7 +28,7 @@ def scopes(document: Any) -> set[str]:
     rows.update(
         inspection_surfaces.skin_id(document) + ":" + stage
         for stage in ("envelope", "topology", "final")
-        if getattr(document.skin, stage).asset
+        if document.skin_stage(stage).asset
     )
     return rows
 
@@ -73,7 +73,7 @@ def source(document: Any, scope: str) -> Any:
 
 def source_asset(document: Any, target: str, stage: str) -> str:
     return (
-        getattr(document.skin, stage).asset
+        document.skin_stage(stage).asset
         if target == inspection_surfaces.skin_id(document)
         else geometry_asset(document.object(original(target)))
     )

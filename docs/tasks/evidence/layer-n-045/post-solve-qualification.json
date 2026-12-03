@@ -1,0 +1,2446 @@
+{
+  "fixture": "Layered obliques.anthroforge",
+  "project_sha256": "cdaca55eb8b37eac93d88d9d415c0d209f0c3438d28e20ab81869ad08e648649",
+  "runtime_manifest_sha256": "f4019d99c5ec38798cc5be44fb59f0baf7c568d549b0bf9edfa1f50ef20a5dd3",
+  "hardware": "NVIDIA GeForce RTX 4080",
+  "physical_inputs": 58,
+  "pair_count": 26,
+  "unpaired_count": 6,
+  "mirror_plane": "Y=0",
+  "route": "Follow Geometry",
+  "recipe_sha256": "cfcb3b132ffb9c899f33200a82ce165858f5058c3760660af96b1d4e69a3077f",
+  "parameters": {
+    "root_vertices": 402,
+    "bending_multiplier": 1.0,
+    "stop_motion": 0.01,
+    "remesh_quality_passes": 3
+  },
+  "seconds_scope": "Sum of all 32 Follow wave wall times including prepare, solve, weld, native audit and fallback. Excludes app/project startup, archive serialization and the separate final oblique check.",
+  "runs": {
+    "baseline1": {
+      "inputs": 58,
+      "copies": [],
+      "seconds": 130.50866129999122,
+      "modes": {
+        "serial": 6,
+        "joint": 25,
+        "sequential-retry": 1
+      },
+      "hash": {
+        "latest.bin": "e822224a853b9e06e118c77c4d97c800c76387d1543bf4802eb4a8c9dd235b24",
+        "faces.bin": "bb4a8b2ee740b2a0268c626eef3c4dfe4d98e931faf56909ec15f9b8fcf72455",
+        "guide-contributors.npy": "0bc8262ff383ead1523910ee3d8ac785470f489f7b0e6391b79aaf28e82e27e5"
+      },
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.13673
+      },
+      "mesh": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.13673
+      },
+      "density": {
+        "vertices": 12199,
+        "median_edge": 0.2128473684099514,
+        "area": 479.6119146446131,
+        "vertices_per_area": 25.435147934219522,
+        "minimum_angle": 9.612179934912339,
+        "p05_angle": 28.63518567259614,
+        "faces_below_one_degree": 0,
+        "median_triangle_area": 0.017359148182694323
+      },
+      "comparison": {
+        "gap_to_joint": {
+          "median": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "unowned_faces": 0,
+        "contributors": 56
+      },
+      "oblique": {
+        "owner": "Underlying oblique.L",
+        "samples": 426,
+        "supported": 0,
+        "tolerance": 4.113615578278792e-06,
+        "original_shift": {
+          "median": 0.0007487332583455036,
+          "p95": 0.030068526087981017,
+          "max": 0.03261128062184196
+        },
+        "reflected_gap": {
+          "median": 0.015384838081560197,
+          "p95": 0.04298278006635529,
+          "max": 0.0628432911872968
+        },
+        "gate": "Mirrored VCP root-mirror leaves the SCP guide. Repair the mirrored support."
+      },
+      "wave_seconds": [
+        0.5892,
+        1.2489,
+        0.8482,
+        2.3395,
+        2.6641,
+        1.6571,
+        3.8495,
+        2.891,
+        2.0151,
+        2.8827,
+        2.988,
+        3.0442,
+        3.0468,
+        3.6929,
+        2.8742,
+        7.2572,
+        4.0573,
+        7.5588,
+        7.4403,
+        8.3426,
+        3.9102,
+        3.713,
+        4.0554,
+        4.0121,
+        3.9188,
+        4.5387,
+        4.5539,
+        4.4445,
+        4.4956,
+        4.0495,
+        10.2718,
+        7.2577
+      ],
+      "reasons": {},
+      "connectivity": {
+        "components": 1,
+        "unused_vertices": 0,
+        "euler_characteristic": 2
+      }
+    },
+    "baseline2": {
+      "inputs": 58,
+      "copies": [],
+      "seconds": 159.70723350001208,
+      "modes": {
+        "serial": 6,
+        "joint": 25,
+        "sequential-retry": 1
+      },
+      "hash": {
+        "latest.bin": "e822224a853b9e06e118c77c4d97c800c76387d1543bf4802eb4a8c9dd235b24",
+        "faces.bin": "bb4a8b2ee740b2a0268c626eef3c4dfe4d98e931faf56909ec15f9b8fcf72455",
+        "guide-contributors.npy": "0bc8262ff383ead1523910ee3d8ac785470f489f7b0e6391b79aaf28e82e27e5"
+      },
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.189197
+      },
+      "mesh": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.189197
+      },
+      "density": {
+        "vertices": 12199,
+        "median_edge": 0.2128473684099514,
+        "area": 479.6119146446131,
+        "vertices_per_area": 25.435147934219522,
+        "minimum_angle": 9.612179934912339,
+        "p05_angle": 28.63518567259614,
+        "faces_below_one_degree": 0,
+        "median_triangle_area": 0.017359148182694323
+      },
+      "comparison": {
+        "gap_to_joint": {
+          "median": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "unowned_faces": 0,
+        "contributors": 56
+      },
+      "oblique": {
+        "owner": "Underlying oblique.L",
+        "samples": 426,
+        "supported": 0,
+        "tolerance": 4.113615578278792e-06,
+        "original_shift": {
+          "median": 0.0007487332583455036,
+          "p95": 0.030068526087981017,
+          "max": 0.03261128062184196
+        },
+        "reflected_gap": {
+          "median": 0.015384838081560197,
+          "p95": 0.04298278006635529,
+          "max": 0.0628432911872968
+        },
+        "gate": "Mirrored VCP root-mirror leaves the SCP guide. Repair the mirrored support."
+      },
+      "wave_seconds": [
+        0.6125,
+        1.3613,
+        0.8751,
+        2.9038,
+        3.2766,
+        2.1392,
+        4.4201,
+        3.3229,
+        2.6594,
+        3.4493,
+        3.6491,
+        3.7424,
+        3.7799,
+        4.4346,
+        3.4497,
+        8.7016,
+        5.0283,
+        9.3414,
+        9.6104,
+        10.2749,
+        4.6805,
+        4.5746,
+        4.7909,
+        4.6367,
+        4.9337,
+        5.4578,
+        5.3014,
+        5.2874,
+        5.3856,
+        4.8866,
+        12.8797,
+        9.8597
+      ],
+      "reasons": {},
+      "connectivity": {
+        "components": 1,
+        "unused_vertices": 0,
+        "euler_characteristic": 2
+      }
+    },
+    "baseline3": {
+      "inputs": 58,
+      "copies": [],
+      "seconds": 163.60443720001058,
+      "modes": {
+        "serial": 6,
+        "joint": 25,
+        "sequential-retry": 1
+      },
+      "hash": {
+        "latest.bin": "e822224a853b9e06e118c77c4d97c800c76387d1543bf4802eb4a8c9dd235b24",
+        "faces.bin": "bb4a8b2ee740b2a0268c626eef3c4dfe4d98e931faf56909ec15f9b8fcf72455",
+        "guide-contributors.npy": "0bc8262ff383ead1523910ee3d8ac785470f489f7b0e6391b79aaf28e82e27e5"
+      },
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.149216
+      },
+      "mesh": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.149216
+      },
+      "density": {
+        "vertices": 12199,
+        "median_edge": 0.2128473684099514,
+        "area": 479.6119146446131,
+        "vertices_per_area": 25.435147934219522,
+        "minimum_angle": 9.612179934912339,
+        "p05_angle": 28.63518567259614,
+        "faces_below_one_degree": 0,
+        "median_triangle_area": 0.017359148182694323
+      },
+      "comparison": {
+        "gap_to_joint": {
+          "median": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "unowned_faces": 0,
+        "contributors": 56
+      },
+      "oblique": {
+        "owner": "Underlying oblique.L",
+        "samples": 426,
+        "supported": 0,
+        "tolerance": 4.113615578278792e-06,
+        "original_shift": {
+          "median": 0.0007487332583455036,
+          "p95": 0.030068526087981017,
+          "max": 0.03261128062184196
+        },
+        "reflected_gap": {
+          "median": 0.015384838081560197,
+          "p95": 0.04298278006635529,
+          "max": 0.0628432911872968
+        },
+        "gate": "Mirrored VCP root-mirror leaves the SCP guide. Repair the mirrored support."
+      },
+      "wave_seconds": [
+        0.7334,
+        1.5672,
+        1.0227,
+        2.9542,
+        3.3955,
+        2.3297,
+        4.7446,
+        3.5842,
+        2.6797,
+        3.5536,
+        3.6725,
+        3.9313,
+        4.049,
+        4.8865,
+        3.9203,
+        10.7797,
+        5.654,
+        10.3447,
+        10.2785,
+        11.1392,
+        5.1463,
+        4.8859,
+        5.1266,
+        4.9991,
+        5.0291,
+        5.7767,
+        5.3886,
+        4.6663,
+        4.6024,
+        4.261,
+        10.8299,
+        7.672
+      ],
+      "reasons": {},
+      "connectivity": {
+        "components": 1,
+        "unused_vertices": 0,
+        "euler_characteristic": 2
+      }
+    },
+    "candidate1": {
+      "inputs": 58,
+      "copies": [
+        "Clavicle",
+        "Scapula",
+        "Little"
+      ],
+      "seconds": 242.96112729999004,
+      "modes": {
+        "serial": 6,
+        "post-copy": 3,
+        "fallback-joint": 22,
+        "fallback-sequential-retry": 1
+      },
+      "hash": {
+        "latest.bin": "2d0568be15237ad7de96f42c3398eab3e8e3a25542a32c3efa18a338a2f9a9b6",
+        "faces.bin": "75bef02c13da9b6fb14499263a659764a18bf526de59875ff46f8d586f491d25",
+        "guide-contributors.npy": "744a9b5f7a64e944ab819542c9174e2fb98b82e7928e942800aab585d1ce80c9"
+      },
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.136153
+      },
+      "mesh": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.136153
+      },
+      "density": {
+        "vertices": 12239,
+        "median_edge": 0.21179894103414995,
+        "area": 479.5144013696157,
+        "vertices_per_area": 25.523738108891592,
+        "minimum_angle": 10.116164985697841,
+        "p05_angle": 28.85880047923308,
+        "faces_below_one_degree": 0,
+        "median_triangle_area": 0.017104122355952576
+      },
+      "comparison": {
+        "gap_to_joint": {
+          "median": 0.0040230589658362915,
+          "p95": 0.025035688355991036,
+          "max": 0.09294497977295493
+        },
+        "unowned_faces": 0,
+        "contributors": 56
+      },
+      "oblique": {
+        "owner": "Underlying oblique.L",
+        "samples": 426,
+        "supported": 0,
+        "tolerance": 4.113768065828541e-06,
+        "original_shift": {
+          "median": 0.0009538459137111359,
+          "p95": 0.018588971444657328,
+          "max": 0.029744793463731885
+        },
+        "reflected_gap": {
+          "median": 0.01941214891833419,
+          "p95": 0.042937643225721134,
+          "max": 0.06284325384811908
+        },
+        "gate": "Mirrored VCP root-mirror leaves the SCP guide. Repair the mirrored support."
+      },
+      "wave_seconds": [
+        0.5804,
+        1.2438,
+        0.8025,
+        2.2583,
+        7.7003,
+        14.3797,
+        6.6523,
+        5.575,
+        4.5849,
+        5.9185,
+        6.1278,
+        6.129,
+        5.7834,
+        3.9047,
+        6.2496,
+        2.8328,
+        4.0896,
+        11.0037,
+        14.6881,
+        8.2951,
+        8.156,
+        8.0273,
+        12.8082,
+        8.3167,
+        8.5741,
+        9.4133,
+        9.1263,
+        9.7895,
+        9.2699,
+        8.9464,
+        23.2206,
+        8.5132
+      ],
+      "reasons": {
+        "geometry": 13,
+        "multiple boundary loops": 8,
+        "open or branching boundary": 2
+      },
+      "connectivity": {
+        "components": 1,
+        "unused_vertices": 0,
+        "euler_characteristic": 2
+      }
+    },
+    "reuse1": {
+      "inputs": 58,
+      "copies": [
+        "Clavicle",
+        "Scapula",
+        "Humerus",
+        "Radius",
+        "Fibula",
+        "Ilium"
+      ],
+      "seconds": 252.81833299999926,
+      "modes": {
+        "serial": 6,
+        "post-copy": 6,
+        "fallback-continue": 20
+      },
+      "hash": {
+        "latest.bin": "12a156488a678246dbff5c466a5b478871da5ab70f6276b390255cf5d4c84451",
+        "faces.bin": "519f1f1efc62dbde521fe70fde9a3165f44d2fe095c67a93f226004e9fc3ce9a",
+        "guide-contributors.npy": "93643616cd73e7bd39f327ce18aca429810b7c2d158a7504071574e02e58161f"
+      },
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.144902
+      },
+      "mesh": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.144902
+      },
+      "density": {
+        "vertices": 12720,
+        "median_edge": 0.20697571788105318,
+        "area": 478.91919332496343,
+        "vertices_per_area": 26.559804195128667,
+        "minimum_angle": 5.211783911130211,
+        "p05_angle": 27.886985446020205,
+        "faces_below_one_degree": 0,
+        "median_triangle_area": 0.016351210299872406
+      },
+      "comparison": {
+        "gap_to_joint": {
+          "median": 0.004901647075334354,
+          "p95": 0.028091587211722103,
+          "max": 0.10191869847637385
+        },
+        "unowned_faces": 0,
+        "contributors": 56
+      },
+      "oblique": {
+        "owner": "Underlying oblique.L",
+        "samples": 426,
+        "supported": 0,
+        "tolerance": 4.115063628050276e-06,
+        "original_shift": {
+          "median": 0.0005727579002385052,
+          "p95": 0.02525137823790554,
+          "max": 0.044080973166867946
+        },
+        "reflected_gap": {
+          "median": 0.015588765952659647,
+          "p95": 0.044244278610968565,
+          "max": 0.06284325384812076
+        },
+        "gate": "Mirrored VCP root-mirror leaves the SCP guide. Repair the mirrored support."
+      },
+      "wave_seconds": [
+        0.5745,
+        1.2506,
+        0.7959,
+        2.2606,
+        7.6761,
+        9.2487,
+        3.0662,
+        13.3021,
+        4.9062,
+        5.4631,
+        5.8688,
+        5.9643,
+        6.1905,
+        7.5746,
+        5.5609,
+        3.0908,
+        3.302,
+        6.479,
+        14.6943,
+        8.6905,
+        12.0933,
+        4.834,
+        13.4055,
+        8.3068,
+        9.3072,
+        8.5466,
+        8.9045,
+        8.9178,
+        8.6105,
+        8.8056,
+        10.1401,
+        34.9866
+      ],
+      "reasons": {
+        "geometry": 11,
+        "multiple boundary loops": 8,
+        "open or branching boundary": 1
+      },
+      "connectivity": {
+        "components": 1,
+        "unused_vertices": 0,
+        "euler_characteristic": 2
+      }
+    },
+    "multi2": {
+      "inputs": 58,
+      "copies": [
+        "Clavicle",
+        "Scapula",
+        "Humerus",
+        "Radius",
+        "Tarsal_Back"
+      ],
+      "seconds": 217.53217609999047,
+      "modes": {
+        "serial": 6,
+        "post-copy": 5,
+        "fallback-continue": 12,
+        "fallback-prepared-joint": 8,
+        "fallback-prepared-serial": 1
+      },
+      "hash": {
+        "latest.bin": "561508a36aab142207841b93f4c77a672a935af548cad97fbc3e70cd42be20c7",
+        "faces.bin": "b0b38f5e12478e18e7ea902f303c6ddbc837a366af0f4855fc38928b7d8eaff4",
+        "guide-contributors.npy": "581303306a1fee1b98281fe591356a2ac0127551fd7df7650a6858d619039e65"
+      },
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.147466
+      },
+      "mesh": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.147466
+      },
+      "density": {
+        "vertices": 12434,
+        "median_edge": 0.21031019140879514,
+        "area": 479.22949731542093,
+        "vertices_per_area": 25.945815250633764,
+        "minimum_angle": 5.5494713280197105,
+        "p05_angle": 28.014032401819048,
+        "faces_below_one_degree": 0,
+        "median_triangle_area": 0.016787589907118674
+      },
+      "comparison": {
+        "gap_to_joint": {
+          "median": 0.004999364880579703,
+          "p95": 0.028161746863892122,
+          "max": 0.10191869847637385
+        },
+        "unowned_faces": 0,
+        "contributors": 56
+      },
+      "oblique": {
+        "owner": "Underlying oblique.L",
+        "samples": 426,
+        "supported": 0,
+        "tolerance": 4.11363585684848e-06,
+        "original_shift": {
+          "median": 0.000447740223854904,
+          "p95": 0.009717271928509623,
+          "max": 0.020378491931634796
+        },
+        "reflected_gap": {
+          "median": 0.021899288654526165,
+          "p95": 0.04333451661863489,
+          "max": 0.06284325384812076
+        },
+        "gate": "Mirrored VCP root-mirror leaves the SCP guide. Repair the mirrored support."
+      },
+      "wave_seconds": [
+        0.5874,
+        1.2698,
+        0.8275,
+        2.4542,
+        7.9164,
+        9.5455,
+        3.209,
+        13.7397,
+        4.6926,
+        5.7253,
+        4.526,
+        6.6602,
+        4.7182,
+        5.5646,
+        4.4296,
+        2.9477,
+        3.4716,
+        8.14,
+        11.6544,
+        10.7237,
+        10.5,
+        8.1886,
+        4.9447,
+        6.2764,
+        8.4018,
+        8.0101,
+        9.5211,
+        7.5692,
+        8.4701,
+        8.9302,
+        19.3673,
+        4.549
+      ],
+      "reasons": {
+        "geometry": 11,
+        "different numbers of boundary loops": 5,
+        "open or branching boundary": 4,
+        "weld has a nonmanifold edge": 1
+      },
+      "connectivity": {
+        "components": 1,
+        "unused_vertices": 0,
+        "euler_characteristic": 2
+      }
+    },
+    "multi3": {
+      "inputs": 58,
+      "copies": [
+        "Clavicle",
+        "Scapula",
+        "Humerus",
+        "Radius",
+        "Tarsal_Back"
+      ],
+      "seconds": 281.56971520001025,
+      "modes": {
+        "serial": 6,
+        "post-copy": 5,
+        "fallback-continue": 12,
+        "fallback-prepared-joint": 8,
+        "fallback-prepared-serial": 1
+      },
+      "hash": {
+        "latest.bin": "561508a36aab142207841b93f4c77a672a935af548cad97fbc3e70cd42be20c7",
+        "faces.bin": "b0b38f5e12478e18e7ea902f303c6ddbc837a366af0f4855fc38928b7d8eaff4",
+        "guide-contributors.npy": "581303306a1fee1b98281fe591356a2ac0127551fd7df7650a6858d619039e65"
+      },
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.191891
+      },
+      "mesh": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.191891
+      },
+      "density": {
+        "vertices": 12434,
+        "median_edge": 0.21031019140879514,
+        "area": 479.22949731542093,
+        "vertices_per_area": 25.945815250633764,
+        "minimum_angle": 5.5494713280197105,
+        "p05_angle": 28.014032401819048,
+        "faces_below_one_degree": 0,
+        "median_triangle_area": 0.016787589907118674
+      },
+      "comparison": {
+        "gap_to_joint": {
+          "median": 0.004999364880579703,
+          "p95": 0.028161746863892122,
+          "max": 0.10191869847637385
+        },
+        "unowned_faces": 0,
+        "contributors": 56
+      },
+      "oblique": {
+        "owner": "Underlying oblique.L",
+        "samples": 426,
+        "supported": 0,
+        "tolerance": 4.11363585684848e-06,
+        "original_shift": {
+          "median": 0.000447740223854904,
+          "p95": 0.009717271928509623,
+          "max": 0.020378491931634796
+        },
+        "reflected_gap": {
+          "median": 0.021899288654526165,
+          "p95": 0.04333451661863489,
+          "max": 0.06284325384812076
+        },
+        "gate": "Mirrored VCP root-mirror leaves the SCP guide. Repair the mirrored support."
+      },
+      "wave_seconds": [
+        0.7058,
+        1.7483,
+        1.0942,
+        3.2868,
+        11.0303,
+        13.5128,
+        4.0466,
+        19.2333,
+        6.3134,
+        7.3877,
+        6.1122,
+        8.7082,
+        6.0422,
+        7.5291,
+        5.8855,
+        3.6629,
+        4.5284,
+        10.9555,
+        15.8764,
+        13.9103,
+        12.4639,
+        10.1293,
+        5.8052,
+        7.7735,
+        10.1087,
+        9.9287,
+        11.904,
+        9.2949,
+        10.3407,
+        11.362,
+        25.0457,
+        5.8431
+      ],
+      "reasons": {
+        "geometry": 11,
+        "different numbers of boundary loops": 5,
+        "open or branching boundary": 4,
+        "weld has a nonmanifold edge": 1
+      },
+      "connectivity": {
+        "components": 1,
+        "unused_vertices": 0,
+        "euler_characteristic": 2
+      }
+    },
+    "select1": {
+      "inputs": 58,
+      "copies": [
+        "Clavicle",
+        "Scapula"
+      ],
+      "seconds": 181.13646319999316,
+      "modes": {
+        "serial": 6,
+        "post-copy": 2,
+        "joint": 20,
+        "fallback-prepared-joint": 1,
+        "fallback-continue": 2,
+        "sequential-retry": 1
+      },
+      "hash": {
+        "latest.bin": "4c6e97bf2ee38a39046f05e04a5ed5071569a4919da239c294ca47e476398579",
+        "faces.bin": "3e9735e18b712305b71342dad7fc59c413e8f906df4de1197debb3e77b74a597",
+        "guide-contributors.npy": "a70e68f31d7b6272d0bbdbd32bff2bfd3c4f64bddb6c3eca85db5b0e02300d6a"
+      },
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.19117
+      },
+      "mesh": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.19117
+      },
+      "density": {
+        "vertices": 12507,
+        "median_edge": 0.20923098149059113,
+        "area": 479.3632977822793,
+        "vertices_per_area": 26.090858557303484,
+        "minimum_angle": 7.006048304725881,
+        "p05_angle": 28.78754240755007,
+        "faces_below_one_degree": 0,
+        "median_triangle_area": 0.016683300364933193
+      },
+      "comparison": {
+        "gap_to_joint": {
+          "median": 0.0037847202888890864,
+          "p95": 0.023680556980885743,
+          "max": 0.10072098611766793
+        },
+        "unowned_faces": 0,
+        "contributors": 56
+      },
+      "oblique": {
+        "owner": "Underlying oblique.L",
+        "samples": 426,
+        "supported": 0,
+        "tolerance": 4.1136312164837715e-06,
+        "original_shift": {
+          "median": 0.0009721315555391345,
+          "p95": 0.028882987558274117,
+          "max": 0.032388313610712975
+        },
+        "reflected_gap": {
+          "median": 0.014949166545555198,
+          "p95": 0.042900218255425185,
+          "max": 0.06284325384811908
+        },
+        "gate": "Mirrored VCP root-mirror leaves the SCP guide. Repair the mirrored support."
+      },
+      "wave_seconds": [
+        0.7363,
+        1.6831,
+        1.0559,
+        3.1675,
+        10.1626,
+        9.1333,
+        5.5787,
+        6.58,
+        2.7974,
+        3.3829,
+        3.6935,
+        3.8529,
+        3.9435,
+        4.6239,
+        3.5741,
+        3.4764,
+        4.9226,
+        11.5325,
+        4.1081,
+        5.2304,
+        5.4542,
+        5.0507,
+        17.0918,
+        5.1453,
+        4.8745,
+        6.0038,
+        6.1219,
+        5.7827,
+        4.9464,
+        5.2596,
+        10.8219,
+        11.3482
+      ],
+      "reasons": {
+        "different numbers of boundary loops": 1,
+        "geometry": 2
+      },
+      "connectivity": {
+        "components": 1,
+        "unused_vertices": 0,
+        "euler_characteristic": 2
+      }
+    }
+  },
+  "unpaired_native_checks": {
+    "Spine": {
+      "faces": 316,
+      "self": 0,
+      "outside": 0,
+      "crossings": 0,
+      "degenerate": 0,
+      "clearance_lower_bound": 0,
+      "seconds": 0.0199564,
+      "reflected_face_centers": {
+        "median": 0.008476320356861852,
+        "p95": 0.029712897241957557,
+        "max": 0.0508477087771784
+      }
+    },
+    "Ribs": {
+      "faces": 2567,
+      "self": 0,
+      "outside": 0,
+      "crossings": 0,
+      "degenerate": 0,
+      "clearance_lower_bound": 0,
+      "seconds": 0.0249401,
+      "reflected_face_centers": {
+        "median": 0.007660304806059776,
+        "p95": 0.04010256246899934,
+        "max": 0.0956724639692362
+      }
+    },
+    "Sternum": {
+      "faces": 182,
+      "self": 0,
+      "outside": 0,
+      "crossings": 0,
+      "degenerate": 0,
+      "clearance_lower_bound": 0,
+      "seconds": 0.0132487,
+      "reflected_face_centers": {
+        "median": 0.00280010533373254,
+        "p95": 0.01397267700195027,
+        "max": 0.035399503925633125
+      }
+    },
+    "Sacrum": {
+      "faces": 311,
+      "self": 0,
+      "outside": 0,
+      "crossings": 0,
+      "degenerate": 0,
+      "clearance_lower_bound": 0,
+      "seconds": 0.0129472,
+      "reflected_face_centers": {
+        "median": 0.012023749135370866,
+        "p95": 0.04462100380708387,
+        "max": 0.0523209384738617
+      }
+    },
+    "Pubis": {
+      "faces": 131,
+      "self": 0,
+      "outside": 0,
+      "crossings": 0,
+      "degenerate": 0,
+      "clearance_lower_bound": 0,
+      "seconds": 0.0221592,
+      "reflected_face_centers": {
+        "median": 0.008404945909791394,
+        "p95": 0.027484713721648867,
+        "max": 0.03218020822470016
+      }
+    },
+    "Coccyx": {
+      "faces": 175,
+      "self": 0,
+      "outside": 0,
+      "crossings": 0,
+      "degenerate": 0,
+      "clearance_lower_bound": 0,
+      "seconds": 0.0132749,
+      "reflected_face_centers": {
+        "median": 0.0031771106032484797,
+        "p95": 0.015627636240035214,
+        "max": 0.024703320108127657
+      }
+    }
+  },
+  "execution_order": [
+    "baseline1",
+    "candidate1",
+    "reuse1",
+    "multi2",
+    "baseline2",
+    "multi3",
+    "select1",
+    "baseline3"
+  ],
+  "pairs": [
+    {
+      "mode": "post-copy",
+      "reserved": 288,
+      "survived": 288,
+      "overlap": 0,
+      "source_loops": [
+        52
+      ],
+      "target_loops": [
+        52
+      ],
+      "copy_quality": {
+        "min": 6.225895412430075,
+        "p05": 25.894389236105688,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.32500151961657225,
+      "checkpoint": {
+        "source_contacts": 39712,
+        "saved_contacts": 37504,
+        "cleared_contacts": 2208
+      },
+      "source_warm": {
+        "old_contacts": 26744,
+        "retained_contacts": 23887,
+        "new_vertices": 1966,
+        "dirty_vertices": 323,
+        "preserved_vertices": 1643
+      },
+      "phases": {
+        "prepare": 0.7870955999969738,
+        "reserve": 0.22368890000143438,
+        "solve": 1.1537378000030003,
+        "fit": 0.002405499999440508,
+        "publish": 0.11448480000035488
+      },
+      "name": "Clavicle",
+      "indices": [
+        3,
+        4
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0529738
+      }
+    },
+    {
+      "mode": "post-copy",
+      "reserved": 346,
+      "survived": 346,
+      "overlap": 0,
+      "source_loops": [
+        61
+      ],
+      "target_loops": [
+        60
+      ],
+      "copy_quality": {
+        "min": 9.932590283931322,
+        "p05": 27.366588967440535,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.32437502625405296,
+      "checkpoint": {
+        "source_contacts": 104727,
+        "saved_contacts": 86442,
+        "cleared_contacts": 18285
+      },
+      "source_warm": {
+        "old_contacts": 37504,
+        "retained_contacts": 27558,
+        "new_vertices": 2154,
+        "dirty_vertices": 356,
+        "preserved_vertices": 1798
+      },
+      "phases": {
+        "prepare": 0.8034910999995191,
+        "reserve": 0.2286004999987199,
+        "solve": 6.732610099999874,
+        "fit": 0.005819999998493586,
+        "publish": 0.13931890000094427
+      },
+      "name": "Scapula",
+      "indices": [
+        5,
+        6
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0577234
+      }
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 154,
+      "survived": 154,
+      "overlap": 0,
+      "source_loops": [
+        34
+      ],
+      "target_loops": [
+        34
+      ],
+      "copy_quality": {
+        "min": 17.169410972423726,
+        "p05": 32.34447692494433,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.07360871003528352,
+      "source_warm": {
+        "old_contacts": 86442,
+        "retained_contacts": 70088,
+        "new_vertices": 2258,
+        "dirty_vertices": 148,
+        "preserved_vertices": 2110
+      },
+      "phases": {
+        "prepare": 0.7625222000024223,
+        "reserve": 0.220317299997987,
+        "solve": 6.903077400002076,
+        "fit": 0.001884299999801442
+      },
+      "declined": "geometry: {'self': 0, 'outside': 1, 'crossings': 5, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.0585923}",
+      "name": "Acromion",
+      "indices": [
+        7,
+        8
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 1,
+        "crossings": 5,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0585923
+      }
+    },
+    {
+      "mode": "post-copy",
+      "reserved": 359,
+      "survived": 359,
+      "overlap": 0,
+      "source_loops": [
+        58
+      ],
+      "target_loops": [
+        63
+      ],
+      "copy_quality": {
+        "min": 2.357457292836399,
+        "p05": 31.840278121718733,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.45300186029730954,
+      "checkpoint": {
+        "source_contacts": 114311,
+        "saved_contacts": 84599,
+        "cleared_contacts": 29712
+      },
+      "source_warm": {
+        "old_contacts": 69897,
+        "retained_contacts": 52083,
+        "new_vertices": 2782,
+        "dirty_vertices": 779,
+        "preserved_vertices": 2003
+      },
+      "phases": {
+        "prepare": 0.9652019000022847,
+        "reserve": 0.25574629999755416,
+        "solve": 1.8201689999987138,
+        "fit": 0.006595700000616489,
+        "publish": 0.1547794999969483
+      },
+      "name": "Humerus",
+      "indices": [
+        9,
+        10
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0630362
+      }
+    },
+    {
+      "mode": "post-copy",
+      "reserved": 57,
+      "survived": 57,
+      "overlap": 0,
+      "source_loops": [
+        17
+      ],
+      "target_loops": [
+        17
+      ],
+      "copy_quality": {
+        "min": 23.334252475153068,
+        "p05": 28.89122035196374,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.10984714319927191,
+      "checkpoint": {
+        "source_contacts": 312899,
+        "saved_contacts": 312310,
+        "cleared_contacts": 589
+      },
+      "source_warm": {
+        "old_contacts": 84599,
+        "retained_contacts": 84022,
+        "new_vertices": 3487,
+        "dirty_vertices": 256,
+        "preserved_vertices": 3231
+      },
+      "phases": {
+        "prepare": 0.9728064000009908,
+        "reserve": 0.2551521999994293,
+        "solve": 12.224399700000504,
+        "fit": 0.0027006000018445775,
+        "publish": 0.27930060000289814
+      },
+      "name": "Radius",
+      "indices": [
+        11,
+        12
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0687477
+      }
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 63,
+      "survived": 63,
+      "overlap": 0,
+      "source_loops": [
+        11
+      ],
+      "target_loops": [
+        11
+      ],
+      "copy_quality": {
+        "min": 22.524825230990427,
+        "p05": 30.680947310152405,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.017187739229798608,
+      "source_warm": {
+        "old_contacts": 312310,
+        "retained_contacts": 310551,
+        "new_vertices": 3717,
+        "dirty_vertices": 83,
+        "preserved_vertices": 3634
+      },
+      "phases": {
+        "prepare": 0.8381374000018695,
+        "reserve": 0.24406570000064676,
+        "solve": 1.4599955000012415,
+        "fit": 0.002170699997805059
+      },
+      "declined": "geometry: {'self': 0, 'outside': 0, 'crossings': 2, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.0645203}",
+      "name": "Carpals",
+      "indices": [
+        13,
+        14
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 2,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0645203
+      }
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 31,
+      "survived": 31,
+      "overlap": 0,
+      "source_loops": [
+        12
+      ],
+      "target_loops": [
+        13
+      ],
+      "copy_quality": {
+        "min": 1.7673913758751065,
+        "p05": 19.012311309028604,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.09299850112207553,
+      "source_warm": {
+        "old_contacts": 91091,
+        "retained_contacts": 90448,
+        "new_vertices": 3820,
+        "dirty_vertices": 107,
+        "preserved_vertices": 3713
+      },
+      "phases": {
+        "prepare": 1.201859400000103,
+        "reserve": 0.28337680000186083,
+        "solve": 1.3780332999995153,
+        "fit": 0.002709500000491971
+      },
+      "declined": "geometry: {'self': 0, 'outside': 1, 'crossings': 4, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.0673596}",
+      "name": "Thumb",
+      "indices": [
+        15,
+        16
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 1,
+        "crossings": 4,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0673596
+      }
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 157,
+      "survived": 157,
+      "overlap": 0,
+      "source_loops": [
+        3,
+        3,
+        17
+      ],
+      "target_loops": [
+        19,
+        4
+      ],
+      "phases": {
+        "prepare": 1.292647999998735,
+        "reserve": 0.26722610000069835
+      },
+      "declined": "different numbers of boundary loops",
+      "name": "Index",
+      "indices": [
+        17,
+        18
+      ]
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 286,
+      "survived": 286,
+      "overlap": 0,
+      "source_loops": [
+        23,
+        22
+      ],
+      "target_loops": [
+        47,
+        3
+      ],
+      "copy_quality": {
+        "min": 0.23135905921977915,
+        "p05": 5.5360952434782735,
+        "under_one": 1
+      },
+      "rim_adjustment": 1.4077694205954983,
+      "source_warm": {
+        "old_contacts": 128684,
+        "retained_contacts": 112576,
+        "new_vertices": 4235,
+        "dirty_vertices": 333,
+        "preserved_vertices": 3902
+      },
+      "phases": {
+        "prepare": 1.8713135999969381,
+        "reserve": 0.2964577000020654,
+        "solve": 1.4759138999979768,
+        "fit": 0.0053650000008929055
+      },
+      "declined": "geometry: {'self': 1, 'outside': 212, 'crossings': 267, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.0756566}",
+      "name": "Middle",
+      "indices": [
+        19,
+        20
+      ],
+      "geometry": {
+        "self": 1,
+        "outside": 212,
+        "crossings": 267,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0756566
+      }
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 348,
+      "survived": 348,
+      "overlap": 0,
+      "phases": {
+        "prepare": 1.4458592000009958,
+        "reserve": 0.30857389999800944
+      },
+      "declined": "open or branching boundary",
+      "name": "Ring",
+      "indices": [
+        21,
+        22
+      ]
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 115,
+      "survived": 115,
+      "overlap": 0,
+      "source_loops": [
+        30
+      ],
+      "target_loops": [
+        3,
+        30
+      ],
+      "phases": {
+        "prepare": 1.811208400002215,
+        "reserve": 0.3085216999970726
+      },
+      "declined": "different numbers of boundary loops",
+      "name": "Little",
+      "indices": [
+        23,
+        24
+      ]
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 597,
+      "survived": 597,
+      "overlap": 0,
+      "phases": {
+        "prepare": 1.1582384000030288,
+        "reserve": 0.33031129999653785
+      },
+      "declined": "open or branching boundary",
+      "name": "Ulna",
+      "indices": [
+        25,
+        26
+      ]
+    },
+    {
+      "mode": "fallback-prepared-serial",
+      "reserved": 630,
+      "survived": 500,
+      "overlap": 130,
+      "source_warm": {
+        "old_contacts": 135820,
+        "retained_contacts": 124127,
+        "new_vertices": 5707,
+        "dirty_vertices": 451,
+        "preserved_vertices": 5256
+      },
+      "phases": {
+        "prepare": 1.3937428999997792,
+        "reserve": 0.40308969999750843
+      },
+      "declined": "open or branching boundary",
+      "join_conflict": "Multiple extrusions replace the same parent face.",
+      "name": "Ischium",
+      "indices": [
+        29,
+        30
+      ]
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 207,
+      "survived": 207,
+      "overlap": 0,
+      "source_loops": [
+        35
+      ],
+      "target_loops": [
+        39
+      ],
+      "copy_quality": {
+        "min": 5.451339812953673,
+        "p05": 34.17875516752769,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.21551657672385927,
+      "source_warm": {
+        "old_contacts": 349265,
+        "retained_contacts": 324833,
+        "new_vertices": 5828,
+        "dirty_vertices": 248,
+        "preserved_vertices": 5580
+      },
+      "phases": {
+        "prepare": 1.272082199997385,
+        "reserve": 0.38506340000094497,
+        "solve": 2.029555799999798,
+        "fit": 0.004812099999981001
+      },
+      "declined": "geometry: {'self': 0, 'outside': 6, 'crossings': 29, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.105623}",
+      "name": "Hip Join",
+      "indices": [
+        31,
+        32
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 6,
+        "crossings": 29,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.105623
+      }
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 548,
+      "survived": 548,
+      "overlap": 0,
+      "source_loops": [
+        47
+      ],
+      "target_loops": [
+        47,
+        3
+      ],
+      "phases": {
+        "prepare": 1.5541732000019692,
+        "reserve": 0.3993257000001904
+      },
+      "declined": "different numbers of boundary loops",
+      "name": "Femur",
+      "indices": [
+        33,
+        34
+      ]
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 282,
+      "survived": 282,
+      "overlap": 0,
+      "source_loops": [
+        36
+      ],
+      "target_loops": [
+        34,
+        4
+      ],
+      "phases": {
+        "prepare": 1.6925648999967962,
+        "reserve": 0.45598270000118646
+      },
+      "declined": "different numbers of boundary loops",
+      "name": "Tibia",
+      "indices": [
+        35,
+        36
+      ]
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 584,
+      "survived": 584,
+      "overlap": 0,
+      "source_loops": [
+        90
+      ],
+      "target_loops": [
+        94
+      ],
+      "copy_quality": {
+        "min": 8.57886632084806,
+        "p05": 27.819350026601633,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.2548879514462196,
+      "source_warm": {
+        "old_contacts": 1099041,
+        "retained_contacts": 1084813,
+        "new_vertices": 10469,
+        "dirty_vertices": 530,
+        "preserved_vertices": 9939
+      },
+      "phases": {
+        "prepare": 1.7276095999986865,
+        "reserve": 0.479249299998628,
+        "solve": 2.0576546999982384,
+        "fit": 0.009947800001100404
+      },
+      "declined": "geometry: {'self': 0, 'outside': 1, 'crossings': 4, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.119921}",
+      "name": "Fibula",
+      "indices": [
+        37,
+        38
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 1,
+        "crossings": 4,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.119921
+      }
+    },
+    {
+      "mode": "post-copy",
+      "reserved": 228,
+      "survived": 228,
+      "overlap": 0,
+      "source_loops": [
+        26
+      ],
+      "target_loops": [
+        24
+      ],
+      "copy_quality": {
+        "min": 7.072599156790819,
+        "p05": 35.85954106288896,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.20555142242305607,
+      "checkpoint": {
+        "source_contacts": 391589,
+        "saved_contacts": 389902,
+        "cleared_contacts": 1687
+      },
+      "source_warm": {
+        "old_contacts": 235315,
+        "retained_contacts": 233718,
+        "new_vertices": 10755,
+        "dirty_vertices": 316,
+        "preserved_vertices": 10439
+      },
+      "phases": {
+        "prepare": 1.7105778000004648,
+        "reserve": 0.5056616000001668,
+        "solve": 2.138879900001484,
+        "fit": 0.005591199998889351,
+        "publish": 0.5778205999995407
+      },
+      "name": "Tarsal_Back",
+      "indices": [
+        39,
+        40
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.124738
+      }
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 289,
+      "survived": 289,
+      "overlap": 0,
+      "phases": {
+        "prepare": 1.7096660999995947,
+        "reserve": 0.5166467000017292
+      },
+      "declined": "open or branching boundary",
+      "name": "Tarsal_Front",
+      "indices": [
+        41,
+        42
+      ]
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 68,
+      "survived": 68,
+      "overlap": 0,
+      "source_loops": [
+        20
+      ],
+      "target_loops": [
+        20
+      ],
+      "copy_quality": {
+        "min": 7.742777828001397,
+        "p05": 27.657643519577434,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.18620893579595377,
+      "source_warm": {
+        "old_contacts": 927563,
+        "retained_contacts": 925493,
+        "new_vertices": 11200,
+        "dirty_vertices": 186,
+        "preserved_vertices": 11014
+      },
+      "phases": {
+        "prepare": 1.718564899998455,
+        "reserve": 0.5058730999990075,
+        "solve": 2.1823122999994666,
+        "fit": 0.004233200001181103
+      },
+      "declined": "geometry: {'self': 0, 'outside': 2, 'crossings': 13, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.127694}",
+      "name": "Big_Toe",
+      "indices": [
+        43,
+        44
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 2,
+        "crossings": 13,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.127694
+      }
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 264,
+      "survived": 264,
+      "overlap": 0,
+      "source_loops": [
+        43,
+        4
+      ],
+      "target_loops": [
+        44,
+        4
+      ],
+      "copy_quality": {
+        "min": 1.8400927778244849,
+        "p05": 22.82455971149552,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.23523612534674063,
+      "source_warm": {
+        "old_contacts": 167189,
+        "retained_contacts": 158599,
+        "new_vertices": 11379,
+        "dirty_vertices": 252,
+        "preserved_vertices": 11127
+      },
+      "phases": {
+        "prepare": 1.8113554999981716,
+        "reserve": 0.5317748999987089,
+        "solve": 1.9059290000004694,
+        "fit": 0.006572599999344675
+      },
+      "declined": "weld has a nonmanifold edge",
+      "name": "Index_Toe",
+      "indices": [
+        45,
+        46
+      ]
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 267,
+      "survived": 267,
+      "overlap": 0,
+      "source_loops": [
+        71
+      ],
+      "target_loops": [
+        51
+      ],
+      "copy_quality": {
+        "min": 3.6878523307903217,
+        "p05": 15.836173950145737,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.40551486039161777,
+      "source_warm": {
+        "old_contacts": 247778,
+        "retained_contacts": 232210,
+        "new_vertices": 11495,
+        "dirty_vertices": 296,
+        "preserved_vertices": 11199
+      },
+      "phases": {
+        "prepare": 2.453490599997167,
+        "reserve": 0.5419024000002537,
+        "solve": 1.8762993000018469,
+        "fit": 0.00744470000063302
+      },
+      "declined": "geometry: {'self': 1, 'outside': 2, 'crossings': 12, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.130799}",
+      "name": "Middle_Toe",
+      "indices": [
+        47,
+        48
+      ],
+      "geometry": {
+        "self": 1,
+        "outside": 2,
+        "crossings": 12,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.130799
+      }
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 296,
+      "survived": 296,
+      "overlap": 0,
+      "source_loops": [
+        54
+      ],
+      "target_loops": [
+        51,
+        3
+      ],
+      "phases": {
+        "prepare": 2.4572017999998934,
+        "reserve": 0.5801544999994803
+      },
+      "declined": "different numbers of boundary loops",
+      "name": "Ring_Toe",
+      "indices": [
+        49,
+        50
+      ]
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 257,
+      "survived": 257,
+      "overlap": 0,
+      "source_loops": [
+        50
+      ],
+      "target_loops": [
+        53
+      ],
+      "copy_quality": {
+        "min": 5.147095743219601,
+        "p05": 19.752393057909206,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.26924995404444196,
+      "source_warm": {
+        "old_contacts": 299553,
+        "retained_contacts": 281591,
+        "new_vertices": 11629,
+        "dirty_vertices": 222,
+        "preserved_vertices": 11407
+      },
+      "phases": {
+        "prepare": 1.8180586999988009,
+        "reserve": 0.5574677000004158,
+        "solve": 2.102078600000823,
+        "fit": 0.0070936999982222915
+      },
+      "declined": "geometry: {'self': 0, 'outside': 0, 'crossings': 2, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.139589}",
+      "name": "Little_Toe",
+      "indices": [
+        51,
+        52
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 2,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.139589
+      }
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 254,
+      "survived": 254,
+      "overlap": 0,
+      "source_loops": [
+        44
+      ],
+      "target_loops": [
+        48
+      ],
+      "copy_quality": {
+        "min": 2.8617284070942235,
+        "p05": 16.74522603211083,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.24629001831072328,
+      "source_warm": {
+        "old_contacts": 188379,
+        "retained_contacts": 187322,
+        "new_vertices": 11675,
+        "dirty_vertices": 245,
+        "preserved_vertices": 11430
+      },
+      "phases": {
+        "prepare": 1.8938994999989518,
+        "reserve": 0.5757350000021688,
+        "solve": 2.1474534000008134,
+        "fit": 0.006800200000725454
+      },
+      "declined": "geometry: {'self': 0, 'outside': 1, 'crossings': 8, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.148693}",
+      "name": "Knee_Cap",
+      "indices": [
+        53,
+        54
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 1,
+        "crossings": 8,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.148693
+      }
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 720,
+      "survived": 720,
+      "overlap": 0,
+      "source_loops": [
+        89
+      ],
+      "target_loops": [
+        94
+      ],
+      "copy_quality": {
+        "min": 4.299332321801192,
+        "p05": 30.699708013857634,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.3391033450344284,
+      "source_warm": {
+        "old_contacts": 338040,
+        "retained_contacts": 318443,
+        "new_vertices": 12065,
+        "dirty_vertices": 849,
+        "preserved_vertices": 11216
+      },
+      "phases": {
+        "prepare": 2.212531900000613,
+        "reserve": 0.686324300000706,
+        "solve": 7.055647000001045,
+        "fit": 0.011947999999392778
+      },
+      "declined": "geometry: {'self': 0, 'outside': 1, 'crossings': 7, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.154229}",
+      "name": "Ilium",
+      "indices": [
+        55,
+        56
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 1,
+        "crossings": 7,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.154229
+      }
+    }
+  ],
+  "shortlist": [
+    {
+      "mode": "post-copy",
+      "reserved": 288,
+      "survived": 288,
+      "overlap": 0,
+      "source_loops": [
+        52
+      ],
+      "target_loops": [
+        52
+      ],
+      "copy_quality": {
+        "min": 6.225895412430075,
+        "p05": 25.894389236105688,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.32500151961657225,
+      "checkpoint": {
+        "source_contacts": 39712,
+        "saved_contacts": 37504,
+        "cleared_contacts": 2208
+      },
+      "source_warm": {
+        "old_contacts": 26744,
+        "retained_contacts": 23887,
+        "new_vertices": 1966,
+        "dirty_vertices": 323,
+        "preserved_vertices": 1643
+      },
+      "phases": {
+        "prepare": 1.067010399998253,
+        "reserve": 0.3145256000025256,
+        "solve": 1.383298200002173,
+        "fit": 0.0034491000005800743,
+        "publish": 0.15501669999866863
+      },
+      "name": "Clavicle",
+      "indices": [
+        3,
+        4
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0768534
+      }
+    },
+    {
+      "mode": "post-copy",
+      "reserved": 346,
+      "survived": 346,
+      "overlap": 0,
+      "source_loops": [
+        61
+      ],
+      "target_loops": [
+        60
+      ],
+      "copy_quality": {
+        "min": 9.932590283931322,
+        "p05": 27.366588967440535,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.32437502625405296,
+      "checkpoint": {
+        "source_contacts": 104727,
+        "saved_contacts": 86442,
+        "cleared_contacts": 18285
+      },
+      "source_warm": {
+        "old_contacts": 37504,
+        "retained_contacts": 27558,
+        "new_vertices": 2154,
+        "dirty_vertices": 356,
+        "preserved_vertices": 1798
+      },
+      "phases": {
+        "prepare": 0.9657702000004065,
+        "reserve": 0.300836900001741,
+        "solve": 8.714540099997976,
+        "fit": 0.006132700000307523,
+        "publish": 0.1674845000015921
+      },
+      "name": "Scapula",
+      "indices": [
+        5,
+        6
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0664143
+      }
+    },
+    {
+      "mode": "fallback-prepared-joint",
+      "reserved": 359,
+      "survived": 359,
+      "overlap": 0,
+      "source_loops": [
+        58
+      ],
+      "target_loops": [
+        60,
+        3
+      ],
+      "phases": {
+        "prepare": 1.16544470000008,
+        "reserve": 0.3510463999991771
+      },
+      "declined": "different numbers of boundary loops",
+      "name": "Humerus",
+      "indices": [
+        9,
+        10
+      ]
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 58,
+      "survived": 58,
+      "overlap": 0,
+      "source_loops": [
+        17
+      ],
+      "target_loops": [
+        18
+      ],
+      "copy_quality": {
+        "min": 17.15695017012209,
+        "p05": 26.848564066143528,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.19508668253317987,
+      "source_warm": {
+        "old_contacts": 403070,
+        "retained_contacts": 402126,
+        "new_vertices": 3483,
+        "dirty_vertices": 261,
+        "preserved_vertices": 3222
+      },
+      "phases": {
+        "prepare": 1.2458459999979823,
+        "reserve": 0.30269380000027013,
+        "solve": 2.0058026000006066,
+        "fit": 0.004113900002266746
+      },
+      "declined": "geometry: {'self': 0, 'outside': 0, 'crossings': 4, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.0694656}",
+      "name": "Radius",
+      "indices": [
+        11,
+        12
+      ],
+      "geometry": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 4,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.0694656
+      }
+    },
+    {
+      "mode": "fallback-continue",
+      "reserved": 223,
+      "survived": 223,
+      "overlap": 0,
+      "source_loops": [
+        24
+      ],
+      "target_loops": [
+        25
+      ],
+      "copy_quality": {
+        "min": 6.791832767151913,
+        "p05": 35.46096397991082,
+        "under_one": 0
+      },
+      "rim_adjustment": 0.20802056853949635,
+      "source_warm": {
+        "old_contacts": 145969,
+        "retained_contacts": 144703,
+        "new_vertices": 10801,
+        "dirty_vertices": 313,
+        "preserved_vertices": 10488
+      },
+      "phases": {
+        "prepare": 2.132001100002526,
+        "reserve": 0.6585962999997719,
+        "solve": 8.680430799999158,
+        "fit": 0.005867800002306467
+      },
+      "declined": "geometry: {'self': 1, 'outside': 0, 'crossings': 6, 'degenerate': 0, 'clearance_lower_bound': 0, 'seconds': 0.13618}",
+      "name": "Tarsal_Back",
+      "indices": [
+        39,
+        40
+      ],
+      "geometry": {
+        "self": 1,
+        "outside": 0,
+        "crossings": 6,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.13618
+      }
+    }
+  ],
+  "asset": {
+    "prefixes": 5,
+    "files": 12,
+    "digest": "c8bd6daa541e3e671ef4e5abb754e3202378f9d52b4ad2e3a4673648bdd7f67e",
+    "archive": ".anthroforgex"
+  },
+  "restored_step": {
+    "equal": {
+      "latest.bin": true,
+      "faces.bin": true,
+      "edge-metrics.bin": true,
+      "checkpoint-velocity.bin": true,
+      "checkpoint-contacts.bin": true
+    },
+    "hashes": {
+      "latest.bin": "b36c7047c3d55a56f83f52b9cf55cb94c561d61bd43a340c4764063d8284ec1e",
+      "faces.bin": "b8898519b6c0fc086d4fd54e8f8568571fe736178e1f9e4841926217baa7b536",
+      "edge-metrics.bin": "a74925df32f83bf6b2ec3db88af3b49ba1c2cbeee9ca15766e63a553065012bf",
+      "checkpoint-velocity.bin": "0da6619bac9b289b10e4eafc791b2e3f42f8e4b220e72207cd35cbefb4ebe2e6",
+      "checkpoint-contacts.bin": "b29b9bdfa925b4745270c7f6389d48f6e09e3b0ad5c947e39259e3060a9d6700"
+    }
+  },
+  "restarts": {
+    "restart": {
+      "equal": {
+        "latest.bin": true,
+        "faces.bin": true,
+        "edge-metrics.bin": true,
+        "checkpoint-velocity.bin": true,
+        "checkpoint-contacts.bin": true
+      },
+      "warm": {
+        "seconds": 6.6029296000015165,
+        "hashes": {
+          "latest.bin": "b36c7047c3d55a56f83f52b9cf55cb94c561d61bd43a340c4764063d8284ec1e",
+          "faces.bin": "b8898519b6c0fc086d4fd54e8f8568571fe736178e1f9e4841926217baa7b536",
+          "edge-metrics.bin": "a74925df32f83bf6b2ec3db88af3b49ba1c2cbeee9ca15766e63a553065012bf",
+          "checkpoint-velocity.bin": "0da6619bac9b289b10e4eafc791b2e3f42f8e4b220e72207cd35cbefb4ebe2e6",
+          "checkpoint-contacts.bin": "b29b9bdfa925b4745270c7f6389d48f6e09e3b0ad5c947e39259e3060a9d6700"
+        },
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 0,
+            "degenerate": 0,
+            "clearance_lower_bound": 0,
+            "seconds": 0.0523029
+          },
+          "topology": {
+            "valid": 1,
+            "closed": 1,
+            "intersection_pairs": 0,
+            "seconds": 0.0523029
+          }
+        },
+        "transfer": {
+          "old_contacts": 37504,
+          "retained_contacts": 27558,
+          "new_vertices": 2154,
+          "dirty_vertices": 356,
+          "preserved_vertices": 1798
+        }
+      },
+      "reset": {
+        "seconds": 6.576279900000372,
+        "hashes": {
+          "latest.bin": "bc4c8ec2438df4bf2bc83ef2fe88cabf45b02b0b88d935fc3801b0deb7e17d11",
+          "faces.bin": "b8898519b6c0fc086d4fd54e8f8568571fe736178e1f9e4841926217baa7b536",
+          "edge-metrics.bin": "a74925df32f83bf6b2ec3db88af3b49ba1c2cbeee9ca15766e63a553065012bf",
+          "checkpoint-velocity.bin": "211dc90c94998847dc939dfdf39ef5fb2ee04e01e79c14f78f6173be79de217f",
+          "checkpoint-contacts.bin": "bbb07503b93ee1c9c4a9ebf5c2d45130e43f52999d227a4076f33b194d654432"
+        },
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 0,
+            "degenerate": 0,
+            "clearance_lower_bound": 0,
+            "seconds": 0.0519771
+          },
+          "topology": {
+            "valid": 1,
+            "closed": 1,
+            "intersection_pairs": 0,
+            "seconds": 0.0519771
+          }
+        },
+        "transfer": {
+          "old_contacts": 0,
+          "retained_contacts": 0,
+          "new_vertices": 2154,
+          "dirty_vertices": 356,
+          "preserved_vertices": 1798
+        }
+      },
+      "reset_displacement": {
+        "median": 0.00032823448730255096,
+        "max": 0.04426898745951899
+      }
+    },
+    "restart2": {
+      "equal": {
+        "latest.bin": true,
+        "faces.bin": true,
+        "edge-metrics.bin": true,
+        "checkpoint-velocity.bin": true,
+        "checkpoint-contacts.bin": true
+      },
+      "warm": {
+        "seconds": 9.186342900000454,
+        "hashes": {
+          "latest.bin": "b36c7047c3d55a56f83f52b9cf55cb94c561d61bd43a340c4764063d8284ec1e",
+          "faces.bin": "b8898519b6c0fc086d4fd54e8f8568571fe736178e1f9e4841926217baa7b536",
+          "edge-metrics.bin": "a74925df32f83bf6b2ec3db88af3b49ba1c2cbeee9ca15766e63a553065012bf",
+          "checkpoint-velocity.bin": "0da6619bac9b289b10e4eafc791b2e3f42f8e4b220e72207cd35cbefb4ebe2e6",
+          "checkpoint-contacts.bin": "b29b9bdfa925b4745270c7f6389d48f6e09e3b0ad5c947e39259e3060a9d6700"
+        },
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 0,
+            "degenerate": 0,
+            "clearance_lower_bound": 0,
+            "seconds": 0.0685088
+          },
+          "topology": {
+            "valid": 1,
+            "closed": 1,
+            "intersection_pairs": 0,
+            "seconds": 0.0685088
+          }
+        },
+        "transfer": {
+          "old_contacts": 37504,
+          "retained_contacts": 27558,
+          "new_vertices": 2154,
+          "dirty_vertices": 356,
+          "preserved_vertices": 1798
+        }
+      },
+      "reset": {
+        "seconds": 9.396061700001155,
+        "hashes": {
+          "latest.bin": "bc4c8ec2438df4bf2bc83ef2fe88cabf45b02b0b88d935fc3801b0deb7e17d11",
+          "faces.bin": "b8898519b6c0fc086d4fd54e8f8568571fe736178e1f9e4841926217baa7b536",
+          "edge-metrics.bin": "a74925df32f83bf6b2ec3db88af3b49ba1c2cbeee9ca15766e63a553065012bf",
+          "checkpoint-velocity.bin": "211dc90c94998847dc939dfdf39ef5fb2ee04e01e79c14f78f6173be79de217f",
+          "checkpoint-contacts.bin": "bbb07503b93ee1c9c4a9ebf5c2d45130e43f52999d227a4076f33b194d654432"
+        },
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 0,
+            "degenerate": 0,
+            "clearance_lower_bound": 0,
+            "seconds": 0.0742268
+          },
+          "topology": {
+            "valid": 1,
+            "closed": 1,
+            "intersection_pairs": 0,
+            "seconds": 0.0742268
+          }
+        },
+        "transfer": {
+          "old_contacts": 0,
+          "retained_contacts": 0,
+          "new_vertices": 2154,
+          "dirty_vertices": 356,
+          "preserved_vertices": 1798
+        }
+      },
+      "reset_displacement": {
+        "median": 0.00032823448730255096,
+        "max": 0.04426898745951899
+      }
+    }
+  },
+  "scapula_gpu_frames": [
+    {
+      "frame": "1",
+      "owned_current": "1778318332",
+      "owned_peak": "1778318332",
+      "frame_gpu_s": "5.9102558593749999",
+      "graph_launches": "0",
+      "frame_synchronizations": "48"
+    },
+    {
+      "frame": "2",
+      "owned_current": "1778318332",
+      "owned_peak": "1778318332",
+      "frame_gpu_s": "0.15813833618164064",
+      "graph_launches": "0",
+      "frame_synchronizations": "25"
+    }
+  ],
+  "scapula_contacts": [
+    {
+      "frame": "1",
+      "cache_slots": "2097152",
+      "contacts": "204719",
+      "resident": "1",
+      "query_pages": "11",
+      "consumer_pages": "6",
+      "refreshes": "13",
+      "reused": "1217750",
+      "reset": "17",
+      "gpu_peak": "1778318332",
+      "host_record_peak": "1272905560",
+      "pinned_bytes": "552000032",
+      "synchronizations": "50",
+      "page_slots": "3000000",
+      "spills": "1"
+    },
+    {
+      "frame": "2",
+      "cache_slots": "2097152",
+      "contacts": "104727",
+      "resident": "1",
+      "query_pages": "11",
+      "consumer_pages": "6",
+      "refreshes": "25",
+      "reused": "1217750",
+      "reset": "17",
+      "gpu_peak": "1778318332",
+      "host_record_peak": "1272905560",
+      "pinned_bytes": "552000032",
+      "synchronizations": "74",
+      "page_slots": "3000000",
+      "spills": "1"
+    }
+  ],
+  "limitations": [
+    "One saved Follow project, one mirror plane",
+    "All full post-copy runs include ordinary fallbacks",
+    "Oblique test uses 0.4.5 world-space reflection",
+    "No GUI, attached Fill or intrinsic layer transfer in fixture"
+  ]
+}

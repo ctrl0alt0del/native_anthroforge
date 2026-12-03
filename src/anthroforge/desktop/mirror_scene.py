@@ -5,6 +5,8 @@ from dataclasses import asdict
 from anthroforge.application import workspace_policy
 from anthroforge.core import presentation
 from anthroforge.core.mirroring import MirrorRule
+from anthroforge.core.entities import IDENTITY
+from anthroforge.core.tissues import TissueVCP
 from anthroforge.native import components, construction, scene
 
 from .workspace_projection import scene_key
@@ -42,8 +44,10 @@ def prune_cache(controller):
 
 
 def cached(controller, source, instance):
-    rule = controller.session.document.mirrors.plane(instance)
-    key = (dict(source), rule, scene_key(controller.session.workspace))
+    session = controller.session
+    rule = session.document.mirrors.plane(instance)
+    tissue = tissue_asset(session, instance)
+    key = (dict(source), rule, scene_key(session.workspace), tissue)
     previous = controller._mirror_projection_cache.get(instance.id)
     if previous is None or previous[0] != key:
         previous = key, reflected(controller, source, instance)
@@ -51,11 +55,25 @@ def cached(controller, source, instance):
     return previous[1]
 
 
+def tissue_asset(session, instance):
+    from anthroforge.application import vcp_mirror_assets as assets
+
+    if not isinstance(session.document.object(instance.source), TissueVCP):
+        return None
+    signature = assets.identity(session.engine, session.document, instance.source, instance.rule)
+    key = assets.key(signature, "TISSUE_FINAL")
+    return key if key in session.assets else ""
+
+
 def reflected(controller, source, instance):
     session = controller.session
     rule = session.document.mirrors.plane(instance)
     frame = construction.matrix(session.engine, rule.frame, source["matrix"])
     row = dict(source, **identity(source, instance), **visibility(session, source, instance))
+    product = tissue_asset(session, instance)
+    if product is not None:
+        frame = IDENTITY
+        apply_tissue_asset(session, row, product)
     row.update(
         matrix=list(frame),
         trs=session.engine.decompose(frame),
@@ -63,6 +81,14 @@ def reflected(controller, source, instance):
         quaternion=scene.quaternion(session.engine, frame),
     )
     return point_location(session, source, row, rule)
+
+
+def apply_tissue_asset(session, row, key):
+    mesh = session.assets[key].mesh if key else None
+    row.update(asset=key, geometry_asset=key, handle=mesh.handle if mesh else 0,
+               chunks=mesh.counts[4] if mesh else 0)
+    if not mesh:
+        row.update(surface_visible=False, surface_pickable=False, pickable=False)
 
 
 def point_location(session, source, row, rule):

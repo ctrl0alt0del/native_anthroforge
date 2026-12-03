@@ -3,12 +3,13 @@
 import numpy as np
 import pytest
 
-from tests.conftest import CUBE
+from tests.conftest import CUBE, wait_for_geometry
 
 
 def source(session):
     target = session.command("import", path=str(CUBE), units=1)["entity_id"]
-    session.wait(5)
+    # Some review and measurement tests take a whole-document snapshot after setup.
+    session.wait()
     return target
 
 
@@ -45,6 +46,22 @@ def mirrored_scene(session):
     return root, target
 
 
+def test_mesh_review_survives_publication_of_a_downstream_guide(session, monkeypatch):
+    from tests.test_skin_jobs import mock_builder
+
+    mock_builder(monkeypatch)
+    target = source(session)
+    token, _ = assessment(session, target, CUBE)
+    before = session.document.skin_stage("scp_guide").revision
+    session.command("guide.layer.build", layer="root")
+    session.wait()
+    assert session.document.skin_stage("scp_guide").revision > before
+    assert session.command("scp.mesh.replace.status")["state"] == "ready"
+    session.command("scp.mesh.replace.apply", token=token)
+    session.wait()
+    assert session.document.entity(target).result.status == "ready"
+
+
 def test_mirror_aliases_are_valid_review_inputs_and_plane_changes_stale_the_review(session):
     root, target = mirrored_scene(session)
     token, state = assessment(session, target, CUBE)
@@ -68,7 +85,7 @@ def tetrahedron(tmp_path):
 def test_changed_source_requires_explicit_approval_for_child_rebind(session, tmp_path):
     target = source(session)
     child = session.command("import", path=str(CUBE), units=0.1, parent=target)["entity_id"]
-    session.wait(5)
+    session.wait()
     token, state = assessment(session, target, tetrahedron(tmp_path))
     assert not state["matching_topology"]
     assert state["changes"][0]["target"] == child
@@ -162,7 +179,7 @@ def test_rename_and_new_relationships_invalidate_reviews(session):
 def test_nonroot_owner_recapture_preserves_pose(session, tmp_path):
     parent = source(session)
     target = session.command("import", path=str(CUBE), units=0.1, parent=parent)["entity_id"]
-    session.wait(5)
+    session.wait()
     before = session.document.entity(target).matrix
     token, state = assessment(session, target, tetrahedron(tmp_path))
     assert any(row["action"] == "OWNER_BINDING" for row in state["changes"])
@@ -170,9 +187,24 @@ def test_nonroot_owner_recapture_preserves_pose(session, tmp_path):
     np.testing.assert_allclose(session.document.entity(target).matrix, before, atol=1e-12)
 
 
+def test_parent_move_expires_rebind_with_attachments_disabled(session, tmp_path, monkeypatch):
+    from tests.test_skin_jobs import mock_builder
+
+    mock_builder(monkeypatch)
+    parent = source(session)
+    child = session.command("import", path=str(CUBE), units=0.1, parent=parent)["entity_id"]
+    session.command("attachments.enable", enabled=False)
+    session.wait()
+    token, state = assessment(session, child, tetrahedron(tmp_path))
+    assert any(row["action"] == "OWNER_BINDING" for row in state["changes"])
+    session.command("scp.transform", entity=parent, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
+    with pytest.raises(ValueError, match="current successful"):
+        apply_review(session, token, state)
+
+
 def test_import_units_are_retained_without_extra_prompt(session):
     target = session.command("import", path=str(CUBE), units=0.01, y_up=True)["entity_id"]
-    session.wait(5)
+    wait_for_geometry(session, target)
     before = session.assets[session.document.entity(target).result.asset].mesh.array(0).copy()
     token, state = assessment(session, target, CUBE)
     apply_review(session, token, state)

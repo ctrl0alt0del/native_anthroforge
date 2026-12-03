@@ -20,14 +20,13 @@ from . import (
     surface_results,
 )
 from . import dependencies as dep
-from .assets import Asset
 from .construction_policy import revisions
 from .evaluation_results import accepted_result
 from .object_revisions import authored
 
 
 def inputs(document: Any, item: Surface, existing: bool) -> set[Port]:
-    seeds = set().union(*(curve_inputs(use, document.objects) for use in item.curves))
+    seeds = set().union(*(curve_inputs(use, document.objects) for use in item.inputs))
     seeds |= mirror_inputs(item)
     if existing:
         seeds.add(Port(item.id, "geometry"))
@@ -66,7 +65,7 @@ def compute(session: Any, item: Surface, existing: bool, payload: Any, cancel: A
         raise ValueError("Surface changed before layout began; request Realign again.")
     placed = surface_evaluation.layout(session.engine, document, resources, item, cancel.handle)
     placed = authored(item, placed) if existing else placed
-    mesh = surface_evaluation.evaluate(session.engine, document, resources, placed, cancel.handle)
+    mesh = surface_evaluation.product(session.engine, document, resources, placed, cancel.handle)
     return document, placed, mesh
 
 
@@ -77,8 +76,8 @@ def publish(session: Any, item: Surface, existing: bool, origin: int, payload: A
         raise ValueError("Surface inputs changed before layout publication.")
     key = str(uuid4())
     result = accepted_result(document, placed, ports, key)
+    placed = surface_results.register(session.assets, placed, mesh, key, "generated")
     ready = surface_results.accepted(placed, result)
     merge = partial(surface_history.merge, ready=ready, original=item, existing=existing)
     authored_jobs.publish(session, origin, merge)
-    session.assets[key] = Asset(mesh, "generated", "", 1.0, False)
     construction_tasks.propagate_result(session, ready.id)

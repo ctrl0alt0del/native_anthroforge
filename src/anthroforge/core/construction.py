@@ -6,9 +6,10 @@ from uuid import uuid4
 
 from .construction_values import integer as integer
 from .construction_values import validate_range as validate_range
-from .curve_engines import BezierSettings, PathSettings, PolylineSettings, RoutingSettings
+from .curve_engines import BezierSettings, GeodesicSettings, PathSettings, PolylineSettings, RoutingSettings
 from .curve_uses import CurveUse
 from .entities import IDENTITY, validate_matrix
+from .guide_landmarks import GuideLandmark
 from .mirroring import SymmetricHalf
 from .objects import ConstructionObject
 from .parametric import ParametricSettings
@@ -46,6 +47,7 @@ class CurvePoint:
     junction: str = ""
     stacking_fixed: bool = False
     protected_crease: bool = False
+    guide: GuideLandmark | None = None
 
     def __post_init__(self) -> None:
         for value in (self.position, self.left, self.right):
@@ -67,6 +69,7 @@ class Curve(ConstructionObject):
     start: float | None = None
     span: float | None = None
     engine_settings: PathSettings = field(default_factory=BezierSettings)
+    paint_boundary: bool = field(default=False, kw_only=True)
     parametric_definition: ParametricSettings | None = None
     symmetric: SymmetricHalf | None = None
 
@@ -103,7 +106,7 @@ class Curve(ConstructionObject):
             raise ValueError("A closed curve needs at least three authored points.")
         if not isinstance(
             self.engine_settings,
-            (BezierSettings, PolylineSettings, RoutingSettings, ParametricSettings),
+            (BezierSettings, PolylineSettings, RoutingSettings, ParametricSettings, GeodesicSettings),
         ):
             raise ValueError("Curve requires typed path engine settings.")
         validate_curve_frame(self)

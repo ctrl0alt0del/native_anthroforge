@@ -12,10 +12,17 @@ from tests.test_junction_workflow import reference
 
 
 @pytest.mark.parametrize("closed", [False, True])
-def test_engine_switches_keep_all_authored_points_and_one_undo(session, closed):
+@pytest.mark.parametrize(
+    "engines",
+    [
+        ("POLYLINE", "BEZIER"),
+        pytest.param(("ROUTED", "POLYLINE", "BEZIER"), marks=pytest.mark.routed),
+    ],
+)
+def test_engine_switches_keep_all_authored_points_and_one_undo(session, closed, engines):
     session.command("preferences.set", routing_conversion_points="ALL_POINTS")
     key = source(session, closed)
-    for engine in ("ROUTED", "POLYLINE", "BEZIER"):
+    for engine in engines:
         before, cursor = session.document.object(key), session.history.cursor
         session.command("curve.engine", curve=key, engine=engine)
         assert session.document.object(key).engine == engine
@@ -74,7 +81,7 @@ def test_manual_engine_change_retains_accepted_path_until_explicit_evaluation(se
     assert session.document.object(key).result.asset != accepted
 
 
-@pytest.mark.parametrize("engine", ["POLYLINE", "ROUTED"])
+@pytest.mark.parametrize("engine", ["POLYLINE", pytest.param("ROUTED", marks=pytest.mark.routed)])
 def test_fiber_engine_change_uses_resolved_points_without_rebinding(session, engine):
     session.command("preferences.set", routing_conversion_points="ALL_POINTS")
     target, original = scene(session)
@@ -96,6 +103,7 @@ def point_ids(curve):
     return tuple(point.id for point in curve.points)
 
 
+@pytest.mark.routed
 def test_engine_change_preserves_explicit_junctions(session):
     a, b = source(session), source(session)
     joint = session.command(
@@ -122,6 +130,7 @@ def block_evaluation(monkeypatch):
     return gate
 
 
+@pytest.mark.routed
 def test_superseded_engine_job_cannot_publish_and_undo_redo_restarts(session, monkeypatch):
     key = source(session)
     gate = block_evaluation(monkeypatch)
@@ -143,6 +152,7 @@ def fail_evaluation(*args, **kwargs):
     raise ValueError("Controlled path failure")
 
 
+@pytest.mark.routed
 def test_failed_evaluation_keeps_new_engine_and_last_accepted_path_with_issue(session, monkeypatch):
     key = source(session)
     accepted = session.document.object(key).result.asset

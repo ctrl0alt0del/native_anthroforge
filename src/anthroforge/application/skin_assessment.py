@@ -5,10 +5,11 @@ from typing import Any
 
 from anthroforge.core import skin_sources
 from anthroforge.core.entities import SCP
+from anthroforge.core.tissues import TissueVCP
 from anthroforge.core.results import Port, geometry_asset
 from anthroforge.core.skin_pipeline import Assessment, Condition, Inputs
 
-from . import skin_inputs, skin_stages, skin_status, skin_update_tasks
+from . import skin_stages, skin_status, skin_update_tasks
 from .construction_policy import revisions
 
 
@@ -46,10 +47,11 @@ def current(document: Any, stage: Any, ports: set[Port]) -> bool:
 def draft(document: Any, resources: Any) -> Assessment:
     if reason := skin_status.draft_reason(document):
         return Assessment(Condition.UNAVAILABLE, reason)
-    stage = document.skin.envelope
+    stage = document.guiding_surface.layers[-1].stage
     if stage.asset not in resources.meshes or stage.data not in resources.skin:
         return Assessment(Condition.MISSING, "Draft skin is required.")
-    if not current(document, stage, skin_inputs.envelope(document)):
+    from . import guide_layers
+    if not guide_layers.current(document, resources, document.guiding_surface.layers[-1].id):
         return Assessment(Condition.STALE, "Draft skin needs the committed anatomy.")
     return Assessment()
 
@@ -58,8 +60,14 @@ def membership(document: Any, data: Any) -> bool:
     info = json.loads(data.metadata)
     if "sources" not in info:
         return False
-    rows = tuple((r["owner"], r["kind"], r["instance"]) for r in info["sources"])
-    return rows == tuple((r.owner, r.kind, r.instance) for r in skin_sources.contributors(document))
+    return compatible_sources(document, info)
+
+
+def compatible_sources(document: Any, info: Any) -> bool:
+    guided = "skeletal_guide" in info or info.get("guide_topology", False)
+    old = tuple((r["owner"], r["kind"], r["instance"]) for r in info["sources"] if not guided or r["kind"] == "SCP")
+    current = tuple((r.owner, r.kind, r.instance) for r in skin_sources.contributors(document) if not guided or r.kind == "SCP")
+    return old == current
 
 
 def topology(document: Any, resources: Any) -> Assessment:
@@ -103,7 +111,7 @@ def sources(document: Any, resources: Any) -> Assessment:
 
 def source(item: Any, resources: Any, policy: str = "FINISHED") -> Assessment:
     result = skin_status.source_result(item, "SCP" if isinstance(item, SCP) else "TISSUE", policy)
-    error = result.error or (item.error if isinstance(item, SCP) else "")
+    error = (result.error or item.error) if isinstance(item, SCP) else tissue_failure(item, policy)
     if error or result.status in ("failed", "invalid", "cancelled"):
         return Assessment(Condition.FAILED, f"{item.name}: {error or result.status}")
     pending_pose = isinstance(item, SCP) and bool(item.parent) and item.status != "ready"
@@ -111,6 +119,15 @@ def source(item: Any, resources: Any, policy: str = "FINISHED") -> Assessment:
     if result.status == "pending" or pending_pose or asset not in resources.meshes:
         return Assessment(Condition.WAITING, f"Waiting for {item.name}.")
     return Assessment()
+
+
+def tissue_failure(item: TissueVCP, policy: str) -> str:
+    stages = ("base", "rest") if policy == "INFLATED_REST" else ("base", "rest", "intrinsic", "final")
+    for name in stages:
+        result = getattr(item, name + "_result")
+        if result.error:
+            return f"{name}: {result.error}"
+    return ""
 
 
 def tissue_policy(document: Any, resources: Any) -> str:
@@ -124,7 +141,7 @@ def required(document: Any, resources: Any, stage: str) -> Assessment:
     inputs = (
         skin_update_tasks.inputs(resources, document)
         if stage == "deformation"
-        else skin_stages.POLICIES[stage].inputs(document)
+        else skin_stages.policy(stage).inputs(document)
     )
     for port in inputs:
         state = required_port(document, resources, port)
@@ -135,12 +152,28 @@ def required(document: Any, resources: Any, stage: str) -> Assessment:
 
 def required_port(document: Any, resources: Any, port: Port) -> Assessment:
     item = document.registry.records.get(port.owner) or document.index.entities.get(port.owner)
+    if port.output in ("pose", "local_pose") and item is not None:
+        return pose_status(item)
     result = getattr(item, port.output + "_result", None)
     if result is not None and port.output in ("base", "rest", "intrinsic", "final"):
-        return required_result(item.name, port.output, result, resources)
+        if port.output == "base" and item.base_state.kind == "POINT" and result.revision:
+            return result_status(item.name, port.output, result)
+        catalog = resources.paths if port.output == "base" and item.base_state.kind == "CURVE" else resources.meshes
+        return required_result(item.name, port.output, result, catalog)
+    if result is None and isinstance(item, TissueVCP):
+        return Assessment()
     result = result or getattr(item, "result", None)
-    if result is not None:
-        return result_status(item.name, port.output, result)
+    return result_status(item.name, port.output, result) if result is not None else Assessment()
+
+
+def pose_status(item: Any) -> Assessment:
+    if isinstance(item, SCP) and not item.parent:
+        return Assessment()
+    status = getattr(item, "status", "ready")
+    if status == "failed":
+        return Assessment(Condition.FAILED, f"{item.name} pose: {item.error}")
+    if status != "ready":
+        return Assessment(Condition.WAITING, f"Waiting for {item.name} pose.")
     return Assessment()
 
 
@@ -152,10 +185,10 @@ def result_status(name: str, role: str, result: Any) -> Assessment:
     return Assessment()
 
 
-def required_result(name: str, role: str, result: Any, resources: Any) -> Assessment:
+def required_result(name: str, role: str, result: Any, catalog: Any) -> Assessment:
     state = result_status(name, role, result)
     if state.condition != Condition.READY:
         return state
-    if result.asset not in resources.meshes:
+    if result.asset not in catalog:
         return Assessment(Condition.WAITING, f"Waiting for {name} {role}.")
     return Assessment()

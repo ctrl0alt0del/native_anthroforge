@@ -1,4 +1,5 @@
 #include "skin_guides.hpp"
+#include "guided_chart.hpp"
 #include "material_binding.hpp"
 #include "material_domain.hpp"
 #include "tissue_branches.hpp"
@@ -10,11 +11,14 @@ static void sample(Guides& out,const V3& position,const V3& along,const V3& norm
     const V3 d=along/length,n=normal/area;
     out.samples.push_back({position.x(),position.y(),position.z(),d.x(),d.y(),d.z(),n.x(),n.y(),n.z(),double(owner)});
 }
-static Vertices positions(const MaterialGrid& grid,const binding::Index& index,const M4& frame,uint64_t cancel) {
+static Vertices positions(const MaterialGrid& grid,const binding::Index& index,const M4& frame,uint64_t cancel,
+                          const Mesh& chart,const guided::Query* patch) {
     Vertices result(grid.indices.size(),3);
     for(size_t i=0;i<grid.indices.size();++i) {
         check_cancel(cancel);
-        const V3 p=binding::material_point(index,{{grid.indices[i],1.}},1,cancel);
+        const auto k=grid.indices[i];
+        const auto location=patch?guided::footprint_location(*patch,chart.vertices.row(k)):binding::Weights{{k,1.}};
+        const V3 p=binding::material_point(index,location,1,cancel);
         result.row(int64_t(i))=af::point(frame,p);
     }
     return result;
@@ -38,13 +42,14 @@ static void frame_valid(const M4& frame) {
     if(!frame.allFinite()||std::abs(frame.block<3,3>(0,0).determinant())<1e-18)
         throw std::runtime_error("FLOW capture needs a finite nonsingular frame.");
 }
-Guides charts(const Mesh& base,const Mesh& current,const M4& frame,bool reverse,uint64_t cancel) {
+Guides charts(const Mesh& base,const Mesh& current,const M4& frame,bool reverse,uint64_t cancel,const Mesh* footprint) {
     frame_valid(frame); const auto grids=material_grids(base);
-    if(grids.empty()||current.tissue.source_count!=base.vertices.rows())
+    const auto patch=footprint?std::make_unique<guided::Query>(*footprint):nullptr;
+    if(grids.empty()||current.tissue.source_count!=(footprint?footprint:&base)->vertices.rows())
         throw std::runtime_error("Tissue has no compatible regular material charts; use explicit FLOW Fibers.");
     const auto index=binding::index(current,cancel); Guides out;
     for(size_t i=0;i<grids.size();++i) {
-        const auto& g=grids[i]; const auto p=positions(g,index,frame,cancel);
+        const auto& g=grids[i]; const auto p=positions(g,index,frame,cancel,base,patch.get());
         const bool flip=reverse!=tissue::grid_reversed(base,g);
         const int sign=(flip!=(frame.block<3,3>(0,0).determinant()<0))?-1:1;
         const auto before=out.samples.size(); interior(out,g,p,int(i),sign,cancel);

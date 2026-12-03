@@ -81,6 +81,8 @@ class Session:
     tissue_retarget = ContextField[Preview[Any]]("tissue_retarget")
     surface_preview = ContextField[Preview[Candidate]]("surface_preview")
     tissue_preview = ContextField[Preview[TissueCandidate]]("tissue_preview")
+    guide_move = ContextField[Any]("guide_move")
+    guide_paint = ContextField[Any]("guide_paint")
     skin_fit_preview = ContextField[Preview[Any]]("skin_fit_preview")
 
     def __init__(
@@ -214,12 +216,10 @@ class Session:
     def observe_replacement(
         self, before: Document, accepted_outputs: frozenset[Port] = frozenset()
     ) -> None:
-        from . import formula_observation, routing_membership, tissue_stack_observation
+        from . import formula_observation, routing_membership
 
         routing_membership.changed(self, before, accepted_outputs)
-        tissues = frozenset(p.owner for p in accepted_outputs if p.output == "final")
         formulas = frozenset(p.owner for p in accepted_outputs if p.output == "formula")
-        tissue_stack_observation.changed(self, before, tissues)
         formula_observation.changed(self, before, formulas)
 
     def replace_entities(self, changed: dict[str, SCP], authored: bool = True) -> None:

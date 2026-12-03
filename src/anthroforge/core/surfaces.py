@@ -5,6 +5,7 @@ from math import isfinite
 
 from .construction import integer
 from .curve_uses import CurveUse
+from .guide_landmarks import GuideLandmark
 from .mirroring import SymmetricHalf
 from .objects import ConstructionObject
 from .surface_branches import SurfaceBranch
@@ -50,18 +51,25 @@ class Surface(ConstructionObject):
     across: tuple[int, ...] = ()
     main: tuple[str, ...] = ()
     branches: tuple[SurfaceBranch, ...] = ()
+    guide_interior: GuideLandmark | None = None
+    guide_boundaries: tuple[CurveUse, ...] = ()
+    accepted_chart: str = ""
     accepted_kind: str = ""
     accepted_parts: tuple[str, ...] = ()
     mirrored_rows: bool = False
     mirror_plane: SymmetricHalf = SymmetricHalf()
     mirror_order: tuple[int, ...] = ()
 
+    @property
+    def inputs(self) -> tuple[CurveUse, ...]:
+        return self.curves + self.guide_boundaries
+
     def __post_init__(self) -> None:
         ConstructionObject.__post_init__(self)
         if self.kind not in ("LOFT", "PATCH", "BRANCHED"):
             raise ValueError("Unknown surface construction.")
         required = 1 if self.kind == "PATCH" or self.mirrored_rows else 2
-        if len(self.curves) < required or (self.kind == "PATCH" and len(self.curves) != 1):
+        if len(self.curves) < required or (self.kind == "PATCH" and not self.guide_interior and len(self.curves) != 1):
             raise ValueError("Surface requires compatible source curves.")
         if len({use.curve for use in self.curves}) != len(self.curves):
             raise ValueError("A surface cannot consume the same curve twice.")

@@ -55,6 +55,7 @@ def test_corrupt_preferences_do_not_break_startup_or_get_overwritten(tmp_path):
     assert path.read_text() == original
 
 
+@pytest.mark.routed
 def test_switch_preserves_results_and_manual_mode(session):
     cube(session)
     key = curve(session)
@@ -66,6 +67,7 @@ def test_switch_preserves_results_and_manual_mode(session):
     assert diagnostic(session, key).backend == "PIQP"
 
 
+@pytest.mark.routed
 def test_running_job_uses_captured_backend_and_next_dispatch_uses_new_choice(session, monkeypatch):
     cube(session)
     key = curve(session)
@@ -81,6 +83,7 @@ def test_running_job_uses_captured_backend_and_next_dispatch_uses_new_choice(ses
     assert diagnostic(session, key).backend == "PIQP"
 
 
+@pytest.mark.routed
 def test_queued_job_captures_preference_at_dispatch(session):
     key = curve(session)
     from anthroforge.application.path_tasks import make_job
@@ -90,6 +93,7 @@ def test_queued_job_captures_preference_at_dispatch(session):
     assert job.prepare(session.document)[2] == Preferences("PIQP")
 
 
+@pytest.mark.routed
 def test_saved_result_records_backend_without_saving_preferences(session, tmp_path):
     from anthroforge.application import storage
 
@@ -122,10 +126,12 @@ def test_preference_file_contains_only_settings(session):
             "autosave_enabled": True,
             "autosave_minutes": 5,
             "skin_tissue_surface": "FINISHED",
+            "scp_minimum_thickness": 0.01,
         },
     }
 
 
+@pytest.mark.routed
 def test_conversion_preview_uses_selected_backend_without_committing(session):
     cube(session)
     key = session.command("curve.create", points=[dict(position=[x, 0, 0]) for x in (-2, 2)])
@@ -139,6 +145,7 @@ def test_conversion_preview_uses_selected_backend_without_committing(session):
     assert session.document is original
 
 
+@pytest.mark.routed
 def test_backend_failure_retains_accepted_geometry_without_fallback(session, monkeypatch):
     from anthroforge.native import routing
 

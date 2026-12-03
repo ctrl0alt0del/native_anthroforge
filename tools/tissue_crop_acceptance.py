@@ -1,10 +1,10 @@
-"""Material crop desktop control and hidden-GPU empty replacement qualification."""
+"""Exercise the actual tissue inspection cutaway control on a guided muscle."""
 
+from PySide6.QtCore import QMetaObject, QObject, Qt
 from PySide6.QtGui import QFont, QFontDatabase
 from tissue_editor_acceptance import (
     QQuickStyle,
     delete,
-    exercise,
     native_runtime,
     profiler_application,
     run,
@@ -15,14 +15,19 @@ from ui_acceptance import find
 
 
 def inspect(controller, window):
-    exercise(controller, window)
-    click(window, "InflationToggle")
-    click(window, "Material cropToggle")
-    find(window, "tissueCropEnabled").setProperty("checked", True)
-    click(window, "tissueCropEnabled")
+    from tests.test_tissue_workflow import assembly
+
+    _, _, target = assembly(controller.session)
+    controller.refresh()
+    controller.selection_view.select(target)
+    click(window, "inspectTab")
+    panel = find(window, "tissueInspectionPanel")
+    assert panel.property("visible")
+    section = panel.findChild(QObject, "sectionEnabled")
+    section.setProperty("checked", True)
+    assert QMetaObject.invokeMethod(section, "toggled", Qt.DirectConnection)
     settle(controller)
-    item = controller.session.document.object(controller.selection)
-    assert item.crop.enabled and item.result.status == "ready"
+    assert controller.section_tools.applies(target)
 
 
 if __name__ == "__main__":

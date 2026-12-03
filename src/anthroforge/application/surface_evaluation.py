@@ -54,6 +54,8 @@ def correspondence(row: native.Row, value: SurfaceAlignment, indices: dict[str, 
 
 
 def layout(engine: Any, document: Any, resources: Any, item: Surface, cancel: int) -> Surface:
+    if item.guide_interior and item.kind == "PATCH":
+        return item
     if item.mirrored_rows:
         item = replace(item, mirror_order=(), across=())
     if item.kind == "BRANCHED":
@@ -88,14 +90,27 @@ def stable_alignment(document: Any, resources: Any, curve: str, values: Any) -> 
 
 
 def evaluate(engine: Any, document: Any, resources: Any, item: Surface, cancel: int) -> Any:
-    from . import surface_branch_evaluation
+    from . import guided_patches, surface_branch_evaluation
 
-    if item.kind == "BRANCHED":
+    if item.guide_interior:
+        mesh = guided_patches.evaluate(engine, document, resources, item, cancel)
+    elif item.kind == "BRANCHED":
         mesh = surface_branch_evaluation.evaluate(engine, document, resources, item, cancel)
     else:
         mesh = ordinary(engine, document, resources, item, cancel)
     previous = resources.meshes.get(item.result.asset)
     return finalize(mesh, previous.mesh if previous else None, cancel)
+
+
+def product(engine: Any, document: Any, resources: Any, item: Surface, cancel: int) -> Any:
+    from . import surface_branch_evaluation, surface_results
+
+    mesh = evaluate(engine, document, resources, item, cancel)
+    if not item.guide_boundaries:
+        return mesh
+    evaluator = surface_branch_evaluation.evaluate if item.kind == "BRANCHED" else ordinary
+    chart = evaluator(engine, document, resources, item, cancel)
+    return surface_results.ChartedGeometry(mesh, finalize(chart, None, cancel))
 
 
 def ordinary(engine: Any, document: Any, resources: Any, item: Surface, cancel: int) -> Any:

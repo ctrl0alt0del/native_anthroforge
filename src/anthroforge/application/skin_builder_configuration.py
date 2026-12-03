@@ -3,7 +3,7 @@
 from dataclasses import asdict, replace
 from typing import Any
 
-from anthroforge.core.skin import Skin
+from anthroforge.core.guiding_surface import GuidingSurface
 from anthroforge.core.skin_draft import BuilderConfiguration, configuration
 
 
@@ -55,24 +55,31 @@ def effective(skin: Any, owner: str, name: str) -> Any:
     return selected.effective(config, selected.contributor(config, owner), name)
 
 
-def automatic(skin: Skin) -> BuilderConfiguration:
+def automatic(skin: GuidingSurface) -> BuilderConfiguration:
+    from .skin_builder_registry import BUILDERS
+
+    previous = skin.migration_draft
     if skin.applied_draft is not None:
-        return skin.applied_draft.configuration
-    return skin.migration_draft or skin.draft_settings.configuration()
+        previous = skin.applied_draft.configuration
+    if previous is not None and previous.builder in BUILDERS:
+        return previous
+    return skin.draft_settings.configuration()
 
 
 def projected(document: Any, config: BuilderConfiguration) -> Any:
-    settings = document.skin.draft_settings.updated(config)
-    skin = replace(document.skin, draft_settings=replace(settings, backend=config.builder))
-    return document if skin == document.skin else replace(document, skin=skin)
+    settings = document.guiding_surface.draft_settings.updated(config)
+    guide = replace(document.guiding_surface, draft_settings=replace(settings, backend=config.builder))
+    return document if guide == document.guiding_surface else replace(document, guiding_surface=guide)
 
 
 def retained(skin: Any) -> set[str]:
     from .skin_evaluation import BUILDERS
+    from .skin_field_configuration import resources as legacy_resources
 
     records = list(skin.draft_settings.configurations)
     records += [skin.applied_draft.configuration] if skin.applied_draft else []
     records += [skin.migration_draft] if skin.migration_draft else []
-    return set().union(
+    current = set().union(
         *(BUILDERS[r.builder].settings.resources(r) for r in records if r.builder in BUILDERS)
     )
+    return current.union(*(legacy_resources(r) for r in records if r.builder == "FIELD"))

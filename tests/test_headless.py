@@ -2,6 +2,8 @@ import json
 import subprocess
 import sys
 
+import pytest
+
 
 def test_headless_core_does_not_import_qt_or_blender():
     code = "from anthroforge.cli import main; import sys; main(['new']); "
@@ -11,6 +13,7 @@ def test_headless_core_does_not_import_qt_or_blender():
     assert json.loads(result.stdout)["entity_count"] == 0
 
 
+@pytest.mark.routed
 def test_piqp_preferences_and_evaluation_do_not_import_qt():
     code = (
         "import sys; from anthroforge.application.session import Session; "

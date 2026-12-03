@@ -21,6 +21,7 @@ EVALUATED = frozenset(
         "error",
         "base_state",
         "diagnostics",
+        "accepted_chart",
         "accepted_kind",
         "accepted_parts",
         "base_revision",

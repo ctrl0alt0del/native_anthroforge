@@ -1,0 +1,932 @@
+--- a/tools/experiments/avbd_envelope/CMakeLists.txt
++++ b/tools/experiments/avbd_envelope/CMakeLists.txt
+@@ -76,6 +76,18 @@
+ target_include_directories(af_frame_uv_prepare SYSTEM PRIVATE ${box_includes})
+ target_compile_options(af_frame_uv_prepare PRIVATE /bigobj /fp:precise)
+ target_link_libraries(af_frame_uv_prepare PRIVATE Psapi)
++if(BUILD_TESTING)
++  add_executable(af_bounded_padding_test bounded_padding_test.cpp)
++  add_executable(af_parent_anchor_test parent_anchor_test.cpp)
++  foreach(target IN ITEMS af_bounded_padding_test af_parent_anchor_test)
++    foreach(prop IN ITEMS COMPILE_FEATURES COMPILE_DEFINITIONS INCLUDE_DIRECTORIES COMPILE_OPTIONS LINK_LIBRARIES)
++      get_target_property(setting af_frame_uv_prepare ${prop})
++      set_target_properties(${target} PROPERTIES ${prop} "${setting}")
++    endforeach()
++  endforeach()
++  add_test(NAME bounded_hull_padding COMMAND af_bounded_padding_test)
++  add_test(NAME nearest_child_surface_anchor COMMAND af_parent_anchor_test)
++endif()
+ target_compile_features(af_frame_panel_prepare PRIVATE cxx_std_17)
+ target_compile_definitions(af_frame_panel_prepare PRIVATE ${box_defs})
+ target_include_directories(af_frame_panel_prepare SYSTEM PRIVATE ${box_includes})
+--- a/tools/experiments/avbd_envelope/bounded_padding_test.cpp
++++ b/tools/experiments/avbd_envelope/bounded_padding_test.cpp
+@@ -0,0 +1,80 @@
++#include "qhull_geometry.hpp"
++#include <Eigen/Geometry>
++#include <iostream>
++#include <limits>
++
++using namespace experiment::construction;
++using namespace experiment;
++
++void require(bool condition,const char* message) {
++    if(!condition) throw std::runtime_error(message);
++}
++
++Mesh test_box(const V& half,const Eigen::Matrix3d& rotation,const V& shift) {
++    std::vector<K::Point_3> points;
++    for(int x:{-1,1})
++        for(int y:{-1,1})
++            for(int z:{-1,1})
++                points.push_back(cp(rotation*half.cwiseProduct(V(x,y,z))+shift));
++    Surface surface;
++    CGAL::convex_hull_3(points.begin(),points.end(),surface);
++    return arrays(surface);
++}
++
++void verify_distance(const Mesh& padded,const V& half,const Eigen::Matrix3d& rotation,
++                     const V& shift,double clearance) {
++    const double limit=hull_offset_radius_ratio*clearance;
++    for(int i=0;i<padded.vertices.rows();++i) {
++        V local=rotation.transpose()*(vertex(padded,i)-shift);
++        double distance=(local.cwiseAbs()-half).cwiseMax(0).norm();
++        require(distance<=limit+1e-8*clearance,"Padding exceeds its distance bound");
++    }
++}
++
++void verify_enclosure(const Mesh& source,const Mesh& padded,double clearance) {
++    for(int f=0;f<padded.faces.rows();++f) {
++        V a=vertex(padded,padded.faces(f,0));
++        V b=vertex(padded,padded.faces(f,1));
++        V c=vertex(padded,padded.faces(f,2));
++        V n=(b-a).cross(c-a).normalized();
++        double support=(source.vertices*n).maxCoeff();
++        require(n.dot(a)-support>=clearance*(1-1e-8),"Padding loses required enclosure");
++    }
++}
++
++void check_box(double scale,double angle) {
++    V half=scale*V(10,.5,.002);
++    V shift=scale*V(13,-7,3);
++    auto rotation=Eigen::AngleAxisd(angle,V(1,2,3).normalized()).toRotationMatrix();
++    auto source=test_box(half,rotation,shift);
++    auto padded=source;
++    const double clearance=.02*scale;
++    hull_pad(padded,clearance);
++    verify_distance(padded,half,rotation,shift,clearance);
++    verify_enclosure(source,padded,clearance);
++}
++
++void invalid_clearance() {
++    const auto source=test_box(V(1,1,1),Eigen::Matrix3d::Identity(),V::Zero());
++    for(double clearance:{0.,-1.,std::numeric_limits<double>::infinity(),
++                          std::numeric_limits<double>::quiet_NaN()}) {
++        bool rejected=false;
++        try { (void)hull_offset(source,clearance); }
++        catch(const std::runtime_error&) { rejected=true; }
++        require(rejected,"Invalid clearance was accepted");
++    }
++}
++
++int main() {
++    try {
++        for(double scale:{.01,1.,100.})
++            for(double angle:{0.,.3,1.1,2.5})
++                check_box(scale,angle);
++        invalid_clearance();
++        std::cout<<"12 translated/rotated/scaled thin hulls and invalid clearances passed\n";
++        return 0;
++    } catch(const std::exception& error) {
++        std::cerr<<error.what()<<'\n';
++        return 1;
++    }
++}
+--- a/tools/experiments/avbd_envelope/frame_uv_extend.hpp
++++ b/tools/experiments/avbd_envelope/frame_uv_extend.hpp
+@@ -1,6 +1,5 @@
+ #pragma once
+ #include "frame_uv_remesh.hpp"
+-#include <CGAL/convex_hull_3.h>
+ namespace experiment::construction {
+ inline void uv_chart_report(const Rows& directions,const Faces& faces,const std::vector<int>& ids,int old_count,const std::string& path) {
+     auto chart=uv_fixed_chart(directions);
+@@ -21,26 +20,15 @@
+     if(end!=number.size()||!std::isfinite(value)||value<=0) throw std::runtime_error("Invalid child padding");
+     return capped?std::min({legacy,.4*radius,value}):value;
+ }
+-inline Mesh uv_parallel_body(const Mesh& mesh,double clearance) {
+-    const double phi=(1+std::sqrt(5.))/2, unit=clearance/(std::sqrt(3.)*(3+std::sqrt(5.))/6);
+-    std::vector<K::Point_3> sites; sites.reserve(12*mesh.vertices.rows());
+-    for(int i=0;i<mesh.vertices.rows();++i) for(int j=0;j<3;++j)
+-        for(int a:{-1,1}) for(int b:{-1,1}) {
+-            V offset=V::Zero(); offset[(j+1)%3]=unit*a; offset[(j+2)%3]=unit*phi*b;
+-            sites.push_back(cp(vertex(mesh,i)+offset));
+-        }
+-    Surface hull; CGAL::convex_hull_3(sites.begin(),sites.end(),hull);
+-    return arrays(hull);
+-}
+ inline void uv_pad_child(const std::string& folder,const std::string& mode) {
+     auto mesh=uv_oriented(folder+"/child-hull"); auto frame=buffer<double>(folder+"/frame.bin");
+-    bool bounded=mode.rfind("offset:",0)==0;
++    const std::string policy=mode.rfind("offset:",0)==0?mode.substr(7):mode;
+     double r=hull_inradius(mesh,mesh.vertices.colwise().mean().transpose()),legacy=.02*frame.at(3);
+-    double pad=uv_padding(bounded?mode.substr(7):mode,legacy,r);
+-    if(bounded) mesh=uv_parallel_body(mesh,pad); else hull_pad(mesh,pad);
++    double pad=uv_padding(policy,legacy,r);
++    hull_pad(mesh,pad);
+     save(mesh,folder+"/padded-child"); std::ofstream out(folder+"/padding.json");
+-    out<<std::setprecision(17)<<"{\"mode\":\""<<mode<<"\",\"world\":"<<pad<<",\"inradius\":"<<r;
+-    if(bounded) out<<",\"max_offset_bound\":"<<1.258408572365*pad; else out<<",\"factor\":"<<1+1.05*pad/r;
++    out<<std::setprecision(17)<<"{\"mode\":\"offset:"<<policy<<"\",\"world\":"<<pad<<",\"inradius\":"<<r;
++    out<<",\"algorithm\":\"bounded-convex-offset-v1\",\"max_offset_bound\":"<<hull_offset_radius_ratio*pad;
+     out<<",\"legacy_world\":"<<legacy<<"}";
+ }
+ inline void uv_material_check(const Rows& directions,const Rows& rest,const Faces& faces,const std::string& folder) {
+--- a/tools/experiments/avbd_envelope/frame_uv_prepare.cpp
++++ b/tools/experiments/avbd_envelope/frame_uv_prepare.cpp
+@@ -11,7 +11,7 @@
+         if(argc!=4&&!(argc==5&&std::string(argv[1])=="pad")) throw std::runtime_error("Usage: frame_uv_prepare initial|probe FRAME_SOURCE OUTPUT");
+         if(std::string(argv[1])=="initial") experiment::construction::uv_initial(argv[2],argv[3]);
+         else if(std::string(argv[1])=="probe") experiment::construction::uv_probe(argv[3],argv[2]);
+-        else if(std::string(argv[1])=="pad") experiment::construction::uv_pad_child(argv[3],argc==5?argv[4]:"legacy");
++        else if(std::string(argv[1])=="pad") experiment::construction::uv_pad_child(argv[3],argc==5?argv[4]:"offset:auto");
+         else if(std::string(argv[1])=="extend") experiment::construction::uv_extend(argv[2],argv[3]);
+         else throw std::runtime_error("Unknown UV experiment mode");
+         return 0;
+--- a/tools/experiments/avbd_envelope/hull_padding.hpp
++++ b/tools/experiments/avbd_envelope/hull_padding.hpp
+@@ -0,0 +1,38 @@
++#pragma once
++#include "construct_queries.hpp"
++#include <CGAL/convex_hull_3.h>
++#include <array>
++
++namespace experiment::construction {
++constexpr double hull_offset_radius_ratio = 1.258408572365;
++
++inline std::array<V,12> hull_padding_directions(double clearance) {
++    std::array<V,12> directions;
++    const double phi=(1+std::sqrt(5.))/2;
++    const double unit=clearance/(std::sqrt(3.)*(3+std::sqrt(5.))/6);
++    int index=0;
++    for(int axis=0;axis<3;++axis)
++        for(int a:{-1,1})
++            for(int b:{-1,1}) {
++                V offset=V::Zero();
++                offset[(axis+1)%3]=unit*a;
++                offset[(axis+2)%3]=unit*phi*b;
++                directions[index++]=offset;
++            }
++    return directions;
++}
++
++inline Mesh hull_offset(const Mesh& mesh,double clearance) {
++    if(!(clearance>0) || !std::isfinite(clearance))
++        throw std::runtime_error("Hull clearance must be finite and positive");
++    const auto directions=hull_padding_directions(clearance);
++    std::vector<K::Point_3> sites;
++    sites.reserve(12*mesh.vertices.rows());
++    for(int i=0;i<mesh.vertices.rows();++i)
++        for(const auto& offset:directions)
++            sites.push_back(cp(vertex(mesh,i)+offset));
++    Surface hull;
++    CGAL::convex_hull_3(sites.begin(),sites.end(),hull);
++    return arrays(hull);
++}
++}
+--- a/tools/experiments/avbd_envelope/parent_anchor_test.cpp
++++ b/tools/experiments/avbd_envelope/parent_anchor_test.cpp
+@@ -0,0 +1,60 @@
++#include "parent_join_anchor.hpp"
++#include <CGAL/convex_hull_3.h>
++#include <Eigen/Geometry>
++#include <iostream>
++
++using namespace experiment;
++using namespace experiment::construction;
++
++Mesh anchor_box(const V& center,const V& half) {
++    std::vector<K::Point_3> points;
++    for(int x:{-1,1})
++        for(int y:{-1,1})
++            for(int z:{-1,1})
++                points.push_back(cp(center+half.cwiseProduct(V(x,y,z))));
++    Surface hull;
++    CGAL::convex_hull_3(points.begin(),points.end(),hull);
++    return arrays(hull);
++}
++
++Mesh anchor_parent() {
++    auto attached=anchor_box(V::Zero(),V::Ones());
++    auto distracting=anchor_box(V(3,0,-5),V(1,1,5));
++    Mesh parent;
++    parent.vertices.resize(16,3);
++    parent.vertices<<attached.vertices,distracting.vertices;
++    parent.faces.resize(24,3);
++    parent.faces<<attached.faces,(distracting.faces.array()+8).matrix();
++    return parent;
++}
++
++void transform_anchor_mesh(Mesh& mesh,double scale,double angle) {
++    auto rotation=Eigen::AngleAxisd(angle,V(1,2,3).normalized()).toRotationMatrix();
++    mesh.vertices=scale*(mesh.vertices*rotation.transpose());
++    mesh.vertices.rowwise()+=V(13,-7,3).transpose();
++}
++
++void check_anchor(double scale,double angle) {
++    auto parent=anchor_parent();
++    auto child=anchor_box(V(0,0,-5.1),V(.5,.5,4));
++    transform_anchor_mesh(parent,scale,angle);
++    transform_anchor_mesh(child,scale,angle);
++    Query query(parent);
++    auto center=cp(child.vertices.colwise().mean().transpose());
++    int old=int(query.tree.closest_point_and_primitive(center).second);
++    int selected=parent_join::nearest_child_surface_face(parent,child,query);
++    if(old<12||selected>=12) throw std::runtime_error("Surface anchor selected the distracting branch");
++}
++
++int main() {
++    try {
++        for(double scale:{.01,1.,100.})
++            for(double angle:{0.,.3,1.2})
++                check_anchor(scale,angle);
++        std::cout<<"9 elongated-child anchor cases passed\n";
++        return 0;
++    } catch(const std::exception& error) {
++        std::cerr<<error.what()<<'\n';
++        return 1;
++    }
++}
+--- a/tools/experiments/avbd_envelope/parent_join.cpp
++++ b/tools/experiments/avbd_envelope/parent_join.cpp
+@@ -1,5 +1,6 @@
+ #include "parent_join_exact.hpp"
+ #include "construct_queries.hpp"
++#include "parent_join_anchor.hpp"
+ #include <CGAL/convex_hull_3.h>
+ #include <CGAL/Polygon_mesh_processing/self_intersections.h>
+ #include <iomanip>
+@@ -11,8 +12,8 @@
+     out<<",\"distance\":"<<distance<<",\"position\":["<<p.x()<<','<<p.y()<<','<<p.z()<<"]}";
+ }
+ inline V interior_anchor(const Mesh& parent,const Mesh& child,const std::string& folder) {
+-    Query query(parent); V center=child.vertices.colwise().mean().transpose();
+-    int face=int(query.tree.closest_point_and_primitive(cp(center)).second);
++    Query query(parent);
++    int face=nearest_child_surface_face(parent,child,query);
+     auto t=parent.faces.row(face);
+     V a=parent.vertices.row(t[0]),b=parent.vertices.row(t[1]),c=parent.vertices.row(t[2]);
+     V p=(a+b+c)/3,n=(b-a).cross(c-a).normalized();
+--- a/tools/experiments/avbd_envelope/parent_join_anchor.hpp
++++ b/tools/experiments/avbd_envelope/parent_join_anchor.hpp
+@@ -0,0 +1,44 @@
++#pragma once
++#include "construct_queries.hpp"
++#include <CGAL/squared_distance_3.h>
++
++namespace experiment::construction::parent_join {
++inline K::Triangle_3 anchor_triangle(const Mesh& mesh,int face) {
++    auto ids=mesh.faces.row(face);
++    return {cp(mesh.vertices.row(ids[0])),cp(mesh.vertices.row(ids[1])),cp(mesh.vertices.row(ids[2]))};
++}
++
++inline std::pair<int,double> nearest_child_vertex(const Query& query,const Mesh& child) {
++    std::pair<int,double> best{-1,std::numeric_limits<double>::infinity()};
++    for(int i=0;i<child.vertices.rows();++i) {
++        auto p=cp(child.vertices.row(i));
++        auto closest=query.tree.closest_point_and_primitive(p);
++        double distance=CGAL::squared_distance(p,closest.first);
++        if(distance<best.second) best={int(closest.second),distance};
++    }
++    if(best.first<0) throw std::runtime_error("Cannot anchor an empty child hull");
++    return best;
++}
++
++inline auto anchor_candidates(const Query& query,const K::Triangle_3& triangle,double distance) {
++    auto box=triangle.bbox();
++    double radius=std::sqrt(distance);
++    CGAL::Bbox_3 bounds(box.xmin()-radius,box.ymin()-radius,box.zmin()-radius,
++                       box.xmax()+radius,box.ymax()+radius,box.zmax()+radius);
++    std::vector<experiment::construction::Surface::Face_index> faces;
++    query.tree.all_intersected_primitives(bounds,std::back_inserter(faces));
++    return faces;
++}
++
++inline int nearest_child_surface_face(const Mesh& parent,const Mesh& child,const Query& query) {
++    auto best=nearest_child_vertex(query,child);
++    for(int f=0;f<child.faces.rows()&&best.second>0;++f) {
++        auto triangle=anchor_triangle(child,f);
++        for(auto face:anchor_candidates(query,triangle,best.second)) {
++            double distance=CGAL::squared_distance(triangle,anchor_triangle(parent,int(face)));
++            if(distance<best.second) best={int(face),distance};
++        }
++    }
++    return best.first;
++}
++}
+--- a/tools/experiments/avbd_envelope/qhull_geometry.hpp
++++ b/tools/experiments/avbd_envelope/qhull_geometry.hpp
+@@ -1,5 +1,6 @@
+ #pragma once
+ #include "construct_density.hpp"
++#include "hull_padding.hpp"
+ namespace experiment::construction {
+ inline double hull_inradius(const Mesh& mesh,const V& center) {
+     double radius=std::numeric_limits<double>::infinity();
+@@ -11,10 +12,7 @@
+     return radius;
+ }
+ inline void hull_pad(Mesh& mesh,double clearance) {
+-    V center=mesh.vertices.colwise().mean().transpose();
+-    double factor=1+1.05*clearance/hull_inradius(mesh,center);
+-    mesh.vertices=(mesh.vertices.rowwise()-center.transpose())*factor;
+-    mesh.vertices.rowwise()+=center.transpose();
++    mesh=hull_offset(mesh,clearance);
+ }
+ inline void hull_validate(const Mesh& mesh,const std::vector<Mesh>& bones,const std::string& folder,double clearance) {
+     save(mesh,folder); density_statistics(mesh,folder+"/density.json");
+--- a/tools/experiments/avbd_envelope/test_envelope_enclosure.py
++++ b/tools/experiments/avbd_envelope/test_envelope_enclosure.py
+@@ -0,0 +1,71 @@
++import json
++
++import pytest
++
++from tools.runtime.skin import envelope_enclosure as enclosure
++
++ERROR = "Exact union output failed full geometry validation"
++
++
++def witness(folder, geometry=None, topology=None):
++    target = folder / "joined"
++    target.mkdir()
++    data = dict(self=0, outside=1, crossings=6, degenerate=0)
++    data.update(geometry or {})
++    shape = dict(closed=True, components=1)
++    shape.update(topology or {})
++    (target / "validation.json").write_text(json.dumps(data))
++    (target / "topology.json").write_text(json.dumps(shape))
++
++
++def test_enclosure_witness_is_retained(tmp_path):
++    witness(tmp_path)
++    result = enclosure.enclosure_failure(tmp_path, RuntimeError(ERROR))
++    assert not result["accepted"]
++    assert result["geometry"]["outside"] == 1
++    assert result["geometry"]["crossings"] == 6
++    assert result["error"] == ERROR
++
++
++@pytest.mark.parametrize("geometry,topology", [
++    ({"self": 1}, {}), ({"degenerate": 1}, {}),
++    ({"outside": 0, "crossings": 0}, {}),
++    ({}, {"closed": False}), ({}, {"components": 2}),
++])
++def test_other_geometry_failures_are_not_refined(tmp_path, geometry, topology):
++    witness(tmp_path, geometry, topology)
++    with pytest.raises(RuntimeError, match=ERROR):
++        enclosure.enclosure_failure(tmp_path, RuntimeError(ERROR))
++
++
++def test_missing_or_unrelated_failure_is_not_refined(tmp_path):
++    with pytest.raises(RuntimeError, match=ERROR):
++        enclosure.enclosure_failure(tmp_path, RuntimeError(ERROR))
++    witness(tmp_path)
++    with pytest.raises(RuntimeError, match="process crashed"):
++        enclosure.enclosure_failure(tmp_path, RuntimeError("process crashed"))
++
++
++def test_refinement_has_a_finite_budget_and_keeps_witnesses(tmp_path, monkeypatch):
++    counts = []
++    def remesh(folder, proposal, row, density, minimum):
++        counts.append((density, minimum))
++        return folder
++    monkeypatch.setattr(enclosure, "join", lambda *args: dict(accepted=False, outside=1))
++    with pytest.raises(ValueError, match="still violates enclosure"):
++        enclosure.build(tmp_path, tmp_path, tmp_path, {}, remesh, 1, 100)
++    assert counts == [(1, 100), (2, 200), (4, 400)]
++    report = json.loads((tmp_path / "remesh-admission.json").read_text())
++    assert len(report["attempts"]) == 3
++
++
++def test_publish_preserves_rejected_geometry(tmp_path):
++    rejected = tmp_path / "union"
++    accepted = tmp_path / "refinement/union"
++    rejected.mkdir()
++    accepted.mkdir(parents=True)
++    (rejected / "witness").write_text("crossings")
++    (accepted / "mesh").write_text("valid")
++    enclosure.publish(tmp_path, accepted)
++    assert (tmp_path / "union/mesh").read_text() == "valid"
++    assert (tmp_path / "union-rejected/witness").read_text() == "crossings"
+--- a/tools/experiments/avbd_envelope/test_surface_mesh.py
++++ b/tools/experiments/avbd_envelope/test_surface_mesh.py
+@@ -0,0 +1,38 @@
++"""Anatomy admission preserves triangles while excluding unreferenced storage."""
++import numpy as np
++import pytest
++
++from tools.runtime.skin.skin_mesh_input import surface_mesh
++
++
++def test_orphan_removal_preserves_all_triangle_coordinates_and_winding():
++    vertices = np.array([[99., 99., 99.], [0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
++    faces = np.array([[1, 3, 2]], dtype='<i4')
++    original = vertices.copy()
++    points, triangles = surface_mesh(vertices, faces, 'bone')
++    assert len(points) == 3
++    np.testing.assert_array_equal(points[triangles], vertices[faces])
++    np.testing.assert_array_equal(vertices, original)
++    np.testing.assert_array_equal(faces, [[1, 3, 2]])
++
++
++def test_complete_surface_keeps_arrays_and_indices():
++    vertices = np.eye(3)
++    faces = np.array([[2, 1, 0]])
++    points, triangles = surface_mesh(vertices, faces, 'bone')
++    assert points is vertices
++    assert triangles is faces
++
++
++@pytest.mark.parametrize('bad', [-1, 3])
++def test_invalid_indices_are_rejected_before_compaction(bad):
++    with pytest.raises(ValueError, match='Face index outside'):
++        surface_mesh(np.eye(3), np.array([[0, 1, bad]]), 'bone')
++
++
++def test_disconnected_surface_components_are_preserved():
++    vertices = np.arange(21, dtype=float).reshape(-1, 3)
++    faces = np.array([[0, 2, 1], [4, 6, 5]])
++    points, triangles = surface_mesh(vertices, faces, 'bone')
++    assert len(points) == 6
++    np.testing.assert_array_equal(points[triangles], vertices[faces])
+--- a/tools/experiments/avbd_envelope/test_vcp_fill_join.py
++++ b/tools/experiments/avbd_envelope/test_vcp_fill_join.py
+@@ -0,0 +1,43 @@
++"""A muscle bridging two attachments must not add a tunnel to the outer skin."""
++import numpy as np
++import pytest
++
++from tools.runtime.skin import hand_web_seed as seed, regional_solid as solid
++from tools.runtime.skin import vcp_fill_join
++from tools.runtime.skin.capture_clavicle_l3 import write_input
++
++
++def box(low, high):
++    points = [[x, y, z] for x in (low[0], high[0])
++              for y in (low[1], high[1]) for z in (low[2], high[2])]
++    return solid.hull(np.array(points, dtype=float))
++
++
++def fixture(folder):
++    base = box((-2., -1., -5.), (2., 1., 1.))
++    left = box((-2., -1., 0.), (-1., 1., 4.))
++    right = box((1., -1., 0.), (2., 1., 4.))
++    parent = base + left + right
++    tissue = box((-1.4, -.3, 2.9), (1.4, .3, 3.1))
++    local = box((-1.6, -.5, 2.7), (1.6, .5, 3.3))
++    folder.mkdir()
++    parent_folder = folder / 'parent'
++    parent_folder.mkdir()
++    seed.save(parent_folder / 'validated', solid.geometry(parent))
++    write_input(folder / 'muscle.bin', [solid.geometry(tissue)])
++    return parent_folder, solid.geometry(local)
++
++
++def test_bridge_reconstruction_removes_tunnel_without_smoothing(tmp_path):
++    folder = tmp_path / 'case'
++    parent, local = fixture(folder)
++    with pytest.raises(seed.NonzeroGenusJoin):
++        seed.joined(local, parent)
++    vertices, faces = vcp_fill_join.reconstruct(folder, parent, local)
++    joined = seed.solid(vertices, faces)
++    assert joined.genus() == 0
++    assert len(joined.decompose()) == 1
++    original = seed.solid(*vcp_fill_join.arrays(folder / 'cell-proposal/local-addition'))
++    refined = seed.solid(*vcp_fill_join.arrays(folder / 'cell-refined'))
++    assert refined.volume() == pytest.approx(original.volume(), rel=1e-12)
++    assert refined.num_tri() > original.num_tri()
+--- a/tools/experiments/avbd_envelope/test_vcp_solver.py
++++ b/tools/experiments/avbd_envelope/test_vcp_solver.py
+@@ -0,0 +1,41 @@
++import json
++
++import pytest
++
++from tools.runtime.skin import vcp_solver
++
++
++def test_only_capacity_errors_retry_with_the_same_start(tmp_path, monkeypatch):
++    calls = []
++    def command(folder, key, args, options):
++        calls.append((args, options['AF_VCP_CONTACT_CAPACITY']))
++        if len(calls) == 1:
++            (folder / 'solver.log').write_text('Graph numerical/admission error 5\n')
++            raise RuntimeError('capacity')
++        return dict(code=0)
++    monkeypatch.setattr(vcp_solver, 'command', command)
++    vcp_solver.solve(tmp_path, 6)
++    assert calls[0][0] == calls[1][0]
++    assert [c[1] for c in calls] == ['1048576', '2097152']
++    assert (tmp_path / 'capacity-1048576/solver.log').exists()
++
++
++def test_numerical_failure_is_not_retried(tmp_path, monkeypatch):
++    def command(folder, *args):
++        (folder / 'solver.log').write_text('Graph numerical/admission error 4\n')
++        raise RuntimeError('numerical')
++    monkeypatch.setattr(vcp_solver, 'command', command)
++    with pytest.raises(RuntimeError, match='numerical'):
++        vcp_solver.solve(tmp_path, 6)
++    assert not (tmp_path / 'capacity-1048576').exists()
++
++
++def test_storage_exhaustion_remains_an_explicit_failure(tmp_path, monkeypatch):
++    def command(folder, *args):
++        (folder / 'solver.log').write_text('Graph numerical/admission error 6\n')
++        raise RuntimeError('capacity')
++    monkeypatch.setattr(vcp_solver, 'command', command)
++    with pytest.raises(RuntimeError, match='storage exhausted'):
++        vcp_solver.solve(tmp_path, 6)
++    attempts = json.loads((tmp_path / 'capacity-attempts.json').read_text())
++    assert [r['capacity'] for r in attempts] == list(vcp_solver.CAPACITIES)
+--- a/tools/experiments/avbd_envelope/vcp_clearance_solver.cpp
++++ b/tools/experiments/avbd_envelope/vcp_clearance_solver.cpp
+@@ -62,14 +62,19 @@
+ void vcp_face_material(afcuda::Host& h,const Run& r,const std::string& dir) {
+     if(std::filesystem::exists(dir+"/limb-labels.bin"))linked_rest(h,r,dir,dir);
+ }
++void vcp_contact_storage(afcuda::Host& h) {
++    h.contact_capacity=int(recovery_parameter("AF_VCP_CONTACT_CAPACITY",1048576,1024,4194304));
++    h.recovery.capacity=h.contact_capacity;
++    h.recovery.candidate_capacity=4*h.contact_capacity;
++}
+ void vcp_run(const std::string& dir,int frames,bool watch_stall) {
+     auto input=vcp_input(dir); HandoffState state; state.rest=input.candidate.mesh.rest; Run r;
+     handoff_geometry(r,input,state); bool moving=std::filesystem::exists(dir+"/target.bin");
+     auto h=host_input(r,moving);
+     if(std::getenv("AF_VCP_ABLATE_SELF")) h.queries.erase(h.queries.begin(),h.queries.begin()+h.shell+r.indexes[0].edges.rows());
+     elastic_seed(h,r); vcp_face_material(h,r,dir); containment_adjacency(h); vcp_material_control(h);
+-    h.frames=frames;h.recovery.sweeps=6; h.recovery.flags=1024|2048; h.containment.optimization=0; h.containment.exact_policy=0; h.recovery.capacity=1048576;h.recovery.candidate_capacity=4194304;
+-    h.radius={.012,.0055,false,false};h.contact_capacity=1048576;
++    h.frames=frames;h.recovery.sweeps=6; h.recovery.flags=1024|2048; h.containment.optimization=0; h.containment.exact_policy=0;
++    h.radius={.012,.0055,false,false};vcp_contact_storage(h);
+     vcp_continue(h,dir); if(moving)vcp_progress(h,r,dir); vcp_curvature(h,r,dir);
+     VcpOutput out{r,dir,std::ofstream(dir+"/trace.csv")};out.trace<<std::setprecision(16)<<"frame,fraction,body_limit,motion,contacts,uncertified\n";
+     out.stall.enabled=watch_stall&&moving;
+--- a/tools/runtime/skin/attachment_patch_trial.py
++++ b/tools/runtime/skin/attachment_patch_trial.py
+@@ -42,9 +42,7 @@
+ 
+ def shoulder_addition(folder, bones, row, execution, inputs):
+     proposal = shoulder_proposal(folder, bones, row, inputs)
+-    output = pipeline.remesh(folder, proposal, row)
+-    command = [full.UNION, proposal, output, inputs.bones, folder / "union", 8, "union-closed"]
+-    row["union"] = full.timed(row, "union", pipeline.mesh.execute, command, folder / "union")
++    pipeline.enclosing_remesh(folder, proposal, inputs.bones, row)
+     full.cleanup(folder, inputs, pipeline.mesh.execute, row)
+ 
+ 
+--- a/tools/runtime/skin/envelope_enclosure.py
++++ b/tools/runtime/skin/envelope_enclosure.py
+@@ -0,0 +1,54 @@
++"""Admit local remeshes only after exact joining preserves anatomical enclosure."""
++
++from . import instant_full_trial as full
++from . import quality_mesh_trial as mesh
++from .frame_relax_trial import read, write
++
++REFINEMENT_FACTORS = (1, 2, 4)
++
++
++def enclosure_failure(folder, error):
++    if "Exact union output failed full geometry validation" not in str(error):
++        raise error
++    geometry = read(folder / "joined/validation.json")
++    topology = read(folder / "joined/topology.json")
++    if not geometry or geometry.get("self", 1) or geometry.get("degenerate", 1):
++        raise error
++    if not topology.get("closed") or topology.get("components") != 1:
++        raise error
++    if not (geometry.get("outside", 0) or geometry.get("crossings", 0)):
++        raise error
++    return dict(accepted=False, geometry=geometry, topology=topology, error=str(error))
++
++
++def join(proposal, candidate, bones, folder):
++    command = [full.UNION, proposal, candidate, bones, folder, 8, "union-closed"]
++    try:
++        process = mesh.execute(command, folder)
++    except RuntimeError as error:
++        return enclosure_failure(folder, error)
++    return dict(accepted=True, process=process,
++                geometry=read(folder / "joined/validation.json"))
++
++
++def publish(folder, accepted):
++    root = folder.resolve()
++    if not accepted.resolve().is_relative_to(root):
++        raise ValueError("Accepted remesh must belong to its stage")
++    if accepted.resolve() != root / "union":
++        (root / "union").rename(root / "union-rejected")
++        accepted.rename(root / "union")
++
++
++def build(folder, proposal, bones, row, remesh, density=1, minimum_sites=0):
++    attempts = []
++    for index, factor in enumerate(REFINEMENT_FACTORS):
++        target = folder if index == 0 else folder / f"remesh-refinement-{index}"
++        candidate = remesh(target, proposal, row, density * factor, minimum_sites * factor)
++        result = join(proposal, candidate, bones, target / "union")
++        attempts.append(dict(factor=factor, folder=str(target), **result))
++        write(folder / "remesh-admission.json", dict(attempts=attempts))
++        if result["accepted"]:
++            publish(folder, target / "union")
++            return result
++    raise ValueError(f"Local remesh still violates enclosure after {len(attempts)} attempts")
+--- a/tools/runtime/skin/envelope_pipeline.py
++++ b/tools/runtime/skin/envelope_pipeline.py
+@@ -6,6 +6,7 @@
+ from pathlib import Path
+ from time import perf_counter
+ 
++from . import envelope_enclosure as enclosure
+ from . import instant_full_trial as full
+ from . import instant_sequences_trial as sequence_base
+ from . import quality_mesh_trial as mesh
+@@ -53,11 +54,14 @@
+     return output
+ 
+ 
++def enclosing_remesh(folder, proposal, bones, row, density=1, minimum_sites=0):
++    return full.timed(row, "enclosing_remesh", enclosure.build, folder, proposal,
++                      bones, row, remesh, density, minimum_sites)
++
++
+ def build_addition(folder, bones, row, execution, inputs):
+     proposal = full.build_proposal(folder, bones, row, inputs)
+-    output = remesh(folder, proposal, row)
+-    command = [full.UNION, proposal, output, inputs.bones, folder / "union", 8, "union-closed"]
+-    row["union"] = full.timed(row, "union", mesh.execute, command, folder / "union")
++    enclosing_remesh(folder, proposal, inputs.bones, row)
+     full.cleanup(folder, inputs, mesh.execute, row)
+ 
+ 
+--- a/tools/runtime/skin/frame_limb_iteration_trial.py
++++ b/tools/runtime/skin/frame_limb_iteration_trial.py
+@@ -79,13 +79,13 @@
+     )
+ 
+ 
+-def child_proposal(fixture, bone, padding=None):
++def child_proposal(fixture, bone, padding="offset:auto"):
+     folder = fixture / "radius"
+     started = perf_counter()
+     with closing(ConvexHull(bone[0])) as hull:
+         capture_facets(hull, bone[0], folder / "child-hull")
+-    cmd = [PREPARE, "pad", FROZEN, folder]
+-    pad_s = native(cmd if padding is None else [*cmd, padding], folder / "padding.log")
++    cmd = [PREPARE, "pad", FROZEN, folder, padding or "offset:auto"]
++    pad_s = native(cmd, folder / "padding.log")
+     return dict(
+         complete_s=perf_counter() - started,
+         padding_process_s=pad_s,
+--- a/tools/runtime/skin/hand_web_seed.py
++++ b/tools/runtime/skin/hand_web_seed.py
+@@ -104,12 +104,18 @@
+     """The union cannot be used as a single closed genus-zero skin."""
+ 
+ 
++class NonzeroGenusJoin(InvalidJoin):
++    """A connected valid union introduces a tunnel into the outer skin."""
++
++
+ def joined(hand, parent_folder=WRIST):
+     md = manifold()
+     parent = solid(*arrays(parent_folder / "validated"))
+     joint = parent + solid(*hand)
+-    if joint.status() != md.Error.NoError or joint.genus() != 0 or len(joint.decompose()) != 1:
++    if joint.status() != md.Error.NoError or len(joint.decompose()) != 1:
+         raise InvalidJoin(f"Invalid wrist union {joint.status()} genus {joint.genus()}")
++    if joint.genus() != 0:
++        raise NonzeroGenusJoin(f"Connected skin union has genus {joint.genus()}")
+     tri = joint.to_mesh64()
+     return tri.vert_properties[:, :3].copy(), tri.tri_verts.astype("<i4")
+ 
+--- a/tools/runtime/skin/linked_limb_trial.py
++++ b/tools/runtime/skin/linked_limb_trial.py
+@@ -93,11 +93,8 @@
+         row, "child_proposal", full.child_proposal, source, bones[-1], padding
+     )
+     proposal = shoulder_join(folder, source, config, row)
+-    mesh = pipeline.remesh(
+-        folder, proposal, row, config.get("geogram_density", 1), config.get("minimum_sites", 0)
+-    )
+-    cmd = [full.UNION, proposal, mesh, inputs.bones, folder / "union", 8, "union-closed"]
+-    full.timed(row, "union", pipeline.mesh.execute, cmd, folder / "union")
++    pipeline.enclosing_remesh(folder, proposal, inputs.bones, row,
++                             config.get("geogram_density", 1), config.get("minimum_sites", 0))
+     full.cleanup(folder, inputs, pipeline.mesh.execute, row)
+ 
+ 
+--- a/tools/runtime/skin/local_skin_seed.py
++++ b/tools/runtime/skin/local_skin_seed.py
+@@ -36,7 +36,7 @@
+ 
+ def extension(folder, parent, bones, settings, row):
+     fixture = physical.fixture(folder, parent, bones)
+-    padding = limb.padding_mode(settings.get("addition_padding", "auto")) if settings else None
++    padding = limb.padding_mode(settings.get("addition_padding", "auto"))
+     full.child_proposal(fixture, bones[-1], padding)
+     if settings:
+         return limb.shoulder_join(folder, fixture, settings, row)
+@@ -48,12 +48,9 @@
+ 
+ def refined_seed(folder, parent, bones, settings, row):
+     proposal = extension(folder, parent, bones, settings, row)
+-    remesh = pipeline.remesh(
+-        folder, proposal, row, settings.get("geogram_density", 1), settings.get("minimum_sites", 0)
+-    )
+     inputs = full.Inputs(parent, folder / "input.bin")
+-    command = [full.UNION, proposal, remesh, inputs.bones, folder / "union", 8, "union-closed"]
+-    pipeline.mesh.execute(command, folder / "union")
++    pipeline.enclosing_remesh(folder, proposal, inputs.bones, row,
++                             settings.get("geogram_density", 1), settings.get("minimum_sites", 0))
+     full.cleanup(folder, inputs, pipeline.mesh.execute, row)
+     return checked_seed(folder)
+ 
+--- a/tools/runtime/skin/skin_bone_run.py
++++ b/tools/runtime/skin/skin_bone_run.py
+@@ -7,7 +7,7 @@
+ from .frame_relax_trial import write
+ from .linked_limb_trial import validate_config
+ from .local_skin_stage import MATERIAL, SkinStages, shared_worker
+-from .skin_mesh_input import check_surface
++from .skin_mesh_input import surface_mesh
+ from .skin_run_settings import options
+ 
+ 
+@@ -16,9 +16,8 @@
+         meshes = read_input(recipe.meshes)
+         if any(step.mesh_index >= len(meshes) for step in recipe.bones):
+             raise ValueError("Bone mesh index exceeds the captured surfaces")
+-        self.meshes = [meshes[s.mesh_index] for s in recipe.bones]
+-        for step, mesh in zip(recipe.bones, self.meshes, strict=True):
+-            check_surface(*mesh, step.id)
++        self.meshes = [surface_mesh(*meshes[s.mesh_index], s.id) for s in recipe.bones]
++        for step in recipe.bones:
+             if step.route == "limb":
+                 validate_config(step.settings, 60)
+         self.steps, self.root, self.rows = recipe.bones, root, []
+--- a/tools/runtime/skin/skin_mesh_input.py
++++ b/tools/runtime/skin/skin_mesh_input.py
+@@ -10,6 +10,15 @@
+         raise ValueError(f"Empty or nonfinite authored surface in {source}")
+     if faces.min() < 0 or faces.max() >= len(vertices):
+         raise ValueError(f"Face index outside the authored vertex array in {source}")
++
++
++def surface_mesh(vertices, faces, source):
++    """Keep the exact triangle surface, excluding storage-only orphan vertices."""
++    check_surface(vertices, faces, source)
++    used, remapped = np.unique(faces, return_inverse=True)
++    if len(used) == len(vertices):
++        return vertices, faces
++    return vertices[used], remapped.reshape(faces.shape).astype(faces.dtype)
+ 
+ 
+ def vertex_count(path):
+--- a/tools/runtime/skin/vcp_default_routes.py
++++ b/tools/runtime/skin/vcp_default_routes.py
+@@ -12,9 +12,9 @@
+ from .vcp_clearance_repeat import InfeasibleProxy, prepare_proxy
+ from .vcp_hand_passages import qualify
+ from .vcp_hand_rescue import static_inputs
++from .vcp_solver import solve
+ from .vcp_sequence import (
+     GEOM,
+-    SOLVER,
+     clone,
+     command,
+     read,
+@@ -62,8 +62,7 @@
+         prepare_movement(folder, prior, inputs)
+     except InfeasibleProxy as error:
+         return dict(accepted=False, reason="infeasible_birth", detail=str(error), frames=0)
+-    args = [SOLVER, folder, frames, "--watch-stall"]
+-    command(folder, "solver", args, {"AF_VCP_ADVANCE": ".025", "AF_VCP_BATCHES": "1"})
++    solve(folder, frames, {"AF_VCP_ADVANCE": ".025", "AF_VCP_BATCHES": "1"}, True)
+     return movement_result(folder, prior, passages, inputs)
+ 
+ 
+@@ -111,7 +110,7 @@
+ def settle_fill(folder, prior, passages, width, inheritance, inputs):
+     shield = fill.stationary(folder, read_input(folder / "muscle.bin")[0], True)
+     fill.configure(folder, prior, shield, prior, inputs)
+-    command(folder, "solver", [SOLVER, folder, 6])
++    solve(folder, 6)
+     result = candidate_audit(folder, prior, passages, inputs)
+     result.update(width=width, frames=6, inheritance=inheritance, reason="settled")
+     if result["accepted"]:
+--- a/tools/runtime/skin/vcp_fill_join.py
++++ b/tools/runtime/skin/vcp_fill_join.py
+@@ -0,0 +1,37 @@
++"""Reuse bounded parent-cell reconstruction when a tissue union creates a tunnel."""
++from . import hand_web_seed as seed, quality_mesh_trial as mesh
++from . import instant_full_trial as full, regional_solid
++from .bubble_report import arrays
++from .capture_clavicle_l3 import read_input, write_input
++from .frame_relax_trial import read
++from .vcp_sequence import clone
++
++
++def fixture(folder, parent, local):
++    source = folder / 'cell-fixture'
++    clone(parent / 'validated', source / 'humerus/validated', ('latest', 'faces'))
++    (source / 'radius').mkdir()
++    seed.save(source / 'radius/padded-child', local)
++    tissue, _ = read_input(folder / 'muscle.bin')[0]
++    support = regional_solid.geometry(regional_solid.hull(tissue))
++    write_input(source / 'radius/input.bin', [support])
++    return source
++
++
++def reconstruct(folder, parent, local):
++    source = fixture(folder, parent, local)
++    proposal = folder / 'cell-proposal'
++    receipt = full.join(source, proposal, 'join-cell', .5)
++    full.admit_join(receipt, proposal)
++    addition = subdivide(proposal, folder)
++    return seed.joined(addition, parent)
++
++
++def subdivide(proposal, folder):
++    reference = folder / 'cell-reference'
++    mesh.execute([mesh.NATIVE, 'prepare', proposal, reference], reference)
++    edge = read(reference / 'settings.json')['edge']
++    addition = seed.solid(*arrays(proposal / 'local-addition'))
++    refined = regional_solid.geometry(addition.refine_to_length(edge))
++    seed.save(folder / 'cell-refined', refined)
++    return refined
+--- a/tools/runtime/skin/vcp_hand_local_fill.py
++++ b/tools/runtime/skin/vcp_hand_local_fill.py
+@@ -22,7 +22,12 @@
+     cell = regional_solid.padded(regional_solid.hull(points), PADDING)
+     local = regional_solid.bounded_seed(folder, [cell], [PADDING], 400, "bounded-quadric")
+     hand_web_seed.save(folder / "local", local)
+-    return hand_web_seed.joined(local, parent)
++    try:
++        return hand_web_seed.joined(local, parent)
++    except hand_web_seed.NonzeroGenusJoin:
++        from .vcp_fill_join import reconstruct
++
++        return reconstruct(folder, parent, local)
+ 
+ 
+ def supported_seed(folder, parent, points, width):
+--- a/tools/runtime/skin/vcp_solver.py
++++ b/tools/runtime/skin/vcp_solver.py
+@@ -0,0 +1,42 @@
++"""Replay capacity failures from the immutable VCP start; preserve numerical failures."""
++import shutil
++
++from .instant_optimization_trial import CAPACITY_ERRORS
++from .vcp_clearance_trial import SOLVER, command, save
++
++CAPACITIES = (1048576, 2097152, 4194304)
++
++
++def attempt(folder, args, capacity, options):
++    try:
++        result = command(folder, 'solver', args, {**options, 'AF_VCP_CONTACT_CAPACITY': str(capacity)})
++        return dict(capacity=capacity, **result)
++    except RuntimeError:
++        message = (folder / 'solver.log').read_text().strip()
++        if message not in CAPACITY_ERRORS:
++            raise
++        retain_failure(folder, capacity)
++        return dict(capacity=capacity, code=1, error=message)
++
++
++def retain_failure(folder, capacity):
++    target = folder / f'capacity-{capacity}'
++    target.mkdir()
++    for name in ('solver.log', 'solver-time.json', 'trace.csv', 'latest.bin', 'stall.json'):
++        source = folder / name
++        if source.is_file():
++            shutil.copy2(source, target / name)
++    if (folder / 'stall.json').exists():
++        (folder / 'stall.json').unlink()
++
++
++def solve(folder, frames, options=None, watch_stall=False):
++    args = [SOLVER, folder, frames] + (['--watch-stall'] if watch_stall else [])
++    attempts = []
++    for capacity in CAPACITIES:
++        result = attempt(folder, args, capacity, options or {})
++        attempts.append(result)
++        save(folder / 'capacity-attempts.json', attempts)
++        if result['code'] == 0:
++            return result
++    raise RuntimeError(f"VCP contact storage exhausted: {attempts[-1]['error']}")

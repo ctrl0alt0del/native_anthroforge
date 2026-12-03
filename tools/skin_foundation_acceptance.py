@@ -13,10 +13,9 @@ from PySide6.QtTest import QTest
 from shiboken6 import delete
 from ui_acceptance import click, find
 
-from anthroforge.application import skin_builder_configuration, skin_field_builder
+from anthroforge.application import skin_builder_configuration
 from anthroforge.application.skin_operations import settings_for
 from anthroforge.core.fibers import Fiber
-from anthroforge.core.skin import EnvelopeSettings
 from anthroforge.desktop import app, runtime
 from anthroforge.desktop.app import create_engine
 from anthroforge.desktop.controller import Controller
@@ -54,8 +53,8 @@ def navigation(controller, window):
         QTest.qWait(30)
     assert controller.session.document is before
     assert find(window, "skinPane").isVisible()
-    edit_field(window, "skin_gap_limit_ratio", "0.75")
-    assert field_settings(controller).gap_limit_ratio == 0.0075
+    edit_field(window, "skinRootVertices", "802")
+    assert draft_settings(controller).root_vertices == 802
     controller.run("undo", {})
     assert controller.session.document.skin == before.skin
     integer_settings(controller, window)
@@ -65,7 +64,6 @@ def navigation(controller, window):
 
 
 def envelope(controller, window):
-    skin_field_builder.TARGET_RESOLUTION = 24
     controller.run(
         "import", dict(path=str(Path("examples/primitives/cube.obj").resolve()), units=1)
     )
@@ -97,48 +95,12 @@ def contributor_controls(controller, window):
     controller.selection_view.select(controller.session.document.entities[0].id)
     window.resize(1050, 1600)
     QTest.qWait(100)
-    effective_controls(controller, window)
-    choose(window, 1, "skinSourceCollagenMode")
-    edit_field(window, "skinSourceCollagen", "0.35")
-    click(window, "skinCollagenFill")
-    QTest.qWait(100)
-    undo_collagen(controller)
-    collagen_button(controller, window)
+    choose(window, 1, "skinSourceDensityMode")
+    edit_field(window, "skinSubtreeQuads", "1200")
+    assert controller.skin_panel.state["contributor"]["settings"]["target_quads"] == 1200
+    controller.run("undo", {})
+    controller.run("undo", {})
     assert window.grabWindow().save(str(OUTPUT / "skin-contributor-settings.png"))
-
-
-def undo_collagen(controller):
-    value = controller.skin_panel.state["contributor"]["settings"]
-    assert value["collagen_mode"] == "PAINTED" and value["painted"]
-    for _ in range(3):
-        controller.run("undo", {})
-
-
-def effective_controls(controller, window):
-    before = controller.session.document.skin
-    controller.run(
-        "skin.configure", dict(section="envelope_settings", values=dict(gap_strength=0.25))
-    )
-    QTest.qWait(100)
-    control = find(window, "skinSourceGapStrength")
-    assert control.property("value") == 25 and not control.isEnabled()
-    assert not find(window, "skinSourceCollagen").isEnabled()
-    click(window, "skinResetEnvelope")
-    assert field_settings(controller) == EnvelopeSettings()
-    controller.run("undo", {})
-    assert field_settings(controller).gap_strength == 0.25
-    controller.run("undo", {})
-    assert controller.session.document.skin == before
-
-
-def collagen_button(controller, window):
-    click(window, "tissueFieldPaint")
-    assert controller.tissue_painting.state["domain"] == "collagen"
-    assert controller.tissue_painting.state["active"]
-    QTest.qWait(100)
-    assert window.grabWindow().save(str(OUTPUT / "skin-collagen-controls.png"))
-    click(window, "tissueFieldPaint")
-    assert not controller.tissue_painting.state["active"]
 
 
 def fiber_controls(controller, window):
@@ -149,7 +111,6 @@ def fiber_controls(controller, window):
     window.resize(1050, 1300)
     QTest.qWait(100)
     assert find(window, "skinFiberFlow").isVisible()
-    assert not find(window, "skinSourceGapMode").isVisible()
     click(window, "skinFiberFlow")
     assert settings_for(controller.session.document.skin, fiber.id).flow
     assert window.grabWindow().save(str(OUTPUT / "skin-fiber-guide.png"))
@@ -205,8 +166,8 @@ def configure_native():
         app.build_directory = runtime.build_directory
 
 
-def field_settings(controller):
-    return skin_builder_configuration.decode(controller.session.document.skin, "FIELD").settings
+def draft_settings(controller):
+    return skin_builder_configuration.decode(controller.session.document.skin)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,393 @@
+{
+  "component": "Spine",
+  "authored": 32,
+  "physical": 58,
+  "meshes_sha256": "c3fbe156a2acd61e132aafb915c7f75b3bedac54b6c09b2523e724d16deafb7a",
+  "reference": {
+    "vertices": 13009,
+    "triangles": 26014,
+    "volume": 267.77172971169654
+  },
+  "hardware": "RTX 4080, Ryzen 9 7900X3D",
+  "timing": "After capture/runtime import through final native audit; no app publication or checkpoint persistence.",
+  "collider": "Cold single-surface input containing every original triangle with disjoint index ranges, validated against 58 separate original meshes.",
+  "cases": {
+    "global-402": {
+      "mode": "global",
+      "sites": 402,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 1,
+      "remesh_stages": 0,
+      "solves": 0,
+      "assembled_inputs": 0,
+      "error": "iso-features failed: No sharp seed edges to protect",
+      "elapsed_s": 0.8175848000028054
+    },
+    "global-combined": {
+      "mode": "global",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 1,
+      "remesh_stages": 1,
+      "solves": 1,
+      "assembled_inputs": 58,
+      "root_remesh_feature_retry": false,
+      "prepare_s": 1.864614399997663,
+      "seed": {
+        "vertices": 13810,
+        "triangles": 27616,
+        "volume": 2337.7486515293126
+      },
+      "frames": 4,
+      "elapsed_s": 7.482549999996991,
+      "result": {
+        "vertices": 13810,
+        "triangles": 27616,
+        "volume": 2120.8095237257453
+      },
+      "validation": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.100112
+      },
+      "audit": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.100112
+      },
+      "initial_check": "0,1,0,0,0,0.16837050000000001",
+      "native_solve_calls": 1,
+      "native_solve_s": 5.2621853,
+      "distance_to_saved": {
+        "median": 1.6338291142960448,
+        "p95": 4.260416385201675,
+        "max": 6.346395354873732
+      },
+      "sha256": {
+        "latest.bin": "ad3deef31b72218e12f72ad33c472b2bef0046b2b98ee694a11897d0b924cb73",
+        "faces.bin": "8968dde5a74844c58f3314dc3741364508e1200cf822d0207267f8bb6d320a77"
+      }
+    },
+    "raw-13009": {
+      "mode": "raw",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 5,
+      "remesh_stages": 1,
+      "solves": 0,
+      "assembled_inputs": 4,
+      "error": "Join failed before refinement/UV:",
+      "elapsed_s": 1.1143867999999202
+    },
+    "local-13009": {
+      "mode": "local",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 16,
+      "remesh_stages": 16,
+      "solves": 0,
+      "assembled_inputs": 15,
+      "error": "Addition must be closed",
+      "elapsed_s": 11.760689200000343
+    },
+    "local-cells": {
+      "mode": "cells",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 58,
+      "remesh_stages": 1,
+      "solves": 0,
+      "assembled_inputs": 58,
+      "parts_before_remesh": 1,
+      "cell_union_volume": 340.59135414272595,
+      "error": "Geogram produced 671 open/nonmanifold edges",
+      "elapsed_s": 3.2379879000000074
+    },
+    "sampled-closed": {
+      "mode": "sampled",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 58,
+      "remesh_stages": 1,
+      "solves": 1,
+      "assembled_inputs": 58,
+      "parts_before_remesh": 1,
+      "cell_union_volume": 340.59135414272595,
+      "prepare_s": 3.492010800000571,
+      "seed": {
+        "vertices": 12981,
+        "triangles": 25994,
+        "volume": 337.59675748397495
+      },
+      "error": "Tightening seed failed geometry validation",
+      "elapsed_s": 4.247354600000108,
+      "initial_check": "0,1,1,0,0,0.0133466"
+    },
+    "solid-shape": {
+      "mode": "solid",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 58,
+      "remesh_stages": 1,
+      "solves": 1,
+      "assembled_inputs": 58,
+      "parts_before_remesh": 1,
+      "cell_union_volume": 340.59135414272595,
+      "prepare_s": 0.7067520999989938,
+      "seed": {
+        "vertices": 62526,
+        "triangles": 125064,
+        "volume": 340.07568787581187
+      },
+      "error": "Degenerate cage rest triangle",
+      "elapsed_s": 1.3535033000007388
+    },
+    "contour-shape": {
+      "mode": "contour",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 58,
+      "remesh_stages": 1,
+      "solves": 1,
+      "assembled_inputs": 58,
+      "parts_before_remesh": 1,
+      "cell_union_volume": 340.59135414272595,
+      "prepare_s": 0.7202006000006804,
+      "seed": {
+        "vertices": 22124,
+        "triangles": 44232,
+        "volume": 330.2845066656799
+      },
+      "error": "Tightening seed failed geometry validation",
+      "elapsed_s": 1.8799393999979657,
+      "initial_check": "0,1,0,11356,4660,0.25490420000000003"
+    },
+    "wrap1.5-full": {
+      "mode": "wrap1.5",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 58,
+      "remesh_stages": 1,
+      "solves": 1,
+      "assembled_inputs": 58,
+      "parts_before_remesh": 1,
+      "cell_union_volume": 340.59135414272595,
+      "alpha": 0.36312095208882533,
+      "offset": 0.029049676167106023,
+      "wrap_components": 1,
+      "prepare_s": 1.9756458000010753,
+      "seed": {
+        "vertices": 5552,
+        "triangles": 11100,
+        "volume": 368.84981886116185
+      },
+      "frames": 5,
+      "elapsed_s": 42.571133200002805,
+      "result": {
+        "vertices": 5552,
+        "triangles": 11100,
+        "volume": 253.24434418032516
+      },
+      "validation": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.14088
+      },
+      "audit": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.14088
+      },
+      "initial_check": "0,1,0,0,0,0.15062919999999999",
+      "native_solve_calls": 1,
+      "native_solve_s": 40.2396611,
+      "distance_to_saved": {
+        "median": 0.03374481318283649,
+        "p95": 0.3581156308245874,
+        "max": 1.3003269313978898
+      },
+      "sha256": {
+        "latest.bin": "e6b5327a99b951b52d6c3d4eec546ded8c52d6fdc3fda02b51e8c942e4c9118f",
+        "faces.bin": "b87ad8e3640aaea6c904211df64ac45090ef964810c8c00bb85566a83e866509"
+      }
+    },
+    "wrap0.85-full": {
+      "mode": "wrap0.85",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 58,
+      "remesh_stages": 1,
+      "solves": 1,
+      "assembled_inputs": 58,
+      "parts_before_remesh": 1,
+      "cell_union_volume": 340.59135414272595,
+      "alpha": 0.205768539517001,
+      "offset": 0.029049676167106023,
+      "wrap_components": 1,
+      "prepare_s": 3.3559221000032267,
+      "seed": {
+        "vertices": 13138,
+        "triangles": 26276,
+        "volume": 362.8444576732614
+      },
+      "frames": 4,
+      "elapsed_s": 63.83722370000032,
+      "result": {
+        "vertices": 13138,
+        "triangles": 26276,
+        "volume": 262.01068766024713
+      },
+      "validation": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.150088
+      },
+      "audit": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.150088
+      },
+      "initial_check": "0,1,0,0,0,0.1998518",
+      "native_solve_calls": 1,
+      "native_solve_s": 60.0801676,
+      "distance_to_saved": {
+        "median": 0.05791659780749998,
+        "p95": 0.3869617882523498,
+        "max": 1.2673309684341842
+      },
+      "sha256": {
+        "latest.bin": "0507e6aa761b0f7f8e590ec1decbd24206e95ce7b84aad6777ab09b30d645ffd",
+        "faces.bin": "e4ef07f7e787189dd164832bd4c265a92852fd683bff73ca0d7656caa19ecd07"
+      }
+    },
+    "wrap0.85-repeat": {
+      "mode": "wrap0.85",
+      "sites": 13009,
+      "inputs": 58,
+      "root_sites": 402,
+      "qhulls": 58,
+      "remesh_stages": 1,
+      "solves": 1,
+      "assembled_inputs": 58,
+      "parts_before_remesh": 1,
+      "cell_union_volume": 340.59135414272595,
+      "alpha": 0.205768539517001,
+      "offset": 0.029049676167106023,
+      "wrap_components": 1,
+      "prepare_s": 3.348443300001236,
+      "seed": {
+        "vertices": 13138,
+        "triangles": 26276,
+        "volume": 362.8444576732614
+      },
+      "frames": 4,
+      "elapsed_s": 62.17207690000214,
+      "result": {
+        "vertices": 13138,
+        "triangles": 26276,
+        "volume": 262.01068766024713
+      },
+      "validation": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.155388
+      },
+      "audit": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.155388
+      },
+      "initial_check": "0,1,0,0,0,0.19263050000000001",
+      "native_solve_calls": 1,
+      "native_solve_s": 58.4104098,
+      "distance_to_saved": {
+        "median": 0.05791659780749998,
+        "p95": 0.3869617882523498,
+        "max": 1.2673309684341842
+      },
+      "sha256": {
+        "latest.bin": "0507e6aa761b0f7f8e590ec1decbd24206e95ce7b84aad6777ab09b30d645ffd",
+        "faces.bin": "e4ef07f7e787189dd164832bd4c265a92852fd683bff73ca0d7656caa19ecd07"
+      }
+    },
+    "qualified": {
+      "mode": "wrap0.85",
+      "sites": 13009,
+      "inputs": 58,
+      "qhulls": 58,
+      "remesh_stages": 1,
+      "solves": 1,
+      "assembled_inputs": 58,
+      "parts_before_remesh": 1,
+      "cell_union_volume": 340.59135414272595,
+      "alpha": 0.205768539517001,
+      "offset": 0.029049676167106023,
+      "wrap_components": 1,
+      "prepare_s": 3.35904329999903,
+      "seed": {
+        "vertices": 13138,
+        "triangles": 26276,
+        "volume": 362.8444576732614
+      },
+      "frames": 4,
+      "elapsed_s": 62.42918490000011,
+      "result": {
+        "vertices": 13138,
+        "triangles": 26276,
+        "volume": 262.01068766024713
+      },
+      "validation": {
+        "self": 0,
+        "outside": 0,
+        "crossings": 0,
+        "degenerate": 0,
+        "clearance_lower_bound": 0,
+        "seconds": 0.15156
+      },
+      "audit": {
+        "valid": 1,
+        "closed": 1,
+        "intersection_pairs": 0,
+        "seconds": 0.15156
+      },
+      "initial_check": "0,1,0,0,0,0.20146330000000001",
+      "native_solve_calls": 1,
+      "native_solve_s": 58.6615149,
+      "distance_to_saved": {
+        "median": 0.05791659780749998,
+        "p95": 0.3869617882523498,
+        "max": 1.2673309684341842
+      },
+      "sha256": {
+        "latest.bin": "0507e6aa761b0f7f8e590ec1decbd24206e95ce7b84aad6777ab09b30d645ffd",
+        "faces.bin": "e4ef07f7e787189dd164832bd4c265a92852fd683bff73ca0d7656caa19ecd07"
+      }
+    }
+  }
+}

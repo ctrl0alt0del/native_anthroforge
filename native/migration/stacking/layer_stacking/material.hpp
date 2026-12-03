@@ -2,7 +2,7 @@
 namespace af_layer {
 static Material capture_material(const ConstraintInput& in,const Side& side) {
     require(in.valid!=0,"STACK_STALE_INTRINSIC_INPUT");
-    require(in.vertices>=3&&in.triangles>0&&in.samples==int(side.base.size())&&in.width>=1&&in.width<=4,"STACK_MATERIAL_SIZE");
+    require(in.vertices>=3&&in.triangles>0&&in.samples==int(side.base.size())&&in.width>=1&&in.width<=12,"STACK_MATERIAL_SIZE");
     require(in.material&&in.faces&&in.interpolation&&in.weights&&(in.pins==0||in.fixed),"STACK_MATERIAL_MISSING");
     Material out;out.width=in.width;out.mesh.vertices.resize(in.vertices,3);out.mesh.faces.resize(in.triangles,3);
     for(int i=0;i<in.vertices;++i)for(int j=0;j<3;++j){double x=in.material[i*3+j];require(std::isfinite(x),"STACK_MATERIAL_COORDINATES");out.mesh.vertices(i,j)=x;}

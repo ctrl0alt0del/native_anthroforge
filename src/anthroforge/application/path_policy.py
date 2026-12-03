@@ -11,6 +11,8 @@ from .surface_providers import triangle_count
 
 
 def kind(item: Any) -> str:
+    if item.engine == "GEODESIC":
+        return "curve_geodesic"
     if item.engine == "PARAMETRIC":
         return "curve_parametric"
     if isinstance(item.engine_settings, RoutingSettings):

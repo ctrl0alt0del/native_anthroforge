@@ -20,7 +20,7 @@ struct ConstraintInput {
     const double* weights;const int64_t* fixed;int vertices,triangles,samples,width,pins,valid;
 };
 struct Material {
-    afs::Mesh mesh;std::vector<int64_t> interpolation,fixed;std::vector<double> weights;int width=0;std::string error;
+    afs::Mesh mesh;std::vector<int64_t> interpolation,fixed,guide_faces;std::vector<double> weights;int width=0;bool authored_chart=false;std::string error;
     std::map<int,int64_t> original_pins;
     std::vector<afs::Row> constraints;
 };

@@ -19,7 +19,6 @@ from . import (
     tissue_evaluation,
     tissue_results,
 )
-from .assets import Asset
 from .construction_policy import revisions
 from .evaluation_results import accepted_result
 from .object_frames import Frames
@@ -33,7 +32,7 @@ def geometry(context: Any, port: Port) -> None:
         context, context.document, context.resources, port.owner, context.cancel
     )
     key = str(uuid4())
-    context.assets[key] = Asset(mesh, "replacement candidate", "", 1.0, False)
+    item = surface_results.register(context.assets, item, mesh, key, "replacement candidate")
     result = accepted(context, item, port, key)
     updated = mesh_publication(item)
     context.install(updated(item, result))
@@ -104,10 +103,6 @@ def pose(context: Any, port: Port) -> None:
 
 
 def tissue(context: Any, port: Port) -> None:
-    from .candidate_tissues import grouped
-
-    if grouped(context, port):
-        return
     publish_tissue(context, port, compute_tissue(context, port))
 
 
@@ -131,6 +126,11 @@ def publish_tissue(context: Any, port: Port, output: Any) -> None:
 
 
 def failure(context: Any, port: Port, message: str) -> None:
+    from . import candidate_guides
+
+    if port.owner == str(context.document.id) and (port.output.startswith("skin_layer_") or port.output == "skin_scp_guide"):
+        context.document = candidate_guides.failed(context.document, port.output.removeprefix("skin_"), message)
+        return
     item = context.document.object(port.owner)
     if isinstance(item, TissueVCP):
         context.install(tissue_results.failed(item, port.output, message))
@@ -141,16 +141,24 @@ def failure(context: Any, port: Port, message: str) -> None:
 
 
 def handler(document: Any, port: Port) -> Any:
+    from . import candidate_guides
+
+    if port.owner == str(document.id) and (port.output.startswith("skin_layer_") or port.output == "skin_scp_guide"):
+        return candidate_guides.evaluate
     if port.output == "formula":
         from .candidate_formulas import handler as formula
 
         return formula
     if port.owner not in document.registry.records:
         return None
-    if isinstance(document.object(port.owner), TissueVCP):
-        return tissue if port.output in ("base", "rest", "intrinsic", "plan", "final") else None
+    return object_handler(document.object(port.owner), port)
+
+
+def object_handler(item: Any, port: Port) -> Any:
+    if isinstance(item, TissueVCP):
+        return tissue if port.output in ("base", "rest", "intrinsic", "final") else None
     if port.output == "pose":
-        return pose if isinstance(document.object(port.owner), SCP) else None
+        return pose if isinstance(item, SCP) else None
     families = dict(geometry=geometry, path=path, binding=anchor, control=control)
-    families.update({name: tissue for name in ("base", "rest", "intrinsic", "plan", "final")})
+    families.update({name: tissue for name in ("base", "rest", "intrinsic", "final")})
     return families.get(port.output)

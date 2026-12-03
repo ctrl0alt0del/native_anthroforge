@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from math import isfinite
 
 from .entities import validate_matrix
+from .guide_landmarks import GuideLandmark
 from .objects import ConstructionObject
 from .surface_references import SurfaceBinding
 
@@ -11,6 +12,7 @@ from .surface_references import SurfaceBinding
 @dataclass(frozen=True, slots=True)
 class Point(ConstructionObject):
     position: tuple[float, ...] = (0.0, 0.0, 0.0)
+    guide: GuideLandmark | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         ConstructionObject.__post_init__(self)

@@ -14,7 +14,15 @@ class CertifiedHeights final : public afs::QpSolver {
 public:
     afs::Solution solve(const afs::Quadratic& p,const afs::Options& options,afs::Diagnostics& report) override {
         auto solution=solver_->solve(p,options,report);
-        if(report.solver_status==piqp::PIQP_MAX_ITER_REACHED&&afs::certify(p,solution,options.tolerance,report))
+        if(solution.status!=afs::QpStatus::solved && report.solver_status!=piqp::PIQP_MAX_ITER_REACHED)
+            return solution;
+        if(!afs::certify(p,solution,options.tolerance,report)) {
+            auto refined=options;
+            refined.robust_linear_solve=true;
+            refined.tolerance=options.tolerance*1e-4;
+            solution=solver_->solve(p,refined,report);
+        }
+        if(report.solver_status==piqp::PIQP_MAX_ITER_REACHED && afs::certify(p,solution,options.tolerance,report))
             solution.status=afs::QpStatus::solved;
         return solution;
     }

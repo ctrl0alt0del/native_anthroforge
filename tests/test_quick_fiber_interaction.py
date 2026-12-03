@@ -29,6 +29,7 @@ def settle(controller):
     publish(controller)
 
 
+@pytest.mark.routed
 def test_surface_clicks_continue_finish_and_select_bound_routed_fiber(controller):
     target = cube(controller.session)
     settle(controller)

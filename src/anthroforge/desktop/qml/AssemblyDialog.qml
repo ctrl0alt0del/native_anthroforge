@@ -22,6 +22,36 @@ UiDialog {
             placeholder: "Search alternatives to include"
             onChosen: row => dialog.service.toggleVariant(row)
         }
+        UiCombo {
+            objectName: "assemblyGuideLayers"
+            visible: !dialog.service.state.repair
+            Layout.fillWidth: true
+            model: ["Choose how to import guided tissue", "Include lower supporting anatomy", "Map to a destination layer"]
+            currentIndex: ["", "include_supports", "map"].indexOf(dialog.service.state.options?.guide_strategy || "")
+            onActivated: index => dialog.service.option("guide_strategy", ["", "include_supports", "map"][index])
+        }
+        Repeater {
+            model: dialog.service.state.options?.guide_strategy === "map" ? dialog.service.state.guide_layers || [] : []
+            UiCombo {
+                required property var modelData
+                Layout.fillWidth: true
+                readonly property var targets: App.skinPanel.state.guides?.layers || []
+                readonly property var mapping: dialog.service.state.options?.guide_layer_map || ({})
+                model: ["Source layer " + modelData.number + " · choose destination"].concat(
+                    targets.map(row => "Source " + modelData.number + " → destination " + row.number))
+                currentIndex: targets.findIndex(row => row.id === mapping[modelData.id]) + 1
+                onActivated: index => dialog.service.option("guide_layer_map",
+                    Object.assign({}, mapping, {[modelData.id]: index ? targets[index-1].id : ""}))
+            }
+        }
+        UiCombo {
+            objectName: "assemblyGuideSettings"
+            visible: !dialog.service.state.repair
+            Layout.fillWidth: true
+            model: ["Choose how to import guide settings", "Keep destination guide settings", "Apply source guide settings"]
+            currentIndex: ["", "keep_destination", "apply_source"].indexOf(dialog.service.state.options?.guide_settings || "")
+            onActivated: index => dialog.service.option("guide_settings", ["", "keep_destination", "apply_source"][index])
+        }
         RowLayout {
             visible: !dialog.service.state.repair
             UiCheck { text: "Include attached tissues"; checked: !!dialog.service.state.options?.include_attached_tissues; onClicked: dialog.service.option("include_attached_tissues",checked) }
@@ -57,7 +87,7 @@ UiDialog {
                 UiTabBar {
                     id: details; Layout.fillWidth: true
                     UiTabButton { text: "Mappings" }
-                    UiTabButton { text: "Attachment locations"; enabled: !!dialog.service.state.evidence?.length }
+                    UiTabButton { text: "Footprints and attachments"; enabled: !!dialog.service.state.evidence?.length }
                 }
                 StackLayout {
                     Layout.fillWidth: true; Layout.fillHeight: true; currentIndex: details.currentIndex

@@ -108,14 +108,14 @@ def build(
     enabled: bool,
     objects: tuple[ObjectRecord, ...] = (),
     shared: tuple[junctions.Junction, ...] = (),
+    *, defer_routing: bool = False,
 ) -> DependencyGraph:
-    result = entity_edges(entities, enabled, objects)
-    result.update(object_edges(objects, shared))
+    result = entity_edges(entities, enabled, objects) | object_edges(objects, shared)
     result.update(tissue_dependencies.edges(objects))
     result.update(junctions.edges(shared))
     result.update(control_edges(controls))
     signature = routing_obstacles.scene_signature(result, entities, objects)
-    excluded = routing_obstacles.expanded(result, entities, objects)
+    excluded = {} if defer_routing else routing_obstacles.expanded(result, entities, objects)
     return indexed(result, excluded, signature)
 
 
@@ -194,7 +194,7 @@ def construction_inputs(
     if isinstance(item, Curve):
         return curve_path_inputs(item, objects) | junctions.inputs(item, shared)
     if isinstance(item, Surface):
-        return set().union(*(curve_inputs(use, objects) for use in item.curves))
+        return set().union(*(curve_inputs(use, objects) for use in item.inputs))
     return tissue_dependencies.inputs(item, objects)
 
 

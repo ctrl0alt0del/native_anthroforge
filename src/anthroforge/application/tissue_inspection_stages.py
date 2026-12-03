@@ -47,6 +47,7 @@ def row(context: Any, item: TissueVCP, stage: str, target: str = "") -> dict[str
         label=STAGES[stage],
         result=asdict(value),
         available=available,
+        empty=kind == "MESH" and resource.mesh.counts[3] == 0,
         kind=kind,
         base=base_asset(item, stage),
         frame=instance_frame(context, target or item.id, stage),

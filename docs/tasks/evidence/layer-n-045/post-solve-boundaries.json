@@ -1,0 +1,358 @@
+{
+  "project": "Layered obliques.anthroforge",
+  "version": "0.4.5",
+  "date": "2026-12-02",
+  "scope": "Independent Follow prefixes with the released local hull, remesh and CUDA worker. Prefixes include 3 and 5 SCP inputs before the new source respectively. Target geometry is inserted after source-only AVBD. Final native audits include all 5 or 7 physical SCP inputs. No post-graft solver run.",
+  "reference": "A separate destination Qhull and remesh was used only as an oracle for replacement-set comparison. Candidate selection reflects the prepared source padded hull across Y=0 with reversed winding and runs the existing cut on the unmodified parent.",
+  "runs": [
+    {
+      "source": {
+        "owner": "4ad9c5d8-3bb6-4f40-bafc-3679996b541f",
+        "kind": "SCP",
+        "instance": ""
+      },
+      "indices": [
+        3,
+        4
+      ],
+      "source_removed": 262,
+      "selection": {
+        "reference_faces": 269,
+        "predicted_faces": 273,
+        "shared": 256,
+        "missed": 13,
+        "extra": 17,
+        "iou": 0.8951048951048951
+      },
+      "frames": 2,
+      "predict_seconds": 0.01007690000187722,
+      "source_overlap": 0,
+      "predicted_source_overlap": 5,
+      "predicted": {
+        "faces": 273,
+        "retained_faces": 268,
+        "retained_boundary_vertices": 62,
+        "ring": {
+          "vertices": 65,
+          "loops": 1,
+          "closed": true
+        },
+        "median_boundary_motion": 0.0020803079516877087,
+        "max_boundary_motion": 0.06919447790213093
+      },
+      "reference": {
+        "faces": 269,
+        "retained_faces": 269,
+        "retained_boundary_vertices": 53,
+        "ring": {
+          "vertices": 53,
+          "loops": 1,
+          "closed": true
+        },
+        "median_boundary_motion": 0.0023766595051863074,
+        "max_boundary_motion": 0.06919447790213093
+      },
+      "hull_selection": {
+        "reference_faces": 269,
+        "predicted_faces": 288,
+        "shared": 269,
+        "missed": 0,
+        "extra": 19,
+        "iou": 0.9340277777777778
+      },
+      "hull_cut_seconds": 0.21646859999964363,
+      "hull_tracking": {
+        "faces": 288,
+        "retained_faces": 288,
+        "retained_boundary_vertices": 52,
+        "ring": {
+          "vertices": 52,
+          "loops": 1,
+          "closed": true
+        },
+        "median_boundary_motion": 0.0014690058839483334,
+        "max_boundary_motion": 0.06919447790213093
+      },
+      "raw_hull_oracle": {
+        "reference_faces": 269,
+        "predicted_faces": 288,
+        "shared": 269,
+        "missed": 0,
+        "extra": 19,
+        "iou": 0.9340277777777778
+      },
+      "reserved_snap": {
+        "donor_rim": 52,
+        "destination_rim": 52,
+        "donor_quality": {
+          "faces": 478,
+          "minimum_degrees": 5.844309090767366,
+          "p05_degrees": 32.14166484833826,
+          "under_one": 0
+        },
+        "copy_quality": {
+          "faces": 478,
+          "minimum_degrees": 6.225895412430075,
+          "p05_degrees": 25.894389236105688,
+          "under_one": 0
+        },
+        "rim_max": 0.32500151961657225,
+        "rim_median": 0.1579224969721001,
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 0,
+            "degenerate": 0,
+            "clearance_lower_bound": 0
+          },
+          "topology": {
+            "valid": 1,
+            "closed": 1,
+            "intersection_pairs": 0
+          }
+        }
+      },
+      "reserved_band": {
+        "core": 372,
+        "band": 104,
+        "source_inner": 52,
+        "target_outer": 52,
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 2,
+            "degenerate": 0,
+            "clearance_lower_bound": 0
+          },
+          "topology": {
+            "valid": 0,
+            "closed": 1,
+            "intersection_pairs": 0
+          }
+        }
+      },
+      "reserved_arc": {
+        "donor_rim": 52,
+        "destination_rim": 52,
+        "dropped_donor_triangles": 0,
+        "max_rim_adjustment": 0.32500151961657225,
+        "median_rim_adjustment": 0.1579224969721001,
+        "donor_quality": {
+          "faces": 478,
+          "minimum_degrees": 5.844309090767366,
+          "p05_degrees": 32.14166484833826,
+          "under_one": 0
+        },
+        "copy_quality": {
+          "faces": 478,
+          "minimum_degrees": 6.225895412430075,
+          "p05_degrees": 25.894389236105688,
+          "under_one": 0
+        },
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 0,
+            "degenerate": 0,
+            "clearance_lower_bound": 0
+          },
+          "topology": {
+            "valid": 1,
+            "closed": 1,
+            "intersection_pairs": 0
+          }
+        }
+      },
+      "oracle_snap": {
+        "donor_rim": 52,
+        "destination_rim": 53
+      },
+      "oracle_band": {
+        "core": 372,
+        "band": 105,
+        "source_inner": 52,
+        "target_outer": 53,
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 2,
+            "degenerate": 0,
+            "clearance_lower_bound": 0
+          },
+          "topology": {
+            "valid": 0,
+            "closed": 1,
+            "intersection_pairs": 0
+          }
+        }
+      },
+      "oracle_arc": {
+        "donor_rim": 52,
+        "destination_rim": 53
+      },
+      "authored_name": "Clavicle"
+    },
+    {
+      "source": {
+        "owner": "851b1721-b800-4efb-93d6-ac39ef276c00",
+        "kind": "SCP",
+        "instance": ""
+      },
+      "indices": [
+        5,
+        6
+      ],
+      "source_removed": 322,
+      "selection": {
+        "reference_faces": 328,
+        "predicted_faces": 337,
+        "shared": 322,
+        "missed": 6,
+        "extra": 15,
+        "iou": 0.9387755102040817
+      },
+      "frames": 2,
+      "predict_seconds": 0.011757000000216067,
+      "source_overlap": 0,
+      "predicted_source_overlap": 0,
+      "predicted": {
+        "faces": 337,
+        "retained_faces": 337,
+        "retained_boundary_vertices": 69,
+        "ring": {
+          "vertices": 69,
+          "loops": 1,
+          "closed": true
+        },
+        "median_boundary_motion": 0.003743914307170402,
+        "max_boundary_motion": 0.07617221956710207
+      },
+      "reference": {
+        "faces": 328,
+        "retained_faces": 328,
+        "retained_boundary_vertices": 58,
+        "ring": {
+          "vertices": 58,
+          "loops": 1,
+          "closed": true
+        },
+        "median_boundary_motion": 0.00413375080149666,
+        "max_boundary_motion": 0.07617221956710207
+      },
+      "hull_selection": {
+        "reference_faces": 328,
+        "predicted_faces": 328,
+        "shared": 328,
+        "missed": 0,
+        "extra": 0,
+        "iou": 1
+      },
+      "hull_cut_seconds": 0.21551109999927576,
+      "hull_tracking": {
+        "faces": 328,
+        "retained_faces": 328,
+        "retained_boundary_vertices": 58,
+        "ring": {
+          "vertices": 58,
+          "loops": 1,
+          "closed": true
+        },
+        "median_boundary_motion": 0.00413375080149666,
+        "max_boundary_motion": 0.07617221956710207
+      },
+      "raw_hull_oracle": {
+        "reference_faces": 328,
+        "predicted_faces": 328,
+        "shared": 328,
+        "missed": 0,
+        "extra": 0,
+        "iou": 1
+      },
+      "reserved_snap": {
+        "donor_rim": 60,
+        "destination_rim": 58
+      },
+      "reserved_band": {
+        "error": "AssertionError "
+      },
+      "reserved_arc": {
+        "donor_rim": 60,
+        "destination_rim": 58,
+        "dropped_donor_triangles": 2,
+        "max_rim_adjustment": 0.37030500623083185,
+        "median_rim_adjustment": 0.17353871475384436,
+        "donor_quality": {
+          "faces": 520,
+          "minimum_degrees": 22.731084823685563,
+          "p05_degrees": 32.57466017556012,
+          "under_one": 0
+        },
+        "copy_quality": {
+          "faces": 518,
+          "minimum_degrees": 6.334823510382335,
+          "p05_degrees": 25.17510579577647,
+          "under_one": 0
+        },
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 0,
+            "degenerate": 0,
+            "clearance_lower_bound": 0
+          },
+          "topology": {
+            "valid": 1,
+            "closed": 1,
+            "intersection_pairs": 0
+          }
+        }
+      },
+      "oracle_snap": {
+        "donor_rim": 60,
+        "destination_rim": 58
+      },
+      "oracle_band": {
+        "error": "AssertionError "
+      },
+      "oracle_arc": {
+        "donor_rim": 60,
+        "destination_rim": 58,
+        "dropped_donor_triangles": 2,
+        "max_rim_adjustment": 0.37030500623083185,
+        "median_rim_adjustment": 0.17353871475384436,
+        "donor_quality": {
+          "faces": 520,
+          "minimum_degrees": 22.731084823685563,
+          "p05_degrees": 32.57466017556012,
+          "under_one": 0
+        },
+        "copy_quality": {
+          "faces": 518,
+          "minimum_degrees": 6.334823510382335,
+          "p05_degrees": 25.17510579577647,
+          "under_one": 0
+        },
+        "audit": {
+          "geometry": {
+            "self": 0,
+            "outside": 0,
+            "crossings": 0,
+            "degenerate": 0,
+            "clearance_lower_bound": 0
+          },
+          "topology": {
+            "valid": 1,
+            "closed": 1,
+            "intersection_pairs": 0
+          }
+        }
+      },
+      "authored_name": "Scapula"
+    }
+  ]
+}

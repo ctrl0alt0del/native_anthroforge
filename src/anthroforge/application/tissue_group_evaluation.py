@@ -27,17 +27,8 @@ def prepared(
     return result
 
 
-def frozen(scene: Any, targets: Any) -> Any:
-    rows, leases = {}, []
-    for key, (owner, side) in scene.identities.items():
-        if owner in targets:
-            continue
-        item = scene.document.object(owner)
-        if stacks.usable_final(item):
-            value = inputs.lease(scene.resources, item.final_material, side, scene.cancel, True)
-            rows[key] = stacks.frozen_points(value.domain(key))
-            leases.append(value)
-    return rows, leases
+def advancing_covers(scenes: Any, targets: set[str]) -> set[str]:
+    return set().union(*(stacks.advancing_covers(scene, native, targets) for scene, native in scenes.values()))
 
 
 def evaluate(engine: Any, document: Any, resources: Any, targets: Any, cancel: int) -> Any:
@@ -50,17 +41,21 @@ def resolve(
     engine: Any, document: Any, resources: Any, targets: Any, cancel: int, scenes: Any
 ) -> Any:
     scene, native = next(iter(scenes.values()))
-    accepted, _leases = frozen(scene, targets)
-    owners = {
+    advancing = advancing_covers(scenes, set(targets))
+    accepted, _leases = stacks.frozen(scene, set(targets) | advancing)
+    output = resolve_group(engine, target_workers(scenes), accepted, cancel)
+    values = assembled(engine, document, resources, scenes, output, cancel)
+    native.validate_surfaces(surfaces(scene, values, advancing), cancel)
+    return values
+
+
+def target_workers(scenes: Any) -> dict[int, Any]:
+    return {
         key: worker
         for target, (snapshot, worker) in scenes.items()
         for key, row in snapshot.identities.items()
         if row[0] == target
     }
-    output = resolve_group(engine, owners, accepted, cancel)
-    values = assembled(engine, document, resources, scenes, output, cancel)
-    native.validate_surfaces(surfaces(scene, values), cancel)
-    return values
 
 
 def assembled(
@@ -76,11 +71,11 @@ def assembled(
     return values
 
 
-def surfaces(scene: Any, values: Any) -> list[Any]:
+def surfaces(scene: Any, values: Any, advancing: set[str]) -> list[Any]:
     meshes, rows = scene.resources.meshes, []
     for item in inputs.participants(scene.document):
         value = values.get(item.id)
-        if value is None and not stacks.usable_final(item):
+        if value is None and (item.id in advancing or not stacks.usable_final(item)):
             continue
         state = item.intrinsic_material if value else item.final_material
         assert state is not None

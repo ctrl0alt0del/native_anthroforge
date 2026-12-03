@@ -11,7 +11,6 @@ from anthroforge.core.scheduling import Workload
 from anthroforge.native.mesh import NativeCancellation
 
 from . import (
-    anchor_capture,
     attached_creation,
     attached_creation_compute,
     authored_jobs,
@@ -24,7 +23,6 @@ from .construction_policy import revisions
 
 def enqueue(session: Any, original: Any, origin: int) -> str:
     spec = attached_creation.plan(session, original.source, original.name, original.identities)
-    spec = replace(spec, tissue=original.tissue)
     ports = inputs(session.document, spec)
     path_tasks.require_inputs(session, ports)
     job = make_job(session, spec, origin)
@@ -43,21 +41,17 @@ def inputs(document: Any, spec: Any) -> set[Port]:
     seeds |= {Port(key, "pose") for key in spec.selected}
     for capture in spec.fibers:
         seeds |= fiber_tasks.inputs(document, capture)
-    if spec.anchor:
-        seeds |= anchor_capture.inputs(document, spec.anchor)
     return dependencies.closure(dependencies.graph(document), seeds)
 
 
 def provided(document: Any, spec: Any) -> set[Port]:
     ports = {Port(spec.identities[key], output(document.object(key))) for key in spec.selected}
-    if spec.anchor:
-        ports.add(Port(spec.anchor.identity, "binding"))
     return ports
 
 
 def make_job(session: Any, spec: Any, origin: int) -> Job:
     return Job(
-        "Create " + (spec.tissue[1] if spec.tissue else spec.name),
+        "Create " + spec.name,
         spec.outputs,
         lambda document: (document, session.resources.snapshot()),
         partial(attached_creation_compute.compute, session, spec),
@@ -88,10 +82,6 @@ def publish(session: Any, spec: Any, origin: int, payload: Any) -> None:
     authored_jobs.publish(session, origin, partial(merge, objects=objects, links=links), proof)
     for field in fields(resources):
         getattr(session.resources, field.name).update(getattr(resources, field.name))
-    if spec.tissue:
-        from .tissue_tasks import schedule
-
-        schedule(session, {spec.primary}, explicit=True)
 
 
 def merge(document: Any, objects: Any, links: Any) -> Any:

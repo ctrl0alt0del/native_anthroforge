@@ -3,9 +3,7 @@
 import numpy as np
 import pytest
 
-from tests.test_anchor_operations import scene
-from tests.test_fiber_creation import bind
-from tests.test_surface_workflow import curve
+from tests.test_tissue_presets import source as guided_source
 from tests.test_tissue_workflow import assembly, mesh, roundtrip
 
 
@@ -18,8 +16,8 @@ def create(session, source):
 
 @pytest.mark.parametrize("kind", ["POINT", "CURVE"])
 def test_attached_typed_bases_update_and_reopen_without_proxy_meshes(session, tmp_path, kind):
-    parent, _, anchor = scene(session)
-    source = anchor.id if kind == "POINT" else bind(session, parent, curve(session, 0)).id
+    source = guided_source(session, "CLOSED_BULK" if kind == "POINT" else "RIM")
+    parent = session.document.entities[0].id
     key = create(session, source)
     before = mesh(session, key)
     assert session.document.object(key).base_state.kind == kind

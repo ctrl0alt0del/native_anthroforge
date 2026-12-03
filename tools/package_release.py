@@ -26,6 +26,7 @@ DIST = (
 )
 PACKAGES = (
     "numpy",
+    "manifold3d",
     "pyinstantmeshes",
     "pytetwild",
     "Pillow",
@@ -146,6 +147,7 @@ def licenses():
         shutil.copy2(source, target / source.name)
     shutil.copy2(ROOT / "native/vendor/MPL-2.0.txt", target / "MPL-2.0.txt")
     shutil.copytree(ROOT / "licenses", target, dirs_exist_ok=True)
+    shutil.copy2(ROOT / "native/vendor/cdt/LICENSE", target / "CDT-LICENSE.txt")
     copy_native_provenance(target)
     copy_notices(target)
     shutil.copy2(Path(sys.base_prefix) / "LICENSE.txt", target / "CPython-LICENSE.txt")

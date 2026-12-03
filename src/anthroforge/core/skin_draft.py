@@ -25,7 +25,7 @@ class BuilderConfiguration:
 
 @dataclass(frozen=True, slots=True)
 class DraftSettings:
-    backend: str = "FIELD"
+    backend: str = "AVBD"
     configurations: tuple[BuilderConfiguration, ...] = ()
 
     def __post_init__(self) -> None:

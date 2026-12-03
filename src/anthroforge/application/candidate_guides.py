@@ -1,0 +1,39 @@
+"""Evaluate guides in the isolated skeleton/variant proposal before dependent outputs."""
+
+from dataclasses import replace
+from typing import Any
+
+from anthroforge.core.skin_draft import AppliedDraftConfiguration
+
+from . import guiding_surface, skin_builder_configuration, skin_jobs, skin_stages
+from .construction_policy import revisions
+from .skin_builder_registry import BUILDERS
+
+
+def evaluate(context: Any, port: Any) -> None:
+    name = port.output.removeprefix("skin_")
+    document = context.document
+    config = skin_builder_configuration.automatic(document.guiding_surface)
+    projected = skin_builder_configuration.projected(document, config)
+    if name == "scp_guide" and guiding_surface.current(projected, context.resources):
+        return
+    policy = skin_stages.policy(name)
+    outputs = policy.compute(context.engine, projected, context.resources, context.cancel)
+    reads = revisions(projected, policy.inputs(projected))
+    stages = skin_jobs.accepted_stages(document, outputs, reads)
+    skin_jobs.retain_resources(context, outputs, stages)
+    retain(context, outputs, stages, config)
+
+
+def retain(context: Any, outputs: Any, stages: Any, config: Any) -> None:
+    bundles = tuple(b for output in outputs.values() for b in output.checkpoints)
+    for bundle in bundles:
+        context.resources.skin[bundle.asset.digest] = bundle.asset
+    applied = AppliedDraftConfiguration(config, BUILDERS[config.builder].version) if "scp_guide" in stages else None
+    context.document = skin_jobs.merge(context.document, stages, applied=applied, checkpoints=bundles)
+
+
+def failed(document: Any, name: str, reason: str) -> Any:
+    stage = document.skin_stage(name)
+    guide = document.guiding_surface.published({name: replace(stage, status="failed", error=reason)})
+    return replace(document, guiding_surface=guide)

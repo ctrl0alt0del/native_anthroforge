@@ -5,9 +5,10 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
+from . import enclosure_parameters
 from .skin_draft import BuilderConfiguration
 from .skin_limb import SkinLimb
-from .skin_validation import choice, integer
+from .skin_validation import choice
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +16,7 @@ class AvbdContributor:
     owner: str
     build_mode: str = "INHERIT"
     limb: SkinLimb | None = None
+    patch_remesh_density: float | None = None
 
     def __post_init__(self) -> None:
         if not self.owner:
@@ -22,6 +24,8 @@ class AvbdContributor:
         choice("skin building mode", self.build_mode, ("INHERIT", "FOLLOW", "FILL"))
         if self.limb is not None and not isinstance(self.limb, SkinLimb):
             raise ValueError("Invalid limb settings.")
+        if self.patch_remesh_density is not None:
+            enclosure_parameters.PATCH_DENSITY.validate(self.patch_remesh_density)
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,9 +33,14 @@ class AvbdConfiguration:
     plan: str = "{}"
     contributors: tuple[AvbdContributor, ...] = ()
     root_vertices: int = 402
+    bending_multiplier: float = 1.0
+    material_length_ratio: float = 0.4
+    stop_motion: float = 0.01
+    remesh_quality_passes: int = 3
+    patch_remesh_density: float = 1.0
 
     def __post_init__(self) -> None:
-        integer("initial root vertices", self.root_vertices, 4, 500000)
+        enclosure_parameters.validate(self)
         value = json.loads(self.plan)
         if not isinstance(value, dict) or value.keys() - {"bones", "muscles", "normalization"}:
             raise ValueError("AVBD plan accepts bones, muscles and normalization.")

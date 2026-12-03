@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from anthroforge.application import skin_painting, tissue_painting
+from anthroforge.application import tissue_painting
 from anthroforge.application.inspection_context import freeze
 from anthroforge.core.entities import IDENTITY
 from tests.test_painting_system import painting_case as painting_case
@@ -27,10 +27,10 @@ def test_native_effect_matches_shared_candidate(
 
 def verify(session, options):
     case = dict(options)
-    consumer, target = case.pop("consumer"), case.pop("target")
-    adapter = skin_painting if consumer == "collagen" else tissue_painting
+    target = case.pop("target")
+    assert case.pop("consumer") == "tissue_weights"
     case.setdefault("stage", "final")
-    expected = adapter.compute(freeze(session), target, case, 0)["resource"].values.copy()
+    expected = tissue_painting.compute(freeze(session), target, case, 0)["resource"].values.copy()
     before = session.document
     token = session.command("painting.preview", **options)["token"]
     session.wait()

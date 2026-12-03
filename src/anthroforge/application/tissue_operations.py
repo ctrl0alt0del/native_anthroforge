@@ -3,29 +3,27 @@
 from dataclasses import asdict, replace
 from typing import Any
 
-from anthroforge.core import tissue_creation, tissue_parts, tissue_policy, tissue_presets
+from anthroforge.core import tissue_parts, tissue_policy, tissue_presets
 from anthroforge.core.tissue_settings import TissuePart
 from anthroforge.core.tissues import TissueVCP
 
-from . import object_operations, tissue_codec, tissue_tasks
+from . import guided_creation, object_operations, tissue_codec, tissue_tasks
 from .operations import require_name
 
 CONFIGURATION = frozenset(
-    ("classification", "color", "both_sides", "reverse", "stacking", "resolution", "group")
+    ("classification", "color", "both_sides", "reverse", "resolution")
 )
 
 
 def create(
-    session: Any, source: str, name: str = "Tissue", preset: str = "MUSCLE"
+    session: Any, source: str, name: str = "Tissue", preset: str = "MUSCLE", layer: str = ""
 ) -> str | dict[str, str]:
-    source_item = object_operations.editable(session, source)
-    if not tissue_creation.attached(source_item):
-        from .attached_creation import tissue
-
-        return tissue(session, source, name, preset)
+    source_item = guided_creation.source(session, source, layer)
     item = definition(source_item, name, preset)
     tissue_policy.validate(item, session.document.registry.records)
-    session.replace_document(objects=(*session.document.objects, item))
+    from anthroforge.core.guide_support import identity
+    guide = session.document.guiding_surface.with_successor(identity(source_item))
+    session.replace_document(objects=(*session.document.objects, item), guiding_surface=guide)
     tissue_tasks.schedule(session, {item.id}, explicit=True)
     return item.id
 
@@ -35,7 +33,6 @@ def definition(source_item: Any, name: str, preset: str) -> TissueVCP:
         name=require_name(name),
         source=source_item.id,
         preset=preset,
-        owners=source_item.owners,
         **tissue_presets.settings(source_item, preset),
     )
 

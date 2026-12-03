@@ -8,7 +8,7 @@ from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import Fiber
 from anthroforge.core.object_registry import Authored
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import Anchor, Point
 from anthroforge.core.reference_images import ReferenceImage
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
@@ -47,7 +47,7 @@ class Resources:
 
     def selected(self, document: Document) -> "Resources":
         self.require(document)
-        keys = referenced(document)
+        keys = self.required_keys(document)
         return Resources(
             **{
                 kind: {key: getattr(self, kind)[key] for key in required}
@@ -55,8 +55,14 @@ class Resources:
             }
         )
 
+    def required_keys(self, document: Document) -> dict[str, set[str]]:
+        keys = referenced(document)
+        guides = {self.paths[k].guide_asset for k in keys['paths'] if k in self.paths}
+        keys['meshes'].update(guides - {''})
+        return keys
+
     def require(self, document: Document) -> None:
-        for kind, keys in referenced(document).items():
+        for kind, keys in self.required_keys(document).items():
             missing = keys - getattr(self, kind).keys()
             if missing:
                 raise ValueError(
@@ -74,7 +80,7 @@ def referenced(document: Document) -> dict[str, set[str]]:
         for key in (r.surface_asset, r.surface_base)
         if key
     )
-    meshes, buffers = skin_references(document.skin)
+    meshes, buffers = skin_references(document)
     result["meshes"].update(meshes)
     result["skin"] = buffers
     retain_reconstruction(document, result)
@@ -122,13 +128,14 @@ def mesh_references(entities: Iterable[SCP], objects: Iterable[Authored]) -> set
         for e in entities
         if e.pose_receipt and e.pose_receipt.effective
     )
-    meshes.update(o.result.asset for o in objects if isinstance(o, Surface))
+    meshes.update(key for o in objects if isinstance(o, Surface) for key in (o.result.asset, o.accepted_chart))
     return meshes | tissue_meshes(objects) | binding_meshes(objects)
 
 
 def tissue_meshes(objects: Iterable[Authored]) -> set[str]:
     rows = tuple(objects)
-    return tissue_bases(rows, "SURFACE") | {
+    charts = {item.base_state.chart for item in rows if isinstance(item, TissueVCP)}
+    return charts | tissue_bases(rows, "SURFACE") | {
         result.asset
         for item in rows
         if isinstance(item, TissueVCP)
@@ -147,7 +154,10 @@ def binding_meshes(objects: Iterable[Authored]) -> set[str]:
     fields = {s.material_asset for o in rows if isinstance(o, Fiber) for s in o.supports}
     pins = {b.material_asset for o in rows if isinstance(o, Fiber) for b in o.bindings}
     regions = {r.material_asset for o in rows if isinstance(o, TissueVCP) for r in o.constraints}
-    return anchors | fields | pins | regions
+    guides = {o.guide.asset for o in rows if isinstance(o, Point) and o.guide}
+    guides.update(o.guide_interior.asset for o in rows if isinstance(o, Surface) and o.guide_interior)
+    guides.update(p.guide.asset for obj in rows if isinstance(obj, Curve) for p in obj.points if p.guide)
+    return anchors | fields | pins | regions | guides
 
 
 def tissue_bases(objects: Iterable[Authored], kind: str) -> set[str]:

@@ -12,8 +12,7 @@ from anthroforge.core.surfaces import Surface
 from anthroforge.native.mesh import NativeCancellation
 
 from . import dependencies as dep
-from . import geometry_outputs, surface_evaluation
-from .assets import Asset
+from . import geometry_outputs, surface_evaluation, surface_results
 from .construction_evaluator import Evaluation
 from .construction_policy import mode, revisions
 from .construction_scheduling import stages
@@ -90,7 +89,7 @@ def compute_geometry(
 ) -> Any:
     item = document.object(entity)
     if isinstance(item, Surface):
-        return surface_evaluation.evaluate(session.engine, document, resources, item, cancel.handle)
+        return surface_evaluation.product(session.engine, document, resources, item, cancel.handle)
     meshes = {key: asset.mesh for key, asset in resources.meshes.items()}
     evaluator = Evaluation(
         session.engine, document, meshes, cast(NativeCancellation, cancel), resources.paths
@@ -105,7 +104,7 @@ def publish(session: "Session", entity: str, result: Any) -> None:
         raise ValueError("Construction inputs changed before publication.")
     item = geometry_outputs.get(session.document, entity)
     key = str(uuid4())
-    session.assets[key] = Asset(mesh, "generated", "", 1.0, False)
+    item = surface_results.register(session.assets, item, mesh, key, "generated")
     accepted = accepted_result(source, item, inputs, key)
     geometry_outputs.install(session, item, accepted)
     propagate_result(session, entity)

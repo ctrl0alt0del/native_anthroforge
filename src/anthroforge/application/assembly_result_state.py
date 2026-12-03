@@ -47,9 +47,10 @@ def mark_values(values: Any, affected: set[Port], changed: set[Port]) -> None:
 
 def completed_snapshot(item: Any) -> Any:
     changes = {
-        name: replace(value, status="invalid", error=INCOMPLETE)
+        name: (replace(value, status="invalid", error=INCOMPLETE) if value.status == "pending"
+               else replace(value, status="pending", error=CHANGED))
         for name, value in results(item)
-        if value.status == "pending"
+        if value.status == "pending" or getattr(value, "pending", ())
     }
     return replace(item, **changes)
 

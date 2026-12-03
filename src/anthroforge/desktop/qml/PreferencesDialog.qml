@@ -35,6 +35,14 @@ UiDialog {
             onClicked:App.systemIntegration.setupAssociation()
         }
         Label { text: "COMPUTATION"; color: Theme.muted; font.pixelSize: 11 }
+        NumericSetting {
+            objectName: "scpMinimumThickness"
+            label: "Minimum SCP enclosure thickness"
+            hint: "Thickness used for thin skeletal shapes on the next guide build."
+            length: true; live: false; decimals: 6
+            value: App.preferences.state.scp_minimum_thickness
+            onEdited: value => App.preferences.setScpMinimumThickness(value)
+        }
         RowLayout {
             Layout.fillWidth: true; spacing: Theme.gap
             Label { text: "ROUTED solver"; color: Theme.text; Layout.fillWidth: true }
@@ -71,7 +79,7 @@ UiDialog {
             Layout.fillWidth: true; spacing: Theme.gap
             Label { text: "Skin tissue surface"; color: Theme.text; Layout.fillWidth: true }
             UiHelp {
-                explanation: "Choose which tissue surface drives skin deformation.\nFinished uses the cropped surface after relaxation and stacking. Uncropped inflation uses the inflated rest shape before those stages. Both sides contribute.\nUsed when building a new skin reference; existing references retain their source choice."
+                explanation: "Choose which tissue surface drives skin deformation.\nFinished uses the cropped surface after relaxation. Uncropped inflation uses the inflated rest shape before those stages. Both sides contribute.\nUsed when building a new skin reference; existing references retain their source choice."
             }
             UiCombo {
                 objectName: "skinTissueSurface"; Layout.preferredWidth: 260

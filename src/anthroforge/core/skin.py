@@ -4,8 +4,6 @@ from dataclasses import dataclass, field
 from math import isfinite
 
 from .results import EvaluationResult, ReadRevision
-from .skin_checkpoints import Checkpoint
-from .skin_draft import AppliedDraftConfiguration, BuilderConfiguration, DraftSettings
 from .skin_field import EnvelopeSettings as EnvelopeSettings
 from .skin_field import effective_collagen as effective_collagen
 from .skin_validation import bounded as bounded
@@ -78,6 +76,7 @@ class FittedShortcut:
 @dataclass(frozen=True, slots=True)
 class SkinStage(EvaluationResult):
     data: str = ""
+    mirror_assets: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +84,6 @@ class Skin:
     topology_settings: TopologySettings = field(default_factory=TopologySettings)
     deformation_settings: DeformationSettings = field(default_factory=DeformationSettings)
     contributors: tuple[SkinContributor, ...] = ()
-    envelope: SkinStage = field(default_factory=SkinStage)
     topology: SkinStage = field(default_factory=SkinStage)
     pending_topology: SkinStage = field(default_factory=SkinStage)
     final: SkinStage = field(default_factory=SkinStage)
@@ -95,11 +93,7 @@ class Skin:
     fits: tuple[FittedShortcut, ...] = ()
     construction_stale: bool = False
     revision: int = 0
-    draft_settings: DraftSettings = field(default_factory=DraftSettings)
     update_mode: str = "DRAFT"
-    applied_draft: AppliedDraftConfiguration | None = None
-    migration_draft: BuilderConfiguration | None = None
-    checkpoints: tuple[Checkpoint, ...] = ()
 
     def __post_init__(self) -> None:
         choice("skin update mode", self.update_mode, ("DRAFT", "FINAL"))

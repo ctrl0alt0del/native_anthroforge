@@ -12,6 +12,8 @@ from anthroforge.native.mesh import NativeCancellation, pointer
 from anthroforge.native.paths import Path
 from tests.routing_backend_cases import all_cases, inputs
 
+pytestmark = pytest.mark.routed
+
 CASES = all_cases()
 
 

@@ -3,6 +3,7 @@
 #include <sstream>
 namespace afs {
 static QpStatus status_of(piqp::Status status) {
+    if (status==piqp::PIQP_MAX_ITER_REACHED) return QpStatus::iteration_limit;
     if (status==piqp::PIQP_SOLVED) return QpStatus::solved;
     return status==piqp::PIQP_PRIMAL_INFEASIBLE?QpStatus::infeasible:QpStatus::failed;
 }
@@ -35,7 +36,7 @@ public:
     Solution solve(const Quadratic& p,const Options& o,Diagnostics& d) override {
         prepare(p,o,d); double begin=now_ms(); auto status=solver_->solve();
         d.solve_ms+=now_ms()-begin; auto& r=solver_->result();
-        d.iterations+=int(r.info.iter); d.solver_status=int(status);
+        d.iterations+=int(r.info.iter); d.solver_status=int(status);d.duality_gap=r.info.duality_gap;
         std::ostringstream detail;detail<<" primal="<<r.info.primal_res<<" dual="<<r.info.dual_res<<" gap="<<r.info.duality_gap;
         d.solver_detail=detail.str();
         return {r.x,r.y,r.z_l,r.z_u,status_of(status),int(r.info.iter)};

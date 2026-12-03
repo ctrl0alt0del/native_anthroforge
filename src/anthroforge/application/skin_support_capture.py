@@ -32,11 +32,11 @@ def source(engine: Any, document: Any, resources: Any, identity: Any, policy: st
     return skin_capture.Source(identity, resources.meshes[key].mesh, frame, key)
 
 
-def capture(engine: Any, document: Any, resources: Any, policy: str, cancel: int = 0) -> Capture:
+def capture(engine: Any, document: Any, resources: Any, policy: str, cancel: int = 0, skeletal: bool = False) -> Capture:
     Preferences(skin_tissue_surface=policy)
     rows = tuple(
         source(engine, document, resources, row, policy)
-        for row in skin_sources.contributors(document)
+        for row in skin_sources.contributors(document) if not skeletal or row.kind == "SCP"
     )
     if not rows:
         raise ValueError("Skin deformation needs accepted SCP or tissue surfaces.")
@@ -54,11 +54,12 @@ def assemble(engine: Any, rows: Any, samples: Any, policy: str) -> Capture:
     return Capture(skin_assets.create(arrays, metadata), tuple(row.asset for row in rows))
 
 
-def identities(document: Any, definitions: Any) -> Any:
+def identities(document: Any, definitions: Any, skeletal: bool = False) -> Any:
     identities = tuple(
         skin_sources.Source(**{k: r[k] for k in ("owner", "kind", "instance")}) for r in definitions
     )
-    if identities != skin_sources.contributors(document):
+    current = tuple(row for row in skin_sources.contributors(document) if not skeletal or row.kind == "SCP")
+    if identities != current:
         raise RepairRequired("construction", "Skin contributors changed; rebuild draft skin.")
     return identities
 
@@ -68,7 +69,7 @@ def targets(engine: Any, document: Any, resources: Any, reference: Any, cancel: 
     definitions = metadata["sources"]
     rows = [
         source(engine, document, resources, row, metadata["tissue_surface"])
-        for row in identities(document, definitions)
+        for row in identities(document, definitions, "skeletal_guide" in metadata)
     ]
     arrays = reference.arrays
     outputs = resolve_all(document, resources, rows, definitions, arrays, cancel)

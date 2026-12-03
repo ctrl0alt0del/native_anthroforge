@@ -39,7 +39,7 @@ Item {
     property var preservedCamera: null
     readonly property bool canRestoreView: preservedCamera !== null
     readonly property bool drawing: App.drawingTools.state.active
-    readonly property bool measuring: drawing || App.inspectionTools.state.active || App.imageTools.state.active || App.tissueRegionTools.state.active || App.tissueInspection.state.active || App.tissuePainting.state.active || App.placementInspection.state.active
+    readonly property bool measuring: drawing || App.inspectionTools.state.active || App.imageTools.state.active || App.tissueInspection.state.active || App.tissuePainting.state.active || App.placementInspection.state.active
     readonly property var selected: App.authoring.transformData
     readonly property bool transformAvailable: !comparisonBefore && !!selected.id && !!selected.transformable && !selected.readonly && !App.runtime.state.waiting
     readonly property bool modalTransforming: modalTransform.active
@@ -87,7 +87,6 @@ Item {
         const ray=worldRay(x,y), origin=ray.origin, direction=ray.direction;
         if(App.placementInspection.state.active) { App.placementInspection.probe(origin,direction,select); return {}; }
         if(App.tissueInspection.state.active) { App.tissueInspection.probe(origin,direction,select); return {}; }
-        if(App.tissueRegionTools.state.active) { App.tissueRegionTools.probe(origin,direction,select); return {}; }
         if(App.imageTools.state.active) { App.imageTools.probe(origin,direction,select); return {}; }
         if(measuring) { App.inspectionTools.probe(origin,direction,depthIndex,select); return {}; }
         if(App.authoring.visible) {

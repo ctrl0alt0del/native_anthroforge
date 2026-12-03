@@ -18,9 +18,17 @@ def construct(engine: Any, resources: Any, item: Any, cancel: int) -> TissueOutp
         return TissueOutput(mesh=mesh, diagnostics=())
     if item.base_state.kind == "CURVE":
         return TissueOutput(mesh=sweep(engine, resources, item, cancel), diagnostics=())
+    return surface(resources, item, cancel)
+
+
+def surface(resources: Any, item: Any, cancel: int) -> TissueOutput:
     mesh = resources.meshes[item.base_result.asset].mesh
-    if settings.mode == "NORMAL":
+    if item.parts[0].a.inflation.mode == "NORMAL":
         return normal(mesh, item, cancel)
+    if item.base_state.chart:
+        from . import guided_tissue_charts
+
+        return guided_tissue_charts.inflate(mesh, resources.meshes[item.base_state.chart].mesh, item, cancel)
     return muscle(mesh, item, cancel)
 
 

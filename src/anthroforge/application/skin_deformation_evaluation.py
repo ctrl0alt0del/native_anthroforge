@@ -5,7 +5,7 @@ from typing import Any
 from anthroforge.core.skin_pipeline import RepairRequired
 from anthroforge.native import construction, skin_contact, skin_deformation, topology
 
-from . import skin_assets, skin_final_diagnostics, skin_support_capture, worker_memory
+from . import skin_assets, skin_final_diagnostics, skin_guide_deformation, skin_support_capture, worker_memory
 from .skin_results import ComputedStage
 
 
@@ -36,6 +36,7 @@ def finish(
     current = resources.meshes[document.skin.final.asset].mesh
     base = original(engine, arrays, current, cancel)
     proposed, diagnostics, predicted, targets = solved
+    proposed = skin_guide_deformation.apply(document, resources, retained, proposed, cancel)
     points, contact = skin_contact.evaluate(
         engine, arrays, current.array(0), proposed, worker_memory.budget(), cancel
     )

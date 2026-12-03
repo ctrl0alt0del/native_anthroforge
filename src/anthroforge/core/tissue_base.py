@@ -10,6 +10,8 @@ class TissueBaseState:
     kind: str = "NONE"
     frame: tuple[float, ...] = IDENTITY
     parts: tuple[str, ...] = ("main",)
+    chart: str = ""
+    material_direction_version: int = 0
 
     def __post_init__(self) -> None:
         if self.kind not in ("NONE", "POINT", "CURVE", "SURFACE"):

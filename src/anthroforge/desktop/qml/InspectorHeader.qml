@@ -12,7 +12,7 @@ ColumnLayout {
     property bool shortcuts: page === "Shortcuts"
     onShortcutsChanged: if(shortcuts !== (page==="Shortcuts")) choose(shortcuts ? "Shortcuts" : "Shape")
     onPageChanged: shortcuts=page==="Shortcuts"
-    onCategoryChanged: if(page!=="Skin") page=App.workbench.page(category)
+    onCategoryChanged: if(page!=="Skin" && page!=="Guide") page=App.workbench.page(category)
     Component.onCompleted: page=App.workbench.page(category)
     function choose(value) { page=value; App.workbench.setPage(category,value); }
     Connections { target: App.shortcutPanel; function onRevealRequested() { header.choose("Shortcuts"); } }

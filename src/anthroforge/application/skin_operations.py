@@ -5,8 +5,8 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.skin import EnvelopeSettings, Skin, SkinContributor
+from anthroforge.core import skin_source_policy, skin_sources
+from anthroforge.core.skin import Skin, SkinContributor
 from anthroforge.core.tissues import TissueVCP
 
 from . import object_operations, skin_builder_configuration, skin_configuration_operations
@@ -14,7 +14,7 @@ from . import object_operations, skin_builder_configuration, skin_configuration_
 if TYPE_CHECKING:
     from .session import Session
 
-SECTIONS = ("draft_settings", "envelope_settings", "topology_settings", "deformation_settings")
+SECTIONS = ("draft_settings", "topology_settings", "deformation_settings")
 
 
 def update_mode(session: "Session", mode: str) -> None:
@@ -22,10 +22,6 @@ def update_mode(session: "Session", mode: str) -> None:
     updated = replace(skin, update_mode=mode)
     if updated != skin:
         session.replace_document(skin=updated)
-
-
-def reset_envelope(session: "Session") -> None:
-    configure(session, "envelope_settings", asdict(EnvelopeSettings()))
 
 
 def import_draft_plan(session: "Session", path: str) -> None:
@@ -36,13 +32,13 @@ def import_draft_plan(session: "Session", path: str) -> None:
 
 
 def effective_settings(document: Any, owner: str) -> Any:
-    return skin_builder_configuration.effective(document.skin, owner, document.object(owner).name)
+    return skin_builder_configuration.effective(document.guiding_surface, owner, document.object(owner).name)
 
 
 def configure(session: "Session", section: str, values: dict[str, Any]) -> None:
     validate_section(section, values)
     skin = session.document.skin
-    if section in ("draft_settings", "envelope_settings"):
+    if section == "draft_settings":
         configure_builder(session, section, values)
         return
     settings = replace(getattr(skin, section), **setting_values(values))
@@ -55,10 +51,11 @@ def configure(session: "Session", section: str, values: dict[str, Any]) -> None:
 
 
 def configure_builder(session: "Session", section: str, values: dict[str, Any]) -> None:
-    skin = session.document.skin
-    updated = skin_configuration_operations.configure(skin, section, values)
-    if updated != skin:
-        session.replace_document(skin=skin_configuration_operations.changed(skin, updated))
+    doc = session.document
+    updated = skin_configuration_operations.configure(doc.guiding_surface, section, values)
+    if updated != doc.guiding_surface:
+        skin = skin_configuration_operations.changed(doc.skin, updated)
+        session.replace_document(skin=skin, guiding_surface=updated)
 
 
 def request_update(session: "Session") -> None:
@@ -99,18 +96,23 @@ def invalidate(skin: Skin, rebuild: bool, **changes: Any) -> Skin:
 def contributor(session: "Session", owner: str, values: dict[str, Any]) -> None:
     require_contributor(session, owner, values)
     skin = session.document.skin
-    updated, common = skin_builder_configuration.contributor(skin, owner, values)
+    guide = session.document.guiding_surface
+    updated, common = skin_builder_configuration.contributor(guide, owner, values)
+    changed_skin = skin
     if common:
         previous = settings_for(skin, owner)
         changed = change_settings(previous, common)
         rows = {row.owner: row for row in skin.contributors} | {owner: changed}
-        updated = replace(updated, contributors=tuple(rows.values()))
-    if updated != skin:
-        changed_skin = skin_configuration_operations.changed(skin, updated)
-        session.replace_document(skin=invalidate(updated, True) if common else changed_skin)
+        changed_skin = replace(skin, contributors=tuple(rows.values()))
+    if updated != guide or changed_skin != skin:
+        result = invalidate(changed_skin, True) if common else skin_configuration_operations.changed(skin, updated)
+        session.replace_document(skin=result, guiding_surface=updated)
 
 
 def change_settings(previous: SkinContributor, values: dict[str, Any]) -> SkinContributor:
+    unknown = set(values) - set(SkinContributor.__dataclass_fields__)
+    if unknown:
+        raise ValueError("Unknown skin contributor settings: " + ", ".join(sorted(unknown)))
     return replace(previous, **values)
 
 
@@ -126,12 +128,15 @@ def require_contributor(session: "Session", owner: str, values: dict[str, Any]) 
         return
     item = object_operations.editable(session, owner)
     require_construction_settings(item, values)
-    if values.get("flow") and isinstance(item, Fiber) and item.closed:
-        raise ValueError("Closed Fibers are loop guides; FLOW requires an open Fiber.")
+    if isinstance(item, TissueVCP):
+        skin_source_policy.validate_settings(session.document, item, values)
+    if values.get("flow") and skin_sources.kind(item) in ("FIBER", "GUIDED_CURVE") and item.closed:
+        raise ValueError("Closed curves are loop guides. FLOW requires an open curve.")
 
 
 def require_scp_settings(session: "Session", owner: str, values: dict[str, Any]) -> None:
     session.editable(owner)
+    skin_source_policy.validate_settings(session.document, session.document.object(owner), values)
     if values.get("limb") is not None and not session.document.index.entities[owner].parent:
         raise ValueError("A limb starts at a child SCP attachment.")
     if "flow" in values:
@@ -141,13 +146,16 @@ def require_scp_settings(session: "Session", owner: str, values: dict[str, Any])
 
 
 def require_construction_settings(item: Any, values: dict[str, Any]) -> None:
-    if not isinstance(item, (Fiber, TissueVCP)):
+    if "patch_remesh_density" in values:
+        raise ValueError("Patch remesh density overrides require an SCP.")
+    guide = skin_sources.kind(item) in ("FIBER", "GUIDED_CURVE")
+    if not guide and not isinstance(item, TissueVCP):
         raise ValueError("Skin contributors must be SCPs, tissues or fibers.")
-    if isinstance(item, Fiber) and set(values) - {"flow"}:
+    if guide and set(values) - {"flow"}:
         raise ValueError("Fibers support topology FLOW only; not physical skin settings.")
-    if set(values) - {"gap_mode", "gap_limit_ratio", "gap_strength", "flow"}:
-        raise ValueError("Collagen and subtree density require an SCP.")
-    if "flow" in values and not isinstance(item, Fiber):
+    if set(values) - {"build_mode", "limb", "flow"}:
+        raise ValueError("Subtree topology density requires an SCP.")
+    if "flow" in values and not guide:
         raise ValueError("FLOW guides require a Fiber.")
 
 

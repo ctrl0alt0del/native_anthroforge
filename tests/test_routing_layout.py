@@ -11,6 +11,8 @@ from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.curve_engines import decode
 from anthroforge.native import path_collisions, paths, routing
 
+pytestmark = pytest.mark.routed
+
 CASE = json.loads((Path(__file__).parent / "fixtures/routing/solver_fail1.json").read_text())
 CONTACTS = (1, 1, 2, 2)
 

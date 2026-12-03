@@ -2,6 +2,7 @@
 
 from .. import (
     replacement_status,
+    tissue_crop_view,
     tissue_field_operations,
     tissue_inspection,
     tissue_operations,
@@ -11,7 +12,6 @@ from .. import (
     tissue_preview,
     tissue_region_capture,
     tissue_retarget,
-    tissue_stack_operations,
     tissue_strategy_operations,
 )
 from .. import tissue_inspection_stages as stages
@@ -20,16 +20,13 @@ from ..issues import tissue_geometry
 
 COMMANDS = (
     edit("tissue.preview.accept", tissue_preview.accept),
-    edit("tissue.stacking.configure", tissue_stack_operations.configure),
-    edit("tissue.stacking.relationship", tissue_stack_operations.relationship),
-    edit("tissue.stacking.remove", tissue_stack_operations.remove),
     edit("tissue.smoothing", tissue_part_operations.smoothing),
     edit("tissue.connector", tissue_part_operations.connector),
     edit("tissue.side.copy", tissue_part_operations.copy_side),
     edit("tissue.profile.reset", tissue_part_operations.profile_reset),
     edit("tissue.profile.scale", tissue_part_operations.profile_scale),
     edit("tissue.control.reset", tissue_part_operations.control_reset),
-    edit("tissue.crop", tissue_strategy_operations.crop),
+    query("tissue.crop", tissue_crop_view.configure),
     edit("tissue.relaxation", tissue_strategy_operations.relaxation),
     edit("tissue.constraint.add", tissue_strategy_operations.constraint_add),
     edit("tissue.constraint.update", tissue_strategy_operations.constraint_update),
@@ -46,10 +43,6 @@ COMMANDS = (
     edit("tissue.preset.apply", tissue_preset_operations.apply),
     edit("tissue.source.replace.apply", tissue_retarget.apply),
     edit("tissue.inflation", tissue_operations.inflation),
-    direct(
-        "tissue.stacking.inspect",
-        lambda session, **a: tissue_stack_operations.inspect(session, **a),
-    ),
     direct(
         "tissue.source.replace.assess", lambda session, **a: tissue_retarget.assess(session, **a)
     ),
@@ -75,10 +68,6 @@ COMMANDS = (
     query(
         "tissue.inspect.point",
         lambda session, **arguments: tissue_inspection.start(session, "point", **arguments),
-    ),
-    query(
-        "tissue.inspect.stacking",
-        lambda session, **arguments: tissue_inspection.start(session, "stacking", **arguments),
     ),
     query(
         "tissue.inspect.paint",

@@ -1,4 +1,4 @@
-"""Real Qt mode/Retry interaction with default FIELD and the configured AVBD runtime."""
+"""Real Qt mode/Retry interaction with default AVBD and the configured AVBD runtime."""
 
 import json
 import os
@@ -7,7 +7,6 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from preferences_acceptance import choose
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -16,7 +15,6 @@ from shiboken6 import delete
 from skin_foundation_acceptance import edit_field
 from ui_acceptance import click, find
 
-from anthroforge.application import skin_field_builder
 from anthroforge.desktop.app import create_engine
 from anthroforge.desktop.controller import Controller
 from anthroforge.desktop.qt_profiler import profiler_application
@@ -39,14 +37,14 @@ def configure(controller, section, **values):
 
 
 def setup(controller, window):
-    assert skin_field_builder.TARGET_RESOLUTION == 220
+    assert controller.session.document.skin.draft_settings.backend == "AVBD"
     result = controller.run(
         "import", dict(path=str(Path("examples/primitives/cube.obj").resolve()), units=1)
     )
     settle(controller)
     skin = controller.session.document.skin
     data = controller.session.resources.skin[skin.envelope.data]
-    assert json.loads(data.metadata)["resolution"] == 220
+    assert json.loads(data.metadata)["builder"] == "AVBD"
     configure_final(controller)
     controller.cameraRequested.emit([0, 0, 0, -18, 25, 0, 3], False)
     window.resize(1050, 800)
@@ -87,7 +85,7 @@ def draft_mode(controller, window, target, previous, output):
     skin = controller.session.document.skin
     assert skin.update_mode == "DRAFT" and skin.envelope != previous.envelope
     assert skin.final.asset == previous.final.asset
-    edit_field(window, "skin_gap_strength", "30")
+    edit_field(window, "skinRootVertices", "802")
     applied = skin.applied_draft
     move(controller, target, 0.2)
     assert controller.session.document.skin.applied_draft == applied
@@ -106,13 +104,12 @@ def fail_selection(controller, window, output):
     runtime = os.environ["ANTHROFORGE_AVBD_RUNTIME"]
     try:
         os.environ["ANTHROFORGE_AVBD_RUNTIME"] = str(output / "unavailable-runtime")
-        choose(window, 1, "skinDraftBuilder")
+        click(window, "skinBuildEnvelope")
         settle(controller)
     finally:
         os.environ["ANTHROFORGE_AVBD_RUNTIME"] = runtime
     assert controller.session.document.skin.envelope == previous
     assert find(window, "skinRetry").isEnabled()
-    assert not find(window, "skinResetEnvelope").isVisible()
     capture(window, output, "builder-unavailable")
 
 
@@ -170,7 +167,7 @@ def main():
         QFontDatabase.addApplicationFont("C:/Windows/Fonts/segoeui.ttf")
         application.setFont(QFont("Segoe UI"))
         exercise(application, output)
-    print("Qt mode, default FIELD, AVBD Retry, stable status and extended reopen passed.")
+    print("Qt mode, default AVBD, AVBD Retry, stable status and extended reopen passed.")
 
 
 if __name__ == "__main__":

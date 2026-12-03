@@ -77,7 +77,7 @@ def eligibility(context: Any, target: str, stage: str = "final") -> Any:
 def skin(document: Any, stage: str) -> Surface:
     if stage not in ("envelope", "topology", "final"):
         raise ValueError("Choose envelope, topology or final skin.")
-    result = getattr(document.skin, stage)
+    result = document.skin_stage(stage)
     return Surface(
         skin_id(document), stage, result.asset, IDENTITY, result.revision, "Skin", "SKIN"
     )

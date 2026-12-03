@@ -10,6 +10,8 @@ import pytest
 from anthroforge.native import routing
 from tests.test_routing_parity import inputs
 
+pytestmark = pytest.mark.routed
+
 CASES = json.loads((Path(__file__).parent / "fixtures/routing/warm.json").read_text())["cases"]
 
 

@@ -8,6 +8,7 @@ def prepare(session, source, selected, **options):
     session.command("assembly.inspect", path=str(source))
     session.wait()
     state = session.command("assembly.status")
+    options.setdefault("guide_settings", "keep_destination")
     session.command("assembly.prepare", source=state["source"], selected=selected, **options)
     session.wait()
     state = session.command("assembly.status")

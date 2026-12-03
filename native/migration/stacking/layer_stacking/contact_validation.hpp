@@ -15,6 +15,7 @@ static bool final_support_separated(const Side& a,const Side& b,const State& sta
 }
 static void validate_contact_pair(const Side& own,const Side& final,const Side& other,const Side& next,const State& state,std::atomic<bool>& cancel) {
     validate_explicit(final,next,state,cancel);
+    if(shared_guide(state,final.id,next.id)){no_new_crossings(own,final,other,next,false,cancel);return;}
     try{no_new_crossings(own,final,other,next,false,cancel);}
     catch(const std::exception& error){
         if(cancel||std::string(error.what())!="STACK_NEW_SURFACE_INTERSECTION"||!final_support_separated(final,next,state,cancel))throw;

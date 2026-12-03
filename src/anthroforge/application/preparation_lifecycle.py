@@ -3,6 +3,8 @@
 from typing import Any
 
 from .assembly_runtime import Assembly
+from .guide_move import GuideMove
+from .guide_paint_service import GuidePaint
 from .reconstruction_comparison import Comparison
 from .service_lifecycle import Event, Service
 from .skeleton_runtime import SkeletonUpdate
@@ -10,16 +12,12 @@ from .variant_review import VariantReview
 
 
 def attach(session: Any) -> Service:
+    session.guide_move = GuideMove(session)
+    session.guide_paint = GuidePaint(session)
     session.assembly = Assembly(session)
     session.skeleton_update = SkeletonUpdate(session)
     session.variant_review = VariantReview(session)
     session.reconstruction_comparison = Comparison(session)
-    return Service(
-        "preparation",
-        (
-            (Event.CLOSE, session.assembly.cancel),
-            (Event.CLOSE, session.skeleton_update.cancel),
-            (Event.CLOSE, session.variant_review.cancel),
-            (Event.CLOSE, session.reconstruction_comparison.cancel),
-        ),
-    )
+    cleanup = (session.guide_move.cancel, session.guide_paint.clear, session.assembly.cancel, session.skeleton_update.cancel,
+               session.variant_review.cancel, session.reconstruction_comparison.cancel)
+    return Service("preparation", tuple((Event.CLOSE, callback) for callback in cleanup))

@@ -94,7 +94,7 @@ def finished(session: "Session", control: str, job: Job, state: str) -> None:
 
 
 def affected(document: Document, seeds: set[dep.Port]) -> set[str]:
-    ports = dep.closure(dep.reverse(dep.graph(document)), seeds)
+    ports = dep.after_publication(document, seeds)
     return {p.owner for p in ports if p.output == "control"}
 
 

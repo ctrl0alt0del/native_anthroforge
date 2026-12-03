@@ -45,7 +45,9 @@ static V3 clamp(const PointContext& context,const V3& p) {
     const V3 local=point(context.inverse,p),control=point(context.inverse,context.center),direction=control-local;
     if(direction.norm()<=1e-10) return p;
     RayHit hit;
-    if(intersect_ray(context.host,local,direction,hit)&&hit.t<1) return point(context.frame,local+direction*hit.t);
+    // The guided center lies on the host. Only intersections strictly before that endpoint block motion.
+    if(intersect_ray(context.host,local,direction,hit)&&hit.t<1.-1e-9)
+        return point(context.frame,local+direction*hit.t);
     return p;
 }
 static void project(Vertices& points,const Mesh& rest,const PointContext& context,double limit,uint64_t cancel) {

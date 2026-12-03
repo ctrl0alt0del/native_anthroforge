@@ -23,6 +23,7 @@ METADATA = frozenset(
         "base_result",
         "base_state",
         "diagnostics",
+        "accepted_chart",
         "accepted_kind",
         "accepted_parts",
         "rest_result",

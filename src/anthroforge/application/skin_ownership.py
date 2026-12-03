@@ -5,7 +5,8 @@ from typing import Any
 
 from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import Fiber
-from anthroforge.core.mirroring import MirrorInstance
+from anthroforge.core.guide_landmarks import physical_contributors
+from anthroforge.core.mirroring import MirrorInstance, parse
 from anthroforge.core.points import Anchor
 from anthroforge.core.skin_sources import Source
 from anthroforge.core.surfaces import Surface
@@ -31,6 +32,18 @@ def construction(item: Any) -> tuple[str, ...]:
     return ()
 
 
+def guided_targets(document: Any, item: Any, rule: str) -> tuple[tuple[str, str], ...]:
+    rows = []
+    for key in physical_contributors(item):
+        instance = parse(key)
+        owner = instance.source if instance else key
+        side = instance.rule if instance else ""
+        if rule and (side == rule or MirrorInstance(owner, rule).id in document.mirrors.instances):
+            side = "" if side else rule
+        rows.append((owner, side))
+    return tuple(rows)
+
+
 def mapped_reference(document: Any, item: Any, rule: str, key: str, ref: Any) -> Any:
     return (
         mirror_bindings.counterpart(document, MirrorInstance(item.id, rule), key, ref)
@@ -44,7 +57,7 @@ def targets(
 ) -> tuple[tuple[str, str], ...]:
     item = document.object(owner)
     if not isinstance(item, (Fiber, Anchor)):
-        return tuple((key, rule) for key in construction(item))
+        return tuple((key, rule) for key in construction(item)) + guided_targets(document, item, rule)
     result = []
     for key, ref in mirror_bindings.references(item):
         try:

@@ -3,10 +3,14 @@
 from dataclasses import replace
 from threading import Event
 
+import pytest
+
 from anthroforge.application import routing_evaluation
 from anthroforge.core.results import EvaluationResult
 from anthroforge.core.routing_obstacles import targets
 from tests.test_automatic_routing import cube, curve, ready
+
+pytestmark = pytest.mark.routed
 
 
 def body(session):

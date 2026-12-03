@@ -68,6 +68,7 @@ def packed(
     values = inflations(item, side)
     regions, buffers = fixed_regions(item)
     result = Source(base=base.handle, rest=rest.handle, own=own.handle, side=1 + (side == "b"))
+    result.chart = options["chart"].handle if options.get("chart") is not None else 0
     result.frame[:] = options.get("frame", IDENTITY)
     result.reverse, result.cropped = item.reverse, item.crop.enabled
     result.crop[:] = (*item.crop.origin, *item.crop.normal, item.crop.positive)

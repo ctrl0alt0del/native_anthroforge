@@ -23,7 +23,7 @@ def test_usable_reference_with_stale_settings_warns_but_allows_fitting(session):
     topology(session)
     build(session)
     assert session.command("skin.status")["operations"]["fit"]["available"]
-    session.command("skin.configure", section="envelope_settings", values={"gap_strength": 0.25})
+    session.command("skin.configure", section="topology_settings", values={"target_quads": 9000})
     status = session.skin_status.snapshot()
     assert status.operations["fit"].available and status.operations["fit"].warnings
     assert status.operations["export"].available and status.operations["export"].warnings

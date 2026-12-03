@@ -9,7 +9,8 @@ import pytest
 from anthroforge.application import skin_avbd_capture, skin_codec, skin_contributor_queries
 from anthroforge.application import skin_avbd_identity as identity
 from anthroforge.application import skin_builder_configuration as builders
-from anthroforge.core.skin import Skin, SkinContributor
+from anthroforge.core.skin import SkinContributor
+from anthroforge.application.storage import decode_guiding_surface
 from anthroforge.core.skin_avbd_settings import AvbdConfiguration
 from anthroforge.core.skin_draft import AppliedDraftConfiguration
 from tests.test_skin_avbd_checkpoints import captures
@@ -27,44 +28,42 @@ def test_root_count_authoring_roundtrip_and_undo_leave_topology_unchanged(sessio
     configure(session, 802)
     path = tmp_path / "root-count.anthroforge"
     session.command("save", path=str(path), blocked_policy="wait")
-    assert builders.decode(session.document.skin).root_vertices == 802
+    assert builders.decode(session.document.guiding_surface).root_vertices == 802
     assert session.document.skin.topology_settings == before.topology_settings
     session.command("undo")
     assert session.document.skin == before
     session.command("open", path=str(path))
-    assert builders.decode(session.document.skin).root_vertices == 802
-    assert builders.decode(skin_codec.decode({}), "AVBD").root_vertices == 402
+    assert builders.decode(session.document.guiding_surface).root_vertices == 802
+    assert builders.decode(decode_guiding_surface({}), "AVBD").root_vertices == 402
 
 
 @pytest.mark.parametrize("count", [3, 500001, True, 402.5, "402"])
 def test_invalid_root_counts_are_rejected_without_editing(session, count):
     before = session.document
-    with pytest.raises(ValueError, match="initial root vertices"):
+    with pytest.raises(ValueError, match="(?i)initial root vertices"):
         configure(session, count)
     assert session.document == before
 
 
 def test_pending_root_count_capture_uses_applied_configuration(session):
     configure(session, 402)
-    skin = session.document.skin
+    skin = session.document.guiding_surface
     applied = AppliedDraftConfiguration(skin.draft_settings.configuration(), 1)
     skin = builders.configure(replace(skin, applied_draft=applied), "AVBD", dict(root_vertices=802))
-    document = replace(session.document, skin=skin)
+    document = replace(session.document, guiding_surface=skin)
     captured = builders.projected(document, builders.automatic(skin))
     assert captured_count(captured) == 402 and captured_count(document) == 802
-    other = builders.configure(skin, "FIELD", dict(gap_strength=0.4))
-    assert builders.decode(other, "AVBD").root_vertices == 802
 
 
 def captured_count(document):
     return skin_avbd_capture.recipe_settings(SimpleNamespace(document=document))["root_vertices"]
 
 
-def test_quad_budgets_do_not_change_draft_configuration_or_root_count():
-    skin = Skin(
+def test_quad_budgets_do_not_change_draft_configuration_or_root_count(session):
+    skin = replace(session.document.skin,
         contributors=(SkinContributor("bone", density_mode="SUBTREE_BUDGET", target_quads=9000),)
     )
-    assert builders.decode(skin, "AVBD") == AvbdConfiguration()
+    assert builders.decode(replace(session.document, skin=skin).guiding_surface, "AVBD") == AvbdConfiguration()
 
 
 def test_enclosing_budget_resolves_nearest_explicit_ancestor_and_document():

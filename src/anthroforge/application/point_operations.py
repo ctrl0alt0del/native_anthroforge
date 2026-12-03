@@ -5,17 +5,19 @@ from typing import Any
 
 from anthroforge.core.points import Anchor, Point
 
-from . import anchor_capture, object_creation, object_operations
+from . import anchor_capture, guide_landmarks, object_creation, object_operations
 from .operations import require_name
 
 
-def create(session: Any, name: str = "Point", position: Any = None, **placement: Any) -> str:
+def create(session: Any, name: str = "Point", position: Any = None, guided: bool = False, **placement: Any) -> str:
     state = object_creation.placement(
         session, placement.get("parent", ""), placement.get("owner", ""), placement.get("values")
     )
     item = Point(
         name=require_name(name), position=tuple(position or session.workspace.cursor), **state
     )
+    if guided:
+        item = guide_landmarks.placed_point(session, item, item.position, placement.get("layer", ""))
     session.replace_document(objects=(*session.document.objects, item))
     return item.id
 
@@ -33,7 +35,10 @@ def update(session: Any, target: str, position: Any) -> None:
         raise ValueError(
             "Move an Anchor through explicit rebind; its anatomical binding is retained otherwise."
         )
-    object_operations.install(session, replace(item, position=tuple(position)))
+    from .guide_landmarks import placed_point
+
+    updated = placed_point(session, item, position) if item.guide else replace(item, position=tuple(position))
+    object_operations.install(session, updated)
 
 
 def anchor(

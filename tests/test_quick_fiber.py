@@ -30,6 +30,7 @@ def placed(session, target):
     return fibers[0]
 
 
+@pytest.mark.routed
 def test_quick_fiber_routes_before_publication_and_is_one_undo(session):
     target = cube(session)
     count = len(session.history.entries)
@@ -84,6 +85,7 @@ def cancel_creation(session, target):
     assert not session.document.objects
 
 
+@pytest.mark.routed
 def test_failed_initial_route_never_publishes_a_straight_fiber_or_seed(session):
     target = cube(session)
     session.command("import", path=str(CUBE), parent=target, units=1.0)
@@ -100,6 +102,7 @@ def test_failed_initial_route_never_publishes_a_straight_fiber_or_seed(session):
     assert any("unrelated surface" in j.error for j in session.scheduler.jobs)
 
 
+@pytest.mark.routed
 def test_quick_routed_fiber_preserves_pin_targets_when_its_parent_moves(session):
     target = cube(session)
     fiber = placed(session, target)

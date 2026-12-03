@@ -5,7 +5,7 @@ from typing import Any
 from uuid import uuid4
 
 from anthroforge.core.construction import Curve
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import Point
 from anthroforge.core.surfaces import Surface
 
 from . import curve_copy, curve_independence, junction_copies, surface_independence
@@ -21,7 +21,7 @@ def required(document: Any, root: str) -> set[str]:
             use.curve
             for key in pending
             if isinstance(item := document.object(key), Surface)
-            for use in item.curves
+            for use in item.inputs
         }
         curves = {key for key in found | children if isinstance(document.object(key), Curve)}
         pending = (children | surface_independence.required_sources(document, curves)) - found
@@ -47,7 +47,7 @@ def record(item: Any, copier: Copies) -> Any:
     changed = (
         curve_independence.remapped_surface(item, mapping) if isinstance(item, Surface) else item
     )
-    if not isinstance(item, (Anchor, Surface)):
+    if not isinstance(item, (Point, Surface)):
         raise ValueError("This construction graph has no independent-copy contract.")
     return remapped_record(changed, mapping)
 

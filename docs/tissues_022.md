@@ -35,6 +35,8 @@ Deleting the tissue preserves its sources. Referenced sources cannot be deleted 
 
 ## Shape the result
 
+A point-based muscle keeps the material direction of its authored guide triangle. If that triangle survives a guide edit, the muscle follows its deformation. If remeshing replaces it, the muscle follows the recovered point and surface normal. Turning or reordering a replacement triangle within the same plane leaves the muscle's direction unchanged. When an older automatically updated point muscle opens on a rebuilt guide, its base and dependent tissue stages refresh together.
+
 The inspector exposes the main part and any branches, with Side A/B when enabled.
 Choose an inflation mode compatible with the source, then edit Amount and its controls.
 Control Point mode offers **Move control in viewport** with the usual gizmo and undo.
@@ -71,8 +73,9 @@ Coordinates remain read-only. Remove/change referencing constraints before delet
 **Constraints** supports Fixed/Soft masks, feathering, strength and offsets. Source-relative
 goals are the default; explicit target binding captures another anatomical surface's role.
 The structural backing stays exact even if a soft backing region is also authored.
-Contradictory fixed goals report an error. **Material crop** clips supported muscle-grid
-results in the source domain; cut edges do not become attachments or zero-height boundaries.
+Contradictory fixed goals report an error. In 0.4.5, use **Inspect tissue → Cross-section**
+for a cutaway. Guide layers and final skin retain the complete muscle as the plane moves.
+Earlier projects retain existing authored material cuts.
 
 ## Bind to tissue and stack layers
 
@@ -147,7 +150,7 @@ cache activity and retained-resource ownership. F12 remains bug/recommendation r
   The default affects visible surface samples. **Paint Through** explicitly includes hidden
   samples. Base-domain weights can affect both tissue sides through shared material samples.
   **Explain constraints at a point** also shows goal/result witnesses and residual distance.
-- **Inspect tissue → Cross-section** enables a movable X/Y/Z plane. It cuts the selected
+- **Inspect tissue → Cross-section** enables a movable X/Y/Z or custom plane. It cuts the selected
   tissue and its displayed comparison stage; **Cut surrounding geometry** broadens the
   view. **Flip visible side** reverses the cut. Contours remain available without cutaway.
   These views never edit or cap the tissue.

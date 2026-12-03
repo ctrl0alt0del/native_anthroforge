@@ -146,11 +146,15 @@ def test_final_skin_deformation_reserves_quality_kernel_team():
 
 
 @pytest.mark.parametrize("builder,threads", [("FIELD", 4), ("AVBD", 0)])
-def test_draft_claims_follow_captured_builder_not_pending_selection(session, builder, threads):
+def test_draft_claims_follow_captured_builder_not_pending_selection(session, monkeypatch, builder, threads):
     from anthroforge.application import skin_job_intents, skin_jobs
     from anthroforge.application.skin_builder_configuration import projected
     from anthroforge.core.skin_draft import configuration
 
+    from dataclasses import replace
+    from anthroforge.application.skin_builder_registry import BUILDERS
+
+    monkeypatch.setitem(BUILDERS, "FIELD", replace(BUILDERS["AVBD"], worker_threads=4))
     intent = skin_job_intents.Intent(configuration(builder, {}), session.skin_pipeline.epoch)
     job = skin_jobs.make_job(session, "envelope", 0, intent)
     pending = "AVBD" if builder == "FIELD" else "FIELD"

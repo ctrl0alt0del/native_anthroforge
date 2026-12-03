@@ -41,7 +41,7 @@ def test_region_hover_pick_cancel_and_accept_are_coherent(controller):
     assert controller.session.history.cursor == cursor + 1
     controller.run("undo", {})
     controller.session.wait(30)
-    assert not controller.session.document.object(target).stack_relationships
+    assert controller.session.document.object(target).stack_relationships == before.object(target).stack_relationships
 
 
 def test_cancel_and_stale_draft_preserve_authored_relationships(controller):
@@ -56,7 +56,7 @@ def test_cancel_and_stale_draft_preserve_authored_relationships(controller):
     assert tool.state["error"]
     with pytest.raises(ValueError, match="inputs changed"):
         tool.commit()
-    assert not controller.session.document.object(target).stack_relationships
+    assert controller.session.document.object(target).stack_relationships == before.object(target).stack_relationships
 
 
 @pytest.mark.parametrize(
@@ -64,6 +64,7 @@ def test_cancel_and_stale_draft_preserve_authored_relationships(controller):
 )
 def test_headless_rejects_unavailable_material_faces_and_stale_topology(session, regions, topology):
     _, provider, target = assembly(session)
+    previous = session.document.object(target).stack_relationships
     with pytest.raises(ValueError, match="part|selection|topology"):
         session.command(
             "tissue.stacking.relationship",
@@ -73,7 +74,7 @@ def test_headless_rejects_unavailable_material_faces_and_stale_topology(session,
             regions=regions,
             topology=topology,
         )
-    assert not session.document.object(target).stack_relationships
+    assert session.document.object(target).stack_relationships == previous
 
 
 def test_native_region_side_lookup_excludes_generated_rims(session):

@@ -1,0 +1,81 @@
+{
+  "project": "Layered obliques",
+  "mode": "wrap0.85",
+  "sites": 13009,
+  "physical_inputs": 58,
+  "baseline": {
+    "wrap0.85-full": {
+      "prepare_s": 3.3559221000032267,
+      "native_solve_s": 60.0801676,
+      "elapsed_s": 63.83722370000032
+    },
+    "wrap0.85-repeat": {
+      "prepare_s": 3.348443300001236,
+      "native_solve_s": 58.4104098,
+      "elapsed_s": 62.17207690000214
+    },
+    "qualified": {
+      "prepare_s": 3.35904329999903,
+      "native_solve_s": 58.6615149,
+      "elapsed_s": 62.42918490000011
+    }
+  },
+  "profiled_preparations": [
+    {
+      "cells_wall_s": 0.5996720000002824,
+      "union_and_connectivity_s": 0.05103890000100364,
+      "remesh_s": 2.9716932000010274,
+      "prepare_s": 3.6248828999996476,
+      "prepare_other_s": 0.0024787999973341357,
+      "qhull_count": 58,
+      "qhull_worker_sum_s": 0.07436950000919751,
+      "qhull_wall_union_s": 0.06903910000619362,
+      "remesher_exe_s": 2.8832390000025043
+    },
+    {
+      "cells_wall_s": 0.5894699999989825,
+      "union_and_connectivity_s": 0.05334270000093966,
+      "remesh_s": 2.8356783999988693,
+      "prepare_s": 3.480383399997663,
+      "prepare_other_s": 0.0018922999988717493,
+      "qhull_count": 58,
+      "qhull_worker_sum_s": 0.07260519999908865,
+      "qhull_wall_union_s": 0.05900939999628463,
+      "remesher_exe_s": 2.7563007999997353
+    },
+    {
+      "cells_wall_s": 0.5535693999991054,
+      "union_and_connectivity_s": 0.05431419999877107,
+      "remesh_s": 2.851652200002718,
+      "prepare_s": 3.4611435000006168,
+      "prepare_other_s": 0.0016077000000223052,
+      "qhull_count": 58,
+      "qhull_worker_sum_s": 0.07379360000413726,
+      "qhull_wall_union_s": 0.06172970000989153,
+      "remesher_exe_s": 2.772253600000113,
+      "total_s": 63.71372750000228,
+      "avbd_s": 59.8338127,
+      "accepted_hashes_match": true
+    }
+  ],
+  "mesh_sha256": {
+    "seed": {
+      "latest.bin": "0426bb5e0836c574ddb01502980c4e9777239b702f7ef6ae677c7a058c156ea3",
+      "faces.bin": "e4ef07f7e787189dd164832bd4c265a92852fd683bff73ca0d7656caa19ecd07"
+    },
+    "validated": {
+      "latest.bin": "0507e6aa761b0f7f8e590ec1decbd24206e95ce7b84aad6777ab09b30d645ffd",
+      "faces.bin": "e4ef07f7e787189dd164832bd4c265a92852fd683bff73ca0d7656caa19ecd07"
+    }
+  },
+  "timing_method": {
+    "cells_wall_s": "From entry to return of native_cells; includes four-worker hull preparation, padding and file operations.",
+    "qhull_worker_sum_s": "Sum of time inside 58 scipy.spatial.ConvexHull constructors.",
+    "qhull_wall_union_s": "Union of the 58 overlapping constructor time intervals; part of cells_wall_s.",
+    "union_and_connectivity_s": "End of hull preparation to start of enclosing remesh, including decomposition to verify connectedness.",
+    "remesh_s": "Enclosing remesh, including mesh exchange, CGAL process and output connectivity test.",
+    "remesher_exe_s": "Wall time of the standalone alpha-wrap process, within remesh_s.",
+    "avbd_s": "Native resident job time including its internal checks, from capacity-attempts.json.",
+    "verification": "All three preparations reproduced both seed buffers byte for byte. The full replay also reproduced both accepted buffers."
+  }
+}

@@ -194,6 +194,7 @@ ApplicationWindow {
                 Shortcuts { objectName: "shortcutPanel"; visible: inspectorHeader.shortcuts && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset }
                 Inspector { category:inspectorHeader.category; id: inspector; objectName: "inspector"; visible: inspectorHeader.page==="Shape" && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset; onPickAnchor: function(mode) { viewport.anchorMode = mode; }; onDeleteRequested: entity => deleteDialog.request(entity); onImageRequested: parentId => imageFile.request(parentId,viewport.imageAlignmentAxis) }
                 InspectionPane { objectName:"inspectionPane"; visible:inspectorHeader.page==="Inspect" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
+                GuidingSurfacePane { objectName:"guidingSurfacePane"; visible:inspectorHeader.page==="Guide" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
                 SkinPane { objectName:"skinPane"; visible:inspectorHeader.page==="Skin" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
                 UiScrollView {
                     id: drawingSettings; visible: App.drawingTools.state.active

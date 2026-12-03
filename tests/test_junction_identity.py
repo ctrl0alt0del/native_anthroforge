@@ -1,6 +1,7 @@
 """Conversions and copied anatomical assemblies retain explicit internal junctions."""
 
 import numpy as np
+import pytest
 
 from tests.test_curve_conversion import preview
 from tests.test_curve_conversion import source as curve
@@ -24,6 +25,7 @@ def test_sampled_conversion_preserves_interior_junction_identity(session):
     assert session.document.object(b).result.status == "ready"
 
 
+@pytest.mark.routed
 def test_routing_conversion_requires_shared_constraints(session):
     a, b = curve(session), curve(session)
     session.command(

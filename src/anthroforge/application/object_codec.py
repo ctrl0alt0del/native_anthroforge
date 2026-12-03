@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Any
 
-from anthroforge.core.construction import Curve, CurvePoint
+from anthroforge.core.construction import Curve
 from anthroforge.core.curve_engines import fields as curve_fields
 from anthroforge.core.curve_uses import CurveUse
 from anthroforge.core.entities import Attachment
@@ -20,8 +20,8 @@ from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.core.surfaces import Surface, SurfaceAlignment
 from anthroforge.core.tissues import TissueVCP
 
-from . import surface_reference_codec, tissue_codec
-from .construction_codec import result_fields, tuples
+from . import surface_reference_codec, tissue_codec, vcp_format
+from .construction_codec import knot, result_fields, tuples
 
 KINDS = {
     Curve: "curve",
@@ -31,12 +31,13 @@ KINDS = {
     Point: "point",
     Anchor: "anchor",
     Membrane: "membrane",
-    TissueVCP: "tissue",
+    TissueVCP: vcp_format.GUIDED,
 }
 
 
 def encode(item: Authored) -> dict[str, Any]:
-    return {"kind": KINDS[type(item)], "state": asdict(item)}
+    state = asdict(item)
+    return {"kind": KINDS[type(item)], "state": state}
 
 
 def decode(data: dict[str, Any]) -> Authored:
@@ -48,7 +49,7 @@ def decode(data: dict[str, Any]) -> Authored:
         return decode_surface(kind, state)
     if kind in ("point", "anchor"):
         return tissue_codec.point(kind, state)
-    if kind == "tissue":
+    if kind == vcp_format.GUIDED:
         return tissue_codec.tissue(state)
     if kind == "reference_image":
         return decode_image(state)
@@ -56,8 +57,13 @@ def decode(data: dict[str, Any]) -> Authored:
 
 
 def decode_surface(kind: str, state: dict[str, Any]) -> Surface:
+    from anthroforge.core.guide_landmarks import GuideLandmark
+
+    if state.get("guide_interior"):
+        state["guide_interior"] = GuideLandmark(**tuples(state["guide_interior"]))
     state["mirror_plane"] = SymmetricHalf(**state.get("mirror_plane", {}))
     state["curves"] = tuple(CurveUse(**tuples(use)) for use in state["curves"])
+    state["guide_boundaries"] = tuple(CurveUse(**tuples(use)) for use in state.get("guide_boundaries", ()))
     state["alignment"] = tuple(
         SurfaceAlignment(**tuples(row)) for row in state.get("alignment", ())
     )
@@ -74,7 +80,7 @@ def decode_image(state: dict[str, Any]) -> ReferenceImage:
 def decode_curve(kind: str, state: dict[str, Any]) -> Curve:
     state = curve_fields(state)
     state["symmetric"] = SymmetricHalf(**state["symmetric"]) if state.get("symmetric") else None
-    state["points"] = tuple(CurvePoint(**tuples(point)) for point in state["points"])
+    state["points"] = tuple(knot(point) for point in state["points"])
     if kind == "fiber":
         state["bindings"] = tuple(decode_binding(binding) for binding in state["bindings"])
         state["edit"] = decode_edit(state.get("edit"))

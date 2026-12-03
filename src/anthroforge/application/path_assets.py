@@ -1,6 +1,7 @@
 """Accepted paths retain the authored inputs needed by downstream control deformers."""
 
 from dataclasses import dataclass, replace
+from typing import Any
 
 from anthroforge.core.construction import Curve
 from anthroforge.core.results import EvaluationResult
@@ -14,6 +15,8 @@ class PathAsset:
     path: paths.Path
     authored: Curve
     diagnostics: Report | None = None
+    guide_asset: str = ""
+    guide_faces: Any = None
 
 
 def evaluate(engine: GeometryEngine, curve: Curve, cancel: int = 0) -> PathAsset:

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
+from .guide_landmarks import GuideLandmark
 from . import construction as c
 from . import (
     fibers,
@@ -69,12 +70,13 @@ SCHEMAS: dict[type, dict[str, Field]] = {
     SurfaceReference: dict(target=SUPPORT, instance=MAPPED),
     SurfaceBinding: dict(material_asset=RESOURCE),
     CapturedSurface: dict(material_asset=RESOURCE),
+    GuideLandmark: dict(asset=RESOURCE, contributors=MAPPED),
     Attachment: dict(material_asset=RESOURCE, parent_instance=MAPPED),
     AttachmentReceipt: dict(parent=MAPPED, parent_asset=RESOURCE),
     junctions.Junction: dict(id=ID),
     junctions.PointRef: dict(curve=SOURCE, point=MAPPED),
     surfaces.SurfaceAlignment: dict(point=MAPPED, stations=Field("pairs")),
-    surfaces.Surface: dict(main=MAPPED, accepted_parts=MAPPED),
+    surfaces.Surface: dict(main=MAPPED, accepted_parts=MAPPED, accepted_chart=RESOURCE),
     SurfaceBranch: dict(id=ID, boundary=SOURCE, curves=SOURCE, junctions=SOURCE),
     ReferenceImage: dict(source=RESOURCE),
     TissueVCP: dict(source=SOURCE),
@@ -82,7 +84,7 @@ SCHEMAS: dict[type, dict[str, Field]] = {
         id=ID, binding_asset=RESOURCE, material_asset=RESOURCE
     ),
     tissue_settings.TissuePart: dict(id=MAPPED),
-    tissue_base.TissueBaseState: dict(parts=MAPPED),
+    tissue_base.TissueBaseState: dict(parts=MAPPED, chart=RESOURCE),
     tissue_material.TissueMaterialState: dict(
         base=RESOURCE, rest=RESOURCE, own=RESOURCE, final=RESOURCE, crop_base=RESOURCE
     ),

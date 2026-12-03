@@ -4,16 +4,14 @@ import numpy as np
 import pytest
 
 from anthroforge.application.source_graph_copy import required
-from anthroforge.core.fibers import Fiber
-from tests.test_anchor_operations import scene
-from tests.test_fiber_creation import bind
+from anthroforge.core.construction import Curve
+from tests.test_tissue_presets import source as guided_source
 from tests.test_junction_workflow import reference
-from tests.test_surface_workflow import curve
 from tests.test_tissue_parts_workflow import branched_tissue
 from tests.test_tissue_workflow import assembly, mesh, roundtrip
 
 
-def test_shared_membrane_copy_is_independent_and_keeps_external_bone_binding(session, tmp_path):
+def test_guided_surface_copy_owns_its_rails_and_boundary_and_follows_the_guide(session, tmp_path):
     bone, source, target = assembly(session)
     before = mesh(session, target)
     graph = required(session.document, source)
@@ -36,7 +34,7 @@ def exercise_copy(session, source, copied, bone, target, before):
     session.wait()
     np.testing.assert_allclose(mesh(session, target), before, atol=1e-12)
     fibers = [session.document.object(u.curve) for u in session.document.object(copied).curves]
-    assert all(isinstance(f, Fiber) and {b.target for b in f.bindings} == {bone} for f in fibers)
+    assert all(f.engine == "GEODESIC" and all(p.guide is not None for p in f.points) for f in fibers)
     session.command("scp.transform", entity=bone, values=[0, 0, 0.2, 0, 0, 0, 1, 1, 1])
     session.wait()
     np.testing.assert_allclose(mesh(session, target), before + [0, 0, 0.2], atol=1e-8)
@@ -69,7 +67,7 @@ def verify_branch_copy(session, target, copied, branch, before):
         incident = [
             c
             for c in session.document.objects
-            if isinstance(c, Fiber) and any(p.junction == key for p in c.points)
+            if isinstance(c, Curve) and any(p.junction == key for p in c.points)
         ]
         assert len(incident) == 2 and {c.id for c in incident} <= required(session.document, copied)
     np.testing.assert_allclose(mesh(session, target), before, atol=1e-12)
@@ -77,8 +75,7 @@ def verify_branch_copy(session, target, copied, branch, before):
 
 @pytest.mark.parametrize("kind", ["POINT", "CURVE"])
 def test_anchor_and_fiber_source_copy_preserves_accepted_geometry(session, kind):
-    parent, _, anchor = scene(session)
-    source = anchor.id if kind == "POINT" else bind(session, parent, curve(session, 0)).id
+    source = guided_source(session, "CLOSED_BULK" if kind == "POINT" else "RIM")
     target = session.command("tissue.create", source=source, preset="CUSTOM")
     session.wait()
     before = mesh(session, target)

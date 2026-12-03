@@ -12,7 +12,6 @@ from anthroforge.core.results import EvaluationResult, Port
 from anthroforge.core.surfaces import Surface
 
 from . import (
-    anchor_capture,
     dependencies,
     fiber_tasks,
     junction_copies,
@@ -20,7 +19,6 @@ from . import (
     surface_evaluation,
     surface_results,
 )
-from .assets import Asset
 from .construction_policy import revisions
 from .curve_copy_resources import Copies
 from .resources import Resources, references
@@ -35,7 +33,6 @@ def compute(session: Any, spec: Any, payload: Any, cancel: Any) -> Any:
         document, objects=(*document.objects, *objects), junctions=(*document.junctions, *links)
     )
     objects = evaluated_surfaces(session, draft, resources, objects, cancel)
-    objects = with_tissue(objects, spec)
     draft = replace(draft, objects=(*document.objects, *objects))
     objects = tuple(provenance(draft, item) for item in objects)
     return document, objects, links, retained(resources, objects)
@@ -49,20 +46,11 @@ def construction(
     for item in document.objects:
         if item.id not in spec.selected:
             continue
-        if isinstance(item, Point):
-            rows.append(point(session, spec.anchor, document, copier.resources, cancel))
-        elif item.id in captures:
+        if item.id in captures:
             rows.append(fiber(session, captures[item.id], document, copier.resources, cancel))
         else:
             rows.append(copied(item, spec, copier))
     return tuple(rows)
-
-
-def point(session: Any, spec: Any, document: Any, resources: Any, cancel: Any) -> Any:
-    _, item = anchor_capture.compute(session, spec, (document, resources), cancel)
-    return replace(
-        item, result=EvaluationResult(revision=1, authored_revision=item.construction_revision)
-    )
 
 
 def fiber(session: Any, spec: Any, document: Any, resources: Any, cancel: Any) -> Any:
@@ -92,29 +80,18 @@ def evaluated_surfaces(
 
 
 def surface(session: Any, document: Any, resources: Any, item: Any, cancel: Any) -> Any:
-    mesh = surface_evaluation.evaluate(session.engine, document, resources, item, cancel.handle)
+    mesh = surface_evaluation.product(session.engine, document, resources, item, cancel.handle)
     key = str(uuid4())
-    resources.meshes[key] = Asset(mesh, "generated", "", 1.0, False)
+    item = surface_results.register(resources.meshes, item, mesh, key, "generated")
     return surface_results.accepted(item, EvaluationResult(key, 1, item.construction_revision))
-
-
-def with_tissue(objects: tuple[Any, ...], spec: Any) -> tuple[Any, ...]:
-    from .tissue_operations import definition
-
-    if not spec.tissue:
-        return objects
-    identity, name, preset = spec.tissue
-    source = next(item for item in objects if item.id == spec.identities[spec.source])
-    return (*objects, replace(definition(source, name, preset), id=identity))
 
 
 def provenance(document: Any, item: Any) -> Any:
     if not isinstance(item, (Point, Curve, Surface)):
         return item
     inputs = dependencies.ports(document, Port(item.id, output(item)))
-    pending = tuple(
-        sorted({p.owner for p in inputs if document.object(p.owner).result.status == "pending"})
-    )
+    owners = {p.owner for p in inputs}
+    pending = tuple(sorted(k for k in owners if k in document.registry.records and document.object(k).result.status == "pending"))
     return replace(
         item, result=replace(item.result, inputs=revisions(document, inputs), pending=pending)
     )

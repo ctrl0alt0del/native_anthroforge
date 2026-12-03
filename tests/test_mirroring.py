@@ -124,6 +124,7 @@ def test_plane_change_updates_bound_anchor_without_rebinding(session, assembly):
     )
 
 
+@pytest.mark.routed
 def test_routed_source_automatically_avoids_reflected_obstacle(session):
     root, key = routed_obstacle(session)
     session.command("wait")

@@ -9,7 +9,8 @@ from tests.conftest import CUBE
 from tests.test_mesh_replacement import assessment, mirrored_scene
 from tests.test_skeleton_update_commands import prepare, replacement
 from tests.test_tissue_preview import ready
-from tests.test_tissue_retarget import assess, replacement_membrane
+from tests.test_tissue_retarget import assess
+from tests.test_tissue_workflow import footprint
 from tests.test_tissue_workflow import assembly as tissue_assembly
 
 
@@ -44,7 +45,7 @@ def test_replacement_captures_mirrors_with_shared_buffers(session):
 
 def test_retarget_reads_prepared_geometry_not_live_tissue(session):
     bone, _, target = tissue_assembly(session)
-    token, _ = assess(session, target, replacement_membrane(session, bone))
+    token, _ = assess(session, target, footprint(session, offset=0.04))
     result = captured(session, "tissue_retarget", token)
     after = next(r for r in result.layers if r.subject == target and r.side == "after")
     candidate = session.tissue_retarget.asset

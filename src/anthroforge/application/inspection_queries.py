@@ -22,12 +22,10 @@ def definition(kind: str) -> Query:
 
 def definitions() -> dict[str, Query]:
     from . import route_inspection as route
-    from . import stacking_inspection as stacking
     from . import tissue_sections as sections
 
     return dict(
         auxiliary_queries(),
-        stacking=Query(stacking.validate, stacking.signature, stacking.compute, stacking.workload),
         section=Query(sections.validate, sections.signature, sections.compute, sections.workload),
         route=Query(route.validate, route.signature, route.compute, route.workload),
         shortcut=shortcut_query(),

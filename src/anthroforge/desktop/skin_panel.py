@@ -4,9 +4,10 @@ from dataclasses import asdict
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from anthroforge.application import skin_builder_configuration, skin_pipeline_status, skin_reports
+from anthroforge.core import enclosure_parameters
+from anthroforge.application import guiding_surface, skin_builder_configuration, skin_pipeline_status, skin_reports
 
-from . import skin_contributor
+from . import skin_contributor, skin_scene
 from .controller_actions import local_path
 from .skin_export import SkinExport
 from .skin_fit_panel import SkinFitPanel
@@ -38,15 +39,15 @@ class SkinPanel(QObject):
         self.changed.emit()
 
     def refresh(self):
-        skin = self.controller.session.document.skin
         session = self.controller.session
-        display = context(self.controller, session)
+        skin, display = session.document.skin, context(self.controller, session)
         if skin is self.current and display == self.display:
             return
-        self.current = skin
-        self.display = display
-        self.values = authored(skin) | dict(
-            display=display[0],
+        self.current, self.display = skin, display
+        self.values = authored(skin, session.document.guiding_surface) | dict(
+            display=display[0], move=session.guide_move.status(),
+            showDrawingLayer=skin_scene.visible(session, "scp_guide"), tissueLayer=tissue_layer(session, display[1]),
+            guides=guide_status(session),
             contributor=skin_contributor.describe(session, display[1]),
             reports=skin_reports.describe(session),
             pipeline=skin_pipeline_status.describe(session),
@@ -74,22 +75,34 @@ class SkinPanel(QObject):
         return self.exporting
 
 
-def authored(skin):
-    data = asdict(skin)
-    data["configuration_state"] = configuration_state(skin)
-    if skin.draft_settings.backend == "FIELD":
-        data["envelope_settings"] = asdict(skin_builder_configuration.decode(skin).settings)
-    if skin.draft_settings.backend == "AVBD":
-        data["avbd_settings"] = asdict(skin_builder_configuration.decode(skin))
+def authored(skin, guide):
+    data = asdict(skin) | {"draft_settings": asdict(guide.draft_settings)}
+    data["configuration_state"] = configuration_state(guide, guide.layers[0].stage)
+    if guide.draft_settings.backend == "AVBD":
+        config = skin_builder_configuration.decode(guide)
+        data["avbd_settings"] = asdict(config)
+        data["parameters"] = enclosure_parameters.inspect(config)
     return data
 
 
-def configuration_state(skin):
+def configuration_state(skin, envelope):
     applied = skin.applied_draft
     if applied is None:
-        return "Saved draft provenance unknown" if skin.envelope.asset else "No accepted draft yet"
+        return "Saved draft provenance unknown" if envelope.asset else "No accepted draft yet"
     pending = skin.draft_settings.configuration() != applied.configuration
     return f"Applied: {applied.configuration.builder}" + (" · settings pending" if pending else "")
+
+
+def guide_status(session):
+    return guiding_surface.states(session)
+
+
+def tissue_layer(session, selected):
+    from anthroforge.core import guide_support
+    from anthroforge.core.tissues import TissueVCP
+
+    item = session.document.registry.records.get(selected)
+    return guide_support.support(session.document, item) if isinstance(item, TissueVCP) else ""
 
 
 def context(controller, session):
@@ -98,7 +111,8 @@ def context(controller, session):
     return (
         session.workspace.skin_display,
         selected,
-        id(item),
-        id(session.document.index.entities),
+        id(item), session.workspace.show_scp_guide, session.workspace.show_vcp_guide,
+        session.document.guiding_surface,
+        id(session.document.index.entities), session.guide_move.phase, session.guide_move.job,
         tuple(skin_pipeline_status.describe(session).items()),
     )

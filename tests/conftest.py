@@ -1,10 +1,30 @@
 from pathlib import Path
+from time import monotonic, sleep
 
 import pytest
 
 from anthroforge.application.session import Session
 
 CUBE = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
+
+
+def wait_until(session, ready, seconds=5):
+    deadline = monotonic() + seconds
+    while True:
+        session.scheduler.tick()
+        if ready():
+            return
+        if monotonic() >= deadline:
+            raise AssertionError(f"Timed out in {ready.__name__}: {session.scheduler.errors}")
+        sleep(0.002)
+
+
+def wait_for_geometry(session, target):
+    def accepted():
+        entity = session.document.index.entities.get(target)
+        return entity is not None and entity.result.status == "ready" and entity.result.asset
+
+    wait_until(session, accepted)
 
 
 @pytest.fixture(autouse=True)
@@ -14,9 +34,8 @@ def isolated_preferences(tmp_path, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def bounded_skin_workers(monkeypatch):
-    from anthroforge.application import skin_field_builder, worker_memory
+    from anthroforge.application import worker_memory
 
-    monkeypatch.setattr(skin_field_builder, "TARGET_RESOLUTION", 24)
     monkeypatch.setattr(worker_memory, "budget", lambda: 64 * 1024**2)
 
 

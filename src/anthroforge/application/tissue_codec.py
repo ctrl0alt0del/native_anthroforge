@@ -31,6 +31,10 @@ def binding(data: dict[str, Any]) -> SurfaceBinding:
 
 
 def point(kind: str, state: dict[str, Any]) -> Point:
+    from anthroforge.core.guide_landmarks import GuideLandmark
+
+    if state.get("guide") is not None:
+        state["guide"] = GuideLandmark(**tuples(state["guide"]))
     if kind == "anchor":
         state["binding"] = binding(state["binding"])
         return Anchor(**state)
@@ -75,11 +79,9 @@ def tissue(state: dict[str, Any]) -> TissueVCP:
 
 
 def completed_states(state: dict[str, Any]) -> None:
-    from . import tissue_stack_codec
     from .tissue_material_codec import decode
 
-    for name in ("base_result", "rest_result", "intrinsic_result", "plan_result", "final_result"):
+    for name in ("base_result", "rest_result", "intrinsic_result", "final_result"):
         state[name] = EvaluationResult(**result_fields(state.get(name, {})))
     for name in ("rest_material", "intrinsic_material", "final_material"):
         state[name] = decode(state.get(name))
-    tissue_stack_codec.decode(state)

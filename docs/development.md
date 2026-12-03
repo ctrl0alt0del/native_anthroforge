@@ -74,12 +74,18 @@ Python code cannot import Blender or Qt. Numerical geometry and optimization loo
 in C++, with owned batched inputs/results across the boundary.
 
 CMake portable-core builds the numerical engine without the Qt viewport bridge. The shared
-`tools/check_core.py` gate runs the complete pytest suite, including Qt input tests, native
+`tools/check_core.py` gate runs the default pytest suite, including Qt input tests, native
 contracts, a headless workshop/save/reopen and wheel checks. CI invokes the same gate on
 Windows and the [cloud setup](cloud_development.md) on Ubuntu 24.04. Consult the recorded
 validation for observed results; a core pass does not certify the graphical desktop or macOS.
 The old root __init__.py is an unrelated Blender stub; preserve it and use the src package
 and configured test paths.
+
+ROUTED curve engine tests are opt-in. Run `python -m pytest -m routed` to select them.
+For the two native ROUTED checks, configure the test build with `-DAF_TEST_ROUTED=ON`,
+build it, then run `ctest --test-dir <build-dir> -R native_routing_`. Set the option
+back to `OFF` to restore the default for that build directory. Geodesic curves and
+shared curve, snapping and collision checks run by default.
 
 The optional addon-check CMake preset still accepts AF_ADDON_SOURCE for the original
 smoothing kernel qualification. It reads source in place and writes only build outputs.

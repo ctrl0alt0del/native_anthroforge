@@ -69,6 +69,8 @@ def test_invalid_copy_is_atomic(session, changes):
 
 def grouped(session):
     _, first, second = assembly(session)
+    session.command("tissue.stacking.relationship", target=second, other=first, mode="AUTO")
+    session.wait()
     before = session.document.object(second)
     session.command("tissue.configure", target=first, changes=dict(group="Front"))
     session.command("tissue.configure", target=second, changes=dict(group="Front"))

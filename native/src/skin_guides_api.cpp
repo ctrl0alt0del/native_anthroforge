@@ -26,6 +26,14 @@ uint64_t af_skin_guides_charts(uint64_t base,uint64_t current,const double* fram
             Eigen::Map<const af::M4>(frame),reverse!=0,cancel));
     } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
 }
+uint64_t af_skin_guides_footprint(uint64_t chart,uint64_t footprint,uint64_t current,const double* frame,int reverse,uint64_t cancel) {
+    try {
+        if(!frame) throw std::runtime_error("Missing FLOW frame.");
+        const auto base=af::mesh(footprint);
+        return af::skin_guides::retain(af::skin_guides::charts(*af::mesh(chart),*af::mesh(current),
+            Eigen::Map<const af::M4>(frame),reverse!=0,cancel,base.get()));
+    } catch(const std::exception& e) {af::set_error(e.what());return 0;}
+}
 uint64_t af_skin_guides_path(uint64_t path,const double* frame,uint64_t cancel) {
     try {
         if(!frame) throw std::runtime_error("Missing FLOW frame.");

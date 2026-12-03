@@ -131,6 +131,9 @@ def refreshed(record: Any, baseline: Any, current: Any, accepted: Any) -> Any:
         rows = {identity(v): v for v in getattr(accepted, group) if identity(v) not in owned}
         rows.update({identity(v): v for v in getattr(current, group) if identity(v) in owned})
         changes[group] = tuple(rows.values())
+    if not (owned & current.index.entities.keys()):
+        changes["guiding_surface"] = replace(current.guiding_surface.published({"scp_guide": accepted.skin_stage("scp_guide")}),
+                                             checkpoints=accepted.guiding_surface.checkpoints)
     changes["editing_scope"] = refreshed_scope(current, accepted, owned)
     changes["formula_results"] = retained_results(current, accepted, changes["driving_shortcuts"])
     return replace(current, **changes)

@@ -59,11 +59,9 @@ ColumnLayout {
         NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,"connector_fullness"]}); label: "Fullness"; length: true; value: panel.part.connector_fullness || 0; onEdited: value=>panel.connector(panel.part.connector_width,value) }
     }
     TissueSmoothing { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"smoothing"]}); visible: panel.muscleMode; settings: panel.part[panel.side]?.smoothing || ({}); diagnostic: panel.item.diagnostics?.find(d=>d.stage==="rest" && d.part===panel.part.id && d.side===panel.side); onEdited: (key,value)=>{const changes={}; changes[key]=value; App.runtime.run("tissue.smoothing",{target:panel.selected.id,part:panel.part.id,side:panel.side,changes:changes});} }
-    TissueCrop { propertyBase: ({target:panel.selected.id,path:["crop"]}); visible: panel.muscleMode; settings: panel.item.crop || ({}); onEdited: (key,value)=>{const changes={}; changes[key]=value; App.runtime.run("tissue.crop",{target:panel.selected.id,changes:changes});} }
     TissueRelaxation { item: panel.item; supported: !panel.muscleMode }
     TissueRegions { item: panel.item; masks: panel.selected.tissue_masks || [] }
     TissueFields { item: panel.item }
-    TissueStacking { item: panel.item; visible: panel.selected.tissue_domain === "SURFACE" }
     UiSection {
         title: "Evaluation"; expanded:false; stateKey:"tissue/evaluation"
         NumericSetting { propertyReference: ({target:panel.selected.id,path:["resolution"]}); label: "Surface resolution"; decimals: 0; value: panel.item.resolution || 24; onEdited: value => panel.configure("resolution",Math.round(value)) }
@@ -75,7 +73,7 @@ ColumnLayout {
     UiSection {
         title:"Apply preset"; expanded:false
         UiCombo { objectName:"tissueApplyPreset"; Layout.fillWidth:true; model:panel.selected.tissue_presets || []; textRole:"name"; valueRole:"id"; currentIndex:Math.max(0,model.findIndex(p=>p.id===panel.item.preset)); hint:"Start from a preset configuration. Resets inflation, relaxation and preset-owned constraints.
-Custom fields, regions, source, crop and stacking stay unchanged."; onActivated:App.runtime.run("tissue.preset.apply",{target:panel.selected.id,preset:currentValue}) }
+Custom fields, regions and source stay unchanged."; onActivated:App.runtime.run("tissue.preset.apply",{target:panel.selected.id,preset:currentValue}) }
     }
     UiField {
         id: nameField; objectName: "tissueName"; Layout.fillWidth: true; Accessible.name: "Tissue name"

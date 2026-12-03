@@ -4,12 +4,10 @@ from dataclasses import replace
 from typing import Any
 
 from anthroforge.core import skin_sources
-from anthroforge.core.results import Port
 from anthroforge.core.skin_pipeline import Condition, plan
 
 from . import (
     skin_assessment,
-    skin_inputs,
     skin_job_intents,
     skin_jobs,
     skin_stages,
@@ -40,17 +38,18 @@ def attach(session: Any) -> Service:
 
 
 def anatomy_key(document: Any) -> Any:
-    document = builders.projected(document, builders.automatic(document.skin))
+    document = builders.projected(document, builders.automatic(document.guiding_surface))
     sources = skin_sources.contributors(document)
-    ports = set().union(*(skin_inputs.source_ports(row) for row in sources))
-    ports |= {Port(row.owner, "base") for row in sources if row.kind == "TISSUE"}
+    from .skin_builder_registry import BUILDERS
+
+    ports = BUILDERS[document.guiding_surface.draft_settings.backend].inputs(document)
     return sources, revisions(document, ports), builder_key(document)
 
 
 def builder_key(document: Any) -> Any:
     from .skin_builder_registry import BUILDERS
 
-    builder = BUILDERS.get(document.skin.draft_settings.backend)
+    builder = BUILDERS.get(document.guiding_surface.draft_settings.backend)
     return builder.signature(document) if builder else ()
 
 
@@ -87,6 +86,7 @@ class Pipeline:
         changed = anatomy_key(current) != anatomy_key(self.before)
         self.armed |= changed or self.new_source_work()
         self.desired |= changed
+        self.dirty |= changed
         if not self.manual:
             self.committed_target(current)
         self.manual = False
@@ -99,9 +99,9 @@ class Pipeline:
         )
 
     def committed_target(self, current: Any) -> None:
-        if current.skin.draft_settings.backend != self.before.skin.draft_settings.backend:
+        if current.guiding_surface.draft_settings.backend != self.before.guiding_surface.draft_settings.backend:
             self.invalidate()
-            self.pending_config = current.skin.draft_settings.configuration()
+            self.pending_config = current.guiding_surface.draft_settings.configuration()
             self.repair, self.desired, self.armed = "envelope", True, True
         if current.skin.update_mode != self.before.skin.update_mode:
             self.handoff = current.skin.update_mode == "FINAL"
@@ -132,19 +132,50 @@ class Pipeline:
         return doc.skin.update_mode == "DRAFT" or self.transition or doc.update_mode != "MANUAL"
 
     def active(self) -> tuple[Any, ...]:
-        return tuple(j for j in self.session.scheduler.active_jobs if j.kind in KINDS)
+        return tuple(j for j in self.session.scheduler.active_jobs if j.active and j.kind in KINDS)
 
     def request(self) -> None:
-        config = self.pending_config or builders.automatic(self.session.document.skin)
+        from . import guiding_surface
+        config = self.pending_config or builders.automatic(self.session.document.guiding_surface)
         doc = builders.projected(self.session.document, config)
+        if guiding_surface.skeletal_sources(doc) and not guiding_surface.current(doc, self.session.resources):
+            if self.session.history.before is None:
+                self.request_scp(doc, config)
+            return
+        from . import guide_layers
+        if not guide_layers.request_next(self, doc, config):
+            self.request_output(doc, config)
+
+    def request_output(self, doc: Any, config: Any) -> None:
+        move = getattr(self.session, "guide_move", None)
+        if move and move.active and doc.skin.update_mode == "FINAL":
+            return
         state = self.session.skin_status.pipeline_inputs(config)
         planned = plan(doc.skin.update_mode, state, self.handoff)
         self.reason = planned.reason
-        stage = self.repair or planned.stage
+        stage = planned.stage if planned.stage == "envelope" else self.repair or planned.stage
         if not self.ready(doc, state, stage):
             return
-        self.repair = ""
+        if stage != "deformation" and self.session.history.before is not None:
+            return
+        if stage == self.repair:
+            self.repair = ""
         self.dispatch(stage, config)
+
+    def request_scp(self, document: Any, config: Any) -> None:
+        from . import guiding_surface
+
+        sources = guiding_surface.skeletal_sources(document)
+        for source in sources:
+            state = skin_assessment.source(document.object(source.owner), self.session.resources)
+            if state.condition != Condition.READY:
+                self.reason = state.reason
+                self.desired = state.condition == Condition.WAITING
+                return
+        if reason := guiding_surface.seed_requirement(document, sources, self.session.resources):
+            self.reason, self.desired = reason, False
+            return
+        self.dispatch("scp_guide", config)
 
     def ready(self, document: Any, state: Any, stage: str) -> bool:
         if state.sources.condition != Condition.READY or not stage:
@@ -161,7 +192,14 @@ class Pipeline:
 
     def dispatch(self, stage: str, config: Any) -> str:
         session = self.session
-        if stage != "envelope":
+        if stage == "scp_guide" or stage.startswith("layer_"):
+            document = builders.projected(session.document, config)
+            waiting = skin_jobs.pending(document, skin_stages.policy(stage).inputs(document))
+            if waiting:
+                self.reason = "Waiting for " + ", ".join(document.object(key).name for key in waiting) + "."
+                self.desired = True
+                return ""
+        if not stage.startswith("layer_") and stage not in ("scp_guide", "envelope"):
             self.handoff = False
         intent = skin_job_intents.capture(session, stage, True, config)
         if stage == "deformation":
@@ -177,12 +215,13 @@ class Pipeline:
         elif state == "succeeded":
             self.pending_config = None
             self.failed_stage, self.retry_config = "", None
-            self.desired = intent.automatic
-            if self.session.document.skin.update_mode == "DRAFT" or job.kind != "skin_envelope":
+            self.desired = intent.automatic or job.key == "skin-scp_guide" or job.key.startswith("skin-layer_")
+            if self.session.document.skin.update_mode == "DRAFT" or job.kind not in ("skin_scp_guide", "skin_envelope"):
                 self.transition = False
+            self.synchronize()
 
     def failed(self, job: Any, intent: Any) -> None:
-        self.failed_stage = job.kind.removeprefix("skin_")
+        self.failed_stage = job.key.removeprefix("skin-")
         self.retry_config = intent.configuration
         self.pending_config = None
         previous = anatomy_key(job.snapshot) if job.snapshot else self.last_key
@@ -195,13 +234,13 @@ class Pipeline:
         self.handoff = False
         self.manual, self.armed = True, True
         self.desired = self.transition = False
-        if stage != "envelope":
+        if not stage.startswith("layer_") and stage not in ("scp_guide", "envelope"):
             skin = self.session.document.skin
             self.session.replace_document(skin=replace(skin, update_mode="FINAL"))
 
     def retry(self) -> str:
         self.invalidate()
-        self.pending_config = self.retry_config or builders.automatic(self.session.document.skin)
+        self.pending_config = self.retry_config or builders.automatic(self.session.document.guiding_surface)
         self.repair = self.failed_stage
         self.desired = self.transition = self.armed = self.dirty = True
         self.request()

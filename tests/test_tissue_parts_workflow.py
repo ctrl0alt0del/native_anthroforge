@@ -3,18 +3,17 @@
 import numpy as np
 
 from tests.conftest import CUBE
-from tests.test_fiber_creation import bind
 from tests.test_junction_workflow import reference
-from tests.test_surface_branches import source_curves
-from tests.test_surface_workflow import surface
+from tests.test_tissue_workflow import geodesic
 from tests.test_tissue_workflow import assembly as ordinary
 from tests.test_tissue_workflow import mesh, roundtrip
 
 
 def attached_curves(session):
-    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    session.command("import", path=str(CUBE), units=1.0)
     session.wait()
-    keys = [bind(session, bone, key).id for key in source_curves(session)]
+    keys = [geodesic(session, row) for row in branch_rails()]
+    session.wait()
     for index, key in enumerate(keys[2:], 1):
         session.command(
             "junction.create",
@@ -25,13 +24,30 @@ def attached_curves(session):
     return keys
 
 
+def branch_rails():
+    stations = (-0.35, -0.18, 0.15, 0.35)
+    return [[(x, y) for x in stations] for y in (0, 0.25)] + [
+        [(x, 0), (x, -0.15), (x + 0.035, -0.32)] for x in stations[1:3]
+    ]
+
+
+def branch_footprint(session, keys):
+    root, top, a, b = branch_rails()
+    polygon = [root[0], a[0], *a[1:], *reversed(b), root[-1], top[-1], top[0]]
+    loop = geodesic(session, polygon, True)
+    session.wait()
+    session.command("surface.create", curves=keys[:2], kind="LOFT", strips=6,
+                    boundaries=[loop], interior=[0.01, 0.1, 0.5])
+    session.wait()
+    return next(o.id for o in session.document.objects if getattr(o, "guide_boundaries", ()))
+
+
 def branched_tissue(session):
     keys = attached_curves(session)
-    base = surface(session, keys[:2])
+    base = branch_footprint(session, keys)
     branch = session.command("surface.branch.add", target=base, boundary=keys[0], curves=keys[2:])
     session.wait()
     target = session.command("tissue.create", source=base)
-    session.command("tissue.configure", target=target, changes=dict(stacking=False))
     session.wait()
     return base, target, branch
 

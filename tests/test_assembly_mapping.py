@@ -22,7 +22,8 @@ def captured(session, tmp_path):
 def prepared(session, source, keys, options=None, destination=None):
     destination = destination or session.document
     return assembly_preparation.prepare(
-        source, keys, options or {}, session.engine, (destination, session.resources), Event()
+        source, keys, {"guide_settings": "keep_destination", **(options or {})},
+        session.engine, (destination, session.resources), Event()
     )
 
 

@@ -41,19 +41,25 @@ def assess(document: Any, resources: Any) -> Status:
 
 def creation(document: Any, resources: Any) -> dict[str, Eligibility]:
     skin = document.skin
-    build = draft_reason(document)
-    topology = "" if skin.envelope.asset in resources.meshes else "Build a skin envelope first."
-    reference = (
-        ""
-        if (skin.pending_topology.asset or skin.topology.asset) in resources.meshes
-        else "Build skin topology first."
-    )
+    requirement = skeletal_requirement(document, resources)
+    build = draft_reason(document) or requirement
+    topology = "" if document.guiding_surface.layers[-1].stage.asset in resources.meshes else "Build a skin envelope first."
+    reference_asset = skin.pending_topology.asset or skin.topology.asset
+    reference = "" if reference_asset in resources.meshes else "Build skin topology first."
     return dict(
         build=allowed(build),
+        scp_guide=allowed(requirement),
         envelope=allowed(build),
-        topology=allowed(topology),
-        reference=allowed(reference or pending_reason(document)),
+        topology=allowed(topology or requirement),
+        reference=allowed(reference or pending_reason(document) or requirement),
     )
+
+
+def skeletal_requirement(document: Any, resources: Any) -> str:
+    from . import guiding_surface
+
+    sources = guiding_surface.skeletal_sources(document)
+    return guiding_surface.collapsed_source(document, sources, resources) if sources else "Add SCP geometry first."
 
 
 def draft_reason(document: Any) -> str:
@@ -62,7 +68,7 @@ def draft_reason(document: Any) -> str:
         return "Add SCP or tissue geometry first."
     from .skin_evaluation import BUILDERS
 
-    key = document.skin.draft_settings.backend
+    key = document.guiding_surface.draft_settings.backend
     if key not in BUILDERS:
         return f"The selected draft builder {key} is unavailable."
     return BUILDERS[key].reason(document)
@@ -114,9 +120,9 @@ def reference_compatibility(document: Any, resources: Any) -> str:
     if set(skin.reference_sources) - resources.meshes.keys():
         return "Retained anatomical material is missing; rebuild the skin reference."
     metadata = json.loads(reference.metadata)
-    previous = tuple((r["owner"], r["kind"], r["instance"]) for r in metadata["sources"])
-    current = tuple((r.owner, r.kind, r.instance) for r in skin_sources.contributors(document))
-    if previous != current:
+    from .skin_assessment import compatible_sources
+
+    if not compatible_sources(document, metadata):
         return "Skin contributors changed; rebuild the skin reference."
     if resources.meshes[skin.final.asset].mesh.counts[0] != len(reference.arrays["vertex_ids"]):
         return "Skin vertex identities changed; rebuild the skin reference."
@@ -192,7 +198,7 @@ class SkinStatusProvider:
 
         self.refresh_key()
         document = self.session.document
-        configuration = configuration or builders.automatic(document.skin)
+        configuration = configuration or builders.automatic(document.guiding_surface)
         if self.pipeline_value is None or self.pipeline_configuration != configuration:
             projected = builders.projected(document, configuration)
             self.pipeline_value = skin_assessment.assess(projected, self.session.resources)

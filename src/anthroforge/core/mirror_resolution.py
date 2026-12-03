@@ -8,7 +8,7 @@ from typing import Any
 from . import attachment_references
 from .entities import SCP
 from .junctions import members
-from .mirroring import MirrorInstance, MirrorRule
+from .mirroring import MirrorInstance, MirrorRule, source
 from .reference_images import ReferenceImage
 from .tissues import TissueVCP
 
@@ -30,9 +30,17 @@ def dependencies(item: Any) -> frozenset[str]:
     definition = getattr(item, "primitive", None) or item
     refs = {u.curve for u in getattr(definition, "curves", ())}
     refs.update(attachment_references.targets(item))
+    refs.update(guide_supports(item))
+    refs.update(use.curve for use in getattr(item, "guide_boundaries", ()))
     if isinstance(item, TissueVCP):
         refs.add(item.source)
     return frozenset(refs)
+
+
+def guide_supports(item: Any) -> frozenset[str]:
+    from .guide_landmarks import physical_contributors
+
+    return frozenset(source(owner) for owner in physical_contributors(item))
 
 
 def required(item: Any) -> frozenset[str]:
@@ -40,6 +48,7 @@ def required(item: Any) -> frozenset[str]:
     refs = {u.curve for u in getattr(definition, "curves", ())}
     if isinstance(item, TissueVCP):
         refs.add(item.source)
+    refs.update(use.curve for use in getattr(item, "guide_boundaries", ()))
     for binding in getattr(item, "deformers", ()):
         if binding.control:
             refs.add(binding.control)
@@ -220,7 +229,7 @@ def incompatible(records: Any, settings: Any, resolved: Any) -> tuple[str, ...]:
     return tuple(
         key
         for key, item in records.items()
-        if attachment_references.targets(item)
+        if (attachment_references.targets(item) or guide_supports(item))
         and len(resolved.get(key, ())) > 1
         and len({(settings[r].axis, settings[r].shift) for r in resolved[key]}) > 1
     )

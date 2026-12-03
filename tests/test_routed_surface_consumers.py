@@ -8,6 +8,8 @@ from tests import routed_surface_scene as scene
 from tests.test_fiber_creation import path
 from tests.test_tissue_workflow import roundtrip
 
+pytestmark = pytest.mark.routed
+
 
 def target_tissue(session):
     objects = scene.create(session)

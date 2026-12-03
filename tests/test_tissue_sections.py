@@ -65,3 +65,20 @@ def test_camera_save_retains_contours_without_rescheduling(controller):
     publish(controller)
     assert tool.reports == before and not tool.timer.isActive()
     assert len(controller.session.scheduler.jobs) == jobs
+
+
+def test_authoring_cut_uses_viewport_mask_and_restores_custom_section(controller):
+    target, view = section(controller)
+    session, before = controller.session, controller.session.document
+    session.command("tissue.crop", target=target, changes=dict(enabled=True, normal=[1, 1, 0]))
+    publish(controller)
+    assert view.axis == 3 and view.applies(target)
+    view.timer.stop()
+    view.submit()
+    session.wait()
+    publish(controller)
+    settings = controller.inspection_export.options("test.afinspection.zip")["tissue"]
+    saved = inspection_report.capture(session, target, False, settings).view["tissue"]["section"]
+    view.cancel()
+    view.restore(saved["settings"], saved["report"])
+    assert view.plane == saved["report"]["plane"] and session.document is before

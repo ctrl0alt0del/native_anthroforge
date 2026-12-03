@@ -110,7 +110,7 @@ def construction_consumers(document: "Document") -> Mapping[str, frozenset[str]]
     users: dict[str, set[str]] = {}
     for item in (*document.entities, *document.objects):
         definition = getattr(item, "primitive", None) or item
-        for use in getattr(definition, "curves", ()):
+        for use in (*getattr(definition, "curves", ()), *getattr(definition, "guide_boundaries", ())):
             users.setdefault(use.curve, set()).add(item.id)
         if isinstance(item, TissueVCP):
             users.setdefault(item.source, set()).add(item.id)
@@ -203,8 +203,8 @@ def validate_bindings(item: Curve, records: Mapping[str, SceneObject]) -> None:
 
 def validate_sources(item: Surface, records: Mapping[str, SceneObject]) -> None:
     from .surface_branches import validate_sources as validate_branches
-
     sources = [records.get(use.curve) for use in item.curves]
+    validate_guided_sources(item, records)
     if isinstance(item, Membrane) and any(not isinstance(source, Fiber) for source in sources):
         raise ValueError("Membrane sources must all be Fibers.")
     if any(not isinstance(source, Curve) for source in sources):
@@ -215,6 +215,23 @@ def validate_sources(item: Surface, records: Mapping[str, SceneObject]) -> None:
     if item.kind == "BRANCHED" and closed != {False}:
         raise ValueError("Branched surfaces require open curves.")
     validate_branches(item, records)
+
+
+def validate_guided_sources(item: Surface, records: Mapping[str, SceneObject]) -> None:
+    if not item.guide_interior and not item.guide_boundaries:
+        return
+    chart = item.kind != "PATCH"
+    if not item.guide_interior or chart != bool(item.guide_boundaries):
+        raise ValueError("A guided loft needs its chart rows, a closed boundary and a selected interior.")
+    for use in item.inputs:
+        curve = records.get(use.curve)
+        if type(curve) is not Curve or curve.engine != "GEODESIC":
+            raise ValueError("All guided surface curves must use GEODESIC.")
+        from .guide_support import identity
+        if identity(curve) != item.guide_interior.layer:
+            raise ValueError(f"{curve.name} is on a different guide layer from {item.name}.")
+        if use in item.guide_boundaries and not curve.closed:
+            raise ValueError("A guided footprint boundary must be closed.")
 
 
 def validate_parenting(objects: tuple[Authored, ...]) -> None:

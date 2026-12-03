@@ -4,8 +4,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from . import skin_evaluation, skin_inputs, skin_reference_evaluation, skin_topology_evaluation
-from .skin_results import IncompleteBuild
+from . import guiding_surface, outer_guide, skin_evaluation, skin_inputs, skin_reference_evaluation, skin_topology_evaluation
+from .skin_results import ComputedStage, IncompleteBuild
 
 
 @dataclass(frozen=True)
@@ -16,16 +16,43 @@ class Policy:
     compute: Callable[..., Any]
 
 
+def skeletal(engine: Any, document: Any, resources: Any, cancel: Any, options: Any = None) -> Any:
+    from anthroforge.core.preferences import Preferences
+
+    result = skin_evaluation.evaluate(engine, document, resources, cancel.handle, skeletal=True,
+                                      minimum_thickness=(options or Preferences()).scp_minimum_thickness)
+    return {"scp_guide": result}
+
+
 def envelope(
     engine: Any, document: Any, resources: Any, cancel: Any, options: Any = None
 ) -> dict[str, Any]:
-    return dict(envelope=skin_evaluation.evaluate(engine, document, resources, cancel.handle))
+    row = document.guiding_surface.layers[-1]
+    from . import guide_layers
+
+    if not guide_layers.current(document, resources, row.id):
+        raise ValueError("Wait for the terminal guide before building Final Skin.")
+    return {"envelope": ComputedStage(resources.meshes[row.stage.asset].mesh, resources.skin[row.stage.data])}
+
+
+def raised(target: str, engine: Any, doc: Any, resources: Any, cancel: Any, options: Any = None) -> Any:
+    return {"layer_" + target: outer_guide.evaluate(engine, doc, resources, cancel.handle, target)}
+
+
+def policy(name: str) -> Policy:
+    if not name.startswith("layer_"):
+        return POLICIES[name]
+    from functools import partial
+    from . import guide_layers
+
+    target = name.removeprefix("layer_")
+    return Policy("Build guiding surface layer", (name,), partial(guide_layers.inputs, target=target), partial(raised, target))
 
 
 def topology(
     engine: Any, document: Any, resources: Any, cancel: Any, options: Any = None
 ) -> dict[str, Any]:
-    key = document.skin.envelope.asset
+    key = document.guiding_surface.layers[-1].stage.asset
     if not key:
         raise ValueError("Build a skin envelope before rebuilding topology.")
     mesh = resources.meshes[key].mesh
@@ -101,6 +128,7 @@ def initialize_topology(
 
 
 POLICIES = {
+    "scp_guide": Policy("Build skeletal guide layer", ("scp_guide",), guiding_surface.inputs, skeletal),
     "downstream": Policy(
         "Build final skin", ("topology", "final"), skin_inputs.reference_build, downstream
     ),

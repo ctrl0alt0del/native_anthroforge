@@ -1,28 +1,48 @@
-"""Hidden GPU qualification of smoothing, material crop and empty-result replacement."""
+"""Hidden GPU qualification of inspection cropping without replacing anatomy."""
+
+from pathlib import Path
 
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuickControls2 import QQuickStyle
-from tissue_scene_acceptance import frames, scene, settle
-from tissue_shapes_acceptance import capture
+from tissue_scene_acceptance import frames, settle
 
 from anthroforge.desktop.controller import Controller
 from anthroforge.desktop.offscreen import Offscreen
 from anthroforge.desktop.runtime import native_runtime
+from tests.test_tissue_workflow import assembly
+
+
+def scene(controller):
+    _, _, target = assembly(controller.session)
+    controller.refresh()
+    controller.selection_view.select(target)
+    controller.run("view.isolate", dict(targets=[target]))
+    hidden = dict(skin_display="NONE", show_scp_guide=False, show_vcp_guide=False)
+    controller.run("workspace.update", hidden)
+    controller.authoring.setEditing(False)
+    controller.tissue_inspection.set_view("final", "", "Overlay")
+    controller.cameraRequested.emit([0, 0, 0.51, -85, 0, 0, 1.6], True)
+    return target
 
 
 def render(controller, renderer, app):
     target = scene(controller)
-    controller.run("tissue.configure", dict(target=target, changes=dict(both_sides=True)))
-    controller.run("tissue.smoothing", dict(target=target, changes=dict(mode="HEIGHT")))
-    capture(controller, renderer, app, "smoothed-envelope")
-    controller.run("tissue.crop", dict(target=target, changes=dict(enabled=True)))
-    capture(controller, renderer, app, "cropped-envelope")
-    controller.run("tissue.crop", dict(target=target, changes=dict(origin=[100, 0, 0])))
-    settle(controller)
-    frames(controller, renderer, app)
-    assert not [r for r in controller.render_model.active_rows() if r["id"] == target]
-    controller.run("tissue.crop", dict(target=target, changes=dict(enabled=False)))
-    capture(controller, renderer, app, "crop-restored")
+    before = controller.session.document.object(target)
+    output = Path("build/022-tissue")
+    output.mkdir(parents=True, exist_ok=True)
+    for name, settings in crop_views():
+        controller.run("tissue.crop", dict(target=target, changes=settings))
+        settle(controller)
+        image = frames(controller, renderer, app)
+        assert image.save(str(output / (name + "-gpu.png")))
+        assert controller.section_tools.applies(target) == settings["enabled"]
+        assert controller.session.document.object(target) == before
+
+
+def crop_views():
+    return (("partial", dict(enabled=True, origin=[0.0317, 0, 0])),
+            ("fully-hidden", dict(enabled=True, origin=[100, 0, 0])),
+            ("restored", dict(enabled=False)))
 
 
 def gpu(app):
@@ -41,4 +61,4 @@ if __name__ == "__main__":
     app = QGuiApplication([])
     with native_runtime():
         gpu(app)
-        print("Hidden GPU crop, empty replacement and restoration passed.")
+        print("Hidden GPU inspection cutaway and restoration passed.")

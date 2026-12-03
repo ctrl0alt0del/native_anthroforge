@@ -9,31 +9,35 @@ from anthroforge.application import object_codec, storage
 from anthroforge.application.resources import referenced
 from anthroforge.application.transform_policy import require_object_transform
 from anthroforge.core import anatomical_surfaces
-from anthroforge.core.construction import CurvePoint
+from anthroforge.core.construction import Curve, CurvePoint
+from anthroforge.core.curve_engines import GeodesicSettings
+from anthroforge.core.guide_landmarks import GuideLandmark
 from anthroforge.core.curve_uses import CurveUse
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber, FiberBinding
-from anthroforge.core.membranes import Membrane
 from anthroforge.core.points import Anchor, Point
 from anthroforge.core.results import EvaluationResult
 from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
 from anthroforge.core.surfaces import Surface
-from anthroforge.core.tissue_settings import TissueInflation, TissuePart, TissueSide
 from anthroforge.core.tissues import TissueVCP
 
 
 def membrane_document():
     bone = SCP("Bone")
-    rows = tuple(fiber(bone, y) for y in (0, 1))
-    surface = Membrane(curves=tuple(CurveUse(row.id) for row in rows))
+    rows = tuple(guide_curve(bone, y) for y in (0, 1))
+    boundary = guide_curve(bone, 0, closed=True)
+    uses = tuple(CurveUse(row.id) for row in rows)
+    surface = Surface(curves=uses, guide_interior=rows[0].points[0].guide, guide_boundaries=(CurveUse(boundary.id),))
     tissue = TissueVCP(source=surface.id)
-    return Document(entities=(bone,), objects=(*rows, surface, tissue)), tissue
+    return Document(entities=(bone,), objects=(*rows, boundary, surface, tissue)), tissue
 
 
-def fiber(bone, y):
-    points = tuple(CurvePoint(position=(x, y, 0)) for x in (0, 1))
-    return Fiber(points, bindings=tuple(FiberBinding(p.id, bone.id) for p in points))
+def guide_curve(bone, y, closed=False):
+    points = []
+    for x, v in ((0, y), (1, y), (0.5, y + 0.25)):
+        witness = GuideLandmark("guide", (0, 1, 2), (1, 0, 0), (x, v, 0), (bone.id,))
+        points.append(CurvePoint(position=witness.position, guide=witness))
+    return Curve(tuple(points), engine_settings=GeodesicSettings(), closed=closed)
 
 
 def test_anchor_and_membrane_preserve_generic_source_contracts():
@@ -54,13 +58,13 @@ def test_point_only_document_needs_no_dummy_scp():
     assert not document.registry.anatomy
 
 
-def test_membrane_cannot_silently_consume_an_unbound_curve():
+def test_guided_surface_rejects_an_ordinary_rail():
     from anthroforge.core.construction import Curve
 
     document, tissue = membrane_document()
     first = document.objects[0]
     unbound = Curve(first.points, id=first.id)
-    with pytest.raises(ValueError, match="Membrane sources"):
+    with pytest.raises(ValueError, match="GEODESIC"):
         replace(document, objects=(unbound, *document.objects[1:]))
 
 
@@ -68,27 +72,27 @@ def test_tissue_rejects_generic_surface_until_attached_conversion():
     document, tissue = membrane_document()
     original = document.object(tissue.source)
     generic = Surface(id=original.id, curves=original.curves)
-    with pytest.raises(ValueError, match="Anchor, Fiber or Membrane"):
-        replace(document, objects=(*document.objects[:2], generic, tissue))
+    with pytest.raises(ValueError, match="guided point"):
+        replace(document, objects=(*document.objects[:-2], generic, tissue))
 
 
-def test_classification_does_not_change_strategies_or_stacking():
+def test_classification_preserves_settings_and_guide_support():
+    from anthroforge.core.guide_support import support
+
     document, tissue = membrane_document()
     fat = replace(tissue, classification="FAT")
     changed = replace(document, objects=(*document.objects[:-1], fat))
     assert changed.object(fat.id).parts == tissue.parts
-    assert fat.stacking == tissue.stacking
+    assert support(changed, fat) == support(document, tissue)
     with pytest.raises(ValueError, match="derived"):
         require_object_transform(fat)
 
 
-def test_surface_only_stacking_is_a_construction_capability():
+def test_guided_tissues_reject_the_retired_stacking_parameter():
     document, tissue = membrane_document()
-    source = document.objects[0]
-    sweep = TissuePart(a=TissueSide(TissueInflation(mode="PROFILE")))
-    candidate = replace(tissue, source=source.id, parts=(sweep,), stacking=True)
-    with pytest.raises(ValueError, match="surface-based"):
-        replace(document, objects=(*document.objects[:-1], candidate))
+    for source in (document.objects[0].id, tissue.source):
+        with pytest.raises(TypeError, match="stacking"):
+            replace(tissue, source=source, stacking=True)
 
 
 def test_final_provider_never_uses_the_display_fallback():
@@ -111,7 +115,7 @@ def test_tissue_results_are_all_owned_by_document_resources():
     }
     tissue = replace(tissue, base_state=TissueBaseState("SURFACE"), **states)
     changed = replace(document, objects=(*document.objects[:-1], tissue))
-    assert referenced(changed)["meshes"] == set(states)
+    assert referenced(changed)["meshes"] == set(states) | {"guide"}
 
 
 def test_typed_tissue_records_round_trip_without_runtime_handles():
@@ -119,4 +123,4 @@ def test_typed_tissue_records_round_trip_without_runtime_handles():
     for item in document.objects:
         encoded = json.loads(json.dumps(object_codec.encode(item)))
         assert object_codec.decode(encoded) == item
-    assert storage.VERSION == 10 and {4, 5, 6, 7, 8, 9}.issubset(storage.READ_VERSIONS)
+    assert storage.VERSION == 12 and {4, 5, 6, 7, 8, 9, 10}.issubset(storage.READ_VERSIONS)

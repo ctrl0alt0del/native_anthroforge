@@ -1,7 +1,7 @@
 #pragma once
 #include <Eigen/SparseQR>
 namespace af_stack_vector {
-struct Layout { afs::Sparse sample,constraints;Eigen::SparseMatrix<double,Eigen::RowMajor> sample_rows;afs::Mesh mesh; };
+struct Layout { afs::Sparse sample,constraints,energy_basis;Eigen::SparseMatrix<double,Eigen::RowMajor> sample_rows;afs::Mesh mesh; };
 static afs::Sparse sparse_rows(const std::vector<afs::Row>& rows,int columns) {
     std::vector<afs::Triplet> entries;
     for(int i=0;i<int(rows.size());++i)for(auto [j,w]:rows[i].terms)entries.emplace_back(i,j,w);
@@ -32,11 +32,14 @@ static Layout layout(const Side& side,const Material& m) {
     for(int f=0;f<out.mesh.faces.rows();++f)for(int j=0;j<3;++j)out.mesh.faces(f,j)=int(side.faces[3*f+j]);
     auto rows=m.constraints;for(auto pin:m.fixed){afs::Row row;row.lower=0;row.terms={{int(pin),1}};rows.push_back(row);}
     auto p=scalar_samples(m,int(side.base.size())),c=sparse_rows(rows,int(m.mesh.vertices.rows()));
-    auto basis=independent_columns(p,c);out.sample=vectorize(afs::Sparse(p*basis));out.sample_rows=out.sample;
+    auto basis=independent_columns(p,c);
+    afs::Sparse physical=p*basis;
+    out.energy_basis=m.authored_chart?basis:physical;
+    out.sample=vectorize(physical);out.sample_rows=out.sample;
     out.constraints=vectorize(afs::Sparse(c*basis));return out;
 }
 static void material_signature(std::string& key,const Material& m) {
-    append_dense(key,m.mesh.vertices);append_dense(key,m.mesh.faces);append_signature(key,m.interpolation);
+    append_signature(key,m.guide_faces);append_signature(key,&m.authored_chart,1);append_dense(key,m.mesh.vertices);append_dense(key,m.mesh.faces);append_signature(key,m.interpolation);
     append_signature(key,m.weights);append_signature(key,m.fixed);auto count=m.constraints.size();append_signature(key,&count,1);
     for(const auto& row:m.constraints){auto size=row.terms.size();append_signature(key,&size,1);
         for(auto [id,w]:row.terms){append_signature(key,&id,1);append_signature(key,&w,1);}}
@@ -44,12 +47,31 @@ static void material_signature(std::string& key,const Material& m) {
 static uint64_t sparse_bytes(const afs::Sparse& matrix) {
     return matrix.nonZeros()*(sizeof(double)+sizeof(int))+(matrix.outerSize()+1)*sizeof(int);
 }
+static afs::Vector physical_mass(const afs::Mesh& mesh) {
+    afs::Vector mass=afs::Vector::Zero(mesh.vertices.rows());
+    for(int f=0;f<mesh.faces.rows();++f) {
+        const auto ids=mesh.faces.row(f);
+        Eigen::Vector3d a=mesh.vertices.row(ids[1])-mesh.vertices.row(ids[0]);
+        Eigen::Vector3d b=mesh.vertices.row(ids[2])-mesh.vertices.row(ids[0]);
+        const double share=a.cross(b).norm()/6.;
+        for(int j=0;j<3;++j)mass[ids[j]]+=share;
+    }
+    require(mass.allFinite()&&mass.minCoeff()>0,"STACK_INVALID_PHYSICAL_MASS");
+    return mass;
+}
+static afs::Energy material_energy(const Layout& layout,const Material& material) {
+    afs::CotangentBiharmonic builder;
+    auto energy=builder.build(material.authored_chart?material.mesh:layout.mesh);
+    energy.curvature=layout.energy_basis.transpose()*energy.curvature*layout.energy_basis;
+    if(material.authored_chart)energy.mass=physical_mass(layout.mesh);
+    return energy;
+}
 struct Prepared { Layout layout;afs::Energy energy; };
 static std::shared_ptr<Prepared> prepared(const Side& side,const Material& m,const State& state) {
     std::string key="vector-material-v1";append_signature(key,side.base);append_signature(key,side.faces);material_signature(key,m);
     CacheKey id{0,side.id,0};auto out=state.vector_cache->find<Prepared>(id,key);if(out)return out;
-    out=std::make_shared<Prepared>();out->layout=layout(side,m);afs::CotangentBiharmonic builder;out->energy=builder.build(out->layout.mesh);
-    uint64_t bytes=sparse_bytes(out->layout.sample)*2+sparse_bytes(out->layout.constraints)+sparse_bytes(out->energy.curvature);
+    out=std::make_shared<Prepared>();out->layout=layout(side,m);out->energy=material_energy(out->layout,m);
+    uint64_t bytes=sparse_bytes(out->layout.sample)*2+sparse_bytes(out->layout.constraints)+sparse_bytes(out->layout.energy_basis)+sparse_bytes(out->energy.curvature);
     bytes+=out->layout.mesh.vertices.size()*sizeof(double)+out->layout.mesh.faces.size()*sizeof(int)+out->energy.mass.size()*sizeof(double);
     require(bytes<=state.bases.settings.result_bytes,"STACK_VECTOR_MATERIAL_BUDGET");
     state.vector_cache->put(id,std::move(key),out,bytes,state.bases.settings.cache_bytes);return out;

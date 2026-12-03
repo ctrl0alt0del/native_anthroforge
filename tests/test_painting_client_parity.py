@@ -6,15 +6,13 @@ import pytest
 from anthroforge.core.mirroring import MirrorInstance
 from anthroforge.desktop.tissue_inspection_capture import restore_paint
 from tests.test_painting_system import painting_case as painting_case
-from tests.test_skin_painting_view import brush as collagen
 from tests.test_tissue_interaction import controller as controller
 from tests.test_tissue_painting_view import brush as tissue
 from tests.test_tissue_painting_view import preview
 
 
-@pytest.mark.parametrize("factory", [tissue, collagen])
-def test_desktop_and_authoring_return_identical_values(controller, factory):
-    target, tool = factory(controller)
+def test_desktop_and_authoring_return_identical_values(controller):
+    target, tool = tissue(controller)
     preview(controller, tool)
     expected = tool.preview["resource"].values.copy()
     options = dict(tool.preview["options"])

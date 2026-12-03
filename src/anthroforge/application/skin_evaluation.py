@@ -3,6 +3,7 @@
 from typing import Any
 
 from anthroforge.native import skin_gaps
+from anthroforge.core.preferences import DEFAULT_SCP_THICKNESS
 
 from . import skin_assets, skin_capture
 from .skin_builder_registry import BUILDERS as BUILDERS
@@ -10,30 +11,42 @@ from .skin_draft_build import CheckpointFailure, DraftRequest
 from .skin_results import ComputedStage
 
 
-def evaluate(engine: Any, document: Any, resources: Any, cancel: int) -> ComputedStage:
-    capture = skin_capture.capture(engine, document, resources, cancel)
+def evaluate(engine: Any, document: Any, resources: Any, cancel: int, skeletal: bool = False,
+             minimum_thickness: float = DEFAULT_SCP_THICKNESS) -> ComputedStage:
+    from . import guiding_surface
+
+    capture_inputs = guiding_surface.capture if skeletal else skin_capture.capture
+    capture = capture_inputs(engine, document, resources, cancel)
     scene = prepare_scene(engine, capture.geometry, cancel)
     try:
-        return build(DraftRequest(engine, document, resources, cancel, capture, scene))
+        return build(DraftRequest(engine, document, resources, cancel, capture, scene, skeletal, minimum_thickness))
     finally:
         scene.close()
 
 
 def build(request: DraftRequest) -> ComputedStage:
-    key = request.document.skin.draft_settings.backend
+    key = request.document.guiding_surface.draft_settings.backend
     builder = BUILDERS[key]
     output = builder.build(request)
     try:
         bindings = request.scene.bind(output.mesh, request.cancel)
-        info = (
-            metadata(request.capture)
-            | output.details
-            | dict(builder=key, builder_version=builder.version)
-        )
-        asset = skin_assets.create(binding_data(bindings, request.capture), info)
+        info = envelope_metadata(request, output, key, builder.version)
+        asset = skin_assets.create(binding_data(bindings, request.capture) | output.material, info)
         return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints)
     except Exception as error:
         raise CheckpointFailure(error, output.checkpoints) from error
+
+
+def envelope_metadata(request, output, key, version):
+    return metadata(request.capture) | output.details | dict(
+        builder=key, builder_version=version, guide_frame=root_frame(request.document),
+        scp_minimum_thickness=request.minimum_thickness,
+    )
+
+
+def root_frame(document: Any) -> Any:
+    root = next((entity for entity in document.entities if not entity.parent), None)
+    return root.matrix if root else ()
 
 
 def binding_data(bindings: dict[str, Any], capture: Any) -> dict[str, Any]:

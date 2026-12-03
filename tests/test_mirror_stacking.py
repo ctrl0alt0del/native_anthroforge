@@ -43,14 +43,33 @@ def test_mirror_instances_never_become_task_writers(session):
     assert MirrorInstance(first, bone).id in {owner for owner, _ in scene.leases}
 
 
-def test_original_can_stack_against_another_tissues_mirrored_final_surface(session):
+def test_original_can_stack_against_another_tissues_mirrored_final_surface(session, monkeypatch):
+    from tests.test_skin_jobs import mock_builder
+    from tests.test_assembly_stacking import mirrored_provider
+
+    mock_builder(monkeypatch)
     bone, first, second = assembly(session)
-    session.command("mirror.configure", target=bone, enabled=True, shift=0)
-    session.command("wait")
+    mirrored_provider(session, bone, first, second)
     item = session.document.object(second)
     assert item.final_result.status == "ready", item.final_result.error
     assert MirrorInstance(first, bone).id in item.stack_plan.providers
     assert MirrorInstance(second, bone).id not in item.stack_plan.providers
+
+
+def test_unresolved_mirrored_layers_settle_and_retain_the_last_guide(session, monkeypatch):
+    from tests.test_skin_jobs import mock_builder
+
+    mock_builder(monkeypatch)
+    bone, provider, cover = assembly(session)
+    accepted = session.document.guiding_surface.layers[-1].stage
+    session.command("mirror.configure", target=bone, enabled=True, shift=0)
+    session.wait(20)
+    reflected = MirrorInstance(provider, bone).id
+    session.command("tissue.stacking.relationship", target=cover, other=reflected, mode="EXPLICIT", cover="SELF")
+    session.wait(20)
+    assert session.document.object(cover).final_result.status == "failed"
+    assert session.document.guiding_surface.layers[-1].stage == accepted
+    assert not session.scheduler.active_jobs
 
 
 def test_shifted_provider_does_not_override_incompatible_fixed_boundaries(session):
@@ -59,7 +78,7 @@ def test_shifted_provider_does_not_override_incompatible_fixed_boundaries(sessio
     session.command("wait")
     item = session.document.object(second)
     assert item.final_result.status == "failed"
-    assert "STACK_VECTOR_QP_FAILED" in item.final_result.error
+    assert item.final_result.error == "STACK_INTERSECTING_BASES"
     assert item.result.status == "unstacked"
     assert item.result.asset == item.intrinsic_result.asset
 
@@ -90,7 +109,7 @@ def test_excluded_provider_intent_allows_rule_removal_and_survives_reactivation(
     session.command("mirror.configure", target=bone, enabled=False)
     session.wait()
     assert session.document.object(second).final_result.status == "ready"
-    assert session.document.object(second).stack_relationships[0].other == other
+    assert any(r.other == other and r.excluded for r in session.document.object(second).stack_relationships)
     session.command("mirror.configure", target=bone, enabled=True)
     session.wait()
     assert other not in session.document.object(second).stack_plan.providers

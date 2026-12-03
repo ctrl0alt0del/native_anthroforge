@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-PROTOCOL = 3
+PROTOCOL = 6
 
 
 @lru_cache(maxsize=2048)
@@ -87,4 +87,5 @@ def prefixes(folder: Path, runtime_id: str) -> tuple[tuple[str, ...], tuple[str,
 
 def initial_identity(folder: Path, runtime_id: str, recipe: Any) -> str:
     frame = (folder / "frame.bin").read_bytes().hex()
-    return digest((runtime_id, frame, recipe.get("root_vertices", 402)))
+    return digest((runtime_id, frame, recipe.get("root_vertices", 402), recipe.get("bending_multiplier", 1.0),
+                   recipe.get("stop_motion", 0.01), recipe.get("remesh_quality_passes", 3)))

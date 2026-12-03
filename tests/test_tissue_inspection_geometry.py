@@ -6,6 +6,7 @@ import pytest
 from anthroforge.core.entities import IDENTITY
 from anthroforge.native import inspection, tissue_parts
 from anthroforge.native.mesh import NativeCancellation
+from tests.legacy_material_crop import install
 from tests.test_tissue_intersection_policy import CASE, fixture
 from tests.test_tissue_shape_workflow import create
 from tests.test_tissue_workflow import assembly
@@ -54,7 +55,10 @@ def test_cropped_comparison_uses_material_correspondence(session, envelope):
     _, _, key = assembly(session)
     session.command("tissue.configure", target=key, changes=dict(both_sides=envelope))
     session.wait()
-    session.command("tissue.crop", target=key, changes=dict(enabled=True, origin=[0.5, 0, 0]))
+    install(session, key, enabled=True, origin=(0.0317, 0, 0))
+    item = session.document.object(key)
+    count = session.assets[item.intrinsic_result.asset].mesh.counts[3]
+    assert 0 < count < session.assets[item.rest_result.asset].mesh.counts[3]
     session.wait()
     session.command("tissue.inspect.compare", target=key, stage="intrinsic", reference="rest")
     session.wait()

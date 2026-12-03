@@ -4,9 +4,11 @@ from dataclasses import replace
 from typing import Any
 from uuid import uuid4
 
+from anthroforge.core.results import Port
 from anthroforge.core.tissue_revisions import PHASES
 from anthroforge.core.tissues import TissueVCP
 
+from . import dependencies
 from .assets import Asset
 from .evaluation_results import accepted_result
 from .tissue_materials import accepted as accepted_material
@@ -46,8 +48,6 @@ def publication(
 
 
 def material_changes(output: TissueOutput, phase: str, asset: str) -> dict[str, Any]:
-    if output.plan is not None:
-        return {"stack_plan": output.plan}
     if output.material is None:
         return {}
     return {phase + "_material": accepted_material(output.material, phase, asset)}
@@ -61,17 +61,14 @@ def accept(
         result=getattr(item, phase + "_result"),
         construction_revision=getattr(item, phase + "_revision"),
     )
-    result = accepted_result(document, before, ports, key)
+    required = dependencies.ports(document, Port(item.id, phase))
+    result = accepted_result(document, before, ports, key, required)
     return replace(result, revision=content_revision(item, phase, key, output))
 
 
 def content_revision(item: TissueVCP, phase: str, key: str, output: TissueOutput) -> int:
     previous = getattr(item, phase + "_result")
-    same = (
-        output.plan == item.stack_plan
-        if phase == "plan"
-        else phase == "final" and key == previous.asset
-    )
+    same = phase == "final" and key == previous.asset
     return (
         int(previous.revision)
         if same and previous.revision and not previous.error
@@ -80,10 +77,16 @@ def content_revision(item: TissueVCP, phase: str, key: str, output: TissueOutput
 
 
 def register(session: Any, output: TissueOutput, phase: str) -> str:
+    return register_meshes(session.assets, output, phase)
+
+
+def register_meshes(meshes: Any, output: TissueOutput, phase: str) -> str:
+    if output.chart is not None and output.base is not None:
+        meshes[output.base.chart] = Asset(output.chart, "guided tissue chart", "", 1.0, False)
     if output.mesh is None:
         return output.asset
     key = str(uuid4())
-    session.assets[key] = Asset(output.mesh, "generated tissue " + phase, "", 1.0, False)
+    meshes[key] = Asset(output.mesh, "generated tissue " + phase, "", 1.0, False)
     return key
 
 
@@ -124,6 +127,10 @@ def pending(item: TissueVCP, phases: set[str]) -> TissueVCP:
 
 
 def mark_pending(session: Any, ports: Any) -> None:
+    if any(not row.target for row in session.document.external_references):
+        from .assembly_result_state import blocked
+
+        ports = ports - blocked(session.document)
     phases: dict[str, set[str]] = {}
     for port in ports:
         if port.output in PHASES:

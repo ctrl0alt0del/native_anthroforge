@@ -36,7 +36,6 @@ from .surface_creation import SurfaceCreation
 from .surface_measurement_tools import SurfaceMeasurementTools
 from .system_integration import SystemIntegration
 from .tissue_inspection_tools import TissueInspectionTools
-from .tissue_region_tools import TissueRegionTools
 from .tissue_retarget_panel import TissueRetargetPanel
 from .variant_panel import VariantPanel
 from .view_models.construction_view import ConstructionView
@@ -72,7 +71,6 @@ TYPES = (
     InspectionTools,
     ImageTools,
     DrawingTools,
-    TissueRegionTools,
     TissueInspectionTools,
     WeightPaintingTools,
     SectionTools,
@@ -205,10 +203,6 @@ class App(QObject):
     @Property(DrawingTools, constant=True)
     def drawingTools(self):
         return self.controller.drawing_tools
-
-    @Property(TissueRegionTools, constant=True)
-    def tissueRegionTools(self):
-        return self.controller.tissue_region_tools
 
     @Property(TissueInspectionTools, constant=True)
     def tissueInspection(self):

@@ -7,7 +7,7 @@ View3D {
     required property var sourceCamera
     required property bool orthographic
     required property real distance
-    visible: App.authoring.visible || App.tissueRegionTools.state.active
+    visible: App.authoring.visible
     camera: rig.camera
     environment: SceneEnvironment {
         backgroundMode: SceneEnvironment.Transparent
@@ -18,6 +18,5 @@ View3D {
     Node {
         eulerRotation.x: -90
         AuthoringOverlay { distance: view.distance }
-        TissueRegionOverlay { distance: view.distance }
     }
 }

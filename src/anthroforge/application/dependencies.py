@@ -51,8 +51,22 @@ def blocked(graph: index.Edges) -> frozenset[Port]:
     )
 
 
+def after_publication(document: Document, seeds: set[Port]) -> set[Port]:
+    from anthroforge.core import guide_support
+
+    edges = graph(document).consumers
+    guides = {guide_support.port(document, row.id) for row in document.guiding_surface.layers}
+    found, queue = set(seeds), deque(seeds)
+    while queue:
+        for port in edges.get(queue.popleft(), ()):
+            if port not in found and port not in guides:
+                found.add(port)
+                queue.append(port)
+    return found
+
+
 def affected(document: Document, seeds: set[Port]) -> set[str]:
-    outputs = closure(reverse(graph(document)), seeds)
+    outputs = after_publication(document, seeds)
     return {p.owner for p in outputs if p.output == "geometry"}
 
 

@@ -21,9 +21,9 @@ def test_draft_repairs_without_running_later_stages(draft):
     assert plan("DRAFT", state(draft=draft)).stage == "envelope"
 
 
-def test_compatible_final_update_preserves_stale_draft():
-    assert plan("FINAL", state(draft=STALE)).stage == "deformation"
-    assert plan("FINAL", state(draft=STALE, final_current=True)).stage == ""
+def test_final_waits_for_the_current_vcp_guide_even_with_compatible_topology():
+    assert plan("FINAL", state(draft=STALE)).stage == "envelope"
+    assert plan("FINAL", state(draft=STALE, final_current=True)).stage == "envelope"
 
 
 def test_explicit_final_handoff_waits_for_current_draft_even_with_retained_reference():
@@ -34,9 +34,10 @@ def test_explicit_final_handoff_waits_for_current_draft_even_with_retained_refer
 @pytest.mark.parametrize(
     "draft,topology,reference,expected",
     [
-        (STALE, READY, MISSING, "reference"),
+        (STALE, READY, MISSING, "envelope"),
+        (READY, READY, MISSING, "reference"),
         (READY, MISSING, MISSING, "downstream"),
-        (STALE, MISSING, MISSING, "construction"),
+        (STALE, MISSING, MISSING, "envelope"),
         (READY, READY, INCOMPATIBLE, "construction"),
     ],
 )

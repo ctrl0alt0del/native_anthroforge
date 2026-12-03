@@ -1,6 +1,6 @@
 """A read-only worker evaluates a complete retargeted tissue using existing native phases."""
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import Any
 from uuid import uuid4
 
@@ -17,7 +17,6 @@ from . import (
     tissue_results,
 )
 from . import tissue_retarget_policy as policy
-from .assets import Asset
 
 
 @dataclass
@@ -29,7 +28,6 @@ class Assessment:
     item: TissueVCP
     edits: policy.Edits
     cancel: int
-    related: dict[str, Any] = field(default_factory=dict)
     base_matching: bool = False
 
     def install(self, item: Any) -> None:
@@ -48,7 +46,7 @@ class Assessment:
         output = tissue_evaluation.evaluate(
             self.engine, self.document, self.resources, self.item.id, name, self.cancel
         )
-        key = registered(self.resources, name, output)
+        key = tissue_results.register_meshes(self.resources.meshes, output, name)
         ports = dependencies.ports(self.document, port)
         result = tissue_results.accept(self.document, self.item, name, ports, key, output)
         self.install(
@@ -64,17 +62,8 @@ class Assessment:
         self.phase("rest")
         reconcile_fields(self, "REST")
         reconcile_regions(self)
-        reconcile_stacking(self)
-        for phase in ("intrinsic", "plan", "final"):
+        for phase in ("intrinsic", "final"):
             self.phase(phase)
-
-
-def registered(resources: Any, phase: str, output: Any) -> str:
-    if output.mesh is None:
-        return str(output.asset)
-    key = str(uuid4())
-    resources.meshes[key] = Asset(output.mesh, "replacement tissue " + phase, "", 1.0, False)
-    return key
 
 
 def matching_base(context: Assessment) -> bool:
@@ -144,45 +133,6 @@ def recapture_region(context: Assessment, row: Any) -> Any:
     return replace(row, binding_asset=key, material_asset=material, topology=signature)
 
 
-def reconcile_stacking(context: Assessment) -> None:
-    changed = stack_changes(context)
-    context.related.update(changed)
-    context.document = replace(
-        context.document, objects=tuple(changed.get(o.id, o) for o in context.document.objects)
-    )
-    context.item = context.document.object(context.item.id)
-
-
-def stack_changes(context: Assessment) -> dict[str, Any]:
-    changed = {}
-    for item in context.document.objects:
-        if not isinstance(item, TissueVCP):
-            continue
-        rows = tuple(
-            updated
-            for row in item.stack_relationships
-            if (updated := relationship(context, item, row)) is not None
-        )
-        if rows != item.stack_relationships:
-            changed[item.id] = object_revisions.authored(
-                item, replace(item, stack_relationships=rows)
-            )
-    return changed
-
-
-def relationship(context: Assessment, item: Any, row: Any) -> Any:
-    own, other = item.id == context.item.id, row.other == context.item.id
-    if not own and not other:
-        return row
-    side = row.side if own else row.other_side
-    if context.item.base_state.kind != "SURFACE" or (side == "b" and not context.item.both_sides):
-        return discarded_relationship(context, item, row)
-    covers_target = own and row.cover == "SELF" or other and row.cover == "OTHER"
-    if row.regions and covers_target and not context.base_matching:
-        return cleared_regions(context, item, row)
-    return row
-
-
 def matching_final(context: Assessment) -> bool:
     before, after = context.original.object(context.item.id), context.item
     if not context.base_matching or not before.final_result.asset:
@@ -193,24 +143,6 @@ def matching_final(context: Assessment) -> bool:
         meshes[after.final_result.asset].mesh,
         context.cancel,
     )
-
-
-def discarded_relationship(context: Assessment, item: Any, row: Any) -> None:
-    key = relationship_key("stack_drop", item, row)
-    context.edits.note(
-        key, "Remove incompatible stacking relationship with " + row.other + ".", item.id
-    )
-    return None
-
-
-def cleared_regions(context: Assessment, item: Any, row: Any) -> Any:
-    key = relationship_key("stack_regions", item, row)
-    context.edits.note(key, "Clear selected support regions on the changed domain.", item.id)
-    return replace(row, regions=(), topology="")
-
-
-def relationship_key(action: str, item: Any, row: Any) -> str:
-    return ":".join((action, item.id, row.other, row.side, row.other_side))
 
 
 def reconcile_parts(context: Assessment) -> None:

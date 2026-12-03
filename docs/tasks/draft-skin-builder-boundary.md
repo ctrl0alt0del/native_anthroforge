@@ -2,6 +2,9 @@
 
 Design for the standalone application · 23 November 2026
 
+Later unreleased changes and failed whole-body DF qualification are recorded in
+[AVBD material selection](avbd-material-selection.md). The FIELD rollout below is historical.
+
 **Give the app one replaceable operation that constructs the draft surface.** It starts from a revisioned snapshot of the contributing anatomy and returns one owned surface in project coordinates. The app binds that surface to the anatomy and publishes it as the envelope. Both **Build Envelope** and **Build Skin** go through this operation. A future builder can use a completely different construction algorithm.
 
 The mapping below records the pre-integration baseline. The [rollout decisions](#experimental-rollout-decisions) describe the implemented selector and adapters.

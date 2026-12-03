@@ -9,7 +9,8 @@ UiSection {
     readonly property var tools: App.tissueInspection
     readonly property var state: tools.state
     readonly property var options: [{stage:"",label:"Current result"}].concat((state.stages || []).filter(s=>s.available))
-    readonly property bool hasMesh: !state.stage || (state.stages || []).some(s=>s.stage===state.stage && s.available && s.kind==="MESH")
+    readonly property var selectedStage: (state.stages || []).find(s => s.stage === (state.stage || "final"))
+    readonly property bool hasMesh: !!selectedStage && selectedStage.available && selectedStage.kind === "MESH" && !selectedStage.empty
     function change(stage,reference,mode) { tools.configure(stage,reference,mode); }
     UiCombo {
         objectName: "tissueInspectStage"; Layout.fillWidth: true; textRole: "label"; model: panel.options
@@ -37,6 +38,7 @@ UiSection {
     UiButton { objectName: "tissueExplainPoint"; enabled: panel.hasMesh; text: panel.state.active ? "Finish point inspection" : "Explain a surface point"; checkable: true; checked: panel.state.active; Layout.fillWidth: true; onClicked: panel.tools.explain() }
     UiButton { objectName: "tissueCheckGeometry"; enabled: panel.hasMesh; text: "Check geometry"; Layout.fillWidth: true; hint: "Advisory checks on this stage against itself and other accepted anatomy. Does not modify geometry."; onClicked: panel.tools.check() }
     TissuePointExplanation { report: panel.state.point || ({}) }
+    Label { Layout.fillWidth: true; visible: panel.selectedStage?.empty || false; text: "No surface remains in this tissue stage."; color: Theme.muted }
     TissueSections {}
     UiSection {
         id: measurements

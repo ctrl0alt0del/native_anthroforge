@@ -60,6 +60,7 @@ def test_drawing_and_point_snapping_share_outward_policy(session, projection):
     assert np.float32(row[2]) > 0.5
 
 
+@pytest.mark.routed
 def test_routing_between_outward_snapped_opposite_faces_has_clear_segments(session):
     mesh = cube(session)
     points = []

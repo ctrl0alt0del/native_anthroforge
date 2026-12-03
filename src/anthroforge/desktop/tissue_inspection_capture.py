@@ -9,7 +9,6 @@ def restore(controller, settings):
     tool = controller.tissue_inspection
     tool.synchronize()
     tool.set_view(settings["stage"], settings["reference"], settings["mode"])
-    restore_stacking(controller, settings.get("stacking"))
     restore_paint(controller, settings.get("paint"))
     restore_section(controller, settings.get("section"))
     controller.session.wait()
@@ -25,15 +24,6 @@ def restore_finding(controller, finding):
             controller.session, finding, finding["evidence"]["witness"]
         )
         tool.changed.emit()
-
-
-def restore_stacking(controller, settings):
-    if not settings:
-        return
-    options = settings["options"]
-    controller.tissue_inspection.showStacking(
-        options["other"], options.get("side", "a"), options.get("other_side", "a")
-    )
 
 
 def restore_point(controller, point):
@@ -69,10 +59,7 @@ def restore_section(controller, snapshot):
     if not snapshot:
         return
     settings, tool = snapshot["settings"], controller.section_tools
-    for key in ("enabled", "target", "axis", "position", "flip", "cut"):
-        setattr(tool, key, settings[key])
-    tool.whole_scene = settings["wholeScene"]
-    tool.reports = snapshot.get("report", {}).get("surfaces", [])
+    tool.restore(settings, snapshot.get("report") or dict(surfaces=[], plane=settings.get("plane")))
     tool.context = (
         id(controller.session.document),
         id(controller.tissue_inspection.model.displayed),

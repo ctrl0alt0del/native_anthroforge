@@ -24,6 +24,15 @@ V3 sample(const Row& row,const std::vector<double>& positions,double factor) {
     const double t=width>1e-12?(factor-positions[a])/width:0;
     return (1-t)*row.points[a]+t*row.points[b%row.points.size()];
 }
+static void canonical_endpoints(std::vector<double>& values,const Row& row) {
+    if(!row.material_stations.empty()) return;
+    // Nearly coincident face crossings add numerical samples beside the same endpoint.
+    const double length=values.back(),tolerance=1e-9*length;
+    for(double& value:values) {
+        if(value<tolerance) value=0.;
+        if(length-value<tolerance) value=length;
+    }
+}
 static std::vector<double> union_stations(const Rows& rows) {
     std::vector<double> ordered;
     const double end=stations(rows.front()).back();
@@ -31,6 +40,7 @@ static std::vector<double> union_stations(const Rows& rows) {
         auto values=stations(row);
         if(std::abs(values.back()-end)>1e-10)
             throw std::runtime_error("Surface material correspondence extents must match.");
+        canonical_endpoints(values,row);
         if(row.closed) values.pop_back();
         ordered.insert(ordered.end(),values.begin(),values.end());
     }

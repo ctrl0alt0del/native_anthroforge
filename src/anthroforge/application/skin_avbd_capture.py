@@ -24,6 +24,12 @@ def capture(engine: Any, document: Any, resources: Any, cancel: int = 0) -> Any:
     from . import skin_capture as sources
 
     rows = sources.sources(engine, document, resources, cancel)
+    return capture_rows(engine, rows, cancel)
+
+
+def capture_rows(engine: Any, rows: Any, cancel: int) -> Any:
+    from . import skin_capture as sources
+
     policies = [(0.0, 0.0, row.identity.kind == "SCP") for row in rows]
     geometry = sources.geometry(engine, rows, policies, cancel)
     return sources.Capture(geometry, rows, None, ())
@@ -69,17 +75,26 @@ def stage_lists(document: Any, table: SurfaceTable, plan: Stage) -> tuple[list[S
     bones, tissues = skin_stage_policy.ordered_sources(document, table)
     if not bones:
         raise ValueError("AVBD draft construction needs an SCP root.")
-    if "bones" in plan:
-        settings = decode(document.skin.draft_settings.configuration("AVBD"))
-        if any(r.limb or r.build_mode != "INHERIT" for r in settings.contributors):
-            raise ValueError("Developer plan conflicts with authored SCP skin settings.")
-        rows = ordered_rows(plan, "bones", [key for key, _ in bones])
-    else:
-        rows = [
-            dict(id=key, mode=p.mode, mode_owner=p.mode_owner, limb_owner=p.limb_owner)
-            for key, p in bones
-        ]
+    rows = enclosure_rows(document, bones, plan)
+    if table[rows[0]["id"]][0].kind != "SCP":
+        raise ValueError("AVBD draft construction needs an SCP root.")
+    skin_stage_policy.validate_developer_routes(document, rows, table)
     return rows, ordered_rows(plan, "muscles", tissues)
+
+
+def enclosure_rows(document: Any, bones: Any, plan: Stage) -> list[Stage]:
+    policies = dict(bones)
+    result = []
+    for row in ordered_rows(plan, "bones", list(policies)):
+        key = row["id"]
+        policy = policies[key]
+        if len(row) == 1:
+            result.append(dict(id=key, mode=policy.mode, mode_owner=policy.mode_owner, limb_owner=policy.limb_owner))
+        elif policy.mode_owner or policy.limb_owner:
+            raise ValueError(f"Developer plan conflicts with authored skin construction settings for {key}.")
+        else:
+            result.append(row)
+    return result
 
 
 def write_frame(folder: Path, root: Any, override: Any) -> None:
@@ -134,26 +149,45 @@ def write_tissue(
     base = paired_base(request, source, triangles - first, vertices)
     write_meshes(directory / "base.bin", [base])
     write_meshes(directory / "muscle.bin", [(vertices, triangles, first)])
-    return dict(id=row["id"], name=name, assets=name, frames=row.get("frames", 63))
+    return dict(id=row["id"], name=name, assets=name, frames=row.get("frames", 63),
+                source=skin_stage_policy.source_record(source))
 
 
 def stage(folder: Path, request: DraftRequest) -> None:
-    plan = json.loads(decode(request.document.skin.draft_settings.configuration("AVBD")).plan)
-    table = indexed_surfaces(request.capture)
+    from .skeletal_volumes import source_volume
+    plan = json.loads(decode(request.document.guiding_surface.draft_settings.configuration("AVBD")).plan)
+    if request.skeletal:
+        plan.pop("muscles", None)
+    table = {k: source_volume(request, v) for k, v in indexed_surfaces(request.capture).items()}
     bones, tissues = stage_lists(request.document, table, plan)
-    if "bones" not in plan:
-        bones = skin_stage_policy.compile_steps(request, bones, table)
+    bones = skin_stage_policy.compile_steps(request, bones, table)
     write_frame(folder, table[bones[0]["id"]][1], plan.get("normalization"))
     write_meshes(folder / "bones.bin", [table[row["id"]][1:] for row in bones])
-    steps = [
-        dict(route="follow") | row | dict(mesh_index=i, name=f"bone-{i}")
-        for i, row in enumerate(bones)
-    ]
+    config = decode(request.document.guiding_surface.draft_settings.configuration("AVBD"))
+    steps = enclosure_steps(bones, table, config)
     muscles = [write_tissue(folder, table, row, i, request) for i, row in enumerate(tissues)]
     recipe = recipe_settings(request) | dict(bones=steps, muscles=muscles)
     (folder / "recipe.json").write_text(json.dumps(recipe, allow_nan=False), encoding="utf-8")
 
 
+def enclosure_steps(rows: Any, table: SurfaceTable, config: Any) -> list[Stage]:
+    overrides = {r.owner: r.patch_remesh_density for r in config.contributors
+                 if r.patch_remesh_density is not None}
+    steps = []
+    for i, row in enumerate(rows):
+        source = table[row["id"]][0]
+        settings = {"material_length_ratio": config.material_length_ratio, **row.get("settings", {})}
+        step = dict(route="follow") | row | dict(mesh_index=i, name=f"bone-{i}", settings=settings,
+                                               source=skin_stage_policy.source_record(source))
+        density = overrides.get(source.owner, config.patch_remesh_density)
+        if i and step["route"] in ("follow", "limb") and density != 1:
+            step["patch_remesh_density"] = density
+        steps.append(step)
+    return steps
+
+
 def recipe_settings(request: DraftRequest) -> Stage:
-    settings = decode(request.document.skin.draft_settings.configuration("AVBD"))
-    return dict(frame="frame.bin", meshes="bones.bin", root_vertices=settings.root_vertices)
+    settings = decode(request.document.guiding_surface.draft_settings.configuration("AVBD"))
+    return dict(frame="frame.bin", meshes="bones.bin", root_vertices=settings.root_vertices,
+                bending_multiplier=settings.bending_multiplier, stop_motion=settings.stop_motion,
+                remesh_quality_passes=settings.remesh_quality_passes)

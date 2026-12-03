@@ -8,10 +8,7 @@ import numpy as np
 import pytest
 
 from anthroforge.core import tissue_presets
-from tests.test_anchor_operations import scene
-from tests.test_fiber_creation import bind
-from tests.test_surface_workflow import curve
-from tests.test_tissue_workflow import assembly, mesh
+from tests.test_tissue_workflow import assembly, geodesic, guided_bone, mesh
 
 DATA = json.loads((Path(__file__).parent / "fixtures/tissue/presets.json").read_text())["presets"]
 INFLATION = {
@@ -28,8 +25,12 @@ INFLATION = {
 def source(session, preset):
     if preset in ("LAYER", "POUCH", "CUSTOM"):
         return assembly(session)[1]
-    parent, _, anchor = scene(session)
-    return anchor.id if preset == "CLOSED_BULK" else bind(session, parent, curve(session, 0)).id
+    guided_bone(session)
+    if preset == "CLOSED_BULK":
+        return session.command("construction.point.create", position=[0, 0, 0.7], guided=True)
+    key = geodesic(session, [(-0.25, 0.2), (0.25, 0.2)])
+    session.wait()
+    return key
 
 
 def verify_defaults(item, expected):
@@ -55,7 +56,7 @@ def test_preset_evaluates_with_actual_addon_defaults(session, preset):
     item = session.document.object(key)
     verify_defaults(item, DATA[preset])
     assert item.result.status == "ready", item.result.error
-    assert not item.stacking
+    assert "stacking" not in asdict(item)
     assert np.isfinite(mesh(session, key)).all()
     if preset in ("LAYER", "POUCH"):
         base = session.assets[item.base_result.asset].mesh.array(0)
@@ -74,12 +75,13 @@ def test_classification_is_only_a_label_and_rejected_preset_creates_nothing(sess
     session.command("tissue.configure", target=key, changes=dict(classification="MUSCLE"))
     session.wait()
     updated = asdict(session.document.object(key))
-    for name in ("parts", "relaxation", "constraints", "stacking", "preset"):
+    for name in ("parts", "relaxation", "constraints", "preset"):
         assert updated[name] == original[name]
 
 
 def test_available_presets_follow_construction_capabilities(session):
-    _, _, anchor = scene(session)
+    key = source(session, "CLOSED_BULK")
+    anchor = session.document.object(key)
     assert [r["id"] for r in tissue_presets.available(anchor)] == [
         "MUSCLE",
         "CUSTOM",

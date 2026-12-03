@@ -1,9 +1,8 @@
-# AnthroForge 0.4.3
+# AnthroForge 0.4.5
 
-**Confirmed future feature:** [automatic Draft/Final skin pipeline](docs/specification_skin_pipeline.md).
-The specification includes mode transitions, automatic prerequisite repair, builder
-specialization, data ownership and acceptance diagrams. It is not a release or
-implementation-completion claim.
+AnthroForge 0.4.5 places muscles on numbered guiding surfaces. Layer 0 follows the skeleton. Draw the underlying muscle on layer 0, select layer 1 for its covering muscle, and use the highest layer for Final Skin. See the [authoring workflow](docs/skin_workflow.md) and [qualification record](docs/tasks/layer-n-guides-045-implementation.md).
+
+Set **Patch remesh density** in the Guide tab for the project or override it for a selected SCP. Mirrored instances share their source's override. See the [0.4.5 release notes](docs/tasks/release-045.md).
 
 0.4.3 exposes current editable components, candidate geometry/images and compatible choices
 through the shared authoring API. JSON requests can preserve literal `$` text with
@@ -19,7 +18,7 @@ See [workflow and limits](docs/inspection_042.md). Existing anatomy algorithms r
 **File → Import Anatomy from Project…** copies selected anatomy and its required construction
 from another project. Map external supports explicitly, review any requested rebind, or keep
 repairable missing references. Copies are independent; the source stays unchanged. See the
-[assembly walkthrough](docs/assembly_042.md). Projects now save schema 9 and read schemas 4–9.
+[assembly walkthrough](docs/assembly_042.md). Version 0.4.5 writes schema 12. Earlier bone-only projects can open. An unsupported tissue in the project or a retained reconstruction identifies the offending scope and object.
 
 **File → Update Skeleton from Project…** compares replacement bones while preserving existing
 SCP identities, names, hierarchy and compatible controls. Review attachment/driver decisions
@@ -148,7 +147,7 @@ native parity, profiling, offscreen interaction and relocated portable evidence.
 A standalone anatomical construction editor for Windows, built with a shared Python
 application core, C++ geometry and attachment kernels, and a Qt Quick 3D desktop.
 
-Open **AnthroForge.exe** in the complete portable folder `dist/0.4.3/AnthroForge.dist`.
+Open **AnthroForge.exe** in the complete portable folder `dist/0.4.5/AnthroForge.dist`.
 Builds use `dist/<version>/AnthroForge.dist`, replacing the previous build of the same version.
 Do not add feature/task suffixes. Running installations remain intact until closed.
 Start with [the walkthrough](docs/quickstart.md) and the included

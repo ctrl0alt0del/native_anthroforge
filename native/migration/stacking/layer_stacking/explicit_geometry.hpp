@@ -15,9 +15,15 @@ static ExplicitCheck signed_separation(const Side& cover,const Side& provider,co
         ++check.fragments;if(f.gap_max>check.gap){check.gap=f.gap_max;check.face=int(f.receiver_face);}}
     return check;
 }
+static bool shared_guide(const State& state,uint64_t a,uint64_t b) {
+    auto first=state.materials.find(a),second=state.materials.find(b);
+    return first!=state.materials.end()&&second!=state.materials.end()&&!first->second.guide_faces.empty()&&!second->second.guide_faces.empty();
+}
+static void validate_material_order(const Side&,const Side&,const State&,std::atomic<bool>&);
 static void validate_explicit(const Side& a,const Side& b,const State& s,std::atomic<bool>& cancel) {
     auto id=explicit_cover(s,a.id,b.id);if(!id)return;
     const auto& cover=id==a.id?a:b;const auto& provider=id==a.id?b:a;
+    if(shared_guide(s,cover.id,provider.id)){validate_material_order(cover,provider,s,cancel);return;}
     auto outer=signed_separation(cover,provider,s,cancel);
     require(!outer.warnings,"EXPLICIT_SEPARATION_PROJECTION_FAILED");
     require(outer.gap<=2e-7-s.settings.clearance,"EXPLICIT_REMAINING_OUTER_PENETRATION");

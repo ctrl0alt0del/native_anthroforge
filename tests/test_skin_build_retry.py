@@ -34,10 +34,11 @@ def test_first_reference_failure_retains_topology_for_retry(session, monkeypatch
     with monkeypatch.context() as patch:
         patch.setattr(skin_reference_evaluation, "proxy", fail_proxy)
         partial = failed_build(session)
-    assert partial.envelope.asset and partial.topology.asset and not partial.reference
+    envelope = session.document.guiding_surface.layers[-1].stage
+    assert envelope.asset and partial.topology.asset and not partial.reference
     assert partial.build_error and not partial.pending_topology.asset
     complete = build(session)
-    assert complete.envelope == partial.envelope and complete.topology == partial.topology
+    assert session.document.guiding_surface.layers[-1].stage == envelope and complete.topology == partial.topology
     assert complete.reference and not complete.build_error
 
 

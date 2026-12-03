@@ -1,10 +1,11 @@
 """Worker-owned contract shared by draft surface builders."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from anthroforge.core.document import Document
+from anthroforge.core.preferences import DEFAULT_SCP_THICKNESS
 from anthroforge.native.mesh import GeometryEngine, Mesh
 from anthroforge.native.skin_gaps import Scene
 
@@ -20,6 +21,8 @@ class DraftRequest:
     cancel: int
     capture: Capture
     scene: Scene
+    skeletal: bool = False
+    minimum_thickness: float = DEFAULT_SCP_THICKNESS
 
 
 @dataclass(frozen=True)
@@ -27,9 +30,10 @@ class DraftOutput:
     mesh: Mesh
     details: dict[str, Any]
     checkpoints: tuple[Bundle, ...] = ()
+    material: dict[str, Any] = field(default_factory=dict)
 
 
-class CheckpointFailure(Exception):
+class CheckpointFailure(RuntimeError):
     def __init__(self, error: Exception, checkpoints: tuple[Bundle, ...]):
         super().__init__(str(error))
         self.checkpoints = checkpoints

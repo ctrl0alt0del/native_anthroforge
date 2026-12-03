@@ -15,7 +15,8 @@ class Checkpoint:
     durable: bool = True
 
     def __post_init__(self) -> None:
-        if not self.builder or self.version < 1 or self.kind not in ("SCP", "VCP"):
+        kinds = ("SCP", "VCP", "ENCLOSURE", "DISPLACEMENT")
+        if not self.builder or self.version < 1 or self.kind not in kinds:
             raise ValueError("Invalid skin construction checkpoint identity.")
         if not self.source or any(
             not re.fullmatch(r"[a-f0-9]{64}", v) for v in (self.prefix, self.resource)

@@ -92,9 +92,6 @@ class Mappings:
         return self.outputs(original, item)
 
     def outputs(self, original: Any, item: Any) -> Any:
-        from .assembly_stacking import remap_orders
-
-        item = remap_orders(self, original, item)
         return disable_external_outputs(original, item, self.identities, self.internal)
 
     def surface(self, reference: SurfaceReference) -> SurfaceReference:

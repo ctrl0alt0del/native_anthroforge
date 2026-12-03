@@ -5,6 +5,8 @@ import pytest
 from anthroforge.native import routing
 from tests.test_fiber_creation import bind, scene
 
+pytestmark = pytest.mark.routed
+
 
 def observe(monkeypatch):
     values, original = [], routing.evaluate

@@ -1,6 +1,7 @@
 #pragma once
+#include "guide_material.hpp"
 namespace af_stack_vector {
-struct Provider { Side side;std::vector<Mask> masks;std::vector<Match> matches; };
+struct Provider { Side side;std::vector<Mask> masks;std::vector<Match> matches;PatchContact patch;bool material=false; };
 static bool in_polygon(Vec bary,const std::vector<Vec>& polygon) {
     double sign=0;for(size_t j=0;j<polygon.size();++j){auto a=polygon[j],b=polygon[(j+1)%polygon.size()];
         double cross=(b.y-a.y)*(bary.z-a.z)-(b.z-a.z)*(bary.y-a.y);
@@ -11,14 +12,25 @@ static std::vector<bool> allowed_vertices(const Side& cover,const std::vector<Ma
     for(const auto& m:masks)for(int j=0;j<3;++j){Vec bary{};(&bary.x)[j]=1;if(in_polygon(bary,m.barycentrics))allowed[cover.faces[3*m.face+j]]=true;}
     return allowed;
 }
+static void match_provider(Provider& p,const Side& cover,const State& state,std::atomic<bool>& cancel,double* metrics) {
+    p.material=shared_guide(state,p.side.id,cover.id);
+    if(p.material) {
+        const double start=afs::now_ms();
+        p.patch=patch_contact(cover,p.side,p.masks,state,cancel);
+        p.matches=material_matches(cover,p.side,p.patch);
+        metrics[0]+=afs::now_ms()-start;return;
+    }
+    bool reused=false;auto cached=cached_correspondence(p.side,cover,state,cancel,reused);p.matches=cached->values;
+    metrics[0]+=reused?0:cached->stats[4];metrics[1]+=cached->stats[0];metrics[2]+=cached->stats[1];
+    auto allowed=allowed_vertices(cover,p.masks);
+    for(size_t i=0;i<allowed.size();++i)if(!allowed[i])p.matches[i].face=-1;
+}
 static std::vector<Provider> providers(const Side& cover,const State& state,std::atomic<bool>& cancel,double* metrics) {
     std::map<uint64_t,std::vector<Mask>> grouped;for(auto& m:material_masks(state,cover.id,cancel))grouped[m.provider].push_back(std::move(m));
     std::vector<Provider> result;
     for(auto& [id,masks]:grouped){require(!cancel,"PAIR_CANCELLED");const auto& original=state.bases.sides[state.bases.indices.at(id)];
-        Provider p;p.side=base_copy(original);p.side.own=state.outputs.at(id).points;p.masks=std::move(masks);bool reused=false;
-        auto cached=cached_correspondence(p.side,cover,state,cancel,reused);p.matches=cached->values;
-        metrics[0]+=reused?0:cached->stats[4];metrics[1]+=cached->stats[0];metrics[2]+=cached->stats[1];
-        auto allowed=allowed_vertices(cover,p.masks);for(size_t i=0;i<allowed.size();++i)if(!allowed[i])p.matches[i].face=-1;
+        Provider p;p.side=base_copy(original);p.side.own=state.outputs.at(id).points;p.masks=std::move(masks);
+        match_provider(p,cover,state,cancel,metrics);
         result.push_back(std::move(p));}return result;
 }
 static Mat compose(const Side& cover,const std::vector<Provider>& providers) {
@@ -27,11 +39,14 @@ static Mat compose(const Side& cover,const std::vector<Provider>& providers) {
         double next=match.bonus.dot(eigen(cover.direction[i]));if(next<=score[i]+1e-10)continue;
         score[i]=next;delta.row(i)=match.bonus.transpose();}return delta;
 }
-static void pin_targets(Mat& target,const Layout& layout) {
-    // Only exact one-hot structural pins directly constrain raw evaluated samples.
+static std::set<int> fixed_coordinates(const Layout& layout) {
     afs::Sparse c=layout.constraints;std::set<int> fixed;
     Eigen::SparseMatrix<double,Eigen::RowMajor> rows=c;
     for(int i=0;i<rows.rows();++i){int count=0,col=-1;for(decltype(rows)::InnerIterator t(rows,i);t;++t){++count;col=t.col();}if(count==1)fixed.insert(col);}
+    return fixed;
+}
+static void pin_targets(Mat& target,const Layout& layout) {
+    const auto fixed=fixed_coordinates(layout);
     Eigen::SparseMatrix<double,Eigen::RowMajor> p=layout.sample;
     for(int i=0;i<p.rows();++i){bool pinned=true;for(decltype(p)::InnerIterator t(p,i);t;++t)if(!fixed.count(t.col()))pinned=false;
         if(pinned)target(i/3,i%3)=0;}

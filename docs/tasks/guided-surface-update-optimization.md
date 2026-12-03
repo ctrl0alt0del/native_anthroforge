@@ -6,6 +6,8 @@
 
 **Measured priority update:** the [complete SCP experiment](guided-surface-scp-profile-results.md) reproduced 165.4–167.2-second accepted updates. Ordered enclosure reconstruction and dependent geodesics dominate; downstream VCP auditing totals under one second. For this workload, run step 3's complete-enclosure update experiment before further step 1 integration. The numbered workstreams below retain their original identifiers.
 
+**Confirmed architectural direction, 3 December 2026:** automatic SCP-tree changes reconstruct the guide and establish its bindings; edits to an existing SCP resolve attachments through the common dependency lifecycle. These are mutually exclusive construction and resolution triggers, not strategies selected by a guide-builder compatibility test. Sections 6.2 and 6.5–6.6 supersede the earlier proposal of a compatibility-gated fast path inside AVBD.
+
 **Application baseline inspected:** `f7cf75bf282ea8aaa2e99e2b5c8f9cb5760ed950`, the main branch after the 0.4.5 release merge.
 
 Contents: [Existing behavior](#2-existing-behavior-and-evidence) · [Shared protocol](#3-shared-experiment-protocol) · [Step 1 Validation](#4-step-1-persistent-incremental-validation-and-contact-queries) · [Step 2 Material mappings](#5-step-2-reusable-vcp-material-mappings-and-contributor-indexes) · [Step 3 SCP updates](#6-step-3-scp-deformation-followed-by-correction) · [Step 4 GPU](#7-step-4-persistent-gpu-execution) · [Step 5 Previews](#8-step-5-optional-immediate-previews) · [Approval and integration](#9-approval-and-integration-sequence).
@@ -58,7 +60,7 @@ The release has recorded regression limitations. Consult the [0.4.5 regression i
 | Full validation | [guide_audit.py](../../src/anthroforge/application/guide_audit.py) writes mesh files and launches an external auditor for each job. | Retained audit scene and interchangeable full/incremental validation, without changing publication ownership |
 | Contribution preparation and composition | [guide_contributions.py](../../src/anthroforge/application/guide_contributions.py), [outer_guide.py](../../src/anthroforge/application/outer_guide.py), [guide_edit_region.py](../../src/anthroforge/application/guide_edit_region.py) | Prepared material maps, affected-contributor queries and sparse recomposition |
 | Numerical mapping and clearance | [guided_displacement.cpp](../../native/src/guided_displacement.cpp), [guided_clearance.cpp](../../native/src/guided_clearance.cpp) | Retained native preparation and batched evaluation; existing local bounding volume hierarchy (BVH) refitting should be reused |
-| Skeletal builder | [skin_avbd.py](../../src/anthroforge/application/skin_avbd.py), [skin_avbd_checkpoints.py](../../src/anthroforge/application/skin_avbd_checkpoints.py), [enclosures.py](../../src/anthroforge/avbd_runtime/enclosures.py) | A qualified update strategy behind the [builder registry](../../src/anthroforge/application/skin_builder_registry.py), preserving the reconstruction strategy |
+| Skeletal construction and attachment resolution | [skin_avbd.py](../../src/anthroforge/application/skin_avbd.py), [skin_avbd_checkpoints.py](../../src/anthroforge/application/skin_avbd_checkpoints.py), [enclosures.py](../../src/anthroforge/avbd_runtime/enclosures.py) | Keep reconstruction at the builder boundary; route existing-SCP edits through the shared attachment dependency lifecycle, followed by qualified correction |
 | Whole-skeleton translation | [translated_enclosure.py](../../src/anthroforge/application/translated_enclosure.py) | Existing exact-reuse control case; generalized rigid reuse requires separate eligibility checks |
 | Ordering and publication | [guide_layers.py](../../src/anthroforge/application/guide_layers.py), [skin_pipeline.py](../../src/anthroforge/application/skin_pipeline.py), [coordinator.py](../../src/anthroforge/application/coordinator.py) | Continue to own sequencing, reservations, current-read checks and publication |
 | Final consumer | [skin_guide_deformation.py](../../src/anthroforge/application/skin_guide_deformation.py) | Preserve compatible topology/reference reuse and existing repair behavior after incompatible remeshing |
@@ -219,22 +221,28 @@ Initially keep derived preparation disposable and rebuild it on reopen. If later
 
 ### 6.1 Hypothesis and the behavior decision
 
-A small bone edit may be handled by deforming the complete accepted skeletal enclosure and correcting the resulting errors. This would avoid rebuilding a potentially long suffix of the enclosure-construction sequence. Existing construction-prefix checkpoints remain a control and a qualified recovery path.
+An existing SCP edit resolves the complete skeletal enclosure's retained attachments and corrects the resulting errors. The numerical experiment must establish the supported shape behavior and cost of this operation. Its lifecycle avoids rebuilding a potentially long suffix of the enclosure-construction sequence. Existing construction-prefix checkpoints remain a comparison control and part of explicit construction; they are not an automatic fallback from attachment resolution.
 
 Separate two questions. First, can a transported solution accelerate the same mathematical problem with the same rest material, constraints and convergence criteria? Second, would a new deformation model produce a more useful interactive result while satisfying the anatomical requirements? The second question is a behavior change. A valid closed enclosure can still have an unacceptable contour, bridge a passage or shift muscle material.
 
 Preserve authored SCP state, guide material/rest state and the previous accepted solution as distinct records. A previous solution is a warm starting point, not a new rest shape. Likewise, velocities/contact multipliers inherited from an earlier solve must remain compatible with the new geometry and editing interpretation; authoring updates must not acquire unintended physical momentum. If the current construction process is history-dependent and has no equivalent complete-enclosure objective, record that finding before proposing equivalence.
 
-### 6.2 Classify edits before selecting a strategy
+### 6.2 Separate construction triggers from attachment resolution
 
-| Edit class | First candidate | Eligibility and escalation |
+The user confirmed a lifecycle contract: a change to SCP-tree structure reconstructs the guide; a change to an existing SCP automatically resolves its dependents' attachments. The distinction belongs in the shared change/dependency model. A guide-update worker must not decide whether it has a compatible guide and then choose reconstruction or deformation.
+
+| Cause | Scheduled operation | Result |
 | --- | --- | --- |
-| Common translation of all physical inputs | Existing translated-enclosure reuse | Preserve its current configuration, normalization and source-equivalence guards |
-| Common rigid rotation/translation | Transform guide and compatible material/query state | Qualify only when world-dependent settings, mirror planes, fields and all relevant constraints transform consistently |
-| Small pose change of one SCP or subtree | Transport bindings and correct the current enclosure | Re-evaluate contacts with unchanged anatomy; a limb close to the torso is not independent |
-| Small SCP shape change with stable correspondence | Interpolate through SCP material bindings, then correct | Check parameterization, contributor identity, local quality and newly active constraints |
-| Large edit, missing correspondence or changed enclosure policy | Existing reconstruction, optionally after a bounded predictor trial | Do not stretch a local approximation beyond its qualified domain |
-| New/deleted SCP or change in topology/passages | Rebuild the affected construction scope and emit transfer evidence | Ambiguous material remains a repair case |
+| Initial construction or SCP-tree change, including addition, removal, reparenting or physical-instance membership | Construct the guide from the evaluated skeleton and capture its bindings | Publish the guide, binding definition and source revisions as one accepted structural generation |
+| Pose, scale or shape edit of an existing SCP within that generation | Evaluate affected SCP geometry/poses, then resolve dependent attachments | Publish corrected and validated guide geometry using the existing binding definition |
+| Tree and value edits in one transaction | One structural construction from the final evaluated transaction state | Its captured inputs already include those values; no separate resolution of the superseded guide |
+| Explicit rebuild or change of construction definition | Explicit construction lifecycle | Establish a new guide/binding generation; do not classify ordinary SCP deformation this way |
+
+Separate the persistent binding definition from its evaluated geometry. Construction reads the current SCP geometry to establish that definition, but those capture-time reads do not make every later geometry edit a reconstruction trigger. Live geometry/pose dependencies belong to attachment resolution. The construction job still observes its numerical input revisions for safe publication.
+
+Structural construction supersedes work for the previous generation. All hierarchy propagation needed by that construction is a prerequisite; it must not independently schedule resolution of the old guide. A later value edit uses the resulting binding generation. The existing coordinator coalesces work and rejects stale results; no competing guide-specific event loop is introduced. This structural/value separation has precedent in [OpenUSD change notices](https://openusd.org/release/api/class_usd_notice_1_1_objects_changed.html), where a structural resync subsumes the affected value notices; AnthroForge should use its own dependency system rather than import USD.
+
+The binding definition is a required input to a resolution job. Initial construction, file migration and recovery establish that state before resolution can run. Missing/corrupt state or a material location that cannot resolve is an initialization or attachment failure, not a reason to silently invoke the enclosure builder. Preserve shared repair/error semantics. Numerical validation and stale-revision checks remain required; they establish correctness, not which automatic trigger fired.
 
 ### 6.3 Controlled experiment ladder
 
@@ -245,7 +253,7 @@ Preserve authored SCP state, guide material/rest state and the previous accepted
 | V3C | Use the V3B predictor with adaptive local correction and complete validation | The complete-correction V3B result, isolating the cost and shape effect of locality |
 | V3D | Optional reduced deformation or ARAP/cage model with prepared operators | V3B and reconstruction, explicitly as a different numerical model |
 
-Start with V3B before V3C. Otherwise predictor quality, objective change and regional freezing become confounded. Keep remeshing disabled only within a declared eligible class where mesh-quality criteria remain satisfied; disabling required remeshing is not a performance improvement.
+Start with V3B before V3C. Otherwise predictor quality, objective change and regional freezing become confounded. Split V3B into attachment-only and attachment plus 1, 3 and 10 complete-envelope correction frames. Preserve guide connectivity in this first experiment and report every edit that fails quality or acceptance; failure must not be hidden by remeshing or automatic reconstruction.
 
 At initial construction, retain physical SCP contributor sets and material witnesses for guide regions. Use those witnesses to build a predictor: directly transport regions associated with one rigid SCP and blend qualified influence at joins. For deforming SCPs, compare their own stable surface/material coordinates with a coarse cage or sparse deformation graph. Contributor membership is evidence of influence, not a complete set of deformation weights; fit and validate the predictor rather than inventing nearest-bone ownership at a join.
 
@@ -253,7 +261,7 @@ Mean value coordinates provide an established cage-deformation option. Their pre
 
 For V3C, start from changed contributor regions plus a connected transition and spatial contact neighborhood. Solve with the current far field as boundary data. Check contact, quality and boundary residuals, then enlarge the region and import new neighbors when required. A low residual only inside the region does not prove the far field has no response. Compare regional solutions against V3B and monitor boundary reactions and global residual information needed by the chosen objective. If repeated expansion approaches whole-mesh cost, use the complete correction rather than repeatedly restarting small solves.
 
-Define a finite escalation policy before timing: bounded regional expansion, then complete correction, then qualified reconstruction where needed. Record the reason, attempts and total elapsed time. A stall, impossible configuration or ambiguous transfer remains visible; fallback cannot silently return an unqualified candidate. Escalation is application policy at the builder boundary, not a hidden numerical success flag.
+Define finite correction effort before timing: bounded regional expansion, if studied, followed by complete correction. Record the reason, attempts and total elapsed time. A stall, impossible configuration or ambiguous transfer remains a visible attachment/correction failure while the previous accepted guide is retained. Reconstruction is the structural or explicit construction operation from section 6.2; it is not the last rung of an automatic deformation fallback chain.
 
 ### 6.4 Shape and sequence qualification
 
@@ -269,13 +277,41 @@ Use calibrated before/after sections and matching views of the pelvis/ilium, sho
 
 ### 6.5 Decision and application integration
 
-V3A can qualify as an equivalence-preserving extension only for its proven transformations. V3B/V3C need a stated objective, quality/clearance limits, material guarantees, sequence-drift limits, eligible edit range and fallback frequency. If their result differs from reconstruction, present those differences for approval even when every validity check passes. V3D always requires approval of the changed model and its limits. Set anatomical error thresholds before choosing the winning variant, with model scale and feature importance included.
+V3A is an exact-motion control for proven transformations. V3B/V3C need a stated objective, quality/clearance limits, material guarantees, sequence-drift limits, supported edit range and failure frequency. If their result differs from reconstruction, present those differences for approval even when every validity check passes. V3D requires approval of its changed model and limits. Set anatomical error thresholds before choosing a numerical variant. The confirmed trigger architecture does not by itself prove that attachment transport or a short correction produces acceptable geometry.
 
-Integrate the approved strategy through the existing skeletal builder composition point. The builder receives owned accepted geometry, immutable source states, the change description and compatible preparation. It returns a complete candidate, ancestry/material transfer, diagnostics and any versioned preparation. It does not schedule descendants or mutate the document. The coordinator accepts the SCP guide, recovers dependent constructions, evaluates tissues and advances subsequent layers in the established order.
+Integrate guide attachments at the system-wide attachment lifecycle. SCP parenting, anchors, attached curves, tissue constraints, shortcut bindings and guide material attachments must declare their sources, retained reference data and produced outputs through the same lifecycle contract. Preserve their distinct policies for orientation, material correspondence, blending and recovery. Reuse the existing numerical attachment records/kernels where their semantics match. Common lifecycle does not mean forcing every binding domain into the fiber field, one numerical algorithm, one giant task or a new event bus.
 
-Version builder behavior and derived caches. Keep old projects' accepted assets inspectable; invalidate incompatible preparation without rewriting authored coordinates. Where a new material/reference representation must be saved, add an explicit versioned codec and round-trip tests. Preserve current paired-SCP checkpoint boundaries in the reconstruction fallback. Verify Final's topology/reference compatibility logic after both fixed-connectivity updates and remeshing.
+The skeletal builder constructs and binds a new guide generation. The shared dependency mechanism schedules existing-SCP attachment resolution; the guide consumer transports vertex positions and invokes the qualified AVBD correction as its domain-specific computation. Both operations use the existing coordinator's owned snapshots, prerequisites, reservations, cancellation and publication. Only an accepted current guide wakes downstream material/path/tissue consumers. AVBD does not choose whether the change was structural.
 
-Ship the qualified eligibility subset first. Report latency including failed attempts, correction, validation and descendant updates. An opt-in solver policy belongs in development qualification until its product behavior is approved; avoid adding permanent user controls merely to expose experimental implementation variants.
+Each consumer declares its complete computation inputs, not just the surfaces carrying its bindings. For the guide, correction and enclosure validation also depend on current SCP obstacles: an SCP with no directly attached guide vertices can still move into the envelope. Those changes belong to the resolution/correction dependency path and must not be missed by an index of attachment owners alone.
+
+Retain binding definitions, source reference assets, guide material/rest data and accepted evaluations with explicit document/history ownership. Version the representation and codecs; preserve ordinary/extended save contracts and make migration establish required binding state. A disposed or restarted runtime can recreate device/query preparation from these resources. Binding definitions needed to interpret future updates are not merely optional transient caches. Do not recapture them from the latest corrected shape on each edit. Preserve current paired-SCP checkpoint boundaries for structural construction and verify Final correspondence after both resolution and reconstruction.
+
+Qualification builds may compare numerical variants, but production integration must implement the approved trigger contract. Measure every attempted edit, correction failure and downstream update. No ordinary existing-SCP edit should enter the enclosure-construction path because a cache, binding check or numerical attempt failed.
+
+### 6.6 Refactor scope and architectural verification
+
+The current implementation already has reusable numerical kernels, but the dependency/lifecycle model still collapses construction and resolution:
+
+| Current responsibility | Evidence | Required change |
+| --- | --- | --- |
+| Structural indexing | [document_index.py](../../src/anthroforge/core/document_index.py) reuses relationship indexes across value edits | Derive a dedicated SCP-tree/physical-membership identity. Do not use the entire document structure identity, which also changes for unrelated controls, tissues and guide layers. |
+| Guide dependency edges | [guide_dependencies.py](../../src/anthroforge/core/guide_dependencies.py) connects every SCP geometry/pose to the same root-guide output | Model guide construction/binding definition separately from its evaluated attached surface. Value changes reach resolution, not construction. |
+| Guide currentness and scheduling | [guiding_surface.py](../../src/anthroforge/application/guiding_surface.py) mixes configuration/tree and source reads; [skin_stages.py](../../src/anthroforge/application/skin_stages.py) maps that work to a build | Split structural provenance, captured bind references and live evaluation provenance; remove the all-purpose rebuild route from ordinary SCP propagation. |
+| Attachment participation | [attachment_references.py](../../src/anthroforge/core/attachment_references.py) covers some consumers while SCP parenting, guide landmarks and other bindings declare relationships elsewhere | Establish common dependency declarations and binding lifecycle operations across attachment consumers, retaining each consumer's placement/material policy. |
+| Numerical binding operations | [point_attachments.py](../../src/anthroforge/native/point_attachments.py) and [material_bindings.py](../../src/anthroforge/native/material_bindings.py) already handle generic capture/resolution | Reuse these behind the common lifecycle. Adapt data ownership and consumer contracts instead of creating guide-only attachment mathematics. |
+
+Implementation increments must cover complete responsibilities: first structural/value change semantics and binding provenance; then all affected attachment consumers and their dependency/publication paths; then guide construction plus automatic attachment resolution and correction. A fiber-only helper extraction does not establish the required architecture. This is a broader refactor than adding an AVBD fast path, even though it should reuse the native mathematics and current coordinator.
+
+Architectural acceptance tests must observe scheduled work as well as geometry:
+
+- Editing an existing SCP's pose or shape schedules **zero guide-construction jobs** and resolves the affected attachment outputs, including propagated children and mirrored instances.
+- A tree edit creates one new guide/binding generation from the evaluated skeleton and schedules no resolution against the superseded generation. A mixed transaction follows this same rule without duplicate automatic triggers.
+- Numerical failure, worker restart, missing runtime preparation and cancellation do not turn resolution into reconstruction. Invalid outputs remain unpublished; runtime preparation can be regenerated without redefining bindings.
+- Editing while construction is pending, undo/redo, save/reopen, legacy migration and document/variant switching preserve generation ownership and stale-result rejection.
+- Existing SCP, anchor, curve, tissue-constraint, shortcut and guide-landmark behaviors retain their placement, correspondence and dependency contracts. Guide vertices join this system without synthetic scene objects per vertex.
+
+Large edits and SCP mesh remeshing must be tested through the same attachment-material rules. Replacing a material domain or explicitly rebinding is a declared lifecycle operation; a failed per-vertex lookup must not quietly become a guide-builder selection policy. Any unsupported numerical behavior is reported for review, rather than changing the confirmed automatic triggers.
 
 ## 7 Step 4 Persistent GPU execution
 
@@ -398,12 +434,12 @@ The decision can be accept, revise, restrict eligibility or reject. Record rejec
 ### 9.2 How approved results become application changes
 
 1. Reconcile with the current integration branch and reread the authoritative layer/mirror/save contracts. Port the accepted experiment as a minimal production change; leave unrelated experimental branches and trial code out.
-2. Put variable policy at its current owner: validation strategy, contribution preparation, skeletal builder strategy, backend selection or preview presentation. Keep resource lifetime, command semantics, scheduling and publication in their existing shared mechanisms.
+2. Put variable policy at its current owner: validation, contribution preparation, attachment resolution/correction, backend selection or preview presentation. For SCP guides, implement sections 6.2 and 6.5–6.6 across dependency semantics and attachment consumers; construction remains the structural/explicit operation. Keep resource lifetime, command semantics, scheduling and publication in their shared mechanisms.
 3. Add the necessary native contracts and resource leases, then migrate one representative caller end to end. Reuse existing registries and adapters. Every new or modified function must remain within 15 physical lines with meaningful responsibilities.
 4. Cover all applicable callers: Desktop edits, public Authoring, batches, layer moves, mirrored instances, variants, imports/support refresh, undo/redo, reopening/recovery and Final Skin prerequisites. A fast path used only by a benchmark is not integrated.
 5. Version changed numerical behavior, compatibility keys and payloads. Preserve authored values and accepted assets. Derived caches are optional unless a separately approved persisted material model requires them.
 6. Update the [computation inventory and history](../computation_history.md) and affected workflow/API documentation in the same change. Record old/new approaches, reasons, eligibility, preserved contracts, measured results, rejected variants and limits. This planning document itself changes no computation entry.
-7. Qualify the combined implementation, including new upstream changes. Keep a selectable qualified reconstruction/full-audit/CPU path as appropriate. Rollback disables the candidate strategy without changing authored state or claiming invalid assets are current.
+7. Qualify the combined implementation, including new upstream changes. Retain explicit reconstruction and qualified full-audit/CPU operations as appropriate; they are not interchangeable automatic triggers. A deliberate release rollback preserves authored state and accepted assets without claiming invalid outputs are current.
 8. Deliver the completed portable build at `E:/development/anthroforge/dist/<version>/AnthroForge.dist` and refresh `dist/AnthroForge-<version>-source.zip`. Preserve other versions. A worktree or temporary build is not the delivered application. Verify the promoted files before reporting delivery.
 
 ### 9.3 Automated verification
@@ -428,22 +464,22 @@ Attach the smallest counterexample to every failed correctness assumption. Keep 
 
 ## 10 Immediate next actions after approval
 
-1. Freeze the representative accepted projects and public edit sequences, record the manifest, and remeasure the pinned baseline. Resolve unavailable local assets by creating equivalent reproducible synthetic fixtures, clearly labeling any workload change.
-2. Instrument the current capture, mapping, correction, audit and publication boundaries. Quantify how much time is spent in file/process work, spatial preparation, repeated full checks and downstream evaluation.
-3. Run V1A and V1B with unchanged acceptance checks. In parallel only where ordinary independent execution is useful, prepare the V2A mapping captures; avoid competing performance measurements on the same CPU/GPU.
-4. Review the evidence and freeze the next experiment scope. Pursue incremental validation and sparse recomposition if their remaining costs justify them. Keep the SCP numerical experiment and preview interaction decisions separate.
+1. Use the completed audit and full-SCP measurements as the baseline evidence. The supplied inventory and 16-muscle fixture already exist; keep their recorded hashes and public edit sequences.
+2. Specify the shared attachment lifecycle and disjoint structural/value triggers from section 6, covering all existing consumers and the guide. Prove the trigger contract with observed construction/resolution counts.
+3. Qualify one retained SCP attachment per guide vertex using the existing shared kernels, then compare attachment-only with 1, 3 and 10 complete-envelope correction frames. Measure the full accepted update and all failure cases.
+4. Integrate the qualified numerical behavior through that lifecycle, then measure downstream geodesics and remaining validation costs. Keep preview interaction decisions separate.
 
 Research or prototype work can run independently across components when explicitly delegated, but hardware timing runs remain controlled and one writer owns each task branch. This document does not request or authorize extra agents.
 
 ## Task continuity
 
-Step 1's first execution uses the supplied 58-SCP inventory and 16 newly authored synthetic muscles. See the [measured results and integration limits](guided-surface-validation-step1-results.md) and [execution record](guided-surface-validation-step1.md). The prototypes remain isolated from application publication; later steps have not been implemented by this study.
+Step 1 used the supplied 58-SCP inventory and 16 synthetic muscles. See the [audit results](guided-surface-validation-step1-results.md) and [complete SCP profile](guided-surface-scp-profile-results.md). The numerical prototypes remain isolated from application publication. On 3 December the user confirmed the system-wide attachment lifecycle and disjoint structural/value triggers in section 6, replacing the proposed builder-level strategy selector. This latest revision records that design direction; it does not implement the production refactor.
 
 - Task branch: `codex/guided-surface-update-plan`; integration branch: `main`.
 - Starting revision: `f7cf75bf282ea8aaa2e99e2b5c8f9cb5760ed950`.
 - Active writer: this Codex chat; documentation only.
-- Current state: complete documentation for all five experiment plans, the common measurement/verification protocol and the approval/integration sequence.
-- Document verification: reviewed claims against the named code and qualification records; reviewed each step for hypothesis, controlled variants, correctness/performance checks, eligibility, failure handling and integration. All 32 local file/heading links passed verification; seven external primary-source links are included. Diff whitespace checks passed.
-- Application verification: no numerical experiments, automated application tests, GUI checks or packaging builds were run for this documentation-only change. Proposed latency targets and decision thresholds remain proposals.
-- Next action: review and approve the intended experiment scope and criteria, then execute the baseline manifest and measurement work in section 10. No implementation is pending within this document-writing request.
+- Current state: completed baseline measurements; revised architectural contract, scope and verification criteria for the shared attachment refactor and guide integration.
+- Document verification: current dependency and attachment call sites inspected; local links and diff whitespace reviewed. Historical measurements remain unchanged.
+- Application verification: no new experiments, automated application tests, GUI checks or packaging builds apply to this latest documentation revision. Existing measurements are linked above; numerical correction quality and performance remain unproven.
+- Next action: follow section 10's attachment lifecycle and trigger work, then numerical qualification. A compatibility-gated fast path inside the existing builder is no longer the proposed architecture.
 - Repository delivery: the completed document is committed and pushed on the named task branch. The integration checkout acquired another writer's unpushed commit during this task, so this documentation branch remains separate; no unrelated commit was published or checkout switched. Reconcile with current main when integrating the document. Unrelated work in the main project directory is preserved.

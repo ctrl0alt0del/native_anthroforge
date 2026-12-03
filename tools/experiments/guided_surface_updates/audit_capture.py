@@ -5,6 +5,7 @@ import threading
 import time
 
 from environment import OUTPUT, RUNTIME, write_json
+
 from anthroforge.application import guide_audit
 from anthroforge.native import process
 
@@ -35,13 +36,24 @@ def execute(engine, folder, cancel):
         raise ValueError(f"Full audit exited {status}: {folder}")
 
 
+def record(started, written, completed, tissues, bones, clearance):
+    return dict(
+        write_seconds=written - started,
+        process_seconds=completed - written,
+        tissue_keys=[row.key for row in tissues],
+        clearance=clearance,
+        bone_count=len(bones),
+        label=LABEL,
+    )
+
+
 def run(engine, shell, bones, tissues, frame, clearance, cancel):
     folder, started = allocate(), time.perf_counter()
     guide_audit.write_scene(folder, shell, bones, tissues, frame, clearance)
     written = time.perf_counter()
     execute(engine, folder, cancel)
     completed = time.perf_counter()
-    write_json(folder / "capture.json", dict(write_seconds=written-started,
-               process_seconds=completed-written, tissue_keys=[row.key for row in tissues],
-               clearance=clearance, bone_count=len(bones), label=LABEL))
+    write_json(
+        folder / "capture.json", record(started, written, completed, tissues, bones, clearance)
+    )
     return guide_audit.receipt(folder, tissues)

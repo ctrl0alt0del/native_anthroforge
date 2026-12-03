@@ -3,11 +3,15 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-OUTPUT = Path("E:/development/anthroforge/build/guided-surface-update-study")
+OUTPUT = Path(
+    os.environ.get(
+        "AF_GUIDE_STUDY_OUTPUT", "E:/development/anthroforge/build/guided-surface-update-study"
+    )
+)
 INVENTORY = Path("E:/development/anthroforge/dist/0.4.5/58-bone skeleton - SCP only.anthroforge")
 RUNTIME = Path("E:/development/anthroforge/dist/0.4.5/AnthroForge.dist/anthroforge/_runtime")
 

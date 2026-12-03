@@ -1,19 +1,20 @@
 """Create varied synthetic guided muscle patches through public commands."""
+# ruff: noqa: E402 -- configure the isolated runtime before importing application modules.
 
 import json
 import shutil
 import time
 
 import numpy as np
-
 from environment import INVENTORY, OUTPUT, configure, wait_ready, write_json
 
 configure()
+import audit_capture
+from projection import project
+from specifications import specifications
+
 from anthroforge.application.session import Session
 from anthroforge.core.surfaces import Surface
-from projection import project
-import audit_capture
-from specifications import specifications
 
 
 def grid(session, spec):
@@ -29,40 +30,73 @@ def grid(session, spec):
 
 
 def curve(session, name, points, layer, closed=False):
-    return session.command("curve.create", name=name, engine="GEODESIC", layer=layer,
-                           points=[dict(position=p.tolist()) for p in points], closed=closed)
+    return session.command(
+        "curve.create",
+        name=name,
+        engine="GEODESIC",
+        layer=layer,
+        points=[dict(position=p.tolist()) for p in points],
+        closed=closed,
+    )
 
 
-def footprint(session, spec):
+def footprint_curves(session, spec):
     points = grid(session, spec)
     outline = [*points[0], *points[1:, -1], *points[-1, -2::-1], *points[-2:0:-1, 0]]
     name, layer = spec["name"], spec["layer"]
     edge = curve(session, name + " boundary", outline, layer, True)
     rails = [curve(session, name + f" rail {i}", points[i], layer) for i in (0, 2, 4)]
     session.wait(300)
-    session.command("surface.create", name=name + " footprint", kind="LOFT", curves=rails,
-                    boundaries=[edge], interior=points[2, 3].tolist(), strips=4)
-    session.wait(300)
+    return points, edge, rails
+
+
+def surface_result(session, name):
     errors = [(j.kind, j.error) for j in session.scheduler.jobs if j.error]
     if errors:
         print(json.dumps(errors), flush=True)
-    return next(o.id for o in session.document.objects if isinstance(o, Surface) and o.name == name + " footprint")
+    return next(o.id for o in session.document.objects if isinstance(o, Surface) and o.name == name)
+
+
+def footprint(session, spec):
+    points, edge, rails = footprint_curves(session, spec)
+    session.command(
+        "surface.create",
+        name=spec["name"] + " footprint",
+        kind="LOFT",
+        curves=rails,
+        boundaries=[edge],
+        interior=points[2, 3].tolist(),
+        strips=4,
+    )
+    session.wait(300)
+    return surface_result(session, spec["name"] + " footprint")
 
 
 def muscle(session, spec):
     source = footprint(session, spec)
     key = session.command("tissue.create", source=source, name=spec["name"], layer=spec["layer"])
     session.command("mirror.configure", target=key, inherit=False)
-    session.command("tissue.configure", target=key, changes=dict(reverse=spec.get("reverse", True), resolution=32))
-    session.command("tissue.inflation", target=key, changes=dict(mode="SECTION_PROFILE", profile=profile(spec)))
+    session.command(
+        "tissue.configure",
+        target=key,
+        changes=dict(reverse=spec.get("reverse", True), resolution=32),
+    )
+    session.command(
+        "tissue.inflation", target=key, changes=dict(mode="SECTION_PROFILE", profile=profile(spec))
+    )
     wait_ready(session)
     return key
 
 
 def profile(spec):
     depth = spec.get("depth", 0.06)
-    return dict(depths=[depth * v for v in (0.3, 1, 0.7, 0.2)],
-                peaks=[0.3, 0.45, 0.65, 0.5], roundness=1.3, direction="SMOOTH", initialized=True)
+    return dict(
+        depths=[depth * v for v in (0.3, 1, 0.7, 0.2)],
+        peaks=[0.3, 0.45, 0.65, 0.5],
+        roundness=1.3,
+        direction="SMOOTH",
+        initialized=True,
+    )
 
 
 def build_all(session, path):

@@ -1,4 +1,5 @@
 """Record consecutive real app VCP edits, including reversals and alternating sites."""
+# ruff: noqa: E402 -- configure the isolated runtime before importing application modules.
 
 import json
 import shutil
@@ -9,6 +10,7 @@ from environment import OUTPUT, configure, wait_ready, write_json
 configure()
 import audit_capture
 from fixture import profile
+
 from anthroforge.application.session import Session
 
 
@@ -18,8 +20,13 @@ def edit(session, row, factor, index):
     start = time.perf_counter()
     session.command("tissue.inflation", target=row["id"], changes=dict(profile=profile(spec)))
     states = wait_ready(session)
-    return dict(index=index, name=spec["name"], factor=factor,
-                accepted_seconds=time.perf_counter()-start, layers=states)
+    return dict(
+        index=index,
+        name=spec["name"],
+        factor=factor,
+        accepted_seconds=time.perf_counter() - start,
+        layers=states,
+    )
 
 
 def sequence(rows):

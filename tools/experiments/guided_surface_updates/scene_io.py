@@ -9,7 +9,7 @@ import numpy as np
 def read_meshes(path):
     result = []
     with Path(path).open("rb") as stream:
-        count, = struct.unpack("<i", stream.read(4))
+        (count,) = struct.unpack("<i", stream.read(4))
         for _ in range(count):
             vertices, faces = struct.unpack("<ii", stream.read(8))
             xyz = np.frombuffer(stream.read(vertices * 24), dtype="<f8").reshape(-1, 3).copy()
@@ -24,5 +24,7 @@ def tissue_paths(folder):
 
 
 def read_shell(folder):
-    return (np.fromfile(folder / "latest.bin", dtype="<f8").reshape(-1, 3),
-            np.fromfile(folder / "faces.bin", dtype="<i4").reshape(-1, 3))
+    return (
+        np.fromfile(folder / "latest.bin", dtype="<f8").reshape(-1, 3),
+        np.fromfile(folder / "faces.bin", dtype="<i4").reshape(-1, 3),
+    )

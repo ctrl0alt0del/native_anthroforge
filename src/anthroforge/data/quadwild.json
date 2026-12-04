@@ -6,6 +6,7 @@
   "source": "https://github.com/cgg-bern/quadwild-bimdf/tree/v0.0.2",
   "release": "https://github.com/cgg-bern/quadwild-bimdf/releases/download/v0.0.2/windows-binaries.zip",
   "license": "GPL-3.0",
+  "license_url": "https://raw.githubusercontent.com/cgg-bern/quadwild-bimdf/v0.0.2/LICENSE",
   "files": {
     "cli_trace.exe": "c1fdc6bef0d904f198459cb937e12a3352d427b737f4a401ac5b5d1c173c34f8",
     "LICENSE.txt": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",

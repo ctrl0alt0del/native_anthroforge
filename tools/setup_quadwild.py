@@ -21,6 +21,10 @@ def archive():
 
 
 def member(bundle, name):
+    if name == "LICENSE.txt":
+        # The binary archive omits the license distributed with the tagged source.
+        with urllib.request.urlopen(manifest()["license_url"], timeout=60) as response:
+            return response.read(64 * 1024)
     matches = [p for p in bundle.namelist() if p == name or p.endswith("/" + name)]
     if len(matches) != 1 or bundle.getinfo(matches[0]).file_size > 16 * 1024**2:
         raise ValueError(f"Missing, ambiguous or oversized QuadWild asset: {name}")

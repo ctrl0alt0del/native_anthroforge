@@ -57,30 +57,42 @@ def installed_inputs(root, env, runtime, mode):
         env["AF_AVBD_SOURCE"] = worker_source(root, Path(env["AF_AVBD_BUNDLE"]))
 
 
-def inputs(root, source, attempt, revision, mode):
-    primary = primary_dist(root).parent
-    env = build_environment(root, source)
-    env.update(AF_RC_DIR=str(attempt), AF_RC_REVISION=revision["commit"])
+def sdk_environment(root, primary):
+    env = {}
     for key, name in (
         ("AF_QT_SDK", "qt/6.12.0/msvc2022_64"),
         ("AF_CUDA_ROOT", "cuda-12.8.1/toolkit"),
     ):
         env[key] = os.getenv(key) or str(sdk(root, primary, name))
-    runtime = primary / "dist" / revision["version"] / "AnthroForge.dist/anthroforge/_runtime"
-    installed_inputs(root, env, runtime, mode)
     return env
 
 
-def compile_selected(root, source, attempt, revision, mode):
-    checkout(root, source, revision["commit"])
+def inputs(root, source, attempt, revision, mode):
+    primary = primary_dist(root).parent
+    env = build_environment(root, source) | sdk_environment(root, primary)
+    env.update(
+        AF_RC_DIR=str(attempt),
+        AF_RC_REVISION=revision["commit"],
+        AF_BUILD_VERSION=revision["version"],
+    )
+    runtime = primary / "dist" / revision["version"] / "AnthroForge.dist/anthroforge/_runtime"
+    if mode != "native":
+        installed_inputs(root, env, runtime, mode)
+    return env
+
+
+def build_command(source, mode):
     script = ROOT / "tools/qualify-release.ps1"
     shell = shutil.which("pwsh.exe") or "powershell.exe"
     cmd = [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
     cmd.extend(["-SourceRoot", str(source)])
-    if mode == "quick":
-        cmd.append("-Quick")
+    return cmd + {"quick": ["-Quick"], "native": ["-NativeOnly"], "full": []}[mode]
+
+
+def compile_selected(root, source, attempt, revision, mode):
+    checkout(root, source, revision["commit"])
     env = inputs(root, source, attempt, revision, mode)
-    subprocess.run(cmd, cwd=source, env=env, check=True)
+    subprocess.run(build_command(source, mode), cwd=source, env=env, check=True)
     if git(source, "rev-parse", "HEAD") != revision["commit"] or git(
         source, "diff", "--name-only", "HEAD"
     ):
@@ -89,9 +101,11 @@ def compile_selected(root, source, attempt, revision, mode):
 
 def current(root, revision):
     branch_builds.refresh(root)
-    latest = branch_builds.revision(root, revision["branch"], revision["commit"])
+    latest = branch_builds.revision(root, revision["branch"])
     if latest != revision:
-        raise ValueError("The branch or main moved during Full qualification. The RC was retained.")
+        raise ValueError(
+            "The branch, main or release tag changed during qualification. The RC was retained."
+        )
 
 
 def deliver_quick(attempt, dist, revision):
@@ -104,7 +118,7 @@ def deliver_quick(attempt, dist, revision):
     shutil.rmtree(attempt)
 
 
-def matches_receipt(path, identity, commit):
+def matches_receipt(path, identity, revision):
     if not path.is_file() or not identity.is_file():
         return False
     try:
@@ -112,7 +126,8 @@ def matches_receipt(path, identity, commit):
     except ValueError:
         return False
     return (
-        receipt.get("commit") == commit == pinned.get("revision")
+        receipt.get("commit") == revision["commit"] == pinned.get("revision")
+        and receipt.get("version") == revision["version"]
         and pinned.get("tracked_changes") is False
     )
 
@@ -125,7 +140,7 @@ def already_installed(dist, revision):
         return False
     identity = app / "anthroforge/_runtime/build.json"
     receipts = (folder / "portable-build.json", folder / "qualification.json")
-    return any(matches_receipt(path, identity, revision["commit"]) for path in receipts)
+    return any(matches_receipt(path, identity, revision) for path in receipts)
 
 
 def deliver_full(root, attempt, dist, revision):
@@ -134,29 +149,71 @@ def deliver_full(root, attempt, dist, revision):
     install(attempt, dist, receipt, lambda: current(root, revision))
 
 
-def perform(root, mode, revision, workspace):
+def deliver_native(attempt, dist):
+    generated = attempt / "dev/bin"
+    for name in ("af_native.dll", "af_viewport.dll", "af_profiler.dll", "libomp.dll"):
+        if not (generated / name).is_file():
+            raise FileNotFoundError(generated / name)
+    target = dist.parent / "build/dev/bin"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    swap_native(generated, target, attempt / "previous-bin")
+
+
+def swap_native(generated, target, previous):
+    if target.resolve() != target.absolute():
+        raise ValueError(f"Dev binary directory is redirected: {target}")
+    if target.exists():
+        target.rename(previous)
+    try:
+        generated.rename(target)
+    except OSError:
+        if previous.exists():
+            previous.rename(target)
+        raise
+
+
+def publish(root, mode, revision, attempt):
     dist = primary_dist(root)
-    attempt = Path(mkdtemp(prefix=mode + "-", dir=workspace))
-    print(f"Building {revision['branch']} at {revision['commit']}.", flush=True)
-    print(f"Build directory: {attempt}", flush=True)
-    key = hashlib.sha256(revision["branch"].encode()).hexdigest()[:12]
-    source = workspace / key if mode == "quick" else attempt / "src"
-    compile_selected(root, source, attempt, revision, mode)
+    if mode == "native":
+        deliver_native(attempt, dist)
+        print(f"Rebuilt {dist.parent / 'build/dev/bin'}", flush=True)
+        shutil.rmtree(attempt / "dev")
+        if (attempt / "previous-bin").exists():
+            print(f"Previous binaries retained at {attempt / 'previous-bin'}", flush=True)
+        return
     if mode == "quick":
         deliver_quick(attempt, dist, revision)
     else:
         deliver_full(root, attempt, dist, revision)
-    executable = dist / revision["version"] / "AnthroForge.dist/AnthroForge.exe"
-    print(f"Installed {executable}", flush=True)
+    print(f"Installed {dist / revision['version'] / 'AnthroForge.dist'}", flush=True)
 
 
-def run_selected(root, mode, revision):
-    workspace = primary_dist(root).parent / "build/portable-manager"
-    workspace.mkdir(parents=True, exist_ok=True)
+def perform(root, mode, revision, workspace):
+    attempt = Path(mkdtemp(prefix=mode + "-", dir=workspace))
+    print(f"Building {revision['branch']} at {revision['commit']}.", flush=True)
+    print(f"Build directory: {attempt}", flush=True)
+    key = hashlib.sha256(revision["branch"].encode()).hexdigest()[:12]
+    source = attempt / "src" if mode == "full" else workspace / key
+    print("AF_PROGRESS checkout", flush=True)
+    compile_selected(root, source, attempt, revision, mode)
+    print("AF_PROGRESS install", flush=True)
+    publish(root, mode, revision, attempt)
+
+
+def acquire_lock(workspace):
     lock = QLockFile(str(workspace / "build.lock"))
     lock.setStaleLockTime(0)
     if not lock.tryLock(0):
         raise ValueError("A portable build is already running.")
+    return lock
+
+
+def run_selected(root, mode, revision):
+    if revision != branch_builds.revision(root, revision["branch"]):
+        raise ValueError("The requested build source changed. Refresh and retry.")
+    workspace = primary_dist(root).parent / "build/portable-manager"
+    workspace.mkdir(parents=True, exist_ok=True)
+    lock = acquire_lock(workspace)
     try:
         if mode == "quick" and already_installed(primary_dist(root), revision):
             print(f"Already installed at {revision['commit']}.")
@@ -167,12 +224,8 @@ def run_selected(root, mode, revision):
 
 
 def current_quick():
-    info = branch_builds.inventory(ROOT)
-    for row in info["branches"]:
-        if row["ahead"]:
-            print(f"{row['name']} ({row['scope']}): {row['ahead']} commits outside origin/main")
-    ref = git(ROOT, "rev-parse", "--symbolic-full-name", "HEAD")
-    run_selected(ROOT, "quick", branch_builds.revision(ROOT, ref, git(ROOT, "rev-parse", "HEAD")))
+    branch_builds.refresh(ROOT)
+    run_selected(ROOT, "quick", branch_builds.revision(ROOT))
 
 
 if __name__ == "__main__":

@@ -8,13 +8,14 @@ from branch_builds import MAIN
 from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QMainWindow,
     QPlainTextEdit,
+    QProgressBar,
     QPushButton,
-    QSplitter,
     QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
@@ -23,6 +24,22 @@ from PySide6.QtWidgets import (
 )
 
 TOOLS = Path(__file__).resolve().parent
+PHASES = {
+    "quick": ("checkout", "environment", "native", "attachments", "package", "archive", "install"),
+    "native": ("checkout", "environment", "native", "install"),
+}
+PHASES["full"] = (*PHASES["quick"][:-1], "tests", "desktop", "install")
+LABELS = dict(
+    checkout="Checking out the selected commit",
+    environment="Preparing dependencies",
+    native="Building native targets",
+    attachments="Building attachment libraries",
+    package="Packaging the portable app",
+    archive="Creating the source archive",
+    tests="Running acceptance tests",
+    desktop="Checking the packaged desktop",
+    install="Installing build outputs",
+)
 STYLE = """
 QWidget { background:#f6f7f9; color:#243243; font-family:'Segoe UI'; font-size:14px }
 QLabel#title { font-size:25px; font-weight:650 }
@@ -110,7 +127,7 @@ class Manager(QMainWindow):
         super().__init__()
         self.setWindowTitle("AnthroForge · Branch builds")
         self.resize(1120, 625)
-        self.data = []
+        self.target = None
         self.refresh_button = QPushButton("Refresh")
         self.refresh_button.clicked.connect(self.refresh)
         self.status = label("Reading branches…", "muted")
@@ -121,15 +138,23 @@ class Manager(QMainWindow):
         self.timer.start()
         QTimer.singleShot(0, self.refresh)
 
+    def heading(self):
+        self.source = QComboBox()
+        self.source.addItems(["Main (origin/main)", "Current branch"])
+        self.source.setEnabled(False)
+        self.source.currentIndexChanged.connect(self.source_changed)
+        return row(
+            label("Branch builds", "title"),
+            None,
+            QLabel("Build from"),
+            self.source,
+            self.refresh_button,
+        )
+
     def layout_window(self):
-        self.branches = tree(["Branch", "Source", "Missing"], 0)
-        self.branches.currentItemChanged.connect(self.selection_changed)
-        split = QSplitter(Qt.Orientation.Horizontal)
-        split.addWidget(panel(label("Recent branches · 21 days", "section"), self.branches))
-        split.addWidget(self.details())
-        split.setSizes([420, 660])
-        heading = row(label("Branch builds", "title"), None, self.refresh_button)
-        window = panel(heading, split, self.footer())
+        self.progress = QProgressBar()
+        self.progress.hide()
+        window = panel(self.heading(), self.details(), self.progress, self.footer())
         window.layout().setContentsMargins(18, 16, 18, 14)
         window.layout().setSpacing(14)
         window.layout().setStretch(1, 1)
@@ -150,22 +175,30 @@ class Manager(QMainWindow):
         return panel(self.selection, self.tip, self.tabs)
 
     def footer(self):
-        self.quick = QPushButton("Quick build")
+        self.quick = self.action("Quick build", "quick", "Incremental portable build. No tests.")
         self.quick.setObjectName("primary")
-        self.full = QPushButton("Full build")
-        self.quick.setToolTip("Incremental portable build. No tests.")
-        self.full.setToolTip("Clean build, CTest, pytest, and packaged desktop qualification.")
-        self.quick.clicked.connect(lambda: self.build("quick"))
-        self.full.clicked.connect(lambda: self.build("full"))
-        self.quick.setEnabled(False)
-        self.full.setEnabled(False)
-        return row(self.status, None, self.full, self.quick)
+        self.full = self.action("Full build", "full", "Clean build with full RC qualification.")
+        self.native = self.action(
+            "Rebuild dev binaries", "native", "Clean rebuild of build/dev/bin."
+        )
+        return row(self.status, None, self.native, self.full, self.quick)
+
+    def action(self, title, mode, tip):
+        button = QPushButton(title)
+        button.setToolTip(tip)
+        button.clicked.connect(lambda: self.build(mode))
+        button.setEnabled(False)
+        return button
+
+    def enable_builds(self, enabled):
+        for button in (self.native, self.full, self.quick):
+            button.setEnabled(enabled)
 
     def connect_jobs(self):
         self.fetch = process(self)
         self.worker = process(self, combined=True)
         self.fetch.finished.connect(self.refreshed)
-        self.fetch.errorOccurred.connect(lambda _: self.status.setText(self.fetch.errorString()))
+        self.fetch.errorOccurred.connect(lambda _: self.refresh_failed(self.fetch.errorString()))
         self.worker.readyReadStandardOutput.connect(self.read_log)
         self.worker.finished.connect(self.built)
         self.worker.errorOccurred.connect(self.build_error)
@@ -173,7 +206,9 @@ class Manager(QMainWindow):
     def refresh(self):
         if self.fetch.state() != QProcess.ProcessState.NotRunning or self.busy():
             return
-        self.status.setText("Fetching branch tips…")
+        self.enable_builds(False)
+        self.source.setEnabled(False)
+        self.status.setText("Fetching main and recent commits…")
         start(self.fetch, "list")
 
     def busy(self):
@@ -182,44 +217,54 @@ class Manager(QMainWindow):
     def refreshed(self, code, _status):
         if code:
             error = bytes(self.fetch.readAllStandardError()).decode(errors="replace")
-            self.status.setText("Refresh failed. See Build log.")
-            self.log.appendPlainText(error)
+            self.refresh_failed(error)
             return
-        info = json.loads(bytes(self.fetch.readAllStandardOutput()))
-        prior = self.selected()
-        self.data = info["branches"]
-        self.fill_branches(prior["ref"] if prior else MAIN)
-        missing = {c[0] for b in self.data for c in b["commits"]}
-        self.status.setText(f"origin/main {info['main'][:8]}   ·   {len(missing)} missing commits")
+        self.display(json.loads(bytes(self.fetch.readAllStandardOutput())))
 
-    def fill_branches(self, ref):
-        self.branches.clear()
-        chosen = None
-        for branch in self.data:
-            values = [branch["name"], branch["scope"], str(branch["ahead"])]
-            item = QTreeWidgetItem(self.branches, values)
-            item.setData(0, Qt.ItemDataRole.UserRole, branch)
-            if branch["ref"] == ref:
-                chosen = item
-        self.branches.setCurrentItem(chosen or self.branches.topLevelItem(0))
-
-    def selected(self):
-        item = self.branches.currentItem()
-        return item.data(0, Qt.ItemDataRole.UserRole) if item else None
-
-    def selection_changed(self):
-        branch = self.selected()
+    def display(self, info):
+        self.info = info
+        branch = info["current"]
+        hint = branch["name"] if branch else "This worktree has a detached HEAD."
+        self.source.setItemData(1, hint, Qt.ItemDataRole.ToolTipRole)
+        self.source.model().item(1).setEnabled(bool(branch))
         if not branch:
-            return
-        overview = branch["ref"] == MAIN
-        self.selection.setText("Commits missing from origin/main" if overview else branch["name"])
-        counts = f"{branch['ahead']} ahead   ·   {branch['behind']} behind origin/main"
-        self.tip.setText(f"Build {branch['sha'][:12]}   ·   {counts}")
-        self.show_commits(self.data if overview else [branch])
-        self.quick.setEnabled(not self.busy())
-        self.full.setEnabled(not self.busy())
+            self.source.setCurrentIndex(0)
+        self.source.setEnabled(True)
+        self.source_changed()
 
-    def show_commits(self, branches):
+    def source_changed(self):
+        info = self.info
+        branch = info["current"] if self.source.currentIndex() else None
+        name, sha = (branch["name"], branch["sha"]) if branch else ("origin/main", info["main"])
+        ref = branch["ref"] if branch else MAIN
+        self.target = (ref, sha, info["main"], info["version"]) if info["version"] else None
+        self.comparison(branch, name)
+        version = info["version"] or "No release tag"
+        self.tip.setText(f"{name}   ·   {sha[:12]}   ·   {version}")
+        count = self.commits.topLevelItemCount()
+        noun = "commit" if count == 1 else "commits"
+        self.status.setText(info.get("error", f"{count} missing {noun}"))
+        self.enable_builds(bool(self.target))
+
+    def comparison(self, branch, name):
+        if branch:
+            self.selection.setText(f"Commits on origin/main missing from {name}")
+            rows = [dict(name="origin/main", commits=branch["missing"])]
+            empty = "This branch contains every commit on origin/main."
+        else:
+            self.selection.setText("Commits missing from origin/main")
+            rows = self.info["branches"]
+            empty = "All recent branch commits are included in origin/main."
+        self.show_commits(rows, empty)
+
+    def refresh_failed(self, error):
+        self.target = None
+        self.enable_builds(False)
+        self.source.setEnabled(False)
+        self.status.setText("Refresh failed. See Build log.")
+        self.log.appendPlainText(error)
+
+    def show_commits(self, branches, empty):
         self.commits.clear()
         commits = grouped_commits(branches)
         for sha, (subject, date, names) in commits.items():
@@ -228,39 +273,57 @@ class Manager(QMainWindow):
             )
             item.setToolTip(0, sha + " · " + date)
             item.setToolTip(1, subject)
-        self.empty.setText("All listed commits are included in origin/main.")
+        self.empty.setText(empty)
         self.empty.setVisible(not commits)
         self.commits.setVisible(bool(commits))
 
     def build(self, mode):
-        branch = self.selected()
-        if not branch or self.busy():
+        if not self.target or self.busy():
             return
         self.log.clear()
         self.tabs.setCurrentIndex(1)
-        self.quick.setEnabled(False)
-        self.full.setEnabled(False)
-        self.status.setText(f"{mode.title()} build · {branch['name']} · {branch['sha'][:8]}")
-        start(self.worker, mode, branch["ref"], branch["sha"])
+        self.enable_builds(False)
+        self.source.setEnabled(False)
+        self.mode = mode
+        self.progress.setRange(0, len(PHASES[mode]))
+        self.progress.setValue(0)
+        self.progress.setFormat("Checking the build source…")
+        self.progress.show()
+        self.status.setText(f"{mode.title()} build · {self.target[3]} · {self.target[1][:8]}")
+        start(self.worker, mode, *self.target)
 
     def read_log(self):
-        data = bytes(self.worker.readAllStandardOutput()).decode("utf-8", errors="replace")
-        cursor = self.log.textCursor()
-        cursor.movePosition(cursor.MoveOperation.End)
-        cursor.insertText(data.replace("\r\n", "\n"))
-        self.log.setTextCursor(cursor)
+        while self.worker.canReadLine():
+            line = bytes(self.worker.readLine()).decode("utf-8", errors="replace").rstrip("\r\n")
+            phase = line.removeprefix("AF_PROGRESS ")
+            phases = PHASES[self.mode]
+            if line.startswith("AF_PROGRESS ") and phase in phases:
+                position = phases.index(phase)
+                self.progress.setValue(position)
+                self.progress.setFormat(f"Stage {position + 1}/{len(phases)} · {LABELS[phase]}")
+            else:
+                self.log.appendPlainText(line)
 
     def built(self, code, _status):
         self.read_log()
-        self.status.setText(
-            "Portable installed." if code == 0 else f"Build failed (exit {code}). See Build log."
-        )
-        self.selection_changed()
+        tail = bytes(self.worker.readAllStandardOutput()).decode("utf-8", errors="replace")
+        if tail:
+            self.log.appendPlainText(tail)
+        success = "Dev binaries rebuilt." if self.mode == "native" else "Portable is installed."
+        result = success if code == 0 else f"Build failed (exit {code}). See Build log."
+        if code == 0:
+            self.progress.setValue(self.progress.maximum())
+        self.progress.setFormat(result)
+        self.status.setText(result)
+        self.source.setEnabled(True)
+        self.enable_builds(bool(self.target))
 
     def build_error(self, _error):
         self.log.appendPlainText(self.worker.errorString())
         self.status.setText("Could not run the build. See Build log.")
-        self.selection_changed()
+        self.progress.setFormat("Build failed")
+        self.source.setEnabled(not self.busy())
+        self.enable_builds(bool(self.target) and not self.busy())
 
     def closeEvent(self, event):
         if self.busy():

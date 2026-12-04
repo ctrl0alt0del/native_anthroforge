@@ -98,7 +98,7 @@ def portable_evidence(rc, version):
     if Path(report["doctor"]["native"]["path"]) != app / "anthroforge/_runtime/bin/af_native.dll":
         raise ValueError("Portable doctor loaded an unexpected native library.")
     if report["doctor"]["application"] != version:
-        raise ValueError("Packaged application version differs from project metadata.")
+        raise ValueError("Packaged application version differs from the release tag.")
     return digest(path)
 
 

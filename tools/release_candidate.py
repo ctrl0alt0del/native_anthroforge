@@ -6,29 +6,19 @@ import os
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
-from release_evidence import evidence, fingerprint, version_number
+from release_evidence import evidence, fingerprint
 from release_install import install
 from release_paths import staging_path
+from release_tags import MAIN, git, main_version, refresh
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def git(root, *args):
-    return subprocess.check_output(["git", *args], cwd=root, text=True, encoding="utf-8").strip()
-
-
 def upstream(root):
-    line = git(root, "ls-remote", "--exit-code", "origin", "refs/heads/main")
-    commit, ref = line.split()
-    if ref != "refs/heads/main":
-        raise ValueError(f"Unexpected upstream ref {ref}")
-    exists = subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=root)
-    if exists.returncode:
-        git(root, "fetch", "--no-tags", "origin", commit)
-    return commit
+    refresh(root)
+    return git(root, "rev-parse", MAIN)
 
 
 def preflight(root):
@@ -44,8 +34,7 @@ def preflight(root):
         errors.append(f"Integrate candidate {head} into origin/main {main} before cutting an RC.")
     if errors:
         raise ValueError("\n".join(errors))
-    version = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"]
-    return dict(commit=head, main=main, version=version_number(version))
+    return dict(commit=head, main=main, version=main_version(root, main))
 
 
 def build_environment(root, source):
@@ -64,11 +53,12 @@ def build(root, rc, revision):
     source = rc / "src"
     git(root, "clone", "--local", "--no-checkout", str(root), str(source))
     git(source, "checkout", "--detach", revision["commit"])
-    script = source / "tools/qualify-release.ps1"
+    script = ROOT / "tools/qualify-release.ps1"
     shell = shutil.which("pwsh.exe") or "powershell.exe"
     cmd = [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
-    env = build_environment(root, source) | {"AF_RC_REVISION": revision["commit"]}
-    subprocess.run(cmd, cwd=source, env=env, check=True)
+    env = build_environment(root, source)
+    env.update(AF_RC_REVISION=revision["commit"], AF_BUILD_VERSION=revision["version"])
+    subprocess.run([*cmd, "-SourceRoot", str(source)], cwd=source, env=env, check=True)
     changed = git(source, "diff", "--name-only", "HEAD")
     if git(source, "rev-parse", "HEAD") != revision["commit"] or changed:
         raise ValueError("Build or tests changed the candidate source.")

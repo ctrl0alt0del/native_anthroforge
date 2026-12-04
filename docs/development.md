@@ -38,8 +38,8 @@ Qt 6.12 compiler-specific archive location. It retains aqt checksum verification
 | uv run --no-sync python -m anthroforge run examples/primitives.json | Complete headless primitive/deformer workshop |
 | ./tools/smoke-desktop.ps1 | Bounded desktop startup and capture |
 | ./tools/build-package.ps1 | Development wheel/source package |
-| Branch Builds.cmd | Inspect commits missing from main and build a selected branch with Quick or Full |
-| ./tools/package.ps1 | Quick portable update from the current branch |
+| Branch Builds.cmd | Compare commits, build from Main or Current branch, or rebuild the primary project’s dev binaries |
+| ./tools/package.ps1 | Quick portable update from published main |
 | uv run --no-sync python tools/source_archive.py | Companion source archive in the development staging folder |
 | python tools/release_candidate.py check | Check the release commit against live upstream before building |
 | uv run --no-sync python tools/check_portable.py PATH_TO_EXE build/portable-check | Minimal-environment runtime acceptance |
@@ -108,7 +108,7 @@ Never save either original .blend file. Native source provenance is recorded in
 
 Use the [branch build window](release_candidate.md) to deliver a completed app
 to `dist/<version>/AnthroForge.dist` in the
-user's main project directory, using the application version. A new version gets a new
+user's main project directory, using the release tag on published main. A new version gets a new
 folder; an unchanged version replaces its previous complete build, with no feature/task
 suffixes. Preserve other versions. The companion source archive is
 `dist/AnthroForge-<version>-source.zip` and is replaced too.

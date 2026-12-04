@@ -28,10 +28,14 @@ def git(root, *args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
 
+def authored(root, *args):
+    return git(root, "-c", "user.name=RC", "-c", "user.email=rc@example.invalid", *args)
+
+
 def commit(root, file, content):
     (root / file).write_text(content)
     git(root, "add", file)
-    git(root, "-c", "user.name=RC", "-c", "user.email=rc@example.invalid", "commit", "-m", file)
+    authored(root, "commit", "-m", file)
 
 
 @pytest.fixture
@@ -42,7 +46,8 @@ def repo(tmp_path, monkeypatch):
     origin, work = tmp_path / "origin", tmp_path / "work"
     git(tmp_path, "init", "-b", "main", str(origin))
     commit(origin, ".gitignore", "dist/\n")
-    commit(origin, "pyproject.toml", '[project]\nversion = "0.4.6"\n')
+    commit(origin, "pyproject.toml", '[project]\nversion = "0.1.0"\n')
+    git(origin, "tag", "0.4.6")
     git(tmp_path, "clone", str(origin), str(work))
     return release_candidate, origin, work
 
@@ -283,11 +288,79 @@ def test_branch_window_distinguishes_local_remote_and_retained_commits(repo):
 def test_stale_gui_selection_requires_refresh(repo):
     import branch_builds
 
-    _, _, work = repo
+    _, origin, work = repo
     sha = git(work, "rev-parse", "HEAD")
-    commit(work, "new-feature", "new tip")
+    commit(origin, "new-feature", "new tip")
     with pytest.raises(ValueError, match="moved"):
-        branch_builds.revision(work, "refs/heads/main", sha)
+        branch_builds.cli(work, ["quick", branch_builds.MAIN, sha, sha, "0.4.6"])
+
+
+def test_current_view_lists_only_main_commits_missing_locally(repo):
+    import branch_builds
+
+    _, origin, work = repo
+    git(work, "switch", "-c", "experiment")
+    commit(work, "local-only", "unpublished")
+    commit(origin, "main-only", "published")
+    info = branch_builds.inventory(work)
+    assert [c[2] for c in info["current"]["missing"]] == ["main-only"]
+    row = next(b for b in info["branches"] if b["name"] == "experiment")
+    assert [c[2] for c in row["commits"]] == ["local-only"]
+    with pytest.raises(ValueError, match="currently checked out"):
+        branch_builds.revision(work, "refs/heads/main")
+    git(work, "switch", "--detach")
+    assert branch_builds.inventory(work)["current"] is None
+
+
+def test_version_follows_published_first_parent_release_tags(repo):
+    import branch_builds
+
+    _, origin, work = repo
+    git(origin, "switch", "-c", "side")
+    commit(origin, "feature", "branch")
+    git(origin, "tag", "9.0.0")
+    git(origin, "switch", "main")
+    authored(origin, "merge", "--no-ff", "side", "-m", "merge")
+    git(work, "tag", "8.0.0")
+    assert branch_builds.inventory(work)["version"] == "0.4.6"
+    authored(origin, "tag", "-a", "v0.4.7", "-m", "release")
+    assert branch_builds.inventory(work)["version"] == "0.4.7"
+
+
+def test_missing_remote_tag_keeps_commits_visible_and_blocks_build(repo):
+    import branch_builds
+
+    _, origin, work = repo
+    git(origin, "tag", "-d", "0.4.6")
+    info = branch_builds.inventory(work)
+    assert info["version"] is None and info["branches"]
+    with pytest.raises(ValueError, match="release tag"):
+        branch_builds.revision(work)
+
+
+def test_staged_versions_follow_tag_without_editing_committed_source(repo, tmp_path):
+    from stamp_portable import stamp
+
+    package = tmp_path / "anthroforge"
+    package.mkdir()
+    module = package / "__init__.py"
+    module.write_text('__version__ = "0.1.0"\n')
+    spec = tmp_path / "pysidedeploy.spec"
+    spec.write_text("extra_args = --product-version=0.1.0 --file-version=0.1.0\n")
+    stamp(tmp_path, "0.4.7")
+    assert "0.4.7" in module.read_text()
+    assert spec.read_text().count("0.4.7") == 2
+
+
+def test_native_install_restores_previous_bin_if_replacement_fails(repo, tmp_path):
+    from portable_update import swap_native
+
+    target, backup = tmp_path / "bin", tmp_path / "previous"
+    target.mkdir()
+    (target / "custom.pdb").touch()
+    with pytest.raises(OSError):
+        swap_native(tmp_path / "missing", target, backup)
+    assert (target / "custom.pdb").is_file() and not backup.exists()
 
 
 def small_compile(root, source, attempt, revision, mode):
@@ -310,32 +383,32 @@ def test_quick_reuses_checkout_and_installs_the_selected_branch(repo, monkeypatc
 
     _, _, work = repo
     git(work, "switch", "-c", "experiment")
+    branch_builds.refresh(work)
     monkeypatch.setattr(portable_update, "compile_selected", small_compile)
-    ref = "refs/heads/experiment"
     for value in ("first", "next"):
         commit(work, "feature", value)
-        revision = branch_builds.revision(work, ref, git(work, "rev-parse", "HEAD"))
+        revision = branch_builds.revision(work, "refs/heads/experiment")
         portable_update.run_selected(work, "quick", revision)
         assert (work / "dist/0.4.6/AnthroForge.dist/AnthroForge.exe").read_text() == value
     assert len(list((work / "build/portable-manager").glob("*/.git"))) == 1
     assert not (work / "dist/0.4.6/qualification.json").exists()
 
 
-def test_full_can_qualify_feature_branch_without_switching_main(repo, monkeypatch):
+def test_full_qualifies_main_without_switching_the_worktree(repo, monkeypatch):
     import branch_builds
     import portable_update
 
     _, _, work = repo
     git(work, "switch", "-c", "experiment")
     commit(work, "feature", "ship this")
-    sha = git(work, "rev-parse", "HEAD")
-    git(work, "switch", "main")
-    revision = branch_builds.revision(work, "refs/heads/experiment", sha)
+    branch_builds.refresh(work)
+    revision = branch_builds.revision(work)
     monkeypatch.setattr(portable_update, "compile_selected", small_compile)
     portable_update.run_selected(work, "full", revision)
     receipt = json.loads((work / "dist/0.4.6/qualification.json").read_bytes())
-    assert receipt["commit"] == sha and receipt["checks"]["packaged_desktop"]
-    assert git(work, "branch", "--show-current") == "main"
+    assert receipt["commit"] == git(work, "rev-parse", "main")
+    assert receipt["checks"]["packaged_desktop"]
+    assert git(work, "branch", "--show-current") == "experiment"
 
 
 def test_quick_skips_an_already_installed_commit_with_its_source_archive(repo, tmp_path):

@@ -12,6 +12,7 @@ from tempfile import mkdtemp
 import PySide6
 from avbd_bundle import stage as stage_avbd
 from boolean_dependencies import copy_notices
+from release_paths import staging_path
 from tetrahedral_bundle import copy_runtime as copy_tetrahedral
 
 from anthroforge import __version__
@@ -21,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STAGE = ROOT / "build" / "package-input"
 NATIVE = Path(os.environ.get("AF_NATIVE_BUILD", ROOT / "build/dev")).resolve()
 DIST = (
-    Path(os.environ.get("AF_PACKAGE_OUTPUT", ROOT / "dist" / __version__)).resolve()
+    staging_path(Path(os.environ.get("AF_PACKAGE_OUTPUT", ROOT / "build/portable" / __version__)))
     / "AnthroForge.dist"
 )
 PACKAGES = (

@@ -38,8 +38,9 @@ Qt 6.12 compiler-specific archive location. It retains aqt checksum verification
 | uv run --no-sync python -m anthroforge run examples/primitives.json | Complete headless primitive/deformer workshop |
 | ./tools/smoke-desktop.ps1 | Bounded desktop startup and capture |
 | ./tools/build-package.ps1 | Development wheel/source package |
-| ./tools/package.ps1 | Portable Windows executable and dependencies |
-| uv run --no-sync python tools/source_archive.py | Companion source archive |
+| ./tools/package.ps1 | Development portable executable under `build/portable/<version>/` |
+| uv run --no-sync python tools/source_archive.py | Companion source archive in the development staging folder |
+| python tools/release_candidate.py check | Check the release commit against live upstream before building |
 | uv run --no-sync python tools/check_portable.py PATH_TO_EXE build/portable-check | Minimal-environment runtime acceptance |
 
 For release tooling, install the packaging group without removing desktop/numerical extras:
@@ -104,7 +105,8 @@ source path and output JSON path. Use `--disable-autoexec` with background Blend
 Never save either original .blend file. Native source provenance is recorded in
 [BLENDER_PRIMITIVES.md](../native/migration/BLENDER_PRIMITIVES.md).
 
-Every completed app build must be delivered to `dist/<version>/AnthroForge.dist` in the
+Follow the [release candidate procedure](release_candidate.md) to deliver a completed app
+to `dist/<version>/AnthroForge.dist` in the
 user's main project directory, using the application version. A new version gets a new
 folder; an unchanged version replaces its previous complete build, with no feature/task
 suffixes. Preserve other versions. The companion source archive is
@@ -126,8 +128,8 @@ updates with a minimal PATH. It temporarily damages/restores that copy's manifes
 failure retention. Normal-launch GUI generation remains a separate acceptance check.
 `AF_PACKAGE_OUTPUT` remains available for temporary qualification under `build/` or the
 OS temporary directory. Temporary and worktree outputs do not count as delivered builds:
-promote the complete qualified package to the main project's canonical folder and verify
-it there before reporting delivery. It is not a workaround for an executable holding files
+use the release candidate promotion command to install and verify the exact tested files
+before reporting delivery. It is not a workaround for an executable holding files
 open: stage/check there, then replace the canonical delivery only after the app closes.
 Never stop a running application or discard unsaved work merely to publish a build.
 `uv run --no-sync python tools/primitive_acceptance.py --workshop` runs the complete

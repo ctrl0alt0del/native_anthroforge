@@ -1,11 +1,13 @@
 """Create the corresponding application source archive without SDKs or local outputs."""
 
 import argparse
+import subprocess
 import zipfile
 from pathlib import Path
 
 from avbd_sources import include_source
 from boolean_dependencies import archive_headers
+from release_paths import staging_path
 
 from anthroforge import __version__
 
@@ -28,28 +30,35 @@ def sources():
 
 
 def main():
-    target, runtime = arguments()
+    args = arguments()
+    target = staging_path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sources():
+        for path in tracked_sources() if args.tracked_only else sources():
             archive.write(path, "anthroforge/" + path.relative_to(ROOT).as_posix())
         archive_headers(archive)
-        include_source(archive, runtime)
+        include_source(archive, args.avbd_runtime)
     print(target)
+
+
+def tracked_sources():
+    names = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode("utf-8")
+    return (ROOT / name for name in names.split("\0") if name)
 
 
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
+    stage = ROOT / "build/portable" / __version__
+    parser.add_argument("--tracked-only", action="store_true")
     parser.add_argument(
-        "--output", type=Path, default=ROOT / f"dist/AnthroForge-{__version__}-source.zip"
+        "--output", type=Path, default=stage / f"AnthroForge-{__version__}-source.zip"
     )
     parser.add_argument(
         "--avbd-runtime",
         type=Path,
-        default=ROOT / f"dist/{__version__}/AnthroForge.dist/anthroforge/_runtime/avbd",
+        default=stage / "AnthroForge.dist/anthroforge/_runtime/avbd",
     )
-    args = parser.parse_args()
-    return args.output, args.avbd_runtime
+    return parser.parse_args()
 
 
 if __name__ == "__main__":

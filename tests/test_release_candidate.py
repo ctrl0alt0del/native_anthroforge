@@ -14,6 +14,16 @@ import pytest
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 
 
+def test_staging_rejects_an_unidentified_candidate(monkeypatch):
+    monkeypatch.syspath_prepend(str(TOOLS))
+    import package_release
+
+    monkeypatch.setenv("AF_RC_REVISION", "a" * 40)
+    monkeypatch.setattr(package_release, "build_identity", lambda: {"revision": "unavailable"})
+    with pytest.raises(ValueError, match="Staged build identity"):
+        package_release.package_identity()
+
+
 def git(root, *args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 

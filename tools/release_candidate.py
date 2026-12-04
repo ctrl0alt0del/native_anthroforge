@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -64,8 +65,10 @@ def build(root, rc, revision):
     git(root, "clone", "--local", "--no-checkout", str(root), str(source))
     git(source, "checkout", "--detach", revision["commit"])
     script = source / "tools/qualify-release.ps1"
-    cmd = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
-    subprocess.run(cmd, cwd=source, env=build_environment(root, source), check=True)
+    shell = shutil.which("pwsh.exe") or "powershell.exe"
+    cmd = [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
+    env = build_environment(root, source) | {"AF_RC_REVISION": revision["commit"]}
+    subprocess.run(cmd, cwd=source, env=env, check=True)
     changed = git(source, "diff", "--name-only", "HEAD")
     if git(source, "rev-parse", "HEAD") != revision["commit"] or changed:
         raise ValueError("Build or tests changed the candidate source.")

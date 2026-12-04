@@ -41,11 +41,20 @@ PACKAGES = (
 )
 
 
+def package_identity():
+    identity = dict(build_identity(), packaged=True)
+    expected = os.environ.get("AF_RC_REVISION")
+    if expected and identity != dict(revision=expected, tracked_changes=False, packaged=True):
+        raise ValueError(f"Staged build identity differs from the release candidate: {identity}")
+    return identity
+
+
 def stage():
     STAGE.mkdir(parents=True, exist_ok=True)
+    identity = package_identity()
     runtime = stage_avbd(Path(mkdtemp(prefix="avbd-", dir=STAGE.parent)) / "runtime")
     (STAGE / "avbd.json").write_text(json.dumps(str(runtime)), encoding="utf-8")
-    (STAGE / "build.json").write_text(json.dumps(dict(build_identity(), packaged=True)))
+    (STAGE / "build.json").write_text(json.dumps(identity))
     shutil.copy2(ROOT / "launch.py", STAGE / "AnthroForge.py")
     stage_sources()
     config = configparser.ConfigParser()

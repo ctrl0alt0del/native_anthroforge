@@ -1,4 +1,4 @@
-"""Open-segment visibility and closest fallback through guide capture."""
+"""Construction membership, surface distance and stable capture reuse."""
 
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -8,7 +8,6 @@ import pytest
 
 from anthroforge.application import (
     guide_attachment_capture,
-    guide_attachment_visibility,
     skin_assets,
 )
 from anthroforge.native import segment_queries, topology
@@ -41,14 +40,14 @@ def capture(session, source_levels, guide_levels, masks):
     ([2, -1, .5, -.5], 1),   # Two noncontributors block both candidates.
     ([1, -1, .5, -.5], 0),   # Equidistant blocked candidates use stable target order.
 ])
-def test_physical_visibility_and_closest_fallback(session, levels, expected):
+def test_closest_contributor_ignores_intervening_noncontributors(session, levels, expected):
     arrays = capture(session, levels, [0], [3])
     np.testing.assert_array_equal(arrays["point_ids"], np.arange(3))
     np.testing.assert_array_equal(arrays["targets"], np.full(3, expected))
     np.testing.assert_array_equal(arrays["weights"], np.ones(3))
 
 
-def test_another_guide_sheet_screens_the_frame(session):
+def test_each_sheet_uses_its_own_contributors(session):
     arrays = capture(session, [-1, 2], [0, .5], [3, 2])
     np.testing.assert_array_equal(arrays["point_ids"], np.arange(6))
     np.testing.assert_array_equal(arrays["targets"], [0, 0, 0, 1, 1, 1])
@@ -65,7 +64,7 @@ def test_open_segments_exclude_endpoints_and_incident_faces(session):
 def test_value_edits_reuse_saved_contributors(session, monkeypatch):
     root, _ = built(session, monkeypatch)
     previous = stage(session)
-    with patch.object(guide_attachment_visibility, "select", side_effect=AssertionError) as select:
+    with patch.object(guide_attachment_capture, "records", side_effect=AssertionError) as select:
         move(session, root, .2)
     assert stage(session).asset != previous.asset
     assert stage(session).attachment == previous.attachment

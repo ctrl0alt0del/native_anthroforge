@@ -5,37 +5,11 @@
 #include <vector>
 #include <cstring>
 #include "api.hpp"
+#include "cuda_job.cuh"
 namespace {
 thread_local std::string error;
-void checked(cudaError_t result) {
-    if (result != cudaSuccess) throw std::runtime_error(cudaGetErrorString(result));
-}
-struct Buffer {
-    void* pointer = nullptr;
-    explicit Buffer(size_t bytes) { checked(cudaMalloc(&pointer, bytes ? bytes : 1)); }
-    ~Buffer() { cudaFree(pointer); }
-    Buffer(const Buffer&) = delete;
-    Buffer& operator=(const Buffer&) = delete;
-};
-struct Job {
-    cudaStream_t stream = nullptr;
-    std::vector<std::unique_ptr<Buffer>> buffers;
-    Job() { checked(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking)); }
-    ~Job() {
-        cudaStreamSynchronize(stream);
-        buffers.clear();
-        cudaStreamDestroy(stream);
-    }
-    template<class T> T* upload(const T* source, size_t count) {
-        buffers.push_back(std::make_unique<Buffer>(sizeof(T) * count));
-        T* target = static_cast<T*>(buffers.back()->pointer);
-        if (count) checked(cudaMemcpyAsync(target, source, sizeof(T) * count, cudaMemcpyHostToDevice, stream));
-        return target;
-    }
-    template<class T> void download(T* target, const T* source, size_t count) {
-        if (count) checked(cudaMemcpyAsync(target, source, sizeof(T) * count, cudaMemcpyDeviceToHost, stream));
-    }
-};
+using attachment_cuda::Job;
+using attachment_cuda::checked;
 enum class Batch { Pair, Pin, Reduction };
 template<Batch batch> __global__ void wave(attachment::Data data, int first, int last) {
     const int row = first + int(blockIdx.x * blockDim.x + threadIdx.x);

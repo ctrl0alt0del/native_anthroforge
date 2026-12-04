@@ -45,11 +45,10 @@ def test_only_edited_contributor_scales_its_complete_point(session, monkeypatch,
     baseline, edited, asset, relative = stretched_fixture(session)
     points = asset.arrays["vertices"]
     try:
-        # The stationary cube screens corner 7 from the edited cube at capture.
         edited_points = asset.arrays["point_ids"][asset.arrays["targets"] == 0]
-        np.testing.assert_array_equal(edited_points, np.arange(7))
-        expected = points @ relative[:3, :3].T + relative[:3, 3]
-        expected[7] = points[7]
+        np.testing.assert_array_equal(edited_points, [2, 3])
+        expected = points.copy()
+        expected[edited_points] = points[edited_points] @ relative[:3, :3].T + relative[:3, 3]
         for request, coordinates in ((edited, expected), (baseline, points), (edited, expected)):
             np.testing.assert_allclose(positions(request, asset), coordinates, atol=1e-12, rtol=0)
     finally:

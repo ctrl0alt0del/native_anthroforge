@@ -1,0 +1,40 @@
+"""The facade receives one combined mesh and only the guide can absorb contact."""
+
+from threading import Event
+
+import numpy as np
+import pytest
+
+from anthroforge.native.kinetic import Facade
+
+
+def crossing():
+    points = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+    start = np.vstack((points, points - [0., 0., 1.]))
+    target = start.copy()
+    target[3:, 2] = 1.
+    return start, target
+
+
+@pytest.mark.parametrize("backend", ["cpu", "cuda"])
+def test_contact_pushes_static_guide_and_pose_replay_is_repeatable(monkeypatch, backend):
+    monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", backend)
+    solver = Facade(3, np.arange(6).reshape(2, 3), 6, Event())
+    start, target = crossing()
+    result = solver.replay(start, target)
+    np.testing.assert_array_equal(result[3:], target[3:])
+    assert (result[:3, 2] > 1).all()
+    np.testing.assert_array_equal(solver.replay(start, start), start)
+    np.testing.assert_array_equal(solver.replay(start, target), result)
+    solver.step(start, result, verify=True)
+    with pytest.raises(ValueError, match="certify"):
+        solver.step(start, target, verify=True)
+
+
+def test_stationary_obstacles_allow_tangential_guide_motion(monkeypatch):
+    monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", "cpu")
+    solver = Facade(3, np.arange(6).reshape(2, 3), 6, Event())
+    start, _ = crossing()
+    target = start.copy()
+    target[:3, 0] += 0.1
+    np.testing.assert_array_equal(solver.replay(start, target), target)

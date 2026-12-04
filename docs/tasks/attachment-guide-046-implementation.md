@@ -1,9 +1,8 @@
 # AnthroForge 0.4.6 attachment implementation
 
-Follow-up: [multiple guide attachment frames](multiple-guide-attachments.md) extends
-new captures to all contributing bones and native ABI 2. The qualification below
-records the original single-support implementation; the follow-up document records
-the current multi-frame tests and the separate nearby-vertex experiment.
+The current guide captures one closest construction contributor per vertex and runs
+contact correction before publication. See [Kinetic Facade](guide-kinetic-facade.md).
+This report and the [multi-frame study](multiple-guide-attachments.md) record earlier designs.
 
 Status: implementation and scoped qualification complete. The repository-wide gate
 is not green; limitations and measured failures are recorded below. Promotion hashes

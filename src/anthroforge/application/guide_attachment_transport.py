@@ -18,6 +18,8 @@ from . import (
     guide_attachment_capture,
     guide_attachment_motion,
     guide_buried_sources,
+    guide_capture_upgrade,
+    guide_kinetic_facade,
     guiding_surface,
     skin_assets,
     skin_evaluation,
@@ -35,6 +37,8 @@ def operation(document: Any, resources: Any) -> str:
         info = json.loads(resources.skin[stage.attachment].metadata)
         if info["structure"] != guide_attachment_capture.structure(document):
             return "build"
+        if info["schema"] < 4 and not guide_capture_upgrade.available(resources.skin[stage.data]):
+            return "build"
     applied = document.guiding_surface.applied_draft
     if applied and applied.configuration != document.guiding_surface.draft_settings.configuration():
         return "build"
@@ -48,7 +52,7 @@ def definition(document: Any, resources: Any) -> Any:
             "This guide has no retained attachments. Build the skeletal guide explicitly."
         )
     asset = resources.skin[stage.attachment]
-    if json.loads(asset.metadata).get("schema") not in (1, 2, 3):
+    if json.loads(asset.metadata).get("schema") not in (1, 2, 3, 4):
         raise ValueError("Unsupported guide attachment definition.")
     return asset
 
@@ -83,7 +87,7 @@ def source_inputs(request: Any, info: Any, inverse: Any,
 def gather(request: Any, asset: Any) -> tuple[Gathered, Any]:
     info = json.loads(asset.metadata)
     policy = OffsetTransport.RIGID
-    if info["schema"] == 3:
+    if info["schema"] >= 3:
         policy = OffsetTransport[info["offset_transport"]]
     motion = guide_attachment_motion.common(request, asset, info)
     supports, frames = source_inputs(request, info, np.linalg.inv(motion), policy)
@@ -93,7 +97,7 @@ def gather(request: Any, asset: Any) -> tuple[Gathered, Any]:
 
 def binding_arrays(asset: Any) -> Any:
     arrays = asset.arrays
-    if json.loads(asset.metadata)["schema"] in (2, 3):
+    if json.loads(asset.metadata)["schema"] >= 2:
         return arrays
     count = len(arrays["vertices"])
     return dict(arrays) | dict(point_ids=np.arange(count), weights=np.ones(count),
@@ -113,16 +117,26 @@ def transported(request: Any, asset: Any, cancel: Any) -> Any:
 
 
 def result(request: Any, asset: Any, cancel: Any) -> ComputedStage:
-    mesh = transported(request, asset, cancel)
-    mesh, audit = guide_buried_sources.audited(request, mesh, asset)
     previous = request.resources.skin[request.document.guiding_surface.layers[0].stage.data]
+    asset = guide_capture_upgrade.upgraded(request, asset, previous)
+    predicted = transported(request, asset, cancel)
+    facade = guide_kinetic_facade.KineticFacade(request, asset, cancel)
+    mesh, audit = guide_buried_sources.audited(request, facade.correct(predicted), asset)
+    facade.verify(mesh, previous)
+    return published_result(request, asset, previous, mesh, audit, facade)
+
+
+def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
+                     audit: Any, facade: Any) -> ComputedStage:
     arrays = dict(previous.arrays) | skin_evaluation.binding_data(
         request.scene.bind(mesh, request.cancel), request.capture
     )
     metadata = json.loads(previous.metadata) | skin_evaluation.metadata(request.capture)
     metadata.update(
-        guide_frame=skin_evaluation.root_frame(request.document), attachment_audit=audit
+        guide_frame=skin_evaluation.root_frame(request.document), attachment_audit=audit,
+        contact_frame=facade.frame.tolist(),
     )
+    arrays["contact_latest"] = facade.current
     return ComputedStage(mesh, skin_assets.create(arrays, metadata), attachment=asset)
 
 

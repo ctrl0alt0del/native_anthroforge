@@ -12,6 +12,17 @@ if(AF_ATTACHMENT_CUDA)
 endif()
 set(AF_AVBD_SOURCE "" CACHE PATH "Extracted source from the qualified AVBD runtime archive")
 if(AF_AVBD_SOURCE)
+    add_library(af_kinetic_geometry OBJECT kinetic_bounds.cpp kinetic_replay.cpp)
+    set_target_properties(af_kinetic_geometry PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    target_include_directories(af_kinetic_geometry PRIVATE
+        "${AF_AVBD_SOURCE}/build/dev/_deps/af_query_boost-src"
+        "${AF_AVBD_SOURCE}/tools/experiments/avbd_envelope")
+    target_sources(af_attachment_cpu PRIVATE kinetic_cpu.cpp $<TARGET_OBJECTS:af_kinetic_geometry>)
+    target_include_directories(af_attachment_cpu PRIVATE "${AF_AVBD_SOURCE}/tools/experiments/avbd_envelope")
+    if(AF_ATTACHMENT_CUDA)
+        target_sources(af_attachment_cuda PRIVATE kinetic_cuda.cu $<TARGET_OBJECTS:af_kinetic_geometry>)
+        target_include_directories(af_attachment_cuda PRIVATE "${AF_AVBD_SOURCE}/tools/experiments/avbd_envelope")
+    endif()
     add_executable(af_skeletal_audit skeletal_audit.cpp)
     target_include_directories(af_skeletal_audit PRIVATE
         "${AF_AVBD_SOURCE}/native/vendor"

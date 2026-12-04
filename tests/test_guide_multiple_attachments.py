@@ -1,4 +1,4 @@
-"""Multiple physical frames survive persistence and drive actual guide transport."""
+"""Single contributing frames survive persistence and drive actual guide transport."""
 
 import json
 from dataclasses import replace
@@ -63,30 +63,31 @@ def moved(session, shifts):
 
 
 @pytest.mark.parametrize("backend", ["cpu", "cuda"])
-def test_two_source_guide_follows_diagonal_then_reverses(session, monkeypatch, backend):
+def test_two_source_guide_follows_selected_owner_then_reverses(session, monkeypatch, backend):
     monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", backend)
     request, shell, payload = two_bones(session)
     definition = retain(session, request, shell, payload)
-    assert len(definition.arrays["bindings"]) == 2 * shell.counts[0]
+    assert len(definition.arrays["bindings"]) == shell.counts[0]
     for shifts in ([[0.1, 0, 0], [0, 0.2, 0]], [[0, 0, 0], [0, 0, 0]]):
         output = guide_attachment_transport.evaluate(
             session.engine, moved(session, shifts), session.resources,
             NativeCancellation(session.engine), 0.01,
         )["scp_guide"]
-        np.testing.assert_allclose(output.mesh.array(0), shell.array(0) + np.sum(shifts, axis=0))
+        np.testing.assert_allclose(output.mesh.array(0), shell.array(0) + shifts[0])
         np.testing.assert_array_equal(output.mesh.array(3), shell.array(3))
         assert output.attachment is definition
 
 
-def test_multiple_frames_roundtrip_with_references_and_weights(session, tmp_path):
+def test_single_frames_roundtrip_with_contact_reference(session, tmp_path):
     request, shell, payload = two_bones(session)
     definition = retain(session, request, shell, payload)
     path = tmp_path / "multiple.anthroforge"
     storage.atomic_save(path, session.document, session.resources)
     document, resources = storage.read_package(path, session.engine)
     loaded = guide_attachment_transport.definition(document, resources)
-    assert json.loads(loaded.metadata)["schema"] == 3
-    for name in ("point_ids", "targets", "bindings", "references", "weights"):
+    assert json.loads(loaded.metadata)["schema"] == 4
+    for name in ("point_ids", "targets", "bindings", "references", "weights",
+                 "contact_points", "contact_faces", "contact_ranges"):
         np.testing.assert_array_equal(loaded.arrays[name], definition.arrays[name])
 
 
@@ -101,22 +102,48 @@ def test_schema_one_definition_is_read_without_recapturing():
     assert "point_ids" not in old.arrays
 
 
+def legacy_stage(session):
+    request, shell, payload = two_bones(session)
+    metadata = json.loads(payload.metadata) | skin_evaluation.metadata(request.capture)
+    arrays = dict(payload.arrays) | skin_evaluation.binding_data({}, request.capture)
+    retain(session, request, shell, skin_assets.create(arrays, metadata))
+    guide = session.document.guiding_surface
+    stage = guide.layers[0].stage
+    fresh = session.resources.skin[stage.attachment]
+    old_arrays = {k: v for k, v in fresh.arrays.items() if not k.startswith("contact_")}
+    old = skin_assets.create(old_arrays, json.loads(fresh.metadata) | dict(schema=3))
+    session.resources.skin[old.digest] = old
+    guide = guide.published({"scp_guide": replace(stage, attachment=old.digest)})
+    session.document = replace(session.document, guiding_surface=guide)
+    return shell, old
+
+
+def test_legacy_upgrade_captures_pre_edit_geometry_and_guide(session):
+    shell, old = legacy_stage(session)
+    shifted = moved(session, [[.125, 0, 0], [0, .25, 0]])
+    result = guide_attachment_transport.evaluate(
+        session.engine, shifted, session.resources, NativeCancellation(session.engine), .01
+    )["scp_guide"]
+    assert result.attachment.digest != old.digest
+    assert json.loads(result.attachment.metadata)["schema"] == 4
+    np.testing.assert_array_equal(result.attachment.arrays["vertices"], shell.array(0))
+    np.testing.assert_allclose(result.mesh.array(0), shell.array(0) + [.125, 0, 0])
+
+
 def test_capture_weights_ties_and_zero_distance():
     ids = np.array([0, 0, 1, 1, 1, 2, 2])
     weights = guide_attachment_weights.inverse_square(ids, np.array([0., 3, 2, 4, 8, 0, 0]))
     np.testing.assert_array_equal(weights, [1, 0, 1, .25, .0625, 1, 1])
 
 
-def test_one_unit_weight_frame_on_every_contributing_instance(session):
+def test_one_unit_weight_frame_per_guide_vertex(session):
     request, _, payload = two_bones(session)
     mesh = request.capture.sources[0].mesh
     points = mesh.array(0) + [0.1, 0.15, 0.08]
     shell = session.engine.create_mesh(points, mesh.array(1), mesh.array(2))
     try:
         arrays = guide_attachment_capture.capture(request, shell, payload).arrays
-        for target in (0, 1):
-            local = arrays["targets"] == target
-            np.testing.assert_array_equal(arrays["point_ids"][local], np.arange(len(points)))
-            np.testing.assert_array_equal(arrays["weights"][local], np.ones(len(points)))
+        np.testing.assert_array_equal(arrays["point_ids"], np.arange(len(points)))
+        np.testing.assert_array_equal(arrays["weights"], np.ones(len(points)))
     finally:
         request.scene.close()

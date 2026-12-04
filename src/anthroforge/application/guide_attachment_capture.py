@@ -1,4 +1,4 @@
-"""Capture fixed, visible contributor frames for each guide vertex."""
+"""Capture one surface frame on the closest construction contributor of each guide vertex."""
 
 from typing import Any
 
@@ -8,8 +8,8 @@ from anthroforge.core.attachment_graph import OffsetTransport
 from anthroforge.native import attachment_domains, point_attachments
 
 from . import (
-    guide_attachment_visibility,
     guide_attachment_weights,
+    guide_contact_surfaces,
     guide_correspondence,
     skin_assets,
 )
@@ -45,7 +45,15 @@ def candidates(mask: Any, order: Any) -> list[str]:
 
 def records(request: Any, mesh: Any, payload: Any, rows: Any) -> dict[str, Any]:
     captured = combined(list(source_batches(request, mesh, payload, rows)))
-    return guide_attachment_visibility.select(mesh, tuple(rows.values()), captured, request.cancel)
+    distances = np.empty(len(captured["targets"]))
+    for i, source in enumerate(rows.values()):
+        selected = captured["targets"] == i
+        distances[selected] = guide_attachment_weights.distances(
+            source, captured["bindings"][selected], captured["references"][selected]
+        )
+    ordered = np.lexsort((captured["targets"], distances, captured["point_ids"]))
+    _, first = np.unique(captured["point_ids"][ordered], return_index=True)
+    return {k: v[ordered[first]] for k, v in captured.items()}
 
 
 def source_batches(request: Any, mesh: Any, payload: Any, rows: Any) -> Any:
@@ -99,15 +107,16 @@ def capture(request: Any, mesh: Any, payload: Any) -> Any:
     names = ("vertices", "corners", "offsets", "triangles", "polygons")
     arrays = {name: mesh.array(i) for i, name in enumerate(names)}
     arrays.update(records(request, mesh, payload, rows))
+    arrays.update(guide_contact_surfaces.Surfaces.capture(request).arrays())
     return skin_assets.create(arrays, metadata(request, rows))
 
 
 def metadata(request: Any, rows: Any) -> dict[str, Any]:
     return dict(
-        schema=3,
+        schema=4,
         kind="guide_attachment_definition",
         motion="sum_displacements",
-        capture_policy="visible_contributors_with_closest_fallback",
+        capture_policy="closest_construction_contributor",
         offset_transport=OffsetTransport.SOURCE_AFFINE.name,
         structure=structure(request.document),
         sources=[source_definition(request.document, row) for row in rows.values()],

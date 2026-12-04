@@ -153,7 +153,7 @@ def duplicate_support_payload(shell):
     )
 
 
-def test_identical_physical_supports_are_both_retained_in_stable_order(session):
+def test_identical_physical_supports_choose_first_in_stable_order(session):
     request, shell = model(session)
     row = request.capture.sources[0]
     payload = duplicate_support_payload(shell)
@@ -161,8 +161,7 @@ def test_identical_physical_supports_are_both_retained_in_stable_order(session):
         arrays = guide_attachment_capture.records(
             request, shell, payload, dict(a=SimpleNamespace(mesh=row.mesh, frame=row.frame), z=row)
         )
-        np.testing.assert_array_equal(arrays["targets"].reshape(-1, 2),
-                                      np.tile([0, 1], (shell.counts[0], 1)))
-        np.testing.assert_array_equal(arrays["point_ids"], np.repeat(np.arange(shell.counts[0]), 2))
+        np.testing.assert_array_equal(arrays["targets"], np.zeros(shell.counts[0]))
+        np.testing.assert_array_equal(arrays["point_ids"], np.arange(shell.counts[0]))
     finally:
         request.scene.close()

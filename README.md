@@ -1,5 +1,7 @@
 # AnthroForge 0.4.5
 
+Open [Branch Builds.cmd](<Branch Builds.cmd>) to see commits missing from main and build a portable from the selected branch. [Quick and Full build instructions](docs/release_candidate.md)
+
 AnthroForge 0.4.5 places muscles on numbered guiding surfaces. Layer 0 follows the skeleton. Draw the underlying muscle on layer 0, select layer 1 for its covering muscle, and use the highest layer for Final Skin. See the [authoring workflow](docs/skin_workflow.md) and [qualification record](docs/tasks/layer-n-guides-045-implementation.md).
 
 Set **Patch remesh density** in the Guide tab for the project or override it for a selected SCP. Mirrored instances share their source's override. See the [0.4.5 release notes](docs/tasks/release-045.md).

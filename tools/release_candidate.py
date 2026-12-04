@@ -85,15 +85,19 @@ def qualify(root, rc):
     revision = preflight(root)
     fresh_directory(root, rc)
     build(root, rc, revision)
+    receipt = qualification_receipt(rc, revision)
+    if preflight(root) != revision:
+        raise ValueError("Candidate or origin/main moved during qualification. Start a new RC.")
+    (rc / "qualification.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+    return revision
+
+
+def qualification_receipt(rc, revision):
     checks = evidence(rc, revision)
     files = fingerprint(rc / "payload", revision["version"])
     if files != json.loads((rc / "test-inputs.json").read_bytes()):
         raise ValueError("Payload changed during acceptance. Start a new RC.")
-    if preflight(root) != revision:
-        raise ValueError("Candidate or origin/main moved during qualification. Start a new RC.")
-    receipt = dict(schema=1, **revision, checks=checks, files=files)
-    (rc / "qualification.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
-    return revision
+    return dict(schema=1, **revision, checks=checks, files=files)
 
 
 def primary_dist(root):

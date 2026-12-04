@@ -38,7 +38,8 @@ Qt 6.12 compiler-specific archive location. It retains aqt checksum verification
 | uv run --no-sync python -m anthroforge run examples/primitives.json | Complete headless primitive/deformer workshop |
 | ./tools/smoke-desktop.ps1 | Bounded desktop startup and capture |
 | ./tools/build-package.ps1 | Development wheel/source package |
-| ./tools/package.ps1 | Development portable executable under `build/portable/<version>/` |
+| Branch Builds.cmd | Inspect commits missing from main and build a selected branch with Quick or Full |
+| ./tools/package.ps1 | Quick portable update from the current branch |
 | uv run --no-sync python tools/source_archive.py | Companion source archive in the development staging folder |
 | python tools/release_candidate.py check | Check the release commit against live upstream before building |
 | uv run --no-sync python tools/check_portable.py PATH_TO_EXE build/portable-check | Minimal-environment runtime acceptance |
@@ -48,7 +49,7 @@ For release tooling, install the packaging group without removing desktop/numeri
 The deployment uses pyside6-deploy and Nuitka 4.1.1, explicitly selects its supported
 downloaded MinGW compiler, and keeps the full standalone directory. A short Nuitka cache
 path avoids Windows compiler header path limits. Downloads occur only during build.
-Neither packaging command publishes anything.
+Quick and Full install locally. Neither command publishes to a remote service.
 
 AF_QT_SDK can point to an existing matching SDK for native build/deployment.
 UV_PROJECT_ENVIRONMENT and PYTHONPATH can select an existing environment and another source
@@ -105,7 +106,7 @@ source path and output JSON path. Use `--disable-autoexec` with background Blend
 Never save either original .blend file. Native source provenance is recorded in
 [BLENDER_PRIMITIVES.md](../native/migration/BLENDER_PRIMITIVES.md).
 
-Follow the [release candidate procedure](release_candidate.md) to deliver a completed app
+Use the [branch build window](release_candidate.md) to deliver a completed app
 to `dist/<version>/AnthroForge.dist` in the
 user's main project directory, using the application version. A new version gets a new
 folder; an unchanged version replaces its previous complete build, with no feature/task
@@ -128,8 +129,8 @@ updates with a minimal PATH. It temporarily damages/restores that copy's manifes
 failure retention. Normal-launch GUI generation remains a separate acceptance check.
 `AF_PACKAGE_OUTPUT` remains available for temporary qualification under `build/` or the
 OS temporary directory. Temporary and worktree outputs do not count as delivered builds:
-use the release candidate promotion command to install and verify the exact tested files
-before reporting delivery. It is not a workaround for an executable holding files
+use Quick for an ordinary installation or Full for RC qualification.
+A temporary directory is not a workaround for an executable holding files
 open: stage/check there, then replace the canonical delivery only after the app closes.
 Never stop a running application or discard unsaved work merely to publish a build.
 `uv run --no-sync python tools/primitive_acceptance.py --workshop` runs the complete

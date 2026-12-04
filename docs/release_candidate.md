@@ -1,6 +1,15 @@
-# Windows release candidates
+# Windows portable builds
 
-Every portable release, including replacement of an existing version, ships from one clean commit already on `origin/main`. A successful RC has a build log, native and Python test reports, a relocated desktop acceptance report, and fingerprints for the application and source archive. The same commit and files go through promotion.
+Double-click [Branch Builds.cmd](<../Branch Builds.cmd>). The window fetches origin on launch, on Refresh and once per minute while idle. Select published main for a combined list of commits on recent branches that main lacks. Select a feature branch to see its own missing commits and its distance behind main. Local and remote copies with different tips appear separately. The list includes main and branches whose latest commit is within 21 days. Comparisons use Git ancestry, so a squash or cherry-pick can leave the original commit visible.
+
+Both buttons build the displayed committed revision in a private checkout. The current working directory and other developers' worktrees remain available. Build output appears in the window. A successful build replaces `dist/<version>/AnthroForge.dist` and its companion source ZIP in the primary project directory. Different branches with the same application version therefore share one installation.
+
+| Action | Work performed |
+| --- | --- |
+| **Quick build** | Reuse the selected branch's dependency environment, CMake and compiler outputs. Package the portable app and source archive. Run no tests, acceptance launches or RC qualification. The first build of a branch populates its cache. Selecting an already installed, recorded commit returns immediately when its executable and source archive are present. |
+| **Full build** | Create a fresh checkout, rebuild, run native CTest, the complete default pytest suite and relocated desktop acceptance, verify the artifacts and install only after qualification passes. The qualification receipt and raw results identify the branch and commit. |
+
+`tools/package.ps1` runs Quick for the current branch. An explicit `AF_PACKAGE_OUTPUT` still stages a development package at the specified location. For a formal main-only RC with qualification and promotion as separate commands, use the procedure below.
 
 ## Cut and qualify a candidate
 

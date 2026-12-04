@@ -52,7 +52,7 @@ def package_identity():
 def stage():
     STAGE.mkdir(parents=True, exist_ok=True)
     identity = package_identity()
-    runtime = stage_avbd(Path(mkdtemp(prefix="avbd-", dir=STAGE.parent)) / "runtime")
+    runtime = runtime_input()
     (STAGE / "avbd.json").write_text(json.dumps(str(runtime)), encoding="utf-8")
     (STAGE / "build.json").write_text(json.dumps(identity))
     shutil.copy2(ROOT / "launch.py", STAGE / "AnthroForge.py")
@@ -62,6 +62,13 @@ def stage():
     configure(config)
     with (STAGE / "pysidedeploy.spec").open("w") as stream:
         config.write(stream)
+
+
+def runtime_input():
+    installed = os.environ.get("AF_PORTABLE_INSTALLED_AVBD")
+    if installed:
+        return Path(installed)
+    return stage_avbd(Path(mkdtemp(prefix="avbd-", dir=STAGE.parent)) / "runtime")
 
 
 def stage_sources():

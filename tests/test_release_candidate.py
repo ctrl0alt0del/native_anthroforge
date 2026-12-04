@@ -263,3 +263,92 @@ def test_development_tools_cannot_overwrite_an_installation(repo):
     with pytest.raises(ValueError, match="promote"):
         staging_path(work / "dist/0.4.6/AnthroForge.dist")
     assert staging_path(work / "build/portable") == work / "build/portable"
+
+
+def test_branch_window_distinguishes_local_remote_and_retained_commits(repo):
+    import branch_builds
+
+    _, origin, work = repo
+    git(origin, "switch", "-c", "feature")
+    commit(origin, "remote-change", "upstream work")
+    git(work, "switch", "-c", "feature")
+    commit(work, "local-change", "local work")
+    rows = branch_builds.inventory(work)["branches"]
+    assert rows[0]["ref"] == branch_builds.MAIN and rows[0]["ahead"] == 0
+    tips = {r["scope"]: r for r in rows if r["name"] == "feature"}
+    assert tips["local"]["commits"][0][2] == "local-change"
+    assert tips["origin"]["commits"][0][2] == "remote-change"
+
+
+def test_stale_gui_selection_requires_refresh(repo):
+    import branch_builds
+
+    _, _, work = repo
+    sha = git(work, "rev-parse", "HEAD")
+    commit(work, "new-feature", "new tip")
+    with pytest.raises(ValueError, match="moved"):
+        branch_builds.revision(work, "refs/heads/main", sha)
+
+
+def small_compile(root, source, attempt, revision, mode):
+    import portable_update
+    from release_evidence import archive_name
+
+    portable_update.checkout(root, source, revision["commit"])
+    if mode == "full":
+        fake_build(root, attempt, revision)
+        return
+    app = attempt / "next/AnthroForge.dist"
+    app.mkdir(parents=True)
+    (app / "AnthroForge.exe").write_text((source / "feature").read_text())
+    (app.parent / archive_name(revision["version"])).write_bytes(b"fixture archive")
+
+
+def test_quick_reuses_checkout_and_installs_the_selected_branch(repo, monkeypatch):
+    import branch_builds
+    import portable_update
+
+    _, _, work = repo
+    git(work, "switch", "-c", "experiment")
+    monkeypatch.setattr(portable_update, "compile_selected", small_compile)
+    ref = "refs/heads/experiment"
+    for value in ("first", "next"):
+        commit(work, "feature", value)
+        revision = branch_builds.revision(work, ref, git(work, "rev-parse", "HEAD"))
+        portable_update.run_selected(work, "quick", revision)
+        assert (work / "dist/0.4.6/AnthroForge.dist/AnthroForge.exe").read_text() == value
+    assert len(list((work / "build/portable-manager").glob("*/.git"))) == 1
+    assert not (work / "dist/0.4.6/qualification.json").exists()
+
+
+def test_full_can_qualify_feature_branch_without_switching_main(repo, monkeypatch):
+    import branch_builds
+    import portable_update
+
+    _, _, work = repo
+    git(work, "switch", "-c", "experiment")
+    commit(work, "feature", "ship this")
+    sha = git(work, "rev-parse", "HEAD")
+    git(work, "switch", "main")
+    revision = branch_builds.revision(work, "refs/heads/experiment", sha)
+    monkeypatch.setattr(portable_update, "compile_selected", small_compile)
+    portable_update.run_selected(work, "full", revision)
+    receipt = json.loads((work / "dist/0.4.6/qualification.json").read_bytes())
+    assert receipt["commit"] == sha and receipt["checks"]["packaged_desktop"]
+    assert git(work, "branch", "--show-current") == "main"
+
+
+def test_quick_skips_an_already_installed_commit_with_its_source_archive(repo, tmp_path):
+    import portable_update
+
+    revision = dict(version="0.4.6", commit="fixture")
+    folder = tmp_path / "dist/0.4.6"
+    app = folder / "AnthroForge.dist"
+    write_json(
+        app / "anthroforge/_runtime/build.json", dict(revision="fixture", tracked_changes=False)
+    )
+    write_json(folder / "portable-build.json", revision)
+    (app / "AnthroForge.exe").touch()
+    assert not portable_update.already_installed(folder.parent, revision)
+    (folder.parent / "AnthroForge-0.4.6-source.zip").touch()
+    assert portable_update.already_installed(folder.parent, revision)

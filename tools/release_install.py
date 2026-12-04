@@ -8,6 +8,13 @@ from tempfile import mkdtemp
 
 from release_evidence import archive_name, fingerprint, version_number
 
+RECEIPTS = (
+    "attachment-build-manifest.json",
+    "weighted-build-manifest.json",
+    "portable-build.json",
+    "qualification.json",
+)
+
 
 class RecoveryRequired(RuntimeError):
     """A previous delivery could not be fully restored."""
@@ -16,13 +23,7 @@ class RecoveryRequired(RuntimeError):
 def destinations(dist, version):
     folder = dist / version_number(version)
     archive = archive_name(version)
-    names = (
-        "AnthroForge.dist",
-        archive,
-        "attachment-build-manifest.json",
-        "weighted-build-manifest.json",
-        "qualification.json",
-    )
+    names = ("AnthroForge.dist", archive, *RECEIPTS)
     result = {n: (dist if n == archive else folder) / n for n in names}
     for path in result.values():
         if path.resolve() != path.absolute():
@@ -63,12 +64,12 @@ def verify_install(dist, targets, receipt):
         raise ValueError("Installed receipt differs from the qualification record.")
 
 
-def publish(dist, work, targets, receipt):
+def publish(work, targets, verify):
     previous, undo = work / "previous", ExitStack()
     previous.mkdir()
     try:
         swap(work / "next", previous, targets, undo)
-        verify_install(dist, targets, receipt)
+        verify(targets)
     except BaseException:
         try:
             undo.close()
@@ -78,15 +79,15 @@ def publish(dist, work, targets, receipt):
     undo.pop_all()
 
 
-def under_lock(dist, work, receipt, recheck):
+def under_lock(dist, work, version, recheck, verify):
     lock = dist / ".rc-promotion.lock"
-    targets = destinations(dist, receipt["version"])
+    targets = destinations(dist, version)
     targets["qualification.json"].parent.mkdir(parents=True, exist_ok=True)
     with lock.open("x", encoding="utf-8") as stream:
         stream.write(str(work))
     try:
         recheck()
-        publish(dist, work, targets, receipt)
+        publish(work, targets, verify)
     except RecoveryRequired:
         raise
     except BaseException:
@@ -103,7 +104,9 @@ def install(rc, dist, receipt, recheck):
     work = Path(mkdtemp(prefix=version_number(receipt["version"]) + "-", dir=history))
     try:
         prepare(rc, work / "next", receipt)
-        under_lock(dist, work, receipt, recheck)
+        under_lock(
+            dist, work, receipt["version"], recheck, lambda t: verify_install(dist, t, receipt)
+        )
     finally:
         if not (work / "previous").exists():
             shutil.rmtree(work)

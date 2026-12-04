@@ -62,11 +62,14 @@ class Rays:
             face, edge = self.boundary[i], self.opposite[i]
             yield face, unit(self.grad[face, edge])
 
+    def edge_distances(self, face, point, direction):
+        weights = self.grad[face] @ (point - self.tri[face, 0]) + [1, 0, 0]
+        rate = self.grad[face] @ direction
+        return np.divide(-weights, rate, out=np.full(3, np.inf), where=rate < -1e-12)
+
     def trace(self, face, point, direction, distance, tolerance):
         for _ in range(len(self.f)):
-            weights = self.grad[face] @ (point-self.tri[face,0]) + [1,0,0]
-            rate = self.grad[face] @ direction
-            steps = np.divide(-weights, rate, out=np.full(3,np.inf), where=rate < -1e-12)
+            steps = self.edge_distances(face, point, direction)
             edge = int(np.argmin(steps))
             step = max(0.,steps[edge])
             if distance <= step + tolerance:

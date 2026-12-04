@@ -74,13 +74,17 @@ def reflected(controller, source, instance):
     if product is not None:
         frame = IDENTITY
         apply_tissue_asset(session, row, product)
-    row.update(
-        matrix=list(frame),
-        trs=session.engine.decompose(frame),
-        anchors=[],
-        quaternion=scene.quaternion(session.engine, frame),
-    )
+    row.update(mirror_pose(session.engine, frame))
     return point_location(session, source, row, rule)
+
+
+def mirror_pose(engine, frame):
+    return dict(
+        matrix=list(frame),
+        trs=engine.decompose(frame),
+        anchors=[],
+        quaternion=scene.quaternion(engine, frame),
+    )
 
 
 def apply_tissue_asset(session, row, key):

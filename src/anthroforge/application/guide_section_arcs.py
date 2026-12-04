@@ -11,15 +11,18 @@ def ordered_loops(edges):
     if any(len(row) != 2 for row in links.values()):
         raise ValueError("The symmetry curve branches or ends on this guide.")
     while links:
-        start = current = next(iter(links))
-        previous, path = -1, []
-        while current in links:
-            path.append(current)
-            a,b = links.pop(current)
-            previous,current = current, b if a == previous else a
-        if current != start:
-            raise ValueError("Open symmetry curve on this guide.")
-        yield path
+        yield take_loop(links, next(iter(links)))
+
+
+def take_loop(links, start):
+    current, previous, path = start, -1, []
+    while current in links:
+        path.append(current)
+        a, b = links.pop(current)
+        previous, current = current, b if a == previous else a
+    if current != start:
+        raise ValueError("Open symmetry curve on this guide.")
+    return path
 
 
 class Arc:
@@ -48,6 +51,9 @@ class Arc:
             relative = (sign*(marks-s)) % self.offset[-1]
             ticks.extend(relative[(relative > 0) & (relative < half)])
         return np.unique(ticks)
+
+    def slide_events(self, s):
+        return sorted((step, sign) for sign in (-1, 1) for step in self.scan(s, sign)[1:])
 
 
 def components(rays):

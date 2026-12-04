@@ -74,9 +74,8 @@ class SurfaceMirror:
         return self.choose(matches,source,previous)
 
     def nearest_slide(self, arc, s, distance, side, cancel):
-        events = sorted((step,sign) for sign in (-1,1) for step in arc.scan(s,sign)[1:])
         low, best, matches = {-1:0.,1:0.}, np.inf, []
-        for step,sign in events:
+        for step, sign in arc.slide_events(s):
             if min(low.values()) >= best:
                 break
             if low[sign] >= best:

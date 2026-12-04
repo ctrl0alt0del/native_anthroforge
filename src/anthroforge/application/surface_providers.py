@@ -53,13 +53,16 @@ def snapshot(
         return vcp_mirror_assets.provider(engine, document, meshes, ref, result)
     key = geometry_asset(item) if isinstance(item, SCP) else result.asset
     require_ready(ref, result, key, meshes)
-    frame = (
-        entity_frame(engine, item)
-        if isinstance(item, SCP)
-        else Frames(engine, document).world(item.id)
-    )
-    frame = mirror_surfaces.frame(engine, document, ref, frame)
+    frame = surface_frame(engine, document, ref, item)
     return SurfaceProvider(ref, meshes[key], frame, result, anatomical_surfaces.port(ref), key)
+
+
+def surface_frame(engine: Any, document: Any, ref: SurfaceReference, item: Any) -> Any:
+    if isinstance(item, SCP):
+        frame = entity_frame(engine, item)
+    else:
+        frame = Frames(engine, document).world(item.id)
+    return mirror_surfaces.frame(engine, document, ref, frame)
 
 
 def require_ready(ref: SurfaceReference, result: EvaluationResult, key: str, meshes: Any) -> None:

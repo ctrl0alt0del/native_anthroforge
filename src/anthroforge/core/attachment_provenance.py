@@ -5,7 +5,7 @@ from dataclasses import replace
 from .entities import SCP, AttachmentReceipt
 from .results import geometry_asset
 
-EVALUATOR_VERSION = 1  # Advance when attachment evaluation semantics change.
+EVALUATOR_VERSION = 2  # Re-evaluate poses saved with the indexed approximation of material frames.
 
 
 def receipt(
@@ -29,22 +29,29 @@ def required(
     entities: list[SCP],
     requested: set[str],
     reflections: dict[str, tuple[float, ...]] | None = None,
+    compatible: set[str] | None = None,
 ) -> set[str]:
     lookup, changed = {item.id: item for item in entities}, set()
     for item in entities:
         if item.id not in requested or not item.parent:
             continue
         parent = lookup[item.parent]
-        if item.parent in changed or needs_update(item, parent, reflections):
+        prior_matches = compatible is not None and item.id in compatible
+        if item.parent in changed or needs_update(item, parent, reflections, prior_matches):
             changed.add(item.id)
     return changed
 
 
-def needs_update(child: SCP, parent: SCP, reflections: dict[str, tuple[float, ...]] | None) -> bool:
+def needs_update(
+    child: SCP, parent: SCP, reflections: dict[str, tuple[float, ...]] | None,
+    compatible: bool = False,
+) -> bool:
+    previous = child.pose_receipt
+    if compatible and previous is not None:
+        previous = replace(previous, evaluator_version=EVALUATOR_VERSION)
     return (
-        child.status != "ready"
-        or parent.status != "ready"
-        or (child.pose_receipt != observed_receipt(child, parent, reflections))
+        child.status != "ready" or parent.status != "ready"
+        or previous != observed_receipt(child, parent, reflections)
     )
 
 

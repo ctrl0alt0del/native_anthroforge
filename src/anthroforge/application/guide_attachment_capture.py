@@ -1,0 +1,116 @@
+"""Capture fixed, visible contributor frames for each guide vertex."""
+
+from typing import Any
+
+import numpy as np
+
+from anthroforge.core.attachment_graph import OffsetTransport
+from anthroforge.native import attachment_domains, point_attachments
+
+from . import (
+    guide_attachment_visibility,
+    guide_attachment_weights,
+    guide_correspondence,
+    skin_assets,
+)
+from .skin_avbd_capture import identity
+
+
+def structure(document: Any) -> list[Any]:
+    from .guiding_surface import skeletal_sources
+
+    tree = [[e.id, e.parent] for e in document.entities]
+    instances = sorted(identity(row) for row in skeletal_sources(document))
+    return [tree, instances]
+
+
+def masks(mesh: Any, payload: Any) -> Any:
+    if "face_contributors" not in payload.arrays:
+        raise ValueError("Guide construction did not provide physical SCP contributors.")
+    faces = mesh.array(3)
+    contributors = payload.arrays["face_contributors"]
+    if len(faces) != len(contributors):
+        raise ValueError("Guide contributor rows do not match canonical faces.")
+    result = np.zeros((mesh.counts[0], contributors.shape[1]), dtype=np.uint64)
+    for corner in range(3):
+        np.bitwise_or.at(result, faces[:, corner], contributors)
+    if not np.all(np.any(result, axis=1)):
+        raise ValueError("Guide vertex has no incident physical SCP contributor.")
+    return result
+
+
+def candidates(mask: Any, order: Any) -> list[str]:
+    return sorted(key for i, key in enumerate(order) if int(mask[i // 64]) & (1 << (i % 64)))
+
+
+def records(request: Any, mesh: Any, payload: Any, rows: Any) -> dict[str, Any]:
+    captured = combined(list(source_batches(request, mesh, payload, rows)))
+    return guide_attachment_visibility.select(mesh, tuple(rows.values()), captured, request.cancel)
+
+
+def source_batches(request: Any, mesh: Any, payload: Any, rows: Any) -> Any:
+    order = guide_correspondence.sources(payload.metadata)
+    if set(order) - rows.keys():
+        raise ValueError("Guide contributor references a missing physical SCP.")
+    contributors = masks(mesh, payload)
+    for target, (key, source) in enumerate(rows.items()):
+        if key not in order:
+            continue
+        bit = order.index(key)
+        selected = np.flatnonzero(contributors[:, bit // 64] & np.uint64(1 << (bit % 64)))
+        if len(selected):
+            yield capture_source(request, mesh.array(0), selected, target, source)
+
+
+def capture_source(request: Any, points: Any, selected: Any, target: int, source: Any) -> Any:
+    _, values = point_attachments.capture(
+        request.engine, [source.mesh.handle], [source.frame], points[selected],
+        cancel=request.cancel,
+    )
+    return dict(point_ids=selected, targets=np.full(len(selected), target, np.int32),
+                bindings=values, weights=np.ones(len(selected)), references=points[selected])
+
+
+def combined(batches: Any) -> dict[str, Any]:
+    if not batches:
+        raise ValueError("Guide vertices have no contributing attachment surfaces.")
+    arrays = {key: np.concatenate([batch[key] for batch in batches]) for key in batches[0]}
+    order = np.lexsort((arrays["targets"], arrays["point_ids"]))
+    return {key: value[order] for key, value in arrays.items()}
+
+
+def source_definition(document: Any, row: Any) -> dict[str, Any]:
+    entity = document.entity(row.identity.owner)
+    domain = attachment_domains.identity(row.mesh, attachment_domains.producer(entity))
+    xyz = guide_attachment_weights.world_vertices(row)[np.unique(row.mesh.array(3))]
+    return dict(key=identity(row.identity), owner=entity.id, instance=row.identity.instance,
+                domain=domain, frame=list(row.frame),
+                bounds=[xyz.min(axis=0).tolist(), xyz.max(axis=0).tolist()])
+
+
+def configuration(document: Any) -> Any:
+    from .skin_builder_codec import encoded_record
+
+    return encoded_record(document.guiding_surface.draft_settings.configuration())
+
+
+def capture(request: Any, mesh: Any, payload: Any) -> Any:
+    rows = dict(sorted((identity(row.identity), row) for row in request.capture.sources))
+    names = ("vertices", "corners", "offsets", "triangles", "polygons")
+    arrays = {name: mesh.array(i) for i, name in enumerate(names)}
+    arrays.update(records(request, mesh, payload, rows))
+    return skin_assets.create(arrays, metadata(request, rows))
+
+
+def metadata(request: Any, rows: Any) -> dict[str, Any]:
+    return dict(
+        schema=3,
+        kind="guide_attachment_definition",
+        motion="sum_displacements",
+        capture_policy="visible_contributors_with_closest_fallback",
+        offset_transport=OffsetTransport.SOURCE_AFFINE.name,
+        structure=structure(request.document),
+        sources=[source_definition(request.document, row) for row in rows.values()],
+        minimum_thickness=request.minimum_thickness,
+        configuration=configuration(request.document),
+    )

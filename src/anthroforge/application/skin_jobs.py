@@ -82,7 +82,7 @@ def retry_callback(session: Any, stage: str, origin: int, intent: Any) -> Any:
 
 def make_job(session: Any, stage: str, origin: int, intent: Any) -> Job:
     return Job(
-        skin_stages.policy(stage).title,
+        job_title(stage, intent),
         frozenset((str(session.document.id),)),
         partial(skin_job_intents.prepare, session, intent, stage),
         partial(compute, session.engine, stage, intent),
@@ -95,6 +95,12 @@ def make_job(session: Any, stage: str, origin: int, intent: Any) -> Job:
     )
 
 
+def job_title(stage: str, intent: Any) -> str:
+    if stage == "scp_guide" and intent.operation == "transport":
+        return "Resolve skeletal guide attachments"
+    return skin_stages.policy(stage).title
+
+
 def compute(engine: Any, stage: str, intent: Any, payload: Any, cancel: Any) -> Any:
     document, resources, options = payload
     document = intent.project(document)
@@ -102,12 +108,21 @@ def compute(engine: Any, stage: str, intent: Any, payload: Any, cancel: Any) -> 
         document, skin_job_intents.inputs(intent, skin_stages.policy(stage), document)
     )
     try:
-        outputs = skin_stages.policy(stage).compute(engine, document, resources, cancel, options)
+        outputs = compute_outputs(engine, stage, intent, document, resources, cancel, options)
         return result_payload(document, outputs, reads)
     except IncompleteBuild as error:
         return result_payload(document, error.stages, reads, str(error))
     except CheckpointFailure as error:
         return document, {}, str(error), error.checkpoints, reads
+
+
+def compute_outputs(engine: Any, stage: str, intent: Any, document: Any,
+                    resources: Any, cancel: Any, options: Any) -> Any:
+    if stage == "scp_guide" and intent.operation == "transport":
+        from .guide_attachment_transport import evaluate
+
+        return evaluate(engine, document, resources, cancel, options.scp_minimum_thickness)
+    return skin_stages.policy(stage).compute(engine, document, resources, cancel, options)
 
 
 def result_payload(document: Any, outputs: Any, reads: Any, error: str = "") -> Any:
@@ -132,7 +147,7 @@ def publish(session: Any, stage: str, origin: int, intent: Any, payload: Any) ->
 
 def accepted_stages(document: Any, outputs: Any, reads: Any) -> Any:
     stages = {
-        name: replace(accepted(document, name, result.data.digest, reads), mirror_assets=tuple(result.mirror_meshes))
+        name: accepted_output(document, name, result, reads)
         for name, result in outputs.items()
     }
     if "envelope" in stages:
@@ -142,6 +157,12 @@ def accepted_stages(document: Any, outputs: Any, reads: Any) -> Any:
         if stage and stage.data == parent.stage.data:
             stages[row.output] = replace(stage, asset=parent.stage.asset)
     return linked_stages(document, stages)
+
+
+def accepted_output(document: Any, name: str, result: Any, reads: Any) -> SkinStage:
+    return replace(accepted(document, name, result.data.digest, reads),
+                   mirror_assets=tuple(result.mirror_meshes),
+                   attachment=result.attachment.digest if result.attachment else "")
 
 
 def linked_stages(document: Any, stages: Any) -> Any:
@@ -217,6 +238,8 @@ def retain_resources(session: Any, outputs: Any, stages: Any) -> None:
         session.resources.skin[result.data.digest] = result.data
         if result.reference:
             session.resources.skin[result.reference.digest] = result.reference
+        if result.attachment:
+            session.resources.skin[result.attachment.digest] = result.attachment
 
 
 def applied_configuration(intent: Any, envelope: Any) -> Any:

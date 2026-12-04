@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from anthroforge.application import evaluation, projects
 from anthroforge.core import attachment_provenance
+from anthroforge.native import attachment_executor as executor
 from anthroforge.native import attachments
 
 
@@ -15,7 +16,7 @@ def test_unchanged_attachment_validation_and_reopen_keep_exact_pose(session, ass
     assert before.pose_receipt is not None
     target = tmp_path / "receipt.anthroforge"
     session.command("save", path=str(target), blocked_policy="wait")
-    with patch.object(attachments, "apply_batch", wraps=attachments.apply_batch) as native:
+    with patch.object(executor, "evaluate", wraps=executor.evaluate) as native:
         session.command("open", path=str(target))
         session.wait(10)
     native.assert_not_called()
@@ -40,7 +41,7 @@ def test_missing_provenance_performs_normal_startup_validation(session, assembly
     _, child = assembly
     item = replace(session.document.entity(child), pose_receipt=None)
     session.replace_entities({child: item}, authored=False)
-    with patch.object(attachments, "apply_batch", wraps=attachments.apply_batch) as native:
+    with patch.object(executor, "evaluate", wraps=executor.evaluate) as native:
         projects.synchronize_loaded(session)
         session.wait(10)
     assert native.call_count >= 1
@@ -64,7 +65,7 @@ def test_new_parent_geometry_and_explicit_recapture_are_evaluated(session, assem
     parent, item = session.document.entity(root), session.document.entity(child)
     result = replace(parent.result, asset="new-geometry")
     assert attachment_provenance.required([replace(parent, result=result), item], {child})
-    with patch.object(attachments, "apply_batch", wraps=attachments.apply_batch) as native:
+    with patch.object(executor, "evaluate", wraps=executor.evaluate) as native:
         evaluation.request(session, {child}, {child})
         session.wait(10)
     assert native.call_count >= 1

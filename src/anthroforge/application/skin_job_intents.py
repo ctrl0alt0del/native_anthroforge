@@ -15,6 +15,7 @@ class Intent:
     configuration: BuilderConfiguration
     epoch: int
     automatic: bool = False
+    operation: str = "build"
 
     def project(self, document: Any) -> Any:
         return builders.projected(document, self.configuration)
@@ -26,7 +27,11 @@ def capture(session: Any, stage: str, automatic: bool = False, config: Any = Non
     config = config or (
         selected if stage in ("scp_guide", "envelope", "construction") else builders.automatic(skin)
     )
-    return Intent(config, session.skin_pipeline.epoch, automatic)
+    from .guide_attachment_transport import operation
+
+    document = builders.projected(session.document, config)
+    action = operation(document, session.resources) if automatic and stage == "scp_guide" else "build"
+    return Intent(config, session.skin_pipeline.epoch, automatic, action)
 
 
 def require(session: Any, intent: Intent, stage: str) -> None:

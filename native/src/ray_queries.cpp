@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mesh_internal.hpp"
+#include "anthroforge/segment_queries.h"
 
 namespace af {
 struct PickRay { V3 origin,direction,shear; int x,y,z; };
@@ -91,4 +92,63 @@ bool intersect_ray_span(const Mesh& mesh,const V3& origin,const V3& ray,RayHit& 
     if(mesh.triangles.rows()) ray_span(mesh,mesh.tree,pick_ray(origin,ray),first,last);
     return first.id>=0;
 }
+
+// Fractions of the segment length, independent of model units and the obstacle's frame.
+static constexpr double segment_endpoint_tolerance=1e-8;
+static bool clip_edge(double start,double end,double& first,double& last) {
+    if(start<0 && end<0) return false;
+    if(start<0) first=std::max(first,start/(start-end));
+    if(end<0) last=std::min(last,start/(start-end));
+    return first<=last;
+}
+static bool coplanar_overlap(const Mesh& mesh,int face,const PickRay& ray) {
+    const auto ids=mesh.triangles.row(face);
+    const V3 a=mesh.vertices.row(ids[0]),b=mesh.vertices.row(ids[1]),c=mesh.vertices.row(ids[2]);
+    const V3 normal=(b-a).cross(c-a),origin=ray.origin-a;
+    if(normal.squaredNorm()==0 || normal.dot(ray.direction)!=0 || normal.dot(origin)!=0)
+        return false;
+    const V3 edges[]={b-a,c-b,a-c},starts[]={origin,ray.origin-b,ray.origin-c};
+    double first=0,last=1;
+    for(int i=0;i<3;++i) {
+        const V3 inward=normal.cross(edges[i]);
+        if(!clip_edge(inward.dot(starts[i]),inward.dot(starts[i]+ray.direction),first,last))
+            return false;
+    }
+    return last>segment_endpoint_tolerance && first<1-segment_endpoint_tolerance;
+}
+static bool obstructed(const Mesh& mesh,const igl::AABB<Vertices,3>& node,
+                       const PickRay& ray,int excluded_vertex) {
+    RayHit hit;
+    hit.t=1-segment_endpoint_tolerance;
+    if(!ray_box(node.m_box,ray.origin,ray.direction,hit.t)) return false;
+    if(!node.is_leaf())
+        return obstructed(mesh,*node.m_left,ray,excluded_vertex)
+            || obstructed(mesh,*node.m_right,ray,excluded_vertex);
+    const int face=node.m_primitive;
+    if((mesh.triangles.row(face).array()==excluded_vertex).any()) return false;
+    if(leaf_hit(mesh,face,ray,hit)) return hit.t>segment_endpoint_tolerance;
+    return coplanar_overlap(mesh,face,ray);
+}
+static bool segment_blocked(const Mesh& mesh,const V3& start,const V3& end,int excluded) {
+    if(!start.allFinite()||!end.allFinite()||excluded < -1||excluded>=mesh.vertices.rows())
+        throw std::runtime_error("Invalid segment or excluded vertex.");
+    const V3 direction=end-start;
+    return mesh.triangles.rows() && direction.squaredNorm()>0
+        && obstructed(mesh,mesh.tree,pick_ray(start,direction),excluded);
+}
+}
+
+int af_mesh_segment_obstructions(uint64_t handle,int count,const double* starts,
+    const double* ends,const int* excluded,int* blocked,uint64_t cancel) {
+    try {
+        auto mesh=af::mesh(handle);
+        if(!mesh->prepared||count<0||!starts||!ends||!blocked)
+            throw std::runtime_error("Segment queries require a prepared mesh and segment buffers.");
+        for(int i=0;i<count;++i) {
+            af::check_cancel(cancel);
+            blocked[i]=af::segment_blocked(*mesh,af::V3(starts+3*i),af::V3(ends+3*i),
+                                           excluded?excluded[i]:-1);
+        }
+        return 0;
+    } catch(const std::exception& e) { af::set_error(e.what()); return 1; }
 }

@@ -10,6 +10,8 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 import PySide6
+from attachment_bundle import copy_notices as attachment_notices
+from attachment_bundle import copy_runtime as copy_attachments
 from avbd_bundle import stage as stage_avbd
 from boolean_dependencies import copy_notices
 from release_paths import staging_path
@@ -129,6 +131,7 @@ def copy_documentation():
 def copy_runtime(runtime):
     copy_topology_runtime(runtime)
     copy_tetrahedral(runtime)
+    copy_attachments(runtime)
     (runtime / "bin").mkdir(parents=True, exist_ok=True)
     shutil.copy2(STAGE / "build.json", runtime / "build.json")
     for name in ("af_native.dll", "af_viewport.dll", "af_profiler.dll", "libomp.dll"):
@@ -157,6 +160,7 @@ def licenses():
 
 
 def copy_native_provenance(target):
+    attachment_notices(target)
     copy_relative(ROOT / "native/boolean/PROVENANCE.md", ROOT, DIST)
     for path in (ROOT / "native/migration").rglob("*"):
         if path.is_file() and path.suffix in (".md", ".json"):

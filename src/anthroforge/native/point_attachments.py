@@ -13,6 +13,7 @@ HANDLES = c.POINTER(U)
 
 def configure(engine: GeometryEngine) -> None:
     from .material_basis import configure as configure_basis
+    from .segment_queries import configure as configure_segments
     from .triangle_material import configure as configure_triangles
 
     engine.bind("af_point_attachment_capture", [c.c_int, HANDLES, D, c.c_int, D, INT, INT, D, U])
@@ -20,6 +21,7 @@ def configure(engine: GeometryEngine) -> None:
     engine.bind("af_material_binding_surface", [U, U, c.c_int, D, U], U)
     engine.bind("af_material_binding_frames", [U, U, D, c.c_int, D, D, U])
     configure_basis(engine)
+    configure_segments(engine)
     configure_triangles(engine)
 
 

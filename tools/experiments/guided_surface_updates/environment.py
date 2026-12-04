@@ -13,7 +13,10 @@ OUTPUT = Path(
     )
 )
 INVENTORY = Path("E:/development/anthroforge/dist/0.4.5/58-bone skeleton - SCP only.anthroforge")
-RUNTIME = Path("E:/development/anthroforge/dist/0.4.5/AnthroForge.dist/anthroforge/_runtime")
+RUNTIME = Path(os.environ.get(
+    "AF_GUIDE_RUNTIME",
+    "E:/development/anthroforge/dist/0.4.5/AnthroForge.dist/anthroforge/_runtime",
+))
 
 
 def configure():

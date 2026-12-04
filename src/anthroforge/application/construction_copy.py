@@ -10,7 +10,7 @@ from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.results import EvaluationResult, ReadRevision
 
-from . import curve_sources, junction_copies, shortcut_copies
+from . import attachment_copies, curve_sources, junction_copies, shortcut_copies
 from .curve_copy_resources import Copies
 
 if TYPE_CHECKING:
@@ -125,7 +125,7 @@ def duplicate(session: "Session", ids: set[str], parent: str) -> dict[str, str]:
     shared = tuple(control(c, mapping) for c in session.document.controls if c.id in controls)
     junctions = session.document.junctions + junction_copies.records(session.document, mapping)
     session.replace_document(
-        entities=(*session.document.entities, *copies),
+        entities=(*session.document.entities, *attachment_copies.branch(session, copies, mapping)),
         controls=(*session.document.controls, *shared),
         objects=(*session.document.objects, *copied_curves(session, mapping)),
         junctions=junctions,

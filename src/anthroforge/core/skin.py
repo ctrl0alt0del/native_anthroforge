@@ -76,6 +76,7 @@ class FittedShortcut:
 @dataclass(frozen=True, slots=True)
 class SkinStage(EvaluationResult):
     data: str = ""
+    attachment: str = ""
     mirror_assets: tuple[str, ...] = ()
 
 

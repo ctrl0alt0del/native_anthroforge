@@ -1,0 +1,84 @@
+"""Construction and ordinary value edits have distinct coordinated guide operations."""
+
+from dataclasses import replace
+
+import numpy as np
+
+from anthroforge.application import guide_attachment_audit, guide_layers
+from tests.conftest import CUBE
+from tests.test_skin_jobs import captured_draft, mock_builder
+
+
+def captured_shell(request):
+    output = captured_draft(request)
+    mesh = output.mesh
+    expanded = request.engine.create_mesh(mesh.array(0) * 3, mesh.array(1), mesh.array(2))
+    return replace(output, mesh=expanded)
+
+
+def built(session, monkeypatch):
+    calls = []
+
+    def build(request):
+        calls.append(request.document.revision)
+        return captured_shell(request)
+
+    mock_builder(monkeypatch, build)
+    root = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    session.wait()
+    assert guide_layers.current(session.document, session.resources, "root")
+    return root, calls
+
+
+def stage(session):
+    return session.document.guiding_surface.layers[0].stage
+
+
+def move(session, root, amount):
+    session.command("scp.transform", entity=root, values=[amount, 0, 0, 0, 0, 0, 1, 1, 1])
+    session.wait()
+
+
+def test_value_edit_transport_and_history(session, monkeypatch):
+    root, calls = built(session, monkeypatch)
+    previous = stage(session)
+    original = session.assets[previous.asset].mesh.array(0).copy()
+    move(session, root, 0.2)
+    assert len(calls) == 1 and stage(session).attachment == previous.attachment
+    assert guide_layers.current(session.document, session.resources, "root")
+    assert_coordinates(session, original + [0.2, 0, 0])
+    session.command("undo")
+    session.wait()
+    assert stage(session) == previous
+    session.command("redo")
+    session.wait()
+    assert stage(session).attachment == previous.attachment and len(calls) == 1
+
+
+def assert_coordinates(session, expected):
+    np.testing.assert_allclose(session.assets[stage(session).asset].mesh.array(0), expected)
+
+
+def test_tree_change_reconstructs_and_new_definition_records_added_source(session, monkeypatch):
+    root, calls = built(session, monkeypatch)
+    previous = stage(session)
+    session.command("import", path=str(CUBE), units=0.2, parent=root)
+    session.wait()
+    assert len(calls) == 2
+    assert guide_layers.current(session.document, session.resources, "root")
+    assert stage(session).attachment != previous.attachment
+
+
+def test_failed_transport_retains_accepted_stage_and_exposes_failure(session, monkeypatch):
+    root, calls = built(session, monkeypatch)
+    previous = stage(session)
+
+    def reject(request, shell):
+        raise ValueError("Qualification audit rejected candidate")
+
+    monkeypatch.setattr(guide_attachment_audit, "run", reject)
+    move(session, root, 0.2)
+    assert stage(session) == previous and len(calls) == 1
+    assert not guide_layers.current(session.document, session.resources, "root")
+    jobs = [j for j in session.scheduler.jobs if j.kind == "skin_scp_guide"]
+    assert jobs[-1].state == "failed" and "Qualification audit" in jobs[-1].error

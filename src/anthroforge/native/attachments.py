@@ -41,7 +41,7 @@ def capture_binding(engine: Any, child: SCP, parent: SCP, meshes: Any, cancel: i
         *handles, *(pointer(a) for a in arrays), *capture_options(child, parent), pointer(output)
     )
     engine.check(status)
-    return captured(child, parent, output)
+    return captured(child, parent, output, meshes)
 
 
 def capture_arrays(child: SCP, parent: SCP) -> Any:
@@ -60,9 +60,12 @@ def reflected_parent(engine: Any, child: SCP, parent: SCP, reflection: Any = Non
     return replace(parent, matrix=product(engine, reflection, parent.matrix))
 
 
-def captured(child: SCP, parent: SCP, output: Any) -> SCP:
+def captured(child: SCP, parent: SCP, output: Any, meshes: Any) -> SCP:
+    from .attachment_domains import identity, producer
+
     key = geometry_asset(parent) if child.attachment.parent_mode == "SURFACE_NEAREST" else ""
-    binding = replace(child.attachment, binding=tuple(output.tolist()), material_asset=key)
+    domain = identity(meshes[key], producer(parent)) if key else ""
+    binding = replace(child.attachment, binding=tuple(output.tolist()), material_asset=key, material_domain=domain)
     return replace(child, attachment=binding, pose_receipt=None)
 
 
@@ -160,20 +163,16 @@ def flags(entities: list[SCP], predicate: Any) -> Any:
     return np.array([predicate(e) for e in entities], dtype=np.int32)
 
 
-def propagate(
-    engine: GeometryEngine,
-    entities: list[SCP],
-    meshes: dict[str, Mesh],
-    active: set[str],
-    cancel: Event,
-    reflections: Any = None,
-) -> list[SCP]:
-    active = attachment_provenance.required(entities, active, reflections)
+def propagate(engine: GeometryEngine, entities: list[SCP], meshes: dict[str, Mesh],
+              active: set[str], cancel: Event, reflections: Any = None) -> list[SCP]:
+    from .scp_attachment_adapter import compatible_receipts, propagate as execute
+
+    compatible = compatible_receipts(entities, meshes, active)
+    active = attachment_provenance.required(entities, active, reflections, compatible)
     if not active or cancel.is_set():
         return entities
-    data = packed(entities, meshes, active, reflections)
-    apply_batch(engine, data, len(entities), cancel)
-    return attachment_provenance.accepted(unpacked(entities, data, active), active, reflections)
+    results = execute(entities, meshes, active, cancel, reflections)
+    return attachment_provenance.accepted(results, active, reflections)
 
 
 def unpacked(entities: list[SCP], data: dict[str, Any], active: set[str]) -> list[SCP]:

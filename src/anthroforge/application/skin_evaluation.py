@@ -32,9 +32,16 @@ def build(request: DraftRequest) -> ComputedStage:
         bindings = request.scene.bind(output.mesh, request.cancel)
         info = envelope_metadata(request, output, key, builder.version)
         asset = skin_assets.create(binding_data(bindings, request.capture) | output.material, info)
-        return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints)
+        return constructed(request, output, asset)
     except Exception as error:
         raise CheckpointFailure(error, output.checkpoints) from error
+
+
+def constructed(request: Any, output: Any, asset: Any) -> ComputedStage:
+    from .guide_attachment_capture import capture
+
+    definition = capture(request, output.mesh, asset) if request.skeletal else None
+    return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints, attachment=definition)
 
 
 def envelope_metadata(request, output, key, version):

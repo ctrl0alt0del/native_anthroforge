@@ -105,6 +105,9 @@ class GeometryEngine(NativeEngine):
         )
 
     def clear_caches(self) -> None:
+        from .attachment_plans import clear
+
+        clear()
         for cache in self.caches():
             cache.clear()
 

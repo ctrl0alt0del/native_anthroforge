@@ -18,11 +18,21 @@ def evaluate(context: Any, port: Any) -> None:
     if name == "scp_guide" and guiding_surface.current(projected, context.resources):
         return
     policy = skin_stages.policy(name)
-    outputs = policy.compute(context.engine, projected, context.resources, context.cancel)
+    outputs = compute(context, projected, name, policy)
     reads = revisions(projected, policy.inputs(projected))
     stages = skin_jobs.accepted_stages(document, outputs, reads)
     skin_jobs.retain_resources(context, outputs, stages)
     retain(context, outputs, stages, config)
+
+
+def compute(context: Any, document: Any, name: str, policy: Any) -> Any:
+    from anthroforge.core.preferences import DEFAULT_SCP_THICKNESS
+    from . import guide_attachment_transport
+
+    if name == "scp_guide" and guide_attachment_transport.operation(document, context.resources) == "transport":
+        return guide_attachment_transport.evaluate(context.engine, document, context.resources,
+                                                   context.cancel, DEFAULT_SCP_THICKNESS)
+    return policy.compute(context.engine, document, context.resources, context.cancel)
 
 
 def retain(context: Any, outputs: Any, stages: Any, config: Any) -> None:

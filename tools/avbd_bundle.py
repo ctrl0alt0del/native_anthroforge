@@ -105,6 +105,14 @@ def write_manifest(root, target):
 
 
 def stage(target):
+    from avbd_reuse import configured
+
+    if configured(target):
+        return target
+    return build(target)
+
+
+def build(target):
     root = source_root()
     if target.exists():
         raise FileExistsError(f"AVBD staging requires a fresh output directory: {target}")

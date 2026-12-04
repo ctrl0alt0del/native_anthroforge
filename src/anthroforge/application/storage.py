@@ -34,8 +34,8 @@ from .mirror_codec import fields as mirror_fields, snapshot as mirror_snapshot
 from .resources import Resources
 
 FORMAT = "anthroforge-project"
-VERSION = 12
-READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10, 11, 12)
+VERSION = 13
+READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
 STATE_RECORDS = (
     "entities",
     "controls",

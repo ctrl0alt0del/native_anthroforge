@@ -17,6 +17,12 @@ def configure(engine: GeometryEngine) -> None:
     engine.bind("af_mesh_triangle_source_restore", [U, D, c.c_int64, U], U)
 
 
+def present(mesh: Mesh) -> bool:
+    sizes = (c.c_int64 * 2)()
+    mesh.engine.check(mesh.engine.library.af_mesh_triangle_material_sizes(mesh.handle, sizes))
+    return bool(sizes[0])
+
+
 def arrays(mesh: Mesh) -> tuple[Any, Any]:
     sizes = (c.c_int64 * 2)()
     mesh.engine.check(mesh.engine.library.af_mesh_triangle_material_sizes(mesh.handle, sizes))

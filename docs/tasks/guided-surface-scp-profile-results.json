@@ -1,0 +1,803 @@
+{
+  "date": "2026-12-03",
+  "scope": "Diagnostic baseline; command to scheduler idle; no candidate speedup",
+  "trials": [
+    {
+      "label": "01-sternum-first",
+      "bone": "Sternum",
+      "value": 0.09050131536803206,
+      "seconds": 132.32893140000033,
+      "after": {
+        "layers": [
+          {
+            "id": "root",
+            "number": 0,
+            "current": true,
+            "warnings": [],
+            "asset": "6348be5a-e1df-4a85-b826-0de1d6f731a9",
+            "revision": 2,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          }
+        ],
+        "checkpoints": 32
+      },
+      "job_summary": {
+        "counts": {
+          "attachments": 1,
+          "control_pose": 1,
+          "construction": 1,
+          "issue_check": 10,
+          "skin_scp_guide": 1
+        },
+        "failures": [],
+        "aggregate_task_seconds": {
+          "attachments": 0.01379240000005666,
+          "control_pose": 0.009143900000708527,
+          "construction": 0.024911499999689113,
+          "issue_check": 0.041085500000008324,
+          "skin_scp_guide": 132.15706079999927
+        }
+      },
+      "workers": [
+        {
+          "restored_sources": 0,
+          "recomputed_sources": 58,
+          "physical_stages": 33,
+          "solver_calls": 33,
+          "solver_process_seconds": 65.58168120000482,
+          "gpu_frames": 71,
+          "gpu_frame_seconds": 37.78364650154114,
+          "final_audit_internal_seconds": 3.0109409000000005
+        }
+      ],
+      "events": {
+        "inclusive_seconds": {
+          "guiding_surface.capture": 0.003847400000267953,
+          "skin_avbd_capture.stage": 0.01884909999989759,
+          "skin_avbd_checkpoints.prepare": 0.01680800000031013,
+          "process.run": 129.21211949999997,
+          "skin_avbd.execute": 129.2181940999999,
+          "skin_avbd.mesh_from_output": 0.019134599999233615,
+          "skin_avbd.stage_evidence": 0.0059871000003113295,
+          "skin_avbd.read_material": 0.012451399999918067,
+          "skin_avbd_checkpoints.collect": 1.9812235999997938,
+          "skin_avbd.build": 131.3368274000004
+        },
+        "calls": {
+          "guiding_surface.capture": 1,
+          "skin_avbd_capture.stage": 1,
+          "skin_avbd_checkpoints.prepare": 1,
+          "process.run": 1,
+          "skin_avbd.execute": 1,
+          "skin_avbd.mesh_from_output": 1,
+          "skin_avbd.stage_evidence": 1,
+          "skin_avbd.read_material": 1,
+          "skin_avbd_checkpoints.collect": 1,
+          "skin_avbd.build": 1
+        }
+      },
+      "timeline": {
+        "origin": "first task execute start; not command start",
+        "losses": {},
+        "tasks": {
+          "issue_check": {
+            "calls": 10,
+            "aggregate_task_seconds": 0.0057396000001972425,
+            "union_wall_seconds": 0.0057396000001972425,
+            "first_start_seconds": 0.0,
+            "last_finish_seconds": 132.30180780000046
+          },
+          "attachments": {
+            "calls": 1,
+            "aggregate_task_seconds": 0.009350900000754336,
+            "union_wall_seconds": 0.009350900000754336,
+            "first_start_seconds": 0.009226199999829987,
+            "last_finish_seconds": 0.018577100000584323
+          },
+          "control_pose": {
+            "calls": 1,
+            "aggregate_task_seconds": 9.349999982077861e-05,
+            "union_wall_seconds": 9.349999982077861e-05,
+            "first_start_seconds": 0.02789790000042558,
+            "last_finish_seconds": 0.027991400000246358
+          },
+          "construction": {
+            "calls": 1,
+            "aggregate_task_seconds": 0.02009340000040538,
+            "union_wall_seconds": 0.02009340000040538,
+            "first_start_seconds": 0.09313740000015969,
+            "last_finish_seconds": 0.11323080000056507
+          },
+          "skin_scp_guide": {
+            "calls": 1,
+            "aggregate_task_seconds": 132.14934269999958,
+            "union_wall_seconds": 132.14934269999958,
+            "first_start_seconds": 0.13056050000068353,
+            "last_finish_seconds": 132.27990320000026
+          }
+        }
+      }
+    },
+    {
+      "label": "02-sternum-reversal",
+      "bone": "Sternum",
+      "value": 0.0900510600676936,
+      "seconds": 133.7873969000002,
+      "after": {
+        "layers": [
+          {
+            "id": "root",
+            "number": 0,
+            "current": true,
+            "warnings": [],
+            "asset": "b3c36998-85f5-4156-a622-8b6b8b60d67e",
+            "revision": 3,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          }
+        ],
+        "checkpoints": 32
+      },
+      "job_summary": {
+        "counts": {
+          "attachments": 1,
+          "control_pose": 1,
+          "construction": 1,
+          "issue_check": 10,
+          "skin_scp_guide": 1
+        },
+        "failures": [],
+        "aggregate_task_seconds": {
+          "attachments": 0.006418199999643548,
+          "control_pose": 0.008803699999589298,
+          "construction": 0.024836799999320647,
+          "issue_check": 0.044020299998919654,
+          "skin_scp_guide": 133.62314929999957
+        }
+      },
+      "workers": [
+        {
+          "restored_sources": 2,
+          "recomputed_sources": 56,
+          "physical_stages": 32,
+          "solver_calls": 32,
+          "solver_process_seconds": 65.3784355000007,
+          "gpu_frames": 65,
+          "gpu_frame_seconds": 37.093218486785894,
+          "final_audit_internal_seconds": 3.0490268000000005
+        }
+      ],
+      "events": {
+        "inclusive_seconds": {
+          "guiding_surface.capture": 0.0036395999995875172,
+          "skin_avbd_capture.stage": 0.02122220000001107,
+          "skin_avbd_checkpoints.prepare": 0.02513230000022304,
+          "process.run": 130.6656406000002,
+          "skin_avbd.execute": 130.6733764999999,
+          "skin_avbd.mesh_from_output": 0.020276000000194472,
+          "skin_avbd.stage_evidence": 0.007089199999427365,
+          "skin_avbd.read_material": 0.00784410000051139,
+          "skin_avbd_checkpoints.collect": 2.003134699999464,
+          "skin_avbd.build": 132.81065320000016
+        },
+        "calls": {
+          "guiding_surface.capture": 1,
+          "skin_avbd_capture.stage": 1,
+          "skin_avbd_checkpoints.prepare": 1,
+          "process.run": 1,
+          "skin_avbd.execute": 1,
+          "skin_avbd.mesh_from_output": 1,
+          "skin_avbd.stage_evidence": 1,
+          "skin_avbd.read_material": 1,
+          "skin_avbd_checkpoints.collect": 1,
+          "skin_avbd.build": 1
+        }
+      },
+      "timeline": {
+        "origin": "first task execute start; not command start",
+        "losses": {},
+        "tasks": {
+          "issue_check": {
+            "calls": 10,
+            "aggregate_task_seconds": 0.005957100001978688,
+            "union_wall_seconds": 0.005957100001978688,
+            "first_start_seconds": 0.0,
+            "last_finish_seconds": 133.76911740000014
+          },
+          "attachments": {
+            "calls": 1,
+            "aggregate_task_seconds": 0.0009708999996291823,
+            "union_wall_seconds": 0.0009708999996291823,
+            "first_start_seconds": 0.025811800000155927,
+            "last_finish_seconds": 0.02678269999978511
+          },
+          "control_pose": {
+            "calls": 1,
+            "aggregate_task_seconds": 0.0001002000008156756,
+            "union_wall_seconds": 0.0001002000008156756,
+            "first_start_seconds": 0.03706919999967795,
+            "last_finish_seconds": 0.037169400000493624
+          },
+          "construction": {
+            "calls": 1,
+            "aggregate_task_seconds": 0.02028659999905358,
+            "union_wall_seconds": 0.02028659999905358,
+            "first_start_seconds": 0.09485990000030142,
+            "last_finish_seconds": 0.115146499999355
+          },
+          "skin_scp_guide": {
+            "calls": 1,
+            "aggregate_task_seconds": 133.6153900999998,
+            "union_wall_seconds": 133.6153900999998,
+            "first_start_seconds": 0.13182060000053752,
+            "last_finish_seconds": 133.74721070000032
+          }
+        }
+      }
+    },
+    {
+      "label": "03-toe-warm",
+      "bone": "Little_Toe",
+      "value": 2.019397596450803,
+      "seconds": 28.491305599999578,
+      "after": {
+        "layers": [
+          {
+            "id": "root",
+            "number": 0,
+            "current": true,
+            "warnings": [],
+            "asset": "74b55172-8628-4eed-85ef-80fe07381010",
+            "revision": 4,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          }
+        ],
+        "checkpoints": 32
+      },
+      "job_summary": {
+        "counts": {
+          "attachments": 1,
+          "issue_check": 6,
+          "skin_scp_guide": 1
+        },
+        "failures": [],
+        "aggregate_task_seconds": {
+          "attachments": 0.007120700000086799,
+          "issue_check": 0.02105309999842575,
+          "skin_scp_guide": 28.43216829999983
+        }
+      },
+      "workers": [
+        {
+          "restored_sources": 51,
+          "recomputed_sources": 7,
+          "physical_stages": 4,
+          "solver_calls": 4,
+          "solver_process_seconds": 14.110098000000107,
+          "gpu_frames": 8,
+          "gpu_frame_seconds": 8.045769561767578,
+          "final_audit_internal_seconds": 0.585137
+        }
+      ],
+      "events": {
+        "inclusive_seconds": {
+          "guiding_surface.capture": 0.003602800000408024,
+          "skin_avbd_capture.stage": 0.023302999999941676,
+          "skin_avbd_checkpoints.prepare": 0.0479287000007389,
+          "process.run": 26.91202229999999,
+          "skin_avbd.execute": 26.92174780000005,
+          "skin_avbd.mesh_from_output": 0.02393220000067231,
+          "skin_avbd.stage_evidence": 0.009441700000024866,
+          "skin_avbd.read_material": 0.010484700000233715,
+          "skin_avbd_checkpoints.collect": 0.5204325000004246,
+          "skin_avbd.build": 27.61248279999927
+        },
+        "calls": {
+          "guiding_surface.capture": 1,
+          "skin_avbd_capture.stage": 1,
+          "skin_avbd_checkpoints.prepare": 1,
+          "process.run": 1,
+          "skin_avbd.execute": 1,
+          "skin_avbd.mesh_from_output": 1,
+          "skin_avbd.stage_evidence": 1,
+          "skin_avbd.read_material": 1,
+          "skin_avbd_checkpoints.collect": 1,
+          "skin_avbd.build": 1
+        }
+      },
+      "timeline": {
+        "origin": "first task execute start; not command start",
+        "losses": {},
+        "tasks": {
+          "issue_check": {
+            "calls": 6,
+            "aggregate_task_seconds": 0.004667000000154076,
+            "union_wall_seconds": 0.004667000000154076,
+            "first_start_seconds": 0.0,
+            "last_finish_seconds": 28.475769800001217
+          },
+          "attachments": {
+            "calls": 1,
+            "aggregate_task_seconds": 0.0027595999999903142,
+            "union_wall_seconds": 0.0027595999999903142,
+            "first_start_seconds": 0.010651399999915157,
+            "last_finish_seconds": 0.01341099999990547
+          },
+          "skin_scp_guide": {
+            "calls": 1,
+            "aggregate_task_seconds": 28.424372000000403,
+            "union_wall_seconds": 28.424372000000403,
+            "first_start_seconds": 0.029202700000496407,
+            "last_finish_seconds": 28.4535747000009
+          }
+        }
+      }
+    },
+    {
+      "label": "01-sternum-with-muscles",
+      "bone": "Sternum",
+      "value": 0.09050131536803206,
+      "seconds": 165.4057640000001,
+      "after": {
+        "layers": [
+          {
+            "id": "root",
+            "number": 0,
+            "current": true,
+            "warnings": [],
+            "asset": "3399a0be-c81d-4a88-852c-6bb86dda213a",
+            "revision": 2,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          },
+          {
+            "id": "5e9e0ce009eb4e6fbcf2099ad01b12ef",
+            "number": 1,
+            "current": true,
+            "warnings": [
+              {
+                "names": [
+                  "Synthetic oblique overlap L",
+                  "Synthetic thoracic fan L"
+                ],
+                "tissues": [
+                  "5881d485-67aa-4874-9bcb-0614024e70bf/",
+                  "07b0b6a7-eeb8-459b-94a1-8e019032a9d6/"
+                ],
+                "volume": 0.0107967645070509
+              },
+              {
+                "names": [
+                  "Synthetic oblique overlap R",
+                  "Synthetic thoracic fan R"
+                ],
+                "tissues": [
+                  "18ca9d8d-aece-4627-9888-673a021008ed/",
+                  "5d460b7a-1379-4e2c-be72-375bb65e6b39/"
+                ],
+                "volume": 0.008751932703090898
+              }
+            ],
+            "asset": "6b3cf4f1-6ef4-44b8-b688-f0b67c66b4c4",
+            "revision": 15,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          },
+          {
+            "id": "f077648ad7814c248058fa24b41cc17b",
+            "number": 2,
+            "current": true,
+            "warnings": [],
+            "asset": "022501a9-e909-4e1d-b96d-e9df05bbd628",
+            "revision": 3,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          }
+        ],
+        "checkpoints": 32
+      },
+      "job_summary": {
+        "counts": {
+          "attachments": 1,
+          "control_pose": 1,
+          "construction": 17,
+          "issue_check": 49,
+          "skin_scp_guide": 1,
+          "curve_geodesic": 64,
+          "tissue_base": 16,
+          "tissue_rest": 16,
+          "tissue_intrinsic": 16,
+          "tissue_final": 16,
+          "skin_envelope": 2
+        },
+        "failures": [],
+        "aggregate_task_seconds": {
+          "attachments": 0.01868000000013126,
+          "control_pose": 0.011717899999894144,
+          "construction": 1.1299911000014617,
+          "issue_check": 0.47542719999637484,
+          "skin_scp_guide": 131.40933549999954,
+          "curve_geodesic": 115.59905900000194,
+          "tissue_base": 1.294063900002584,
+          "tissue_rest": 0.7933582000005117,
+          "tissue_intrinsic": 0.5507151999991038,
+          "tissue_final": 0.4354658999991443,
+          "skin_envelope": 1.8670335000006162
+        }
+      },
+      "workers": [
+        {
+          "restored_sources": 0,
+          "recomputed_sources": 58,
+          "physical_stages": 33,
+          "solver_calls": 33,
+          "solver_process_seconds": 64.74409389999983,
+          "gpu_frames": 71,
+          "gpu_frame_seconds": 37.03882548904421,
+          "final_audit_internal_seconds": 3.0208589000000003,
+          "trace": {
+            "inclusive_seconds": {
+              "avbd_runtime.enclosures.restore": 3.000000106112566e-06,
+              "process.launch": 3.3290039999992587,
+              "avbd_runtime.root_seed.build": 0.16283089999978984,
+              "SkinStages.physical_stage": 10.162568499999907,
+              "tools.runtime.skin.local_skin_stage.stage_fixture": 0.1898834000012357,
+              "tools.runtime.skin.local_skin_stage.run_solver": 64.7602125000003,
+              "tools.runtime.skin.bone_group_audit.run": 4.628017700001692,
+              "tools.runtime.skin.local_skin_stage.validate_stage": 4.723525099998369,
+              "avbd_runtime.enclosures.add_group": 124.93534340000042,
+              "avbd_runtime.enclosures.checkpoint": 0.20103019999805838,
+              "tools.runtime.skin.local_skin_seed.refined_seed": 92.93488220000108,
+              "avbd_runtime.joint_enclosure.prepare_pair": 44.751568199996655
+            },
+            "calls": {
+              "avbd_runtime.enclosures.restore": 1,
+              "process.launch": 530,
+              "avbd_runtime.root_seed.build": 1,
+              "SkinStages.physical_stage": 8,
+              "tools.runtime.skin.local_skin_stage.stage_fixture": 33,
+              "tools.runtime.skin.local_skin_stage.run_solver": 33,
+              "tools.runtime.skin.bone_group_audit.run": 33,
+              "tools.runtime.skin.local_skin_stage.validate_stage": 33,
+              "avbd_runtime.enclosures.add_group": 32,
+              "avbd_runtime.enclosures.checkpoint": 32,
+              "tools.runtime.skin.local_skin_seed.refined_seed": 59,
+              "avbd_runtime.joint_enclosure.prepare_pair": 26
+            },
+            "executables": {
+              "af_instant_solver_resident.exe": 1,
+              "af_frame_relax.exe": 61,
+              "af_frame_panel_prepare.exe": 1,
+              "af_vcp_clearance_geometry.exe": 33,
+              "af_frame_uv_prepare.exe": 59,
+              "af_quality_mesh.exe": 158,
+              "af_quality_geogram.exe": 79,
+              "af_instant_join.exe": 79,
+              "af_parent_refine.exe": 59
+            }
+          }
+        }
+      ],
+      "events": {
+        "inclusive_seconds": {
+          "guiding_surface.capture": 0.0038920999995752936,
+          "skin_avbd_capture.stage": 0.022509700000227895,
+          "skin_avbd_checkpoints.prepare": 0.013853800000106276,
+          "process.run": 129.22175049999896,
+          "skin_avbd.execute": 128.41151379999974,
+          "skin_avbd.mesh_from_output": 0.02077279999957682,
+          "skin_avbd.stage_evidence": 0.007472999999663443,
+          "skin_avbd.read_material": 0.010459199999786506,
+          "skin_avbd_checkpoints.collect": 1.9329119999993054,
+          "skin_avbd.build": 130.47281039999962,
+          "guide_audit.write_scene": 0.04122590000042692,
+          "guide_audit.receipt": 0.0053546000008282135,
+          "guide_audit.run": 0.9597495999996681
+        },
+        "calls": {
+          "guiding_surface.capture": 1,
+          "skin_avbd_capture.stage": 1,
+          "skin_avbd_checkpoints.prepare": 1,
+          "process.run": 3,
+          "skin_avbd.execute": 1,
+          "skin_avbd.mesh_from_output": 1,
+          "skin_avbd.stage_evidence": 1,
+          "skin_avbd.read_material": 1,
+          "skin_avbd_checkpoints.collect": 1,
+          "skin_avbd.build": 1,
+          "guide_audit.write_scene": 2,
+          "guide_audit.receipt": 2,
+          "guide_audit.run": 2
+        }
+      },
+      "timeline": {
+        "origin": "first task execute start; not command start",
+        "losses": {},
+        "tasks": {
+          "skin_scp_guide": {
+            "calls": 1,
+            "aggregate_task_seconds": 131.2778148999996,
+            "union_wall_seconds": 131.2778148999996,
+            "first_start_seconds": 0.0,
+            "last_finish_seconds": 131.2778148999996
+          },
+          "curve_geodesic": {
+            "calls": 64,
+            "aggregate_task_seconds": 114.10839039999428,
+            "union_wall_seconds": 31.412609599999996,
+            "first_start_seconds": 131.42104609999933,
+            "last_finish_seconds": 164.22919449999972
+          },
+          "construction": {
+            "calls": 16,
+            "aggregate_task_seconds": 0.7071499000003314,
+            "union_wall_seconds": 0.5550458999996408,
+            "first_start_seconds": 155.87968829999954,
+            "last_finish_seconds": 164.29298629999903
+          },
+          "tissue_base": {
+            "calls": 16,
+            "aggregate_task_seconds": 0.9314132000017707,
+            "union_wall_seconds": 0.6941906000010931,
+            "first_start_seconds": 155.9717380000002,
+            "last_finish_seconds": 164.35279549999996
+          },
+          "tissue_rest": {
+            "calls": 16,
+            "aggregate_task_seconds": 0.41790560000117694,
+            "union_wall_seconds": 0.37365369999861286,
+            "first_start_seconds": 156.02630899999986,
+            "last_finish_seconds": 164.39663909999945
+          },
+          "tissue_intrinsic": {
+            "calls": 16,
+            "aggregate_task_seconds": 0.11078330000145797,
+            "union_wall_seconds": 0.10986960000172985,
+            "first_start_seconds": 156.07448169999952,
+            "last_finish_seconds": 164.4325590999997
+          },
+          "tissue_final": {
+            "calls": 16,
+            "aggregate_task_seconds": 0.0017382000005454756,
+            "union_wall_seconds": 0.0017382000005454756,
+            "first_start_seconds": 156.10612989999936,
+            "last_finish_seconds": 164.45430529999976
+          },
+          "issue_check": {
+            "calls": 42,
+            "aggregate_task_seconds": 0.02660660000401549,
+            "union_wall_seconds": 0.02660660000401549,
+            "first_start_seconds": 157.33462969999982,
+            "last_finish_seconds": 165.2437618999993
+          },
+          "skin_envelope": {
+            "calls": 2,
+            "aggregate_task_seconds": 1.809840500000064,
+            "union_wall_seconds": 1.809840500000064,
+            "first_start_seconds": 158.01319869999952,
+            "last_finish_seconds": 165.19231539999964
+          }
+        }
+      }
+    },
+    {
+      "label": "01-sternum-unprofiled-with-muscles",
+      "bone": "Sternum",
+      "value": 0.09050131536803206,
+      "seconds": 167.18720889999986,
+      "after": {
+        "layers": [
+          {
+            "id": "root",
+            "number": 0,
+            "current": true,
+            "warnings": [],
+            "asset": "e3cd0610-c7ea-4274-8a63-f99ce05c3b0c",
+            "revision": 2,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          },
+          {
+            "id": "5e9e0ce009eb4e6fbcf2099ad01b12ef",
+            "number": 1,
+            "current": true,
+            "warnings": [
+              {
+                "names": [
+                  "Synthetic oblique overlap L",
+                  "Synthetic thoracic fan L"
+                ],
+                "tissues": [
+                  "5881d485-67aa-4874-9bcb-0614024e70bf/",
+                  "07b0b6a7-eeb8-459b-94a1-8e019032a9d6/"
+                ],
+                "volume": 0.0107967645070509
+              },
+              {
+                "names": [
+                  "Synthetic oblique overlap R",
+                  "Synthetic thoracic fan R"
+                ],
+                "tissues": [
+                  "18ca9d8d-aece-4627-9888-673a021008ed/",
+                  "5d460b7a-1379-4e2c-be72-375bb65e6b39/"
+                ],
+                "volume": 0.008751932703090898
+              }
+            ],
+            "asset": "ef487732-68b3-40b4-b4da-0ddc2acbba86",
+            "revision": 15,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          },
+          {
+            "id": "f077648ad7814c248058fa24b41cc17b",
+            "number": 2,
+            "current": true,
+            "warnings": [],
+            "asset": "fff51e70-59db-4a8c-a406-c3dc0926901b",
+            "revision": 3,
+            "state": "current",
+            "reason": "",
+            "removable": false
+          }
+        ],
+        "checkpoints": 32
+      },
+      "job_summary": {
+        "counts": {
+          "attachments": 1,
+          "control_pose": 1,
+          "construction": 17,
+          "issue_check": 52,
+          "skin_scp_guide": 1,
+          "curve_geodesic": 64,
+          "tissue_base": 16,
+          "tissue_rest": 16,
+          "tissue_intrinsic": 16,
+          "tissue_final": 16,
+          "skin_envelope": 2
+        },
+        "failures": [],
+        "aggregate_task_seconds": {
+          "attachments": 0.01679619999958959,
+          "control_pose": 0.010474499999872933,
+          "construction": 0.9821618999994826,
+          "issue_check": 0.4641526999994312,
+          "skin_scp_guide": 132.79991749999954,
+          "curve_geodesic": 117.24055260000023,
+          "tissue_base": 1.0502816999969582,
+          "tissue_rest": 0.6366799999996147,
+          "tissue_intrinsic": 0.41057599999658123,
+          "tissue_final": 0.4204787999997279,
+          "skin_envelope": 1.8034837999994124
+        }
+      },
+      "workers": [
+        {
+          "restored_sources": 0,
+          "recomputed_sources": 58,
+          "physical_stages": 33,
+          "solver_calls": 33,
+          "solver_process_seconds": 65.96787600000425,
+          "gpu_frames": 71,
+          "gpu_frame_seconds": 37.99652128219604,
+          "final_audit_internal_seconds": 3.0065796999999996
+        }
+      ],
+      "events": {
+        "inclusive_seconds": {
+          "guiding_surface.capture": 0.0025935000003300956,
+          "skin_avbd_capture.stage": 0.01689040000019304,
+          "skin_avbd_checkpoints.prepare": 0.014007800000399584,
+          "process.run": 130.6003870000004,
+          "skin_avbd.execute": 129.80096369999956,
+          "skin_avbd.mesh_from_output": 0.01967530000001716,
+          "skin_avbd.stage_evidence": 0.006958099999792466,
+          "skin_avbd.read_material": 0.009695199999441684,
+          "skin_avbd_checkpoints.collect": 1.9444108999996388,
+          "skin_avbd.build": 131.86070239999935,
+          "guide_audit.write_scene": 0.043011400000068534,
+          "guide_audit.receipt": 0.0049890999998751795,
+          "guide_audit.run": 0.9439122000003408
+        },
+        "calls": {
+          "guiding_surface.capture": 1,
+          "skin_avbd_capture.stage": 1,
+          "skin_avbd_checkpoints.prepare": 1,
+          "process.run": 3,
+          "skin_avbd.execute": 1,
+          "skin_avbd.mesh_from_output": 1,
+          "skin_avbd.stage_evidence": 1,
+          "skin_avbd.read_material": 1,
+          "skin_avbd_checkpoints.collect": 1,
+          "skin_avbd.build": 1,
+          "guide_audit.write_scene": 2,
+          "guide_audit.receipt": 2,
+          "guide_audit.run": 2
+        }
+      },
+      "timeline": null
+    }
+  ],
+  "provenance": {
+    "analysis_revision": "02a78c5f87407a6825ccf4b51a634c96f82398df",
+    "files": {
+      "E:\\development\\anthroforge\\dist\\0.4.5\\58-bone skeleton - SCP only.anthroforge": {
+        "bytes": 13862071,
+        "sha256": "91f421f3bccc2d1174a5d497be4c9471d15584dfe9241fbb190840adde5c1f6c"
+      },
+      "E:\\development\\anthroforge\\build\\guided-surface-update-study\\synthetic-muscles.anthroforge": {
+        "bytes": 63545405,
+        "sha256": "551942ee887c2908687f629cfe3fee8ef5899dac73bef0dbb2f0dd95fa919258"
+      },
+      "E:\\development\\anthroforge\\dist\\0.4.5\\AnthroForge.dist\\anthroforge\\_runtime\\bin\\af_native.dll": {
+        "bytes": 7234560,
+        "sha256": "fcaa98805289ba8946b177ef69bf810ce91e3e25ec2680aec78f8daeee7bcabf"
+      },
+      "E:\\development\\anthroforge\\dist\\0.4.5\\AnthroForge.dist\\anthroforge\\_runtime\\avbd\\avbd-sources.zip": {
+        "bytes": 60975643,
+        "sha256": "5a4e031df8b6f1e144971324931c0d9e227155dd6bacada3c6c8efeb709a96ec"
+      }
+    },
+    "experiment_sources": {
+      "scp_control.py": "d15fdd85503d3c2e12abf67635129b4a63492b5ad36a0f927b3032d590286874",
+      "scp_observation.py": "379ea53d2ce1c7a5b1e08a38f912057e7957be969889743d8abe568d457e78e4",
+      "scp_profile.py": "81d87ba170f80381a2cf463c975502a7878e2e7f67d8bf09a59088dc5bfd5a72",
+      "scp_provenance.py": "e315e1dd67e8997cc4e5ec58643edce9b2998fc37c9e71effabfa37660ca22b9",
+      "scp_results.py": "cea0cc2b7f71c7b7e8a12ba06ed92629dcad4037e7d83b23330ff43f1b3f577a",
+      "scp_timeline.py": "2f8f2d7fac442a5ab12c9050c075948d84bcc8608cb88347c4fda359ecbfd0db",
+      "scp_with_tissues.py": "44a7facb647479bc3527dc1c86e9af3e3cd481637c3346c74922d766a2d34ea0",
+      "scp_worker_profile.py": "eb3eadc81af13216f716e04cb330dab8eeff6982b29ffed43b4f303b22baf629"
+    },
+    "source_changes": [
+      {
+        "before": "01-sternum-first",
+        "after": "02-sternum-reversal",
+        "changed": [
+          {
+            "index": 2,
+            "name": "Sternum",
+            "instance": ""
+          },
+          {
+            "index": 3,
+            "name": "Clavicle",
+            "instance": ""
+          },
+          {
+            "index": 4,
+            "name": "Clavicle",
+            "instance": "4cb66f5a-f10c-4cb3-b91b-5b9a9c68243b"
+          }
+        ]
+      },
+      {
+        "before": "02-sternum-reversal",
+        "after": "03-toe-warm",
+        "changed": [
+          {
+            "index": 51,
+            "name": "Little_Toe",
+            "instance": ""
+          },
+          {
+            "index": 52,
+            "name": "Little_Toe",
+            "instance": "4cb66f5a-f10c-4cb3-b91b-5b9a9c68243b"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+"""Evaluate retained canonical guide points through the shared attachment executor."""
+
+import json
+from typing import Any
+
+import numpy as np
+
+from anthroforge.core.attachment_graph import Gathered, OffsetTransport, Source
+from anthroforge.core.entities import IDENTITY
+from anthroforge.native import (
+    attachment_domains,
+    attachment_executor,
+    point_attachment_adapter,
+    topology,
+)
+
+from . import (
+    guide_attachment_capture,
+    guide_attachment_motion,
+    guide_buried_sources,
+    guiding_surface,
+    skin_assets,
+    skin_evaluation,
+)
+from .skin_avbd_capture import identity
+from .skin_draft_build import DraftRequest
+from .skin_results import ComputedStage
+
+
+def operation(document: Any, resources: Any) -> str:
+    stage = document.guiding_surface.layers[0].stage
+    if not stage.asset:
+        return "build"
+    if stage.attachment:
+        info = json.loads(resources.skin[stage.attachment].metadata)
+        if info["structure"] != guide_attachment_capture.structure(document):
+            return "build"
+    applied = document.guiding_surface.applied_draft
+    if applied and applied.configuration != document.guiding_surface.draft_settings.configuration():
+        return "build"
+    return "transport"
+
+
+def definition(document: Any, resources: Any) -> Any:
+    stage = document.guiding_surface.layers[0].stage
+    if not stage.attachment or stage.attachment not in resources.skin:
+        raise ValueError(
+            "This guide has no retained attachments. Build the skeletal guide explicitly."
+        )
+    asset = resources.skin[stage.attachment]
+    if json.loads(asset.metadata).get("schema") not in (1, 2, 3):
+        raise ValueError("Unsupported guide attachment definition.")
+    return asset
+
+
+def source(document: Any, current: Any, record: Any, reference: Any) -> Source:
+    entity = document.entity(record["owner"])
+    domain = attachment_domains.identity(current.mesh, attachment_domains.producer(entity))
+    if domain != record["domain"]:
+        raise ValueError(
+            f"{entity.name}: SCP attachment domain changed; recapture/rebuild required."
+        )
+    key = record["key"]
+    return Source(key, key + ":frame", current.mesh.array(0), IDENTITY, reference, domain)
+
+
+def source_inputs(request: Any, info: Any, inverse: Any,
+                  policy: OffsetTransport) -> tuple[tuple[Source, ...], dict[str, Any]]:
+    current = {identity(row.identity): row for row in request.capture.sources}
+    supports, frames = [], {}
+    for record in info["sources"]:
+        row = current[record["key"]]
+        reference = record["frame"] if policy == OffsetTransport.SOURCE_AFFINE else IDENTITY
+        support = source(request.document, row, record, reference)
+        pose = inverse @ np.asarray(row.frame).reshape(4, 4)
+        if policy == OffsetTransport.SOURCE_AFFINE:
+            pose = pose @ np.linalg.inv(np.asarray(reference).reshape(4, 4))
+        supports.append(support)
+        frames[support.pose] = pose.ravel()
+    return tuple(supports), frames
+
+
+def gather(request: Any, asset: Any) -> tuple[Gathered, Any]:
+    info = json.loads(asset.metadata)
+    policy = OffsetTransport.RIGID
+    if info["schema"] == 3:
+        policy = OffsetTransport[info["offset_transport"]]
+    motion = guide_attachment_motion.common(request, asset, info)
+    supports, frames = source_inputs(request, info, np.linalg.inv(motion), policy)
+    graph = point_attachment_adapter.gather(frames, supports, binding_arrays(asset), policy)
+    return graph, motion
+
+
+def binding_arrays(asset: Any) -> Any:
+    arrays = asset.arrays
+    if json.loads(asset.metadata)["schema"] in (2, 3):
+        return arrays
+    count = len(arrays["vertices"])
+    return dict(arrays) | dict(point_ids=np.arange(count), weights=np.ones(count),
+                               references=arrays["vertices"])
+
+
+def transported(request: Any, asset: Any, cancel: Any) -> Any:
+    graph, motion = gather(request, asset)
+    keys = point_attachment_adapter.output_keys(len(asset.arrays["vertices"]))
+    matrices, status = attachment_executor.outputs(graph, keys, cancel)
+    if status.any():
+        raise ValueError("Guide attachment resolution failed; accepted guide retained.")
+    arrays = asset.arrays
+    coordinates = guide_attachment_motion.apply(motion, matrices[:, [3, 7, 11]])
+    topology_arrays = [arrays[key] for key in ("corners", "offsets", "triangles", "polygons")]
+    return topology.restore(request.engine, [coordinates, *topology_arrays])
+
+
+def result(request: Any, asset: Any, cancel: Any) -> ComputedStage:
+    mesh = transported(request, asset, cancel)
+    mesh, audit = guide_buried_sources.audited(request, mesh, asset)
+    previous = request.resources.skin[request.document.guiding_surface.layers[0].stage.data]
+    arrays = dict(previous.arrays) | skin_evaluation.binding_data(
+        request.scene.bind(mesh, request.cancel), request.capture
+    )
+    metadata = json.loads(previous.metadata) | skin_evaluation.metadata(request.capture)
+    metadata.update(
+        guide_frame=skin_evaluation.root_frame(request.document), attachment_audit=audit
+    )
+    return ComputedStage(mesh, skin_assets.create(arrays, metadata), attachment=asset)
+
+
+def evaluate(engine: Any, document: Any, resources: Any, cancel: Any, minimum: float) -> Any:
+    asset = definition(document, resources)
+    capture = guiding_surface.capture(engine, document, resources, cancel.handle)
+    scene = skin_evaluation.prepare_scene(engine, capture.geometry, cancel.handle)
+    try:
+        request = DraftRequest(
+            engine, document, resources, cancel.handle, capture, scene, True, minimum
+        )
+        return {"scp_guide": result(request, asset, cancel)}
+    finally:
+        scene.close()

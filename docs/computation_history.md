@@ -10,6 +10,19 @@ Initial inventory: **0.2.2**, source `a93b5149e853eefd71a7875a3885a3a68a1d4a3a`,
 and qualification records, not a claim to reconstruct every earlier commit.
 Subsequent entries must record every computational approach change.
 
+0.4.6 attachment work replaces ordinary SCP/guide placement with one mathematical
+graph and CPU/CUDA executor; structural guide construction remains separate.
+Canonical per-vertex guide bindings are durable schema-13 resources. Ordinary
+edits transport and fully validate before existing coordinated publication; failed
+candidates retain the accepted guide. Correction and guide-to-VCP migration remain
+deferred. See [implementation and qualification](tasks/attachment-guide-046-implementation.md)
+for parity evidence, domain semantics, rejected edit experiments and delivery status.
+
+New layer-0 guides capture inverse-square contributor weights and nearby indexed vertices
+on every contributing SCP. ABI 3 executes frame pairs and optional reductions on CPU
+and CUDA. Worst measured depth fell 31.6%, while large Sternum edits crossed more
+bone triangles. See the [capture rule and full comparison](tasks/weighted-guide-attachment-integration.md).
+
 Current observational shortcut work is recorded in CH-068 (R01/R02 and A01 presentation).
 It leaves numerical evaluation and scheduling policy unchanged.
 
@@ -4176,3 +4189,125 @@ unchanged; the result is delivered as a separate extended project.
 
 See [the correction and release evidence](tasks/mmp-target-stop-045.md) for reproducibility,
 baseline failures, packaging scope and delivery status.
+
+# Multiple guide attachment frames (0.4.6 follow-up)
+
+New guide captures retain one frame per contributing physical SCP instead of choosing
+one nearest contributor. The shared CPU/CUDA service combines fixed-reference point
+displacements by vector addition using deterministic segmented sums. Canonical guide
+topology, strict whole-shell validation, history/publication and old schema-1 bindings
+are preserved. New definitions use schema 2 and the numerical interface uses ABI 2.
+
+Nearby indexed-bone-vertex frames with distance falloff were tested separately. They
+clear the original and mirrored Toe on the saved fixture through +10% X scale when
+added to the original single-bone bindings. Combined with all contributor bindings,
+neighboring Tarsal_Front/Ring_Toe conflicts remain. Neither containment nor performance
+is inferred from successful arithmetic; the experimental policy stays outside default
+capture. See [the experiment and integration record](tasks/multiple-guide-attachments.md).
+
+## Weighted and bone-independent guide capture experiments
+
+The next comparison retains the same numerical executor and fixed-reference sum.
+Distance-weighted contributor frames reduce neighboring Toe defects but diminish
+the moving Sternum's influence relative to nearer stationary ribs. A separate
+capture with one globally closest surface point and nearby vertices from any SCP
+passes both whole-skeleton Toe audits through +10% X scale at radius 0.09 and linear
+falloff. Sternum penetrations persist; broader radii introduce new penetrations and
+self-intersections. All 66 CPU/CUDA replays agree bitwise, with reversal error below
+1e-10. No app policy or acceptance rule changed. The [full experiment record](tasks/weighted-guide-attachment-experiments.md)
+contains formulas, exhaustive capture checks, failure cases and reproducible inputs.
+
+## Face-center guide attachment experiment
+
+Replacing nearby bone-vertex anchors with triangle centroids was compared at the
+same four radii and two distance falloffs, preserving closest-point primary frames
+and the unnormalized displacement sum. The best face setting, radius 0.09 with
+linear falloff, leaves more Sternum defects and develops original-Toe penetration
+at +10% X scale. Over the common scale sweep it has 40 per-case crossed triangles
+versus 26 for the vertex control. The 36 CPU/CUDA replay candidates agree bitwise;
+the recaptured vertex control and its ten mesh outputs match the preceding study.
+No application capture policy changed. See the [face-center experiment record](tasks/face-center-guide-attachment-experiments.md)
+for full failure counts, coverage differences, density limits and reproduction.
+
+## Combined vertex and face-center guide attachment experiment
+
+The two retained capture families were combined with their shared primary frame
+included once. Radius 0.09 with squared distance falloff matches the linear
+vertex-only winner's whole-skeleton audit results through +10% Toe scale, but uses
+27,783 frames instead of 17,659. Linear combined falloff introduces original-Toe
+penetration at +5% and +10%; neither variant improves the Sternum defect. All 52
+CPU/CUDA replay candidates agree bitwise. Independent coordinate sums confirm that
+the primary contribution is not duplicated, and all twenty control meshes match
+prior outputs. App defaults remain unchanged. See the [combined experiment record](tasks/combined-guide-attachment-experiments.md).
+
+## 0.4.6 retained attachment corrections
+
+The ABI 4 runtime restores material charts for fixed-index SCP edits. Weighted
+guides now resolve displacements in the shared rigid frame. The application also
+handles a source emerging from inside another source using the same canonical
+mesh and a complete enclosure audit on each candidate. The
+[regression record](tasks/attachment-regression-fixes-046.md) describes the
+numerical rules, migration path, reproduction cases and limits.
+
+### Bone penetration margin during guide updates
+
+The edited-guide audit now allows up to 0.01 model units of exterior bone
+penetration. It certifies whole bone triangles and applies the same tolerance
+to bone checks on displaced outer guides. The [audit and timing report](tasks/guide-penetration-margin-046.md)
+records layer-0 publication, full application settlement and rejected edits independently.
+
+### Layer-0 guide offsets under source scale
+
+A new skeletal guide captures one closest surface point on every physical SCP
+listed by its incident faces. Each pair contributes its full displacement once.
+The previous default applied distance weights and added nearby indexed vertices.
+On the Sternum those weights reduced the influence of the moving bone at two
+guide vertices near stationary ribs. The new definition stores the capture pose
+of every source and selects the source-affine offset operation.
+
+The numerical pair resolves the current indexed triangle in capture coordinates.
+It adds the rotated, captured anchor-to-point offset there and maps the complete
+point through the source's relative affine pose. This carries anisotropic object
+scale through the offset exactly once. A local mesh edit can still move the anchor
+and rotate its frame. The ordinary reduction sums the displacements relative to
+the immutable guide, with common rigid motion applied once. The pair descriptor
+selects the operation on CPU and CUDA. SCP child placement and shortcut anchors
+continue to select rigid offsets.
+
+New builds store guide attachment schema 3. Existing schema 1 and 2 definitions
+keep their captured frames, weights and offset rules through edit and reopen.
+Explicitly building the skeletal guide replaces its definition. The whole-guide
+audit still determines publication. Full contributions can move a shared patch
+across a neighboring bone, even when the edited bone remains enclosed.
+
+On the retained 58-SCP fixture the new capture produced 17,310 pairs for
+12,199 guide vertices. Source-app property edits on CPU and CUDA matched the
+independent unweighted, offset-scaled experiment within 3.8 × 10⁻¹³ model units
+per coordinate. Layer 0 accepted Sternum +1% X scale and both Little_Toe edits
+(+1% and +10%). It rejected Sternum +10%, where the experimental shell crossed
+the spine and intersected itself. The toe acceptances use the existing 0.01
+model-unit margin and can include intersections with neighboring foot bones.
+
+### Capture-time visibility of guide contributors
+
+Layer-zero construction collects the physical SCPs named by each vertex's incident
+triangles and captures one closest-point frame per candidate. It keeps each frame
+whose open segment from guide vertex to anchor clears the guide and every other
+physical SCP. The query skips guide triangles incident to the vertex, the target
+SCP instance, and intersections within `1e-8` of either endpoint as a fraction
+of segment length. Physical instances outside the candidate set still screen frames.
+If all candidates are blocked, the closest candidate survives. Stable physical
+source order breaks exact distance ties.
+
+The definition stores only the selected rows with unit weight. Source edits resolve
+those rows through the existing CPU or CUDA attachment calculation. Projects with
+saved definitions adopt the selection rule on the next skeletal guide rebuild.
+
+On the 58-SCP fixture, capture retained 14,824 of 17,310 frames for all 12,199
+guide vertices. The closest-frame fallback preserved coverage at 550 vertices.
+An independent VTK segment test selected the same vertex–SCP pairs. At +10% X
+scale the source app produced six crossed sternum faces and zero crossed spine
+faces for the sternum edit. The little-toe edit produced six crossed original
+front-tarsal faces and five mirrored ones. Layer zero rejected the sternum update
+and accepted the toe update under its existing audit. Motion-direction and
+contact-dependent contributor changes belong to the separate edit-time experiment.

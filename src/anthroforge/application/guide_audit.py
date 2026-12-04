@@ -1,6 +1,7 @@
 """Use the packaged AVBD whole-mesh auditor before publishing a displaced guide."""
 
 import json
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -9,6 +10,7 @@ import numpy as np
 
 from anthroforge.native import process
 
+from . import guide_attachment_audit
 from . import skin_avbd_capture as capture
 from . import skin_avbd_runtime
 
@@ -52,18 +54,23 @@ def run(
         if process.run(engine, request, cancel):
             detail = request.log.read_text(errors="replace")[-400:]
             raise ValueError("Guide geometry audit failed: " + detail)
-        return receipt(folder, tissues)
+        return receipt(folder, tissues, skeletal_report(engine, cancel, folder))
 
 
 def read(path: Path) -> Any:
     return json.loads((path / "audit.json").read_text())
 
 
-def receipt(folder: Path, tissues: Any) -> Any:
+def skeletal_report(engine: Any, cancel: int, folder: Path) -> Any:
     bones = read(folder / "bones")
-    if not bones["valid"]:
-        detail = json.loads((folder / "bones" / "validation.json").read_text())
-        raise ValueError(f"VCP guide failed skeletal enclosure: {detail}")
+    if bones["valid"]:
+        return bones
+    for name in ("bones", "obstacles"):
+        shutil.copyfile(folder / "anatomy.bin", folder / (name + ".bin"))
+    return guide_attachment_audit.execute(engine, cancel, folder)["bones"]
+
+
+def receipt(folder: Path, tissues: Any, bones: Any) -> Any:
     reports = {}
     for i, tissue in enumerate(tissues):
         report = read(folder / f"check-{i}" if i else folder)

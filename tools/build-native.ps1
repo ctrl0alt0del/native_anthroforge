@@ -1,4 +1,4 @@
-param([string]$Preset = 'windows-dev', [string]$AddonSource = '', [string]$BuildDirectory = '')
+param([string]$Preset = 'windows-dev', [string]$AddonSource = '', [string]$BuildDirectory = '', [string]$CTestReport = '')
 . "$PSScriptRoot\common.ps1"
 Push-Location $ProjectRoot
 try {
@@ -8,13 +8,15 @@ try {
     if ($AddonSource) { $configure += "-DAF_ADDON_SOURCE=$AddonSource" }
     if ($BuildDirectory) { $configure += @('-B', $BuildDirectory) }
     Invoke-Checked uv $configure
+    $report = @()
+    if ($CTestReport) { $report = @('--output-junit', $CTestReport, '--no-tests=error') }
     if ($BuildDirectory) {
         Invoke-Checked uv @('run', '--no-sync', 'cmake', '--build', $BuildDirectory)
-        Invoke-Checked uv @('run', '--no-sync', 'ctest', '--test-dir', $BuildDirectory, '--output-on-failure')
+        Invoke-Checked uv (@('run', '--no-sync', 'ctest', '--test-dir', $BuildDirectory, '--output-on-failure') + $report)
         $env:ANTHROFORGE_NATIVE_LIBRARY = Join-Path $BuildDirectory 'bin/af_native.dll'
     } else {
         Invoke-Checked uv @('run', '--no-sync', 'cmake', '--build', '--preset', $Preset)
-        Invoke-Checked uv @('run', '--no-sync', 'ctest', '--preset', $Preset)
+        Invoke-Checked uv (@('run', '--no-sync', 'ctest', '--preset', $Preset) + $report)
     }
 } finally { Pop-Location }
 

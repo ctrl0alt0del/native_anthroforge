@@ -1,5 +1,6 @@
 add_subdirectory(boolean)
 add_subdirectory(blender)
+add_subdirectory(attachment_math)
 include(skin_fit.cmake)
 include(skin_kernels.cmake)
 set(SKIN_DEFORMATION_SOURCES src/skin_deformation.cpp src/skin_deformation_api.cpp src/skin_deformation_samples.cpp src/skin_contact.cpp src/skin_support.cpp)

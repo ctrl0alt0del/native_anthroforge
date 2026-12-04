@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from anthroforge.core.results import Port
-from anthroforge.native import shortcut_attachments
+from anthroforge.native import shortcut_attachment_adapter
 
 from .shortcut_capture import effective
 
@@ -87,10 +87,7 @@ def backsolve(engine: Any, lookup: Any, context: Any, meshes: Any, document: Any
 
 
 def backsolve_matrix(engine: Any, child: Any, parent: Any, meshes: Any, anchor: Any) -> Any:
-    if anchor.material_asset:
-        return shortcut_attachments.material_backsolve(engine, child, parent, meshes, anchor)
-    retained = (anchor.mode, anchor.index, anchor.fallback, anchor.parent_local)
-    return shortcut_attachments.backsolve(engine, child, parent, meshes, retained)
+    return shortcut_attachment_adapter.backsolve(engine, child, parent, meshes, anchor)
 
 
 def restore(document: Any, entities: list[Any], targets: set[str]) -> list[Any]:

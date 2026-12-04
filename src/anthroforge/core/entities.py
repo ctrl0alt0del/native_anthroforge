@@ -29,6 +29,7 @@ class Attachment:
     binding: tuple[float, ...] = ()
     material_asset: str = ""
     parent_instance: str = ""
+    material_domain: str = field(default="", repr=False)
 
     def __post_init__(self) -> None:
         if self.parent_mode not in ("SURFACE_NEAREST", "OBJECT_ORIGIN"):

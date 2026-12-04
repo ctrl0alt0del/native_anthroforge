@@ -1,0 +1,45 @@
+# Windows release candidates
+
+Every portable release, including replacement of an existing version, ships from one clean commit already on `origin/main`. A successful RC has a build log, native and Python test reports, a relocated desktop acceptance report, and fingerprints for the application and source archive. The same commit and files go through promotion.
+
+## Cut and qualify a candidate
+
+1. Integrate the intended fixes and their regression tests into the project's `origin/main` through the normal review workflow. Check out that commit. Pending tracked or untracked work prevents qualification. A feature worktree can still produce development packages under `build/portable/`.
+2. On the Windows release machine, use Python 3.12, Git, uv, the project's Visual Studio/LLVM and Qt SDK, the CUDA 12.8.1 toolkit, and an interactive desktop. Set `AF_AVBD_BUNDLE` to the qualified private runtime, or `AF_AVBD_SOURCE` to the qualified solver checkout with its build products. When using both, the packaged bundle supplies the attachment build headers and the checkout supplies source-run worker tests. Set `AF_QT_SDK` and `AF_CUDA_ROOT` if the matching SDKs are outside the checkout's standard locations.
+3. Pick a new, short directory on a volume with room for the clone, native builds, standalone app, relocated test copy and source archive. The release directory needs additional space for the incoming and previous deliveries. The following commands use an example RC directory.
+
+```powershell
+python tools/release_candidate.py check
+python tools/release_candidate.py qualify E:/rc/046-01
+```
+
+The preflight queries `refs/heads/main` on the configured project origin. A stale checkout lists missing upstream commits. A checkout ahead of upstream must land first. An unavailable remote blocks the cut. The check uses Git ancestry and exact commit equality. [Git remote references](https://git-scm.com/docs/git-ls-remote) · [Git ancestry checks](https://git-scm.com/docs/git-merge-base)
+
+The qualifier creates a detached clone, installs locked dependencies, and rebuilds the application native, viewport, profiler, and CPU/CUDA attachment code into fresh directories. It packages the app and archives tracked candidate files alongside the build's dependency headers and AVBD source bundle. A byte-verified copy in a path containing a space supplies the acceptance binaries.
+
+| Required evidence | What must pass |
+| --- | --- |
+| `native.xml` | CTest from the fresh Windows native build, with tests actually executed. |
+| `pytest.xml` | The project's complete default pytest selection against the relocated native and attachment binaries. The MMP near/far test, retained support persistence, support alias mapping, and mirrored support assignment must each execute and pass. An absent, skipped or failed required case blocks the RC. The project's opt-in ROUTED suite remains a separate workflow. |
+| `portable/portable-check.json` | The relocated executable passes the existing minimal-environment CLI, native-load, rendering and Windows desktop checks. Doctor must report the requested application version and the native DLL inside that same copy. |
+| `test-inputs.json` and `qualification.json` | SHA-256 fingerprints cover every application file and the companion ZIP. The packaged identity names the clean commit. Packaged first-party DLLs and the skeletal audit executable match the fresh build outputs. The source ZIP passes its CRC check. |
+
+Retain task-specific performance or GUI evidence when a change requires it. For a regression that should block future releases, commit its test with the fix. Add a release-critical test to `CANARIES` in `tools/release_evidence.py` when its disappearance or deselection must itself fail qualification. The MMP test measures near versus far propagation on the same machine.
+
+## Promote the qualified files
+
+```powershell
+python tools/release_candidate.py promote E:/rc/046-01
+```
+
+Run from the same clean revision. Promotion verifies the receipt and evidence, copies the qualified payload to the destination volume, then queries upstream again immediately before replacing files. If `main` moved, qualify its new tip in a fresh RC directory. If an artifact differs, start a new RC. Editing the receipt invalidates its role as the qualification record.
+
+Promotion installs and rehashes `dist/<version>/AnthroForge.dist` and `dist/AnthroForge-<version>-source.zip` in the primary Git checkout. Its installed record is `dist/<version>/qualification.json`. Sibling user projects and other versions are preserved. Keep the RC directory for the build transcript, raw reports and acceptance captures. A release report identifies the version, commit, automated and desktop outcomes and installed location.
+
+## Failed or interrupted delivery
+
+A failed build or test produces no qualification receipt. Inspect the failed stage and its log, fix the cause and cut a fresh candidate. Development packaging and archive commands refuse direct writes into a checkout's release directory.
+
+Promotion serializes writers and keeps the previous package, archive and receipt under `dist/.rc-history/`. A verification or replacement failure restores the previous delivery. If a running app holds a file open, close it normally and retry the qualified promotion. A process termination or failed rollback can leave `dist/.rc-promotion.lock`. Its contents identify the transaction directory. Stop other publishers, inspect its `next/` and `previous/` alongside the installed receipt, reconcile the app and archive as a pair, then clear the lock and retry. Preserve all three locations until recovery is verified.
+
+The gate runs on the trusted local release machine. Repository hosting permissions and access to the installation drive are administered separately.

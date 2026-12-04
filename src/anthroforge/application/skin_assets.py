@@ -49,6 +49,7 @@ def references(document: Any) -> tuple[set[str], set[str]]:
     meshes.update(fit.reference for fit in skin.fits)
     buffers = {skin.reference, *(fit.data for fit in skin.fits)}
     buffers.update(stage.data for stage in stages)
+    buffers.update(stage.attachment for stage in stages)
     buffers.update(row.resource for row in guide.checkpoints)
     from .skin_builder_configuration import retained
 

@@ -9,6 +9,27 @@ import numpy as np
 
 from . import attachment_executor
 
+MILESTONES = 5
+
+
+class ContactRejection(ValueError):
+    """The native contact solver rejected this particular trajectory."""
+
+
+CONTACT_ERRORS = {
+    b"Kinetic Facade could not certify the guide transition",
+    b"Kinetic Facade broad-phase rechecks did not converge",
+    b"Kinetic contact projection did not converge",
+    b"Kinetic contact has no initial separating plane",
+}
+
+
+def validate_positions(points: Any, count: int) -> None:
+    if points.shape != (count, 3) or points.dtype != np.float64:
+        raise ValueError("Guide replay needs one FP64 position per vertex.")
+    if not points.flags.c_contiguous or not np.isfinite(points).all():
+        raise ValueError("Invalid guide replay coordinates.")
+
 
 @lru_cache(maxsize=2)
 def kernel(backend: str) -> Any:
@@ -35,26 +56,28 @@ class Facade:
         if self.cancel.is_set():
             raise ValueError("Guide contact replay cancelled.")
         for points in (before, after):
-            if points.shape != (self.count, 3) or points.dtype != np.float64:
-                raise ValueError("Guide replay needs one FP64 position per vertex.")
-            if not points.flags.c_contiguous or not np.isfinite(points).all():
-                raise ValueError("Invalid guide replay coordinates.")
+            validate_positions(points, self.count)
         if np.array_equal(before, after):
             return
         arrays = (self.faces, self.edges, before, after)
         error = self.apply(self.count, self.guides, len(self.faces), len(self.edges),
                            *(a.ctypes.data for a in arrays), int(verify))
         if error:
+            if error in CONTACT_ERRORS:
+                raise ContactRejection(error.decode())
             raise ValueError(error.decode())
 
-    def replay(self, start: Any, target: Any) -> Any:
+    def replay(self, start: Any, target: Any, interiors: list[Any] | None = None) -> Any:
         same_bones = np.array_equal(start[self.guides:], target[self.guides:])
         epsilon = 32 * np.finfo(float).eps * max(1.0, np.max(np.abs(start)))
         if same_bones and np.max(np.abs(start[:self.guides] - target[:self.guides])) <= epsilon:
             return start.copy()
         state = start
-        for k in range(1, 6):
-            trial = target.copy() if k == 5 else start + (k / 5) * (target - start)
+        for k in range(1, MILESTONES + 1):
+            fraction = k / MILESTONES
+            trial = target.copy() if k == MILESTONES else start + fraction * (target - start)
             self.step(state, trial)
+            if interiors is not None and k < MILESTONES:
+                interiors.append(trial[:self.guides].copy())
             state = trial
         return state

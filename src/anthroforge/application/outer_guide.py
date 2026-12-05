@@ -7,6 +7,7 @@ import numpy as np
 
 from anthroforge.core import skin_avbd_settings, skin_sources
 from anthroforge.core.guide_clearance import DISPLACEMENT_VERSION, Lengths
+from anthroforge.core.mesh_normals import vertex_normals
 from anthroforge.native import construction, guide_displacement
 
 from . import (
@@ -77,7 +78,7 @@ def compose(guide: Any, tissues: Any, cache: Any, lengths: Lengths, cancel: int)
     active = np.zeros(len(preferred), dtype=bool)
     scores = np.full(len(active), -np.inf)
     arrays = {}
-    normals = vertex_normals(guide)
+    normals = vertex_normals(guide.array(0), guide.array(3))
     for i,row in enumerate(tissues):
         ids, delta = field(guide, row, cache, lengths, cancel)
         advance = np.einsum("ij,ij->i", delta, normals[ids])
@@ -86,15 +87,6 @@ def compose(guide: Any, tissues: Any, cache: Any, lengths: Lengths, cancel: int)
         active[ids] = True
         arrays.update({f"indices{i}": ids, f"motion{i}": delta})
     return preferred, active, arrays
-
-
-def vertex_normals(mesh: Any) -> Any:
-    vertices, triangles = mesh.array(0), mesh.array(3)
-    face = np.cross(vertices[triangles[:,1]]-vertices[triangles[:,0]], vertices[triangles[:,2]]-vertices[triangles[:,0]])
-    result = np.zeros_like(vertices)
-    for corner in triangles.T:
-        np.add.at(result,corner,face)
-    return result / np.maximum(np.linalg.norm(result, axis=1, keepdims=True),np.finfo(float).tiny)
 
 
 def displaced(

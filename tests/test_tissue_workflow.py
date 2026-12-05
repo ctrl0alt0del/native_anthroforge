@@ -29,6 +29,8 @@ def footprint(session, offset=0.0):
     loop = geodesic(session, corners, True)
     rails = [geodesic(session, corners[:2]), geodesic(session, corners[:1:-1])]
     session.wait()
+    loop = session.command("fiber.create", curve=loop)
+    rails = [session.command("fiber.create", curve=key) for key in rails]
     session.command("surface.create", curves=rails, kind="LOFT", strips=6,
                     boundaries=[loop], interior=[offset + 0.01, 0.03, 0.5])
     session.wait()

@@ -3,15 +3,15 @@
 from dataclasses import asdict, replace
 from typing import Any
 
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 
 from . import attachment_candidates, curve_edit_state, object_codec, surface_providers
 from .object_operations import editable, install
 
 
-def selected(session: Any, curve: str) -> Fiber:
+def selected(session: Any, curve: str) -> AttachedCurve:
     item = session.document.object(curve)
-    if not isinstance(item, Fiber):
+    if not isinstance(item, AttachedCurve):
         raise ValueError("Choose a Fiber to configure deformation supports.")
     return item
 
@@ -30,7 +30,7 @@ def configure(session: Any, curve: str, policy: dict[str, Any]) -> None:
     )
 
 
-def requested_policy(session: Any, item: Fiber, data: dict[str, Any]) -> Any:
+def requested_policy(session: Any, item: AttachedCurve, data: dict[str, Any]) -> Any:
     value = object_codec.decode_support_policy(data)
     if set(value.excluded) & {b.reference for b in item.bindings}:
         raise ValueError("An anatomical pin's target is required; remove its binding first.")

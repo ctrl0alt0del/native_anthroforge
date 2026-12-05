@@ -5,7 +5,7 @@ from typing import Any
 
 from anthroforge.core import guide_support
 from anthroforge.core.construction import Curve
-from anthroforge.core.points import Point
+from anthroforge.core.points import Anchor, Point
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
 
@@ -19,6 +19,8 @@ def sources(doc: Any, target: str) -> tuple[Any, ...]:
     source = doc.object(muscle.source)
     uses = (*source.curves, *source.guide_boundaries) if isinstance(source, Surface) else ()
     ids = {source.id, *(use.curve for use in uses)}
+    if isinstance(source, Anchor):
+        ids.add(source.source)
     for key in ids:
         others = doc.registry.consumers.get(key, frozenset()) - ids - {target}
         if others:
@@ -31,7 +33,8 @@ def with_hits(item: Any, hits: Any) -> Any:
     if isinstance(item, Curve):
         value = replace(item, points=tuple(replace(p, guide=h) for p, h in zip(item.points, hits, strict=True)))
     elif isinstance(item, Surface):
-        value = replace(item, guide_interior=hits[0])
+        extra = {"support_layer": hits[0].layer} if hasattr(item, "support_layer") else {}
+        value = replace(item, guide_interior=hits[0], **extra)
     elif isinstance(item, Point):
         value = replace(item, guide=hits[0])
     else:
@@ -47,7 +50,8 @@ def removal(session: Any, layer: str) -> dict[str, Any]:
         raise ValueError("This layer still receives tissue contributions.")
     if not guide_layers.current(doc, session.resources, layer) or parent.stage.data != stage.data:
         raise ValueError("Wait for the empty layer to match its predecessor.")
-    affected = [o.id for o in doc.objects if any(h.layer == layer for h in guide_support.witnesses(o))]
+    affected = [o.id for o in doc.objects if getattr(o, "support_layer", "") == layer or
+                any(h.layer == layer for h in guide_support.witnesses(o))]
     return dict(layer=layer, predecessor=parent.id, constructions=affected)
 
 
@@ -68,4 +72,6 @@ def delete(session: Any, layer: str, rebind: bool = False, active: str = "") -> 
 def rebound(item: Any, review: Any, guide: Any) -> Any:
     layer = guide.layer(review["predecessor"])
     hits = [replace(h, layer=layer.id) for h in guide_support.witnesses(item)]
+    if not hits and hasattr(item, "support_layer"):
+        return object_revisions.authored(item, replace(item, support_layer=layer.id))
     return with_hits(item, hits)

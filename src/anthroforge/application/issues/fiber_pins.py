@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Any
 
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.issues import Issue, evidence, fingerprint
 from anthroforge.core.results import Port
 from anthroforge.native import components, material_bindings, point_attachments
@@ -19,12 +19,12 @@ REPAIR = "FIBER_PIN_REPAIR_AVAILABLE"
 
 
 def scopes(document: Any) -> set[str]:
-    return {o.id for o in document.objects if isinstance(o, Fiber) and o.result.asset}
+    return {o.id for o in document.objects if isinstance(o, AttachedCurve) and o.result.asset}
 
 
 def source(document: Any, scope: str) -> Any:
     item = document.registry.construction.get(scope)
-    if not isinstance(item, Fiber):
+    if not isinstance(item, AttachedCurve):
         return None
     refs = set(attachment_candidates.eligible(document, scope))
     refs.update(b.reference for b in item.bindings if b.target in document.registry.anatomy)
@@ -77,7 +77,7 @@ def check(context: Any, scope: str, cancel: Any) -> tuple[Issue, ...]:
     )
 
 
-def invalid_pins(context: Any, item: Fiber, cancel: Any) -> list[int]:
+def invalid_pins(context: Any, item: AttachedCurve, cancel: Any) -> list[int]:
     invalid = {i for i, b in enumerate(item.bindings) if b.attachment is None}
     groups = {(b.reference, b.material_asset) for b in item.bindings if b.attachment}
     for ref, asset in groups:
@@ -86,7 +86,7 @@ def invalid_pins(context: Any, item: Fiber, cancel: Any) -> list[int]:
     return sorted(invalid)
 
 
-def matching_pins(item: Fiber, ref: Any, asset: str) -> list[int]:
+def matching_pins(item: AttachedCurve, ref: Any, asset: str) -> list[int]:
     return [
         i
         for i, b in enumerate(item.bindings)
@@ -95,7 +95,7 @@ def matching_pins(item: Fiber, ref: Any, asset: str) -> list[int]:
 
 
 def invalid_group(
-    context: Any, item: Fiber, indices: Any, ref: Any, asset: str, cancel: Any
+    context: Any, item: AttachedCurve, indices: Any, ref: Any, asset: str, cancel: Any
 ) -> Any:
     try:
         valid = validate_group(context, item, indices, ref, asset, cancel.handle)
@@ -107,7 +107,7 @@ def invalid_group(
 
 
 def validate_group(
-    context: Any, item: Fiber, indices: Any, ref: Any, asset: str, cancel: int
+    context: Any, item: AttachedCurve, indices: Any, ref: Any, asset: str, cancel: int
 ) -> Any:
     provider = surface_providers.get(context.engine, context.document, context.assets, ref)
     reference = context.assets[asset or provider.asset_id].mesh
@@ -117,7 +117,7 @@ def validate_group(
     )
 
 
-def pin_positions(context: Any, item: Fiber, indices: list[int]) -> Any:
+def pin_positions(context: Any, item: AttachedCurve, indices: list[int]) -> Any:
     original = context.resources.paths[item.result.asset].authored
     points = {p.id: p.position for p in original.points}
     positions = [points[item.bindings[i].point] for i in indices]
@@ -125,7 +125,7 @@ def pin_positions(context: Any, item: Fiber, indices: list[int]) -> Any:
     return components.transformed(context.engine, positions, world)
 
 
-def proposal(context: Any, item: Fiber, index: int, position: Any, cancel: int) -> dict[str, Any]:
+def proposal(context: Any, item: AttachedCurve, index: int, position: Any, cancel: int) -> dict[str, Any]:
     binding = item.bindings[index]
     targets = list(attachment_candidates.eligible(context.document, item.id))
     if binding.target in context.document.registry.anatomy:
@@ -158,7 +158,7 @@ def proposed_binding(context: Any, point: str, ref: Any, record: Any) -> dict[st
     )
 
 
-def finding(context: Any, item: Fiber, index: int, position: Any, stamp: str, cancel: Any) -> Issue:
+def finding(context: Any, item: AttachedCurve, index: int, position: Any, stamp: str, cancel: Any) -> Issue:
     try:
         suggested = proposal(context, item, index, position, cancel.handle)
         details = "Review the proposed binding before applying; no authored state changed."
@@ -169,7 +169,7 @@ def finding(context: Any, item: Fiber, index: int, position: Any, stamp: str, ca
     return pin_issue(item, index, stamp, suggested, details)
 
 
-def pin_issue(item: Fiber, index: int, stamp: str, suggested: Any, details: str) -> Issue:
+def pin_issue(item: AttachedCurve, index: int, stamp: str, suggested: Any, details: str) -> Issue:
     binding = item.bindings[index]
     fields: dict[str, Any] = dict(
         target=item.id, kind="FIBER", stage="binding", source=stamp, local_key=binding.point

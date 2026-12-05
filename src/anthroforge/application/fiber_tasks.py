@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from anthroforge.core.construction import Curve
 from anthroforge.core.entities import Attachment
-from anthroforge.core.fibers import Fiber, FiberBinding
+from anthroforge.core.fibers import AttachedCurve, FiberBinding
 from anthroforge.core.jobs import Job
 from anthroforge.core.results import EvaluationResult, Port
 from anthroforge.core.scheduling import Workload
@@ -17,7 +17,6 @@ from anthroforge.native.mesh import NativeCancellation
 from . import (
     attachment_assets,
     authored_jobs,
-    curve_copy,
     curve_sources,
     dependencies,
     fiber_capture_intent,
@@ -59,9 +58,10 @@ def enqueue(session: "Session", spec: "FiberCreation", origin: int) -> str:
     job.cancel = NativeCancellation(session.engine)
     job.restart_on_input_change = True
     job.retry = partial(enqueue, session, spec, origin)
-    job.observes = job.prerequisites = frozenset(inputs(session.document, spec))
+    job.observes = frozenset(inputs(session.document, spec))
     job.reads = frozenset(port.owner for port in job.observes)
     job.provides = frozenset((Port(spec.identities[spec.source], "path"),))
+    job.prerequisites = job.observes - job.provides
     job.workload = partial(workload, spec)
     return session.scheduler.submit(job)
 
@@ -87,7 +87,7 @@ def workload(spec: "FiberCreation", document: Any) -> Workload:
     )
 
 
-def path_workload(session: "Session", item: Fiber, document: Any) -> Workload:
+def path_workload(session: "Session", item: AttachedCurve, document: Any) -> Workload:
     asset = session.resources.attachments.get(item.attachment_asset)
     rows = len(asset.field.owners) if asset else len(item.points) * item.resolution
     targets = item.edit.candidates if item.edit else ()
@@ -120,22 +120,21 @@ def compute(session: "Session", spec: "FiberCreation", payload: Any, cancel: Any
         session.engine, document, resources, targets, request, cancel.handle
     )
     asset = attachment_assets.compact(field, captures)
-    copied = independent_curve(item, original.authored, spec)
-    fiber = build_fiber(copied, replace(spec, attachment_asset=str(uuid4())), asset)
-    return document, fiber, PathAsset(original.path, fiber), asset
+    curve = attachment_source(item, original.authored)
+    fiber = build_fiber(curve, replace(spec, attachment_asset=str(uuid4())), asset)
+    return document, fiber, PathAsset(original.path, replace(fiber, result=EvaluationResult())), asset
 
 
-def independent_curve(item: Curve, accepted: Curve, spec: "FiberCreation") -> Curve:
+def attachment_source(item: Curve, accepted: Curve) -> Curve:
     current = replace(item, points=accepted.points)
-    if accepted.engine == "PARAMETRIC":
+    if current.engine == "PARAMETRIC":
         from .parametric_operations import authored_copy
 
-        current = authored_copy(current)
-    copied = curve_copy.clone(current, spec.identities)
-    return Curve(**{field.name: getattr(copied, field.name) for field in fields(Curve)})
+        return replace(authored_copy(current), parametric_definition=current.engine_settings)
+    return current
 
 
-def build_fiber(curve: Curve, spec: "FiberCreation", asset: Any) -> Fiber:
+def build_fiber(curve: Curve, spec: "FiberCreation", asset: Any) -> AttachedCurve:
     indices = {point.id: index for index, point in enumerate(curve.points)}
     bindings = tuple(
         captured_binding(spec.identities[point], target, scope, indices, asset)
@@ -148,7 +147,7 @@ def build_fiber(curve: Curve, spec: "FiberCreation", asset: Any) -> Fiber:
         attachment_asset=spec.attachment_asset,
         supports=asset.targets,
     )
-    return Fiber(**state)
+    return AttachedCurve(**state)
 
 
 def captured_binding(point: str, target: Any, scope: str, indices: Any, asset: Any) -> FiberBinding:
@@ -184,11 +183,18 @@ def publish_ready(session: Any, origin: int, payload: Any, ports: Any, restart: 
     authored_jobs.publish(session, origin, partial(merge, item=item), proof)
     session.resources.paths[key] = path
     session.resources.attachments[item.attachment_asset] = attachment
+    from .output_tasks import propagate
+    propagate(session, {Port(item.id, "path")})
 
 
-def merge(document: Any, item: Fiber) -> Any:
+def merge(document: Any, item: AttachedCurve) -> Any:
     if any(s.reference.target not in document.registry.anatomy for s in item.supports):
         return document
     if not matches(document, item.result):
         item = replace(item, result=EvaluationResult(status="pending"))
+    if item.id in document.registry.authored:
+        from .object_revisions import authored
+        updated = authored(document.object(item.id), item)
+        updated = replace(updated, result=replace(updated.result, authored_revision=updated.construction_revision))
+        return replace(document, objects=tuple(updated if o.id == item.id else o for o in document.objects))
     return authored_jobs.append_object(document, item)

@@ -4,7 +4,7 @@ from dataclasses import replace
 from math import isfinite
 from typing import Any
 
-from anthroforge.core.fibers import Fiber, FiberBinding
+from anthroforge.core.fibers import AttachedCurve, FiberBinding
 
 from . import curve_edit_state
 from .curve_edit_operations import selected
@@ -12,9 +12,9 @@ from .fiber_operations import requested_surface, validate_targets
 from .object_operations import install
 
 
-def require_fiber(session: Any, curve: str, point: str) -> Fiber:
+def require_fiber(session: Any, curve: str, point: str) -> AttachedCurve:
     item = selected(session, curve)
-    if not isinstance(item, Fiber) or point not in {p.id for p in item.points}:
+    if not isinstance(item, AttachedCurve) or point not in {p.id for p in item.points}:
         raise ValueError("Select an authored fiber point.")
     return item
 
@@ -27,7 +27,7 @@ def assign(
     old = bindings.get(point)
     scope = scope if scope is not None else old.capture_scope if old else "CURRENT_PARENT"
     ref = requested_surface(session, dict(target=target, role=role))
-    validate_targets(session, ((point, ref, scope),))
+    validate_targets(session, curve, ((point, ref, scope),))
     bindings[point] = FiberBinding(
         point, ref.target, capture_scope=scope, role=ref.role, instance=ref.instance
     )
@@ -74,7 +74,7 @@ def normal_offset(session: Any, curve: str, point: str, value: float) -> None:
     install(session, replace(item, bindings=bindings, edit=edit))
 
 
-def offset_bindings(item: Fiber, point: str, value: float) -> tuple[FiberBinding, ...]:
+def offset_bindings(item: AttachedCurve, point: str, value: float) -> tuple[FiberBinding, ...]:
     if point not in {b.point for b in item.bindings}:
         raise ValueError("Select a bound Fiber point to change Normal Offset.")
     return tuple(offset_binding(b, value) if b.point == point else b for b in item.bindings)

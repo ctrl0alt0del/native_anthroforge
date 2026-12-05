@@ -7,7 +7,8 @@ from tests.test_tissue_workflow import assembly, footprint, geodesic
 
 
 def anchor(session, parent):
-    return session.command("construction.point.create", position=[0, 0, 0.7], guided=True)
+    source = session.command("construction.point.create", position=[0, 0, 0.7], guided=True)
+    return session.command("anchor.create", source=source)["object_id"]
 
 
 def assess(session, target, source):

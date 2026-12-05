@@ -161,7 +161,7 @@ def accepted_stages(document: Any, outputs: Any, reads: Any) -> Any:
 
 def accepted_output(document: Any, name: str, result: Any, reads: Any) -> SkinStage:
     return replace(accepted(document, name, result.data.digest, reads),
-                   mirror_assets=tuple(result.mirror_meshes),
+                   mirror_assets=tuple(result.mirror_meshes), construction_generation=result.construction_generation,
                    attachment=result.attachment.digest if result.attachment else "")
 
 
@@ -210,8 +210,9 @@ def install(
 
 
 def notify_guide_dependents(session: Any, previous: Any) -> None:
-    from . import dependent_tasks
     from anthroforge.core.results import Port
+
+    from . import dependent_tasks
 
     guide = session.document.guiding_surface
     old = {row.id: row.stage for row in previous.layers}

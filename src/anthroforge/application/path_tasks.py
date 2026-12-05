@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from anthroforge.core.construction import Curve
 from anthroforge.core.document import Document
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.jobs import Job
 from anthroforge.core.results import EvaluationResult, Port
 from anthroforge.core.scheduling import Workload
@@ -55,7 +55,7 @@ def workload(session: "Session", curve: str, document: Document) -> Workload:
         from anthroforge.core import guide_support
         guide = session.assets.get(document.guiding_surface.layer(guide_support.identity(item)).stage.asset)
         return Workload(candidates=len(item.points), triangles=guide.mesh.counts[3] if guide else 0)
-    if isinstance(item, Fiber) or item.engine in ("ROUTED", "PARAMETRIC"):
+    if isinstance(item, AttachedCurve) or item.engine in ("ROUTED", "PARAMETRIC"):
         return path_policy.workload(session, item, document)
     return Workload(
         affected=1,
@@ -94,7 +94,8 @@ def require_inputs_available(document: Document, curve: str) -> None:
 def publish(session: "Session", curve: str, payload: Any) -> None:
     document, evaluation = payload
     inputs = dep.ports(document, Port(curve, "path"))
-    if revisions(document, inputs) != revisions(session.document, inputs):
+    previous, current = source(document, curve), source(session.document, curve)
+    if previous.construction_revision != current.construction_revision or revisions(document, inputs) != revisions(session.document, inputs):
         raise ValueError("Curve inputs changed before publication.")
     item = curve_evaluation.adopt(session, source(session.document, curve), evaluation)
     key = str(uuid4())

@@ -67,6 +67,10 @@ def insert(session: "Session", curve: str, index: int, point: dict[str, Any]) ->
     if not 0 <= index <= len(item.points):
         raise ValueError("Point insertion index is outside the curve.")
     added = CurvePoint(**tuples(point))
+    from anthroforge.core.fibers import Fiber
+    if isinstance(item, Fiber):
+        from . import guided_knots
+        added = guided_knots.bind_knots(session, replace_as_curve(item, added), [added]).points[-1]
     install(session, reshaped(item, points=(*item.points[:index], added, *item.points[index:])))
     return added.id
 
@@ -85,3 +89,10 @@ def subdivide(session: "Session", curve: str, segment: int, parameter: float) ->
     changed = curve_queries.split(session.engine, item, segment, parameter)
     install(session, changed)
     return changed.points[segment + 1].id
+
+
+def replace_as_curve(item: Curve, added: CurvePoint) -> Curve:
+    from dataclasses import fields
+
+    state = {f.name: getattr(item, f.name) for f in fields(Curve)}
+    return Curve(**(state | {"points": (*item.points, added)}))

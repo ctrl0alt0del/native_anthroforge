@@ -44,6 +44,13 @@ class ConstructionView(QObject):
 
         return parent_choices(self.controller)
 
+    @Slot()
+    def createSheetVcp(self):
+        from ..construction_creation import selected_curves
+
+        keys = selected_curves(self.controller)
+        self.createConstruction("tissue.create", {"fibers": keys, "name": "Sheet VCP"})
+
     @Slot(str)
     def createSurface(self, kind: Any) -> Any:
         from ..construction_creation import surface

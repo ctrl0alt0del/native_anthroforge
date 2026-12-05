@@ -5,8 +5,8 @@ from typing import Any
 from uuid import uuid4
 
 from anthroforge.core.entities import IDENTITY
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.points import Anchor
+from anthroforge.core.fibers import AttachedCurve
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.core.tissues import TissueVCP
 from anthroforge.native import binding_batches, components, construction, point_attachments
@@ -35,7 +35,7 @@ def normalized(document: Any, options: Any) -> dict[str, Any]:
 
 def canonical(document: Any, owner: str, point: str) -> tuple[str, str]:
     item = document.object(owner)
-    if not isinstance(item, Fiber):
+    if not isinstance(item, AttachedCurve):
         return owner, point
     selected = next((p for p in item.points if p.id == point), None)
     if selected and selected.junction:
@@ -49,9 +49,9 @@ def apply(context: Any, old_frames: Any, item: Any, target: str) -> Any:
     if not options:
         return unchanged(context, old_frames, item, target)
     goals = converted(context, old_frames, item, target, options)
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         return fiber(context, old_frames, item, target, goals)
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return anchor(context, old_frames, item, goals)
     if isinstance(item, TissueVCP):
         return tissue(context, old_frames, item, target, goals)
@@ -84,9 +84,9 @@ def fiber(context: Any, document: Any, item: Any, target: str, goals: Any) -> An
 
 
 def references(item: Any) -> dict[str, SurfaceReference]:
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         return {b.point: b.reference for b in item.bindings}
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return {item.id: item.binding.reference}
     if isinstance(item, TissueVCP):
         return {r.id: r.reference for r in item.constraints if r.reference is not None}

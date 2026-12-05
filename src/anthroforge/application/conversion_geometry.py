@@ -7,7 +7,7 @@ from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.curve_constraints import required_points
 from anthroforge.core.curve_conversion import ConversionSpec
 from anthroforge.core.curve_engines import RoutingSettings
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.results import EvaluationResult
 from anthroforge.native import paths
 from anthroforge.native.mesh import GeometryEngine
@@ -70,7 +70,7 @@ def retained_points(value: ConversionInput) -> tuple[tuple[int, str], ...]:
     assert value.asset is not None
     source = value.source
     keys = endpoint_ids(source) | {p.id for p in source.points if p.junction}
-    if isinstance(source, Fiber):
+    if isinstance(source, AttachedCurve):
         keys |= {b.point for b in source.bindings}
     accepted = value.asset.authored.points
     if keys - {p.id for p in accepted}:

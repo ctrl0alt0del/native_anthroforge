@@ -1,20 +1,14 @@
-"""Creation eligibility includes construction that can obtain independent anatomical binding."""
+"""Creation and evaluation share one VCP source policy."""
 
-from .construction import Curve
-from .points import Point
-from .surfaces import Surface
+from . import tissue_policy
 
 
 def domain(source: object) -> str | None:
-    if type(source) is Point:
-        return "POINT"
-    if type(source) is Curve and source.engine in ("BEZIER", "GEODESIC"):
-        return "CURVE"
-    if type(source) is Surface and source.guide_interior:
-        return "SURFACE"
-    return None
+    try:
+        return tissue_policy.domain(source)
+    except ValueError:
+        return None
 
 
 def attached(source: object) -> bool:
-    return bool(getattr(source, "guide", None) or getattr(source, "guide_interior", None)
-                or getattr(source, "engine", "") == "GEODESIC")
+    return tissue_policy.guided(source)

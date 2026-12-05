@@ -3,7 +3,7 @@
 from dataclasses import dataclass, replace
 from typing import Any
 
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 
 from . import (
     attachment_assets,
@@ -22,7 +22,7 @@ from . import (
 @dataclass(frozen=True)
 class PathEvaluation:
     asset: path_assets.PathAsset
-    edited: Fiber | None = None
+    edited: AttachedCurve | None = None
     attachment: attachment_assets.AttachmentAsset | None = None
 
 
@@ -30,7 +30,7 @@ class PathEvaluation:
 class ResolvedCurve:
     authored: Any
     path: Any = None
-    edited: Fiber | None = None
+    edited: AttachedCurve | None = None
     attachment: attachment_assets.AttachmentAsset | None = None
 
 
@@ -75,7 +75,7 @@ def resolve(
     if item.engine == "PARAMETRIC":
         return resolve_parametric(engine, document, resources, item, cancel)
     value = ResolvedCurve(item)
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         value = resolve_fiber(engine, document, resources, item, cancel, propagation)
     return resolve_junctions(engine, document, resources, value, cancel)
 
@@ -100,7 +100,7 @@ def resolve_parametric(
 
 
 def resolve_fiber(
-    engine: Any, document: Any, resources: Any, item: Fiber, cancel: int, propagation: str
+    engine: Any, document: Any, resources: Any, item: AttachedCurve, cancel: int, propagation: str
 ) -> ResolvedCurve:
     item = junction_bindings.resolve(document, resources, item)
     if item.attachment_asset not in resources.attachments:
@@ -120,7 +120,7 @@ def edited_fiber(
     engine: Any,
     document: Any,
     resources: Any,
-    item: Fiber,
+    item: AttachedCurve,
     world: Any,
     cancel: int,
     propagation: str,
@@ -137,9 +137,8 @@ def engine_path(
 ) -> Any:
     item, resolved = value.authored, value.path
     if item.engine == "GEODESIC":
-        from .geodesic_evaluation import evaluate as guided
-
-        return guided(engine, document, resources, item, cancel)
+        from .geodesic_evaluation import accepted_path
+        return accepted_path(engine, document, resources, item, cancel)
     if item.engine == "ROUTED":
         return routing_evaluation.evaluate(
             engine, document, resources, item, cancel, resolved, backend, cold

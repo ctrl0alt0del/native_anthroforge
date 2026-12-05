@@ -1,7 +1,15 @@
 """Radius publication and exact picking share one displayed native mesh revision."""
 
-from tests.test_quick_fiber import cube
+import pytest
+
+from tests.test_quick_fiber import cube, placed
 from tests.test_quick_fiber_interaction import controller as controller
+from tests.test_skin_jobs import mock_builder
+
+
+@pytest.fixture(autouse=True)
+def bounded_guide(monkeypatch):
+    mock_builder(monkeypatch)
 
 
 def frames(controller):
@@ -13,25 +21,13 @@ def frames(controller):
 
 def setup(controller):
     target = cube(controller.session)
-    create_fiber(controller, target)
+    fiber = placed(controller.session, target)
     controller.session.wait(5)
     controller.refresh()
     controller.session.wait(5)
     frames(controller)
     assert controller.fiber_display.model.active_rows()
-    return controller.session.document.objects[0].id
-
-
-def create_fiber(controller, target):
-    controller.run(
-        "fiber.place",
-        dict(
-            points=[
-                dict(position=[-0.4, 0, 0.501], target=target),
-                dict(position=[0.4, 0, 0.501], target=target),
-            ]
-        ),
-    )
+    return fiber.id
 
 
 def radius(controller, key, value):

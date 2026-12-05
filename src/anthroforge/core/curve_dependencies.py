@@ -4,7 +4,7 @@ from . import anatomical_surfaces
 from .construction import Curve
 from .curve_engines import RoutingSettings
 from .fiber_support_policy import selected_targets
-from .fibers import Fiber
+from .fibers import AttachedCurve
 from .mirroring import parse, source
 from .results import Port
 from .surface_references import SurfaceReference
@@ -17,7 +17,7 @@ def targets(item: Curve) -> set[str]:
         if isinstance(settings, RoutingSettings) and settings.obstacle_mode == "MANUAL"
         else set()
     )
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         result.update(s.reference.target for s in item.supports)
         result.update(binding.target for binding in item.bindings)
         result.update(ref.target for ref in item.support_policy.included)
@@ -27,7 +27,7 @@ def targets(item: Curve) -> set[str]:
 
 
 def inputs(item: Curve, objects: tuple[object, ...] = ()) -> set[Port]:
-    if not isinstance(item, Fiber) and not isinstance(item.engine_settings, RoutingSettings):
+    if not isinstance(item, AttachedCurve) and not isinstance(item.engine_settings, RoutingSettings):
         return set()
     scope = {Port(item.id, "routing_scope")} if item.engine == "ROUTED" else set()
     refs = references(item, objects)
@@ -42,7 +42,7 @@ def inputs(item: Curve, objects: tuple[object, ...] = ()) -> set[Port]:
 
 def references(item: Curve, objects: tuple[object, ...] = ()) -> set[SurfaceReference]:
     result = routing_references(item.engine_settings, objects)
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         result.update(s.reference for s in item.supports)
         result.update(b.reference for b in item.bindings)
         result.update(item.support_policy.included)
@@ -64,7 +64,7 @@ def routing_reference(value: str, tissues: set[str]) -> SurfaceReference:
     return SurfaceReference(source(value), role, instance.rule if instance else "")
 
 
-def edit_references(item: Fiber) -> set[SurfaceReference]:
+def edit_references(item: AttachedCurve) -> set[SurfaceReference]:
     if item.edit is None:
         return set()
     searching = any(

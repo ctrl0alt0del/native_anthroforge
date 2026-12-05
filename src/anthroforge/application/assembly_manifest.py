@@ -135,6 +135,8 @@ def reconstruction(state: Any, selected: Any) -> dict[str, Any]:
 
 
 def document(scene: Any, keys: Any, options: Any) -> Any:
+    from . import vcp_format
+    vcp_format.require(scene, "assembly")
     selection = Selection(scene)
     selection.visit(keys)
     if options.get("include_attached_tissues"):
@@ -144,6 +146,7 @@ def document(scene: Any, keys: Any, options: Any) -> Any:
 
 def skeleton_inventory(source: Any) -> Any:
     from types import SimpleNamespace
+
     from . import assembly_codec
 
     if source.document is not None:

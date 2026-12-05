@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from anthroforge.core.curve_engines import PolylineSettings
 from anthroforge.core.entities import Attachment
-from anthroforge.core.fibers import Fiber, FiberBinding
+from anthroforge.core.fibers import AttachedCurve, FiberBinding
 from anthroforge.core.results import EvaluationResult
 from anthroforge.native import attachment_fields, construction, curve_editing, path_editing, paths
 
@@ -29,7 +29,7 @@ class EditGeometry:
 
 def evaluate(
     engine: Any,
-    item: Fiber,
+    item: AttachedCurve,
     resources: Any,
     document: Any,
     world: Any,
@@ -46,7 +46,7 @@ def finish_edit(
     engine: Any,
     document: Any,
     resources: Any,
-    item: Fiber,
+    item: AttachedCurve,
     opening: Any,
     world: Any,
     cancel: int,
@@ -74,7 +74,7 @@ def resolved_opening(
     return attachment_assets.evaluate(engine, opening, asset, positions, world, cancel)
 
 
-def edited_geometry(engine: Any, current: Any, opening: Any, item: Fiber, cancel: int) -> Any:
+def edited_geometry(engine: Any, current: Any, opening: Any, item: AttachedCurve, cancel: int) -> Any:
     if item.edit is not None and not item.edit.shape:
         return current.path, construction.curve_records(current.authored)
     if item.engine != "ROUTED" and item.engine == opening.engine:
@@ -86,7 +86,7 @@ def edited_geometry(engine: Any, current: Any, opening: Any, item: Fiber, cancel
     return paths.evaluate(engine, definition, cancel, records), records
 
 
-def capture_request(item: Fiber, path: Any, records: Any, world: Any) -> Any:
+def capture_request(item: AttachedCurve, path: Any, records: Any, world: Any) -> Any:
     assert item.edit is not None
     indices = {point.id: index for index, point in enumerate(item.points)}
     pins = [indices[b.point] for b in item.bindings]
@@ -103,7 +103,7 @@ def capture_request(item: Fiber, path: Any, records: Any, world: Any) -> Any:
 
 def recapture(
     engine: Any,
-    item: Fiber,
+    item: AttachedCurve,
     resources: Any,
     document: Any,
     geometry: EditGeometry,
@@ -118,7 +118,7 @@ def recapture(
 
 
 def capture_edit(
-    engine: Any, item: Fiber, resources: Any, document: Any, geometry: Any, cancel: int
+    engine: Any, item: AttachedCurve, resources: Any, document: Any, geometry: Any, cancel: int
 ) -> Any:
     assert item.edit is not None
     request = capture_request(item, geometry.path, geometry.records, geometry.world)
@@ -126,7 +126,7 @@ def capture_edit(
     return fiber_supports.capture(*args, item.support_policy)
 
 
-def edited_fiber(item: Fiber, records: Any, asset: Any) -> Fiber:
+def edited_fiber(item: AttachedCurve, records: Any, asset: Any) -> AttachedCurve:
     points = tuple(
         curve_editing.unpack(old, row) for old, row in zip(item.points, records, strict=True)
     )
@@ -141,7 +141,7 @@ def edited_fiber(item: Fiber, records: Any, asset: Any) -> Fiber:
     )
 
 
-def captured_bindings(item: Fiber, asset: Any) -> tuple[FiberBinding, ...]:
+def captured_bindings(item: AttachedCurve, asset: Any) -> tuple[FiberBinding, ...]:
     indices = {point.id: index for index, point in enumerate(item.points)}
     return tuple(captured(binding, indices[binding.point], asset) for binding in item.bindings)
 

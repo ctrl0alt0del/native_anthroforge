@@ -1,6 +1,7 @@
 """Resolve authored witnesses without rewriting their original positions."""
 
 import json
+from dataclasses import replace
 from functools import lru_cache
 from typing import Any
 from weakref import WeakKeyDictionary
@@ -87,6 +88,8 @@ def material_match(stage: Any, resources: Any, hit: GuideLandmark, cancel: int =
     old = resources.meshes[hit.asset].mesh
     target = resources.meshes[stage.asset].mesh
     payload = resources.skin.get(stage.data)
+    if hit.construction_generation:
+        return recorded_match(stage, resources, hit, target, payload, cancel)
     triangle = reference_triangle(old, hit, payload)
     mask = compatible(payload, hit.contributors, target)
     if retained_face(target, hit, triangle, mask) or (topology.same_topology(old, target, cancel) and mask[face_id(target, hit.corners)]):
@@ -121,3 +124,27 @@ def support(vertices: Any) -> tuple[Any, float]:
     if length == 0:
         raise ValueError("The authored landmark belongs to a collapsed face. Repair landmark.")
     return normal / length, float(max(np.linalg.norm(edges, axis=1)))
+
+
+def generation(stage):
+    return getattr(stage, "construction_generation", "") or getattr(stage, "attachment", "") or stage.asset
+
+
+def captured(stage, mesh, payload, corners, weights, layer):
+    from .fiber_trace import domain
+
+    value = identified(stage.asset, mesh, payload, corners, weights, layer)
+    return replace(value, construction_generation=generation(stage), indexed_domain=domain(mesh))
+
+
+def recorded_match(stage, resources, hit, target, payload, cancel):
+    from .fiber_trace import domain
+
+    if generation(stage) == hit.construction_generation:
+        if domain(target) != hit.indexed_domain:
+            raise ValueError("The guiding surface changed its indexed domain. Rebuild the guide.")
+        return captured(stage, target, payload, hit.corners, hit.weights, hit.layer), None
+    triangle = reference_triangle(resources.meshes[hit.asset].mesh, hit, payload)
+    mask = compatible(payload, hit.contributors, target)
+    result = remeshed(stage, hit, target, payload, triangle, mask, cancel)
+    return captured(stage, target, payload, result.corners, result.weights, hit.layer), triangle

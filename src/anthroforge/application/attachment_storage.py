@@ -13,13 +13,13 @@ BUFFERS = ("owners", "weights", "bindings", "records")
 
 
 def restore_frame_hints(document: Any, resources: Any, engine: Any) -> None:
-    from anthroforge.core.fibers import Fiber
+    from anthroforge.core.fibers import AttachedCurve
 
     from .object_frames import Frames
 
     frames = Frames(engine, document)
     for item in document.objects:
-        if not isinstance(item, Fiber) or item.attachment_asset not in resources.attachments:
+        if not isinstance(item, AttachedCurve) or item.attachment_asset not in resources.attachments:
             continue
         asset = resources.attachments[item.attachment_asset]
         if asset.field.frames or asset.field.frame_hints:

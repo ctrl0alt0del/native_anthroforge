@@ -5,8 +5,8 @@ from typing import Any
 
 from . import dependency_graph, guide_support, routing_obstacles
 from .construction import Curve
+from .points import Anchor, Point
 from .results import Port
-from .points import Point
 from .surfaces import Surface
 from .tissues import TissueVCP
 
@@ -49,6 +49,8 @@ def add_construction_edges(document: Any, inputs: Any) -> None:
             inputs.setdefault(Port(item.id, "geometry"), set()).add(guide)
         if isinstance(item, Point) and item.guide:
             inputs.setdefault(Port(item.id, "point"), set()).add(guide)
+        if isinstance(item, Anchor):
+            inputs.setdefault(Port(item.id, "binding"), set()).update((guide, Port(item.source, "point"), Port(item.source, "pose")))
 
 
 def validate(document: Any, inputs: Any, bones: set[Port], guide: Port) -> None:

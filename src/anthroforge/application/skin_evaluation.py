@@ -1,9 +1,10 @@
 """Owned envelope computation and binding resources, entirely on the coordinator worker."""
 
 from typing import Any
+from uuid import uuid4
 
-from anthroforge.native import skin_gaps
 from anthroforge.core.preferences import DEFAULT_SCP_THICKNESS
+from anthroforge.native import skin_gaps
 
 from . import skin_assets, skin_capture
 from .skin_builder_registry import BUILDERS as BUILDERS
@@ -41,7 +42,8 @@ def constructed(request: Any, output: Any, asset: Any) -> ComputedStage:
     from .guide_attachment_capture import capture
 
     definition = capture(request, output.mesh, asset) if request.skeletal else None
-    return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints, attachment=definition)
+    return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints, attachment=definition,
+                         construction_generation=str(uuid4()) if request.skeletal else "")
 
 
 def envelope_metadata(request, output, key, version):

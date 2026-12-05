@@ -110,7 +110,7 @@ def test_symmetric_fiber_keeps_closed_binding_contract_and_evaluates_authored_ha
     session.command("mirror.loop.create", curve=item.id)
     session.command("wait")
     assert session.document.object(item.id).result.status == "ready"
-    session.command("fiber.binding.remove", curve=item.id, point=item.points[-1].id)
+    session.command("construction.curve.binding.remove", curve=item.id, point=item.points[-1].id)
     session.command("wait")
     result = session.document.object(item.id)
     assert result.result.status == "ready", result.result.error

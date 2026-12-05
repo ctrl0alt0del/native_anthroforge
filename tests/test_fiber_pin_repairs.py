@@ -25,7 +25,7 @@ def damaged(session, fiber=None):
 
 
 def scan(session, fiber):
-    session.command("fiber.pins.check", curves=[fiber.id])
+    session.command("construction.curve.pins.check", curves=[fiber.id])
     session.wait()
     report = session.command("issues.list", filters=dict(provider=fiber_pins.NAME))
     assert all(row["code"] == fiber_pins.REPAIR for row in report["records"]), report
@@ -37,7 +37,7 @@ def test_assessment_keeps_document_and_approval_repairs_both_pins(session):
     before, shape, count = session.document, path(session, fiber.id), len(session.history.entries)
     rows = scan(session, fiber)
     assert len(rows) == 2 and session.document is before
-    session.command("fiber.pins.repair", identities=[row["id"] for row in rows])
+    session.command("construction.curve.pins.repair", identities=[row["id"] for row in rows])
     session.wait()
     assert not session.scheduler.errors
     assert len(session.history.entries) == count + 1
@@ -58,7 +58,7 @@ def test_stale_approval_rejects_entire_batch(session):
     session.wait()
     before = session.document
     with pytest.raises(ValueError, match="stale"):
-        session.command("fiber.pins.repair", identities=[row["id"] for row in rows])
+        session.command("construction.curve.pins.repair", identities=[row["id"] for row in rows])
     assert session.document == before
 
 
@@ -86,7 +86,7 @@ def test_repair_retains_mirrored_surface_reference_and_current_shape(session):
     before = path(session, fiber.id)
     rows = scan(session, fiber)
     assert len(rows) == 2
-    session.command("fiber.pins.repair", identities=[r["id"] for r in rows])
+    session.command("construction.curve.pins.repair", identities=[r["id"] for r in rows])
     session.wait()
     current = session.document.object(fiber.id)
     assert not session.scheduler.errors

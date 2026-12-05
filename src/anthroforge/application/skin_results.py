@@ -17,6 +17,7 @@ class ComputedStage:
     checkpoints: tuple[Bundle, ...] = ()
     mirror_meshes: dict[str, Mesh] = field(default_factory=dict)
     attachment: SkinAsset | None = None
+    construction_generation: str = ""
 
 
 class IncompleteBuild(Exception):

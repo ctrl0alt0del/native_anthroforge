@@ -61,12 +61,12 @@ def construction():
 def edits(fiber):
     key, pin = fiber["id"], fiber["bindings"][0]["point"]
     commands = [
-        request("fiber.supports.configure", curve=key, policy=dict(automatic=False)),
-        request("fiber.binding.offset", curve=key, point=pin, value=0.02),
-        request("fiber.rebind", curve=key),
+        request("construction.curve.supports.configure", curve=key, policy=dict(automatic=False)),
+        request("construction.curve.binding.offset", curve=key, point=pin, value=0.02),
+        request("construction.curve.rebind", curve=key),
         request("curve.engine_settings", curve=key, length_weight=1.1, checkpoint_steps=4),
         request("curve.reroute", curve=key),
-        request("fiber.pins.check", curves=[key]),
+        request("construction.curve.pins.check", curves=[key]),
     ]
     return settled(commands) + inspect_fiber(key)
 
@@ -78,7 +78,7 @@ def settled(commands):
 def inspect_fiber(key):
     return [
         named("pins", "issues.list", filters=dict(provider="fiber_pins.v1")),
-        named("supports", "fiber.supports.inspect", curve=key),
+        named("supports", "construction.curve.supports.inspect", curve=key),
         request("workspace.update", skin_display="NONE"),
         request("fiber.presentation", target=key, radius=0.03),
         named("appearance", "fiber.presentation.inspect", target=key),

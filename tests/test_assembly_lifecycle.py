@@ -4,7 +4,7 @@ from threading import Event
 import pytest
 
 from anthroforge.application import assembly_candidate, assembly_source, storage
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.jobs import ObsoleteInputs
 from tests.test_assembly_bindings import changed_target
 from tests.test_assembly_mapping import captured, prepared
@@ -29,9 +29,9 @@ def double_support(session, tmp_path):
         dict(point=item.points[0].id, target=first),
         dict(point=item.points[-1].id, target=second),
     ]
-    session.command("fiber.create", curve=curve, bindings=bindings)
+    session.command("construction.curve.attach", curve=curve, bindings=bindings)
     session.wait()
-    fiber = next(v for v in session.document.objects if isinstance(v, Fiber))
+    fiber = next(v for v in session.document.objects if isinstance(v, AttachedCurve))
     path = tmp_path / "two-supports.anthroforge"
     storage.atomic_save(path, session.document, session.resources)
     return first, second, fiber, assembly_source.inspect(str(path), Event())

@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from anthroforge.application.storage import decode_document, document_state
 from anthroforge.core.construction import CurvePoint
-from anthroforge.core.fibers import Fiber, FiberBinding
+from anthroforge.core.fibers import AttachedCurve, FiberBinding
 from anthroforge.core.mirroring import MirrorRule
 from tests.test_mirroring import hierarchy
 
@@ -14,7 +14,7 @@ def attached_document():
     bindings = tuple(
         FiberBinding(p.id, target) for p, target in zip(points, ("child", "tip"), strict=True)
     )
-    item = Fiber(name="Shared fiber", points=points, bindings=bindings)
+    item = AttachedCurve(name="Shared Curve", points=points, bindings=bindings)
     document = replace(hierarchy(), objects=(item,))
     return document, item
 

@@ -1,12 +1,11 @@
-"""The same desktop placement gesture keeps clicks provisional until one shared operation."""
+"""Desktop authoring adopts the selected geodesic and preserves rejected selections."""
 
 import pytest
 from PySide6.QtCore import QCoreApplication
 
 from anthroforge.core.fibers import Fiber
 from anthroforge.desktop.controller import Controller
-from tests.gui_publication import publish
-from tests.test_quick_fiber import cube
+from tests.test_guide_fiber_workflow import guide_curve
 
 
 @pytest.fixture
@@ -19,45 +18,21 @@ def controller():
     assert app
 
 
-def click(tool, x, continued=False):
-    tool.click([x, 0, 3, 0, 0, -1, 100 + x * 100, 100, 1], [0, 0, -1], continued)
-
-
-def settle(controller):
-    controller.session.wait(5)
+def test_desktop_creates_and_selects_a_guide_fiber(controller, monkeypatch):
+    key = guide_curve(controller.session, monkeypatch)
     controller.refresh()
-    publish(controller)
+    controller.selection_view.select(key)
+    result = controller.construction_view.createConstruction("fiber.create", dict(curve=key))
+    assert controller.selection == result
+    assert isinstance(controller.session.document.object(result), Fiber)
+    assert controller.session.document.object(key).id == key
 
 
-@pytest.mark.routed
-def test_surface_clicks_continue_finish_and_select_bound_routed_fiber(controller):
-    target = cube(controller.session)
-    settle(controller)
-    tool, count = controller.drawing_tools, len(controller.session.history.entries)
-    tool.begin("FIBER")
-    click(tool, -0.4)
-    click(tool, 0, True)
-    assert tool.point_count() == 2 and not controller.session.document.objects
-    click(tool, 0.4)
-    settle(controller)
-    fiber = controller.session.document.object(controller.selection)
-    assert isinstance(fiber, Fiber) and fiber.engine == "ROUTED"
-    assert len(fiber.bindings) == 3 and {b.target for b in fiber.bindings} == {target}
-    assert len(controller.session.history.entries) == count + 1 and not tool.mode
-
-
-def test_misses_pop_and_cancel_never_create_an_authored_draft(controller):
-    cube(controller.session)
-    settle(controller)
-    tool, cursor = controller.drawing_tools, controller.session.history.cursor
-    tool.begin("FIBER")
-    click(tool, 3)
-    assert tool.point_count() == 0 and not tool.hover
-    click(tool, 0)
-    assert len(tool.hover) == 3
-    tool.removeLast()
-    assert tool.point_count() == 0
-    click(tool, 0)
-    tool.cancel()
-    assert not tool.fiber.points and not tool.mode
-    assert not controller.session.document.objects and controller.session.history.cursor == cursor
+def test_desktop_rejects_an_ordinary_curve_and_keeps_the_selection(controller):
+    source = controller.run("curve.create", dict(engine="POLYLINE"))
+    controller.session.wait()
+    controller.refresh()
+    controller.selection_view.select(source)
+    result = controller.construction_view.createConstruction("fiber.create", dict(curve=source))
+    assert result is None and controller.selection == source
+    assert not any(isinstance(item, Fiber) for item in controller.session.document.objects)

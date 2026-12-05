@@ -34,7 +34,7 @@ def test_configuring_supports_preserves_current_shape_and_roundtrips(session):
     target, source = scene(session)
     fiber = bind(session, target, source)
     before = path(session, fiber.id)
-    session.command("fiber.supports.configure", curve=fiber.id, policy=dict(automatic=False))
+    session.command("construction.curve.supports.configure", curve=fiber.id, policy=dict(automatic=False))
     session.wait()
     assert not session.scheduler.errors
     current = session.document.object(fiber.id)
@@ -50,9 +50,9 @@ def test_required_pin_cannot_be_excluded_and_inspection_is_read_only(session):
     fiber = bind(session, target, source)
     ref = asdict(fiber.bindings[0].reference)
     with pytest.raises(ValueError, match="required"):
-        session.command("fiber.supports.configure", curve=fiber.id, policy=dict(excluded=[ref]))
+        session.command("construction.curve.supports.configure", curve=fiber.id, policy=dict(excluded=[ref]))
     before = session.document
-    result = session.command("fiber.supports.inspect", curve=fiber.id)
+    result = session.command("construction.curve.supports.inspect", curve=fiber.id)
     assert result["policy"]["automatic"]
     assert session.document is before
 
@@ -64,7 +64,7 @@ def test_explicit_tissue_support_is_not_a_routing_obstacle(session):
     tissue, template = fiber_on_tissue(session)
     fiber = bind(session, session.document.entities[0].id, source_curve(session, template))
     ref = dict(target=tissue, role="TISSUE_FINAL")
-    session.command("fiber.supports.configure", curve=fiber.id, policy=dict(included=[ref]))
+    session.command("construction.curve.supports.configure", curve=fiber.id, policy=dict(included=[ref]))
     session.wait()
     assert not session.scheduler.errors
     current = session.document.object(fiber.id)

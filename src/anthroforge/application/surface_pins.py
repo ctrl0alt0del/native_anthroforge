@@ -2,13 +2,13 @@
 
 from typing import Any
 
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 
 from .consumed_paths import accepted
 
 
 def protected(curve: Any) -> set[str]:
-    bound = {b.point for b in curve.bindings} if isinstance(curve, Fiber) else set()
+    bound = {b.point for b in curve.bindings} if isinstance(curve, AttachedCurve) else set()
     return bound | {p.id for p in curve.points if p.stacking_fixed or p.protected_crease}
 
 

@@ -21,6 +21,7 @@ class Contribution:
     faces: Any
     mirror_meshes: dict = field(default_factory=dict)
     mirror_base: Any = None
+    mirror_captures: dict = field(default_factory=dict)
 
 
 def transform(frame: Any, positions: Any) -> Any:
@@ -43,6 +44,9 @@ def curve_source(doc: Any, resources: Any, source: Any, item: Any, guide: Any) -
 
 def surface_source(doc: Any, resources: Any, source: Any, item: Any, guide: Any) -> tuple[Any, Any]:
     base = resources.meshes[item.base_result.asset].mesh
+    if not source.guide_interior:
+        faces = [resources.paths[doc.object(use.curve).result.asset].guide_faces for use in source.curves]
+        return base.array(0), np.unique(np.concatenate(faces))
     origins, _ = triangle_material.arrays(base)
     if len(origins) < 2 or origins[0] != guide.counts[3]:
         raise ValueError(f"{item.name}: missing guide face correspondence on tissue Base.")

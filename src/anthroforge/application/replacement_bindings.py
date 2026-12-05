@@ -5,8 +5,8 @@ from typing import Any, cast
 from uuid import uuid4
 
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber, FiberEdit
-from anthroforge.core.points import Anchor
+from anthroforge.core.fibers import AttachedCurve, FiberEdit
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.tissues import TissueVCP
 from anthroforge.native import attachments, construction
 
@@ -48,7 +48,7 @@ def rebound(
     cancel: int,
     capture: Any = None,
 ) -> Any:
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         return fiber(engine, original, document, resources, item, cancel, target, capture)
     return non_curve(engine, document, resources, item, target, cancel)
 
@@ -59,7 +59,7 @@ def non_curve(
     if isinstance(item, SCP):
         meshes = {key: value.mesh for key, value in resources.meshes.items()}
         return attachments.capture(engine, item, document.entity(item.parent), meshes, cancel)
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return anchor(engine, document, resources, item, cancel)
     if isinstance(item, TissueVCP):
         return tissue(engine, document, resources, item, target, cancel)
@@ -84,12 +84,12 @@ def fiber(
     original: Any,
     document: Any,
     resources: Any,
-    item: Fiber,
+    item: AttachedCurve,
     cancel: int,
     target: str = "",
     capture: Any = None,
     placements: Any = None,
-) -> Fiber:
+) -> AttachedCurve:
     current, geometry = fiber_shape(engine, original, document, resources, item, target)
     current, geometry = replacement_placements.curve(engine, current, geometry, placements, cancel)
     inputs = engine, current, resources, document, geometry, cancel, capture
@@ -97,7 +97,7 @@ def fiber(
 
 
 def fiber_shape(
-    engine: Any, original: Any, document: Any, resources: Any, item: Fiber, target: str
+    engine: Any, original: Any, document: Any, resources: Any, item: AttachedCurve, target: str
 ) -> Any:
     accepted = resources.paths.get(item.result.asset)
     if accepted is None:
@@ -108,13 +108,13 @@ def fiber_shape(
     return current, geometry
 
 
-def capture_fiber(item: Fiber, resources: Any, inputs: Any) -> Fiber:
+def capture_fiber(item: AttachedCurve, resources: Any, inputs: Any) -> AttachedCurve:
     _, updated, field = fiber_edit_evaluation.recapture(*inputs)
     resources.attachments[updated.attachment_asset] = field
     return restored_scopes(item, updated)
 
 
-def capture_definition(item: Fiber, accepted: Any, document: Any, target: str = "") -> Fiber:
+def capture_definition(item: AttachedCurve, accepted: Any, document: Any, target: str = "") -> AttachedCurve:
     candidates = (
         *attachment_candidates.eligible(document, item.id),
         *(b.reference for b in item.bindings),
@@ -145,7 +145,7 @@ def edit_geometry(accepted: Any, world: Any) -> Any:
     )
 
 
-def restored_scopes(before: Fiber, after: Any) -> Fiber:
+def restored_scopes(before: AttachedCurve, after: Any) -> AttachedCurve:
     scopes = {b.point: b.capture_scope for b in before.bindings}
     bindings = tuple(replace(b, capture_scope=scopes[b.point]) for b in after.bindings)
-    return cast(Fiber, replace(after, bindings=bindings, result=before.result))
+    return cast(AttachedCurve, replace(after, bindings=bindings, result=before.result))

@@ -51,9 +51,9 @@ def definition(
 
 
 def guided_chart(session: Any, item: Surface, boundaries: Any, interior: Any) -> Surface:
-    from . import guide_landmarks
-
     from anthroforge.core import guide_support
+
+    from . import guide_landmarks
     curves = [use.curve for use in item.curves] + list(boundaries)
     layer = guide_support.identity(session.document.object(curves[0]))
     guide_support.require_boundaries(session.document, curves, layer)
@@ -120,17 +120,17 @@ def new_surface(
 def surface_record(
     session: Any, curves: Any, kind: str, name: str, placement: Any, mirrored: bool
 ) -> Surface:
-    surface_type = (
-        Membrane if all(isinstance(session.document.object(k), Fiber) for k in curves) else Surface
-    )
-    item = surface_type(
+    surface_type = Membrane if all(isinstance(session.document.object(k), Fiber) for k in curves) else Surface
+    if surface_type is Membrane:
+        from anthroforge.core.guide_support import identity
+        placement = placement | {"support_layer": identity(session.document.object(curves[0]))}
+    return surface_type(
         name=require_name(name),
         kind=kind,
         curves=tuple(CurveUse(key) for key in curves),
         mirrored_rows=mirrored,
         **placement,
     )
-    return item
 
 
 def editable(session: Any, target: str) -> Surface:

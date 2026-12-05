@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 from anthroforge.application import storage
 from anthroforge.core.guide_support import support
 
@@ -9,7 +8,8 @@ CUBE = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
 
 def point_tissue(session, name, layer, x):
     point = session.command("construction.point.create", guided=True, layer=layer, position=[x, .1, 2 if x < 0 else -2])
-    key = session.command("tissue.create", name=name, source=point, layer=layer, preset="CLOSED_BULK")
+    anchor = session.command("anchor.create", source=point)["object_id"]
+    key = session.command("tissue.create", name=name, source=anchor, layer=layer, preset="CLOSED_BULK")
     session.wait()
     assert all(row["current"] for row in session.command("guide.inspect")["layers"]), [(j.kind, j.error) for j in session.scheduler.jobs if j.error]
     return key

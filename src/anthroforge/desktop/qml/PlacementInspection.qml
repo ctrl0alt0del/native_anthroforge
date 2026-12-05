@@ -30,7 +30,7 @@ UiSection {
     UiHelp { explanation:"This checks placement now, not the original gesture. Yellow lines show the request and candidate faces. Normal distance measures the request along the face normal: positive is in front. It is local approach evidence, not an inside/outside test or a guaranteed escape route. A changed face identifies the preview candidate excluded or superseded by exterior placement." }
     UiNotice { text:panel.report.error || panel.tool.state.error || (panel.tool.state.state==="stale" ? "Surface changed. Click again for current evidence." : ""); error:true }
     UiButton { text:"Locate accepted surface"; enabled:!!panel.confirmed.reference; Layout.fillWidth:true; onClicked:App.inspectionPanel.navigate(panel.confirmed.reference.instance || panel.confirmed.reference.target,true) }
-    UiButton { text:"Review fiber pin repairs"; visible:App.selection.selectedData.kind==="FIBER"; Layout.fillWidth:true; onClicked:App.issuePanel.reviewPins(App.selection.selectedId) }
+    UiButton { text:"Review fiber pin repairs"; visible:App.selection.selectedData.kind==="CURVE" && !!App.selection.selectedData.bindings?.length; Layout.fillWidth:true; onClicked:App.issuePanel.reviewPins(App.selection.selectedId) }
     UiButton { text:"Hide placement evidence"; Layout.fillWidth:true; visible:!!panel.report.preview; onClicked:panel.tool.clear() }
     RouteInspection { visible:App.selection.selectedData.engine==="ROUTED" }
 }

@@ -3,8 +3,8 @@
 from dataclasses import asdict, replace
 from typing import Any
 
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.points import Anchor
+from anthroforge.core.fibers import AttachedCurve
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.surfaces import Surface
 from anthroforge.native import inspection as native
 
@@ -173,6 +173,6 @@ def source_record(context: Any, source: Any) -> dict[str, Any]:
 
 
 def source_bindings(source: Any) -> Any:
-    if isinstance(source, Fiber):
+    if isinstance(source, AttachedCurve):
         return source.bindings
-    return (source.binding,) if isinstance(source, Anchor) else ()
+    return (source.binding,) if isinstance(source, AttachedPoint) else ()

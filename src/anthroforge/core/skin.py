@@ -78,6 +78,7 @@ class SkinStage(EvaluationResult):
     data: str = ""
     attachment: str = ""
     mirror_assets: tuple[str, ...] = ()
+    construction_generation: str = ""
 
 
 @dataclass(frozen=True, slots=True)

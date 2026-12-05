@@ -4,8 +4,8 @@ from dataclasses import asdict
 from typing import Any
 
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.points import Anchor
+from anthroforge.core.fibers import AttachedCurve
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.surface_references import SurfaceReference
 
 from . import attachment_inspection, placement_inspection, point_evaluation
@@ -14,12 +14,12 @@ from .issues import fiber_pins
 
 def bindings(context: Any, target: str) -> list[Any]:
     item = context.document.registry.records.get(target)
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         return [
             dict(point=b.point, label=f"Binding {i + 1}", target=b.target, role=b.role)
             for i, b in enumerate(item.bindings)
         ]
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return [dict(point="anchor", label="Anchor", **asdict(item.binding.reference))]
     if isinstance(item, SCP) and item.parent and item.attachment.binding:
         return [dict(point="anchor", label="SCP anchor", target=item.parent, role="SCP_GEOMETRY")]
@@ -46,11 +46,11 @@ def workload(context: Any, target: str, options: Any) -> Any:
 
 def resolved(context: Any, target: str, point: str) -> tuple[Any, Any, Any]:
     item = context.document.object(target)
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         index = next(i for i, b in enumerate(item.bindings) if b.point == point)
         position = fiber_pins.pin_positions(context, item, [index])[0].tolist()
         return position, item.bindings[index].reference, asdict(item.bindings[index])
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return (
             point_evaluation.position(context.engine, context.document, item),
             item.binding.reference,

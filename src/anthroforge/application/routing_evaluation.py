@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from anthroforge.core.construction import Curve
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.results import EvaluationResult
 from anthroforge.core.routing_obstacles import references
 from anthroforge.core.surface_references import SurfaceReference
@@ -17,7 +17,7 @@ from .path_assets import PathAsset
 def owners(item: Curve, surfaces: tuple[SurfaceReference, ...]) -> tuple[int, ...]:
     bindings = (
         {b.point: surfaces.index(b.reference) + 1 for b in item.bindings}
-        if isinstance(item, Fiber)
+        if isinstance(item, AttachedCurve)
         else {}
     )
     return tuple(bindings.get(point.id, 0) for point in item.points)
@@ -34,7 +34,7 @@ def warm_path(item: Curve, asset: PathAsset | None) -> Any:
 
 def warm_identity(item: Curve) -> tuple[Any, ...]:
     bindings = (
-        tuple((b.point, b.reference) for b in item.bindings) if isinstance(item, Fiber) else ()
+        tuple((b.point, b.reference) for b in item.bindings) if isinstance(item, AttachedCurve) else ()
     )
     return tuple(point.id for point in item.points), bindings, item.path_closed
 

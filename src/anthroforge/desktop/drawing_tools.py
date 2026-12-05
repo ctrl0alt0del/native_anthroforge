@@ -2,7 +2,7 @@
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from . import branch_placement, drawing_context, fiber_placement, guide_paint_tool
+from . import branch_placement, drawing_context, guide_paint_tool
 from .image_tools import context_owner
 
 DEFAULTS = dict(
@@ -37,7 +37,6 @@ class DrawingTools(QObject):
         self.targets = ()
         self.branch = branch_placement.BranchPlacement(controller)
         self.placement_mode = "POINTS"
-        self.fiber = fiber_placement.FiberPlacement(self)
         self.guide = guide_paint_tool.GuidePaintTool(self)
 
     @Property("QVariantMap", notify=changed)
@@ -62,7 +61,7 @@ class DrawingTools(QObject):
         ):
             return
         self.cancel()
-        self.mode = mode if mode in ("DRAW", "POINTS", "BRANCH", "CURSOR", "FIBER", "GUIDE_PAINT", "GUIDE_INTERIOR") else ""
+        self.mode = mode if mode in ("DRAW", "POINTS", "BRANCH", "CURSOR", "GUIDE_PAINT", "GUIDE_INTERIOR") else ""
         if self.mode in ("POINTS", "BRANCH"):
             self.placement_mode = self.mode
         self.context = self.signature()
@@ -84,7 +83,6 @@ class DrawingTools(QObject):
 
     def clear_stroke(self):
         self.stroke, self.leases, self.hover, self.painting = None, (), [], False
-        self.fiber.points = []
         self.guide.clear()
         self.branch.reset()
         self.resetPreview.emit()
@@ -174,8 +172,6 @@ class DrawingTools(QObject):
             self.guide.pointer(ray, press)
         elif self.mode == "CURSOR":
             self.place_cursor(ray, press)
-        elif self.mode == "FIBER":
-            self.fiber.pointer(ray, press)
         else:
             self.update_stroke(ray, normal, press)
 
@@ -217,15 +213,13 @@ class DrawingTools(QObject):
         before = self.point_count()
         self.pointer(ray, normal, True)
         count = self.point_count()
-        placement = self.mode in ("POINTS", "BRANCH", "FIBER")
+        placement = self.mode in ("POINTS", "BRANCH")
         if placement and count > max(1, before) and not continue_placement:
             self.finish()
 
     def point_count(self):
         if self.mode == "GUIDE_PAINT":
             return sum(map(len, self.guide.segments))
-        if self.mode == "FIBER":
-            return len(self.fiber.points)
         return self.stroke.count if self.stroke else 0
 
     @Slot()
@@ -234,8 +228,6 @@ class DrawingTools(QObject):
             return
         if self.mode == "GUIDE_PAINT":
             return self.guide.commit()
-        if self.mode == "FIBER":
-            return self.fiber.finish()
         self.finish_curve()
 
     def finish_curve(self):
@@ -272,8 +264,6 @@ class DrawingTools(QObject):
 
     @Slot()
     def removeLast(self):
-        if self.mode == "FIBER":
-            return self.fiber.pop()
         if self.mode not in ("POINTS", "BRANCH") or self.stroke is None:
             return
         self.stroke.pop()

@@ -41,7 +41,7 @@ METADATA = frozenset(
 
 
 def changed_ports(before: ObjectRecord, after: ObjectRecord) -> set[Port]:
-    names = {f.name for f in fields(after) if getattr(before, f.name) != getattr(after, f.name)}
+    names = {f.name for f in fields(after) if not hasattr(before, f.name) or getattr(before, f.name) != getattr(after, f.name)}
     result = {Port(after.id, "local_pose")} if names & POSE else set()
     if isinstance(after, TissueVCP):
         return result | tissue_revisions.ports(after.id, names)

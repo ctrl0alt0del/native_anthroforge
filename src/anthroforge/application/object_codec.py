@@ -8,11 +8,11 @@ from anthroforge.core.curve_engines import fields as curve_fields
 from anthroforge.core.curve_uses import CurveUse
 from anthroforge.core.entities import Attachment
 from anthroforge.core.fiber_support_policy import FiberSupportPolicy
-from anthroforge.core.fibers import Fiber, FiberBinding, FiberEdit
+from anthroforge.core.fibers import AttachedCurve, Fiber, FiberBinding, FiberEdit
 from anthroforge.core.membranes import Membrane
 from anthroforge.core.mirroring import SymmetricHalf
 from anthroforge.core.object_registry import Authored
-from anthroforge.core.points import Anchor, Point
+from anthroforge.core.points import Anchor, AttachedPoint, Point
 from anthroforge.core.reference_images import ImageCalibration, ReferenceImage
 from anthroforge.core.results import EvaluationResult
 from anthroforge.core.surface_branches import SurfaceBranch
@@ -25,12 +25,14 @@ from .construction_codec import knot, result_fields, tuples
 
 KINDS = {
     Curve: "curve",
-    Fiber: "fiber",
+    AttachedCurve: "attached_curve",
+    Fiber: "guide_fiber",
     Surface: "surface",
     ReferenceImage: "reference_image",
     Point: "point",
-    Anchor: "anchor",
-    Membrane: "membrane",
+    AttachedPoint: "attached_point",
+    Anchor: "guide_anchor",
+    Membrane: "guide_membrane",
     TissueVCP: vcp_format.GUIDED,
 }
 
@@ -41,13 +43,14 @@ def encode(item: Authored) -> dict[str, Any]:
 
 
 def decode(data: dict[str, Any]) -> Authored:
+    vcp_format.require({"objects": [data]}, "construction record")
     kind, state = data["kind"], tuples(data["state"])
     state["result"] = EvaluationResult(**result_fields(state.get("result", {})))
-    if kind in ("curve", "fiber"):
+    if kind in ("curve", "attached_curve", "guide_fiber"):
         return decode_curve(kind, state)
-    if kind in ("surface", "membrane"):
+    if kind in ("surface", "guide_membrane"):
         return decode_surface(kind, state)
-    if kind in ("point", "anchor"):
+    if kind in ("point", "attached_point", "guide_anchor"):
         return tissue_codec.point(kind, state)
     if kind == vcp_format.GUIDED:
         return tissue_codec.tissue(state)
@@ -68,7 +71,7 @@ def decode_surface(kind: str, state: dict[str, Any]) -> Surface:
         SurfaceAlignment(**tuples(row)) for row in state.get("alignment", ())
     )
     state["branches"] = tuple(SurfaceBranch(**tuples(row)) for row in state.get("branches", ()))
-    return (Membrane if kind == "membrane" else Surface)(**state)
+    return (Membrane if kind == "guide_membrane" else Surface)(**state)
 
 
 def decode_image(state: dict[str, Any]) -> ReferenceImage:
@@ -81,12 +84,14 @@ def decode_curve(kind: str, state: dict[str, Any]) -> Curve:
     state = curve_fields(state)
     state["symmetric"] = SymmetricHalf(**state["symmetric"]) if state.get("symmetric") else None
     state["points"] = tuple(knot(point) for point in state["points"])
-    if kind == "fiber":
+    if kind == "guide_fiber":
+        return Fiber(**state)
+    if kind == "attached_curve":
         state["bindings"] = tuple(decode_binding(binding) for binding in state["bindings"])
         state["edit"] = decode_edit(state.get("edit"))
         state["supports"] = tuple(surface_reference_codec.capture(row) for row in state["supports"])
         state["support_policy"] = decode_support_policy(state.get("support_policy", {}))
-        return Fiber(**state)
+        return AttachedCurve(**state)
     return Curve(**state)
 
 

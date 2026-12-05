@@ -84,6 +84,11 @@ ApplicationWindow {
                         UiMenuItem { action: undoAction }
                         UiMenuItem { action: redoAction }
                         MenuSeparator {}
+                        UiMenuItem {
+                            text: "Create Fiber from geodesic Curve"
+                            enabled: App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"
+                            onTriggered: App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})
+                        }
                         UiMenuItem { text: "Delete selected"; shortcutHint: keyboard.shortcut("deleteSelection"); enabled: !!App.selection.selectedId && !App.selection.selectedData.readonly; onTriggered: deleteDialog.request(App.selection.selectedId) }
                         MenuSeparator {}
                         UiMenuItem { objectName: "preferencesMenu"; text: "Preferences…"; enabled: !window.modalOpen && !App.runtime.state.editing; onTriggered: preferencesDialog.open() }
@@ -96,7 +101,11 @@ ApplicationWindow {
                         UiMenuItem { text:"Place curve points"; onTriggered:App.drawingTools.begin("POINTS") }
                         UiMenuItem { text:"Place branched points"; onTriggered:App.drawingTools.begin("BRANCH") }
                         UiMenuItem { text:"Draw curve"; onTriggered:App.drawingTools.begin("DRAW") }
-                        UiMenuItem { text:"Place Fiber on surfaces"; onTriggered:App.drawingTools.begin("FIBER") }
+                        UiMenuItem {
+                            text: "Create sheet VCP from selected Fibers"
+                            enabled: App.selection.selectedData.kind === "FIBER" && App.selection.selectedObjects.length > 1
+                            onTriggered: App.construction.createSheetVcp()
+                        }
                         UiMenuItem { text:"Surface from selection"; enabled:App.construction.surfaceAction.enabled; onTriggered:App.construction.createSurface("AUTO") }
                         UiMenuItem { action:tissueAction }
                         UiMenuItem { text:"Reference image…"; onTriggered:imageFile.request("",viewport.imageAlignmentAxis) }

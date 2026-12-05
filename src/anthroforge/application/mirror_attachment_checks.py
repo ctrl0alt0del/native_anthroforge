@@ -3,9 +3,9 @@
 from typing import Any
 
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.mirroring import SharedMirrorTarget
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import AttachedPoint
 from anthroforge.native import measurement
 from anthroforge.native.construction import matrix
 
@@ -13,10 +13,10 @@ from . import surface_providers
 
 
 def binding(item: Any, key: str) -> tuple[Any, str]:
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         value = next(b for b in item.bindings if b.point == key)
         return value.attachment, value.material_asset
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return item.binding.attachment, item.binding.material_asset
     return item.attachment, item.attachment.material_asset
 

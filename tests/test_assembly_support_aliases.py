@@ -20,7 +20,7 @@ def aliased_source(session, tmp_path):
     other = session.command("scp.duplicate", entity=target)
     session.wait()
     policy = dict(automatic=False, included=[dict(target=target), dict(target=other)])
-    session.command("fiber.supports.configure", curve=fiber.id, policy=policy)
+    session.command("construction.curve.supports.configure", curve=fiber.id, policy=policy)
     session.wait()
     path = tmp_path / "aliased-supports.anthroforge"
     storage.atomic_save(path, session.document, session.resources)

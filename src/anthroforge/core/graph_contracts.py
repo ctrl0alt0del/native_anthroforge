@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from typing import Any
 
-from .guide_landmarks import GuideLandmark
 from . import construction as c
 from . import (
     fibers,
@@ -22,8 +21,10 @@ from . import (
 from .curve_engines import RoutingSettings
 from .curve_uses import CurveUse
 from .entities import SCP, Attachment, AttachmentReceipt
+from .guide_landmarks import GuideLandmark
 from .numeric_properties import PropertyRef
 from .objects import ObjectRecord
+from .points import Anchor
 from .reference_images import ReferenceImage
 from .surface_branches import SurfaceBranch
 from .surface_references import CapturedSurface, SurfaceBinding, SurfaceReference
@@ -62,7 +63,8 @@ SCHEMAS: dict[type, dict[str, Field]] = {
     CurveUse: dict(curve=SOURCE, reference_frame=PARENT),
     RoutingSettings: dict(obstacles=SUPPORT, excluded_obstacles=SUPPORT),
     parametric.Variable: dict(id=ID),
-    fibers.Fiber: dict(attachment_asset=RESOURCE),
+    fibers.AttachedCurve: dict(attachment_asset=RESOURCE),
+    Anchor: dict(source=SOURCE),
     fibers.FiberBinding: dict(
         point=MAPPED, target=SUPPORT, material_asset=RESOURCE, instance=MAPPED
     ),

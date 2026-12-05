@@ -3,19 +3,21 @@
 from collections.abc import Mapping
 
 from .construction import Curve
+from .fibers import Fiber
+from .membranes import Membrane
+from .points import Anchor
 from .surfaces import Surface
-from .points import Point
 from .tissues import TissueVCP
 
 
 def domain(source: object) -> str:
-    if type(source) is Point and source.guide:
+    if isinstance(source, Anchor):
         return "POINT"
-    if type(source) is Curve and source.engine == "GEODESIC":
+    if isinstance(source, Fiber):
         return "CURVE"
-    if type(source) is Surface and source.guide_interior:
+    if isinstance(source, Membrane):
         return "SURFACE"
-    raise ValueError("VCP construction requires a guided point, GEODESIC curve or guided surface.")
+    raise ValueError("VCP construction requires an Anchor, Fiber or Membrane.")
 
 
 def guided(source: object) -> bool:

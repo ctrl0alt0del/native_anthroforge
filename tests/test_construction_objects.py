@@ -14,7 +14,7 @@ from anthroforge.core.curve_engines import fields as curve_fields
 from anthroforge.core.curve_uses import CurveUse
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP, Attachment
-from anthroforge.core.fibers import Fiber, FiberBinding
+from anthroforge.core.fibers import AttachedCurve, FiberBinding
 from anthroforge.core.reference_images import ReferenceImage
 from anthroforge.core.surfaces import Surface
 
@@ -29,7 +29,7 @@ def bound_fiber(source, target):
         FiberBinding(point.id, target.id, Attachment(binding=(0.0,) * 28))
         for point in (source.points[0], source.points[-1])
     )
-    return Fiber(points=source.points, bindings=bindings)
+    return AttachedCurve(points=source.points, bindings=bindings)
 
 
 def test_curve_only_document_is_valid_and_uses_generic_lookup():
@@ -102,7 +102,7 @@ def test_fiber_is_curve_and_accepted_by_surface_contract():
 def test_unbound_and_partially_bound_open_fibers_are_rejected():
     source = curve()
     with pytest.raises(ValueError, match="both endpoint bindings"):
-        Fiber(source.points)
+        AttachedCurve(source.points)
     fiber = bound_fiber(source, SCP("Root"))
     with pytest.raises(ValueError, match="both endpoint bindings"):
         replace(fiber, bindings=fiber.bindings[:1])
@@ -123,7 +123,7 @@ def test_fiber_copy_remaps_points_and_bindings_atomically():
     root = SCP("Root")
     original = bound_fiber(curve(), root)
     copied = clone(original, mapping(original))
-    assert isinstance(copied, Fiber)
+    assert isinstance(copied, AttachedCurve)
     assert copied.id != original.id
     assert {b.point for b in copied.bindings} == {p.id for p in copied.points}
     assert {b.target for b in copied.bindings} == {root.id}
@@ -145,7 +145,7 @@ def test_generic_objects_round_trip_without_indexes_or_type_loss():
     assert not any(key.startswith("_") for key in state)
     restored = storage.decode_document(state)
     assert restored == document
-    assert isinstance(restored.object(fiber.id), Fiber)
+    assert isinstance(restored.object(fiber.id), AttachedCurve)
 
 
 def test_construction_changes_are_incremental_and_distinct_from_anatomy():

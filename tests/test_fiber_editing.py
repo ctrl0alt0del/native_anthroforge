@@ -89,7 +89,7 @@ def test_endpoint_candidate_scope_selects_new_parent_only_on_explicit_edit(sessi
     retained = edited_point(session, fiber.id, 0, [3, 0, 0.7])
     assert retained.bindings[0].target == target
     session.command(
-        "fiber.binding.scope", curve=fiber.id, point=fiber.points[0].id, scope="ANY_PARENT"
+        "construction.curve.binding.scope", curve=fiber.id, point=fiber.points[0].id, scope="ANY_PARENT"
     )
     session.wait()
     rebound = edited_point(session, fiber.id, 0, [3, 0.1, 0.7])

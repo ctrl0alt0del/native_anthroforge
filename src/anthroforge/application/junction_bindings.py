@@ -3,7 +3,7 @@
 from dataclasses import replace
 from typing import Any
 
-from anthroforge.core.fibers import Fiber, FiberBinding, FiberEdit
+from anthroforge.core.fibers import AttachedCurve, FiberBinding, FiberEdit
 from anthroforge.core.junctions import PointRef, members
 
 from . import consumed_paths, curve_edit_state
@@ -13,13 +13,13 @@ from .attachment_candidates import eligible
 def binding(item: Any, point: str) -> FiberBinding | None:
     return (
         next((b for b in item.bindings if b.point == point), None)
-        if isinstance(item, Fiber)
+        if isinstance(item, AttachedCurve)
         else None
     )
 
 
 def assigned(item: Any, point: str, value: FiberBinding | None) -> Any:
-    if not isinstance(item, Fiber):
+    if not isinstance(item, AttachedCurve):
         return item
     values = {b.point: b for b in item.bindings if b.point != point}
     if value is not None:
@@ -50,19 +50,19 @@ def expand(session: Any, changes: Any, result: Any) -> None:
     sources = {j.id: j.source for j in session.document.junctions}
     for key, item in changes.items():
         before = session.document.object(key)
-        if not isinstance(item, Fiber):
+        if not isinstance(item, AttachedCurve):
             continue
         for point in item.points:
             value = binding(item, point.id)
             if point.junction and value != binding(before, point.id):
                 if value and not isinstance(
-                    session.document.object(sources[point.junction].curve), Fiber
+                    session.document.object(sources[point.junction].curve), AttachedCurve
                 ):
                     raise ValueError("Detach this junction before adding a fiber-only binding.")
                 share(session, result, links[point.junction], value)
 
 
-def accepted(document: Any, resources: Any, item: Fiber) -> tuple[Fiber, set[str]]:
+def accepted(document: Any, resources: Any, item: AttachedCurve) -> tuple[AttachedCurve, set[str]]:
     sources = {j.id: j.source for j in document.junctions}
     result, followers = item, set()
     for point in item.points:
@@ -75,7 +75,7 @@ def accepted(document: Any, resources: Any, item: Fiber) -> tuple[Fiber, set[str
     return result, followers
 
 
-def resolve(document: Any, resources: Any, item: Fiber) -> Fiber:
+def resolve(document: Any, resources: Any, item: AttachedCurve) -> AttachedCurve:
     if not document.junctions:
         return item
     changed, followers = accepted(document, resources, item)

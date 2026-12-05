@@ -5,7 +5,7 @@ from typing import Any
 
 from .construction import Curve
 from .entities import SCP
-from .fibers import Fiber
+from .fibers import AttachedCurve
 from .results import geometry_asset
 from .tissues import TissueVCP
 
@@ -22,9 +22,9 @@ def kind(item: Any) -> str:
         return "SCP"
     if isinstance(item, TissueVCP):
         return "TISSUE"
-    if type(item) is Curve and item.engine == "GEODESIC" and not item.paint_boundary:
+    if isinstance(item, Curve) and item.engine == "GEODESIC" and not item.paint_boundary:
         return "GUIDED_CURVE"
-    return "FIBER" if isinstance(item, Fiber) else ""
+    return "FIBER" if isinstance(item, AttachedCurve) else ""
 
 
 def candidates(document: Any) -> tuple[Source, ...]:

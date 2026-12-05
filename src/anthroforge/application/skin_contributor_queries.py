@@ -5,7 +5,7 @@ from typing import Any
 
 from anthroforge.core import skin_budgets, skin_source_policy, skin_sources
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.results import geometry_asset
 from anthroforge.core.tissues import TissueVCP
 
@@ -17,7 +17,7 @@ def inspect(session: Any, owner: str) -> dict[str, Any]:
     if mirror and mirror.source in session.document.index.entities:
         return describe(session, session.document.entity(mirror.source), "Edit the source SCP to change its guide settings.")
     item = session.document.registry.records.get(owner)
-    if not isinstance(item, (SCP, TissueVCP, Fiber)) and skin_sources.kind(item) != "GUIDED_CURVE":
+    if not isinstance(item, (SCP, TissueVCP, AttachedCurve)) and skin_sources.kind(item) != "GUIDED_CURVE":
         return {}
     reason = edit_reason(session, owner)
     return describe(session, item, reason)

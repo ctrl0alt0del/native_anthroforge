@@ -31,7 +31,8 @@ def snap(document: Any, resources: Any, positions: Any, cancel: int = 0, layer: 
     key, surface = mesh(document, resources, layer)
     _, records = point_attachments.capture(surface.engine, [surface.handle], [IDENTITY], positions, cancel=cancel)
     data = resources.skin.get(document.guiding_surface.layer(layer).stage.data)
-    return tuple(guide_correspondence.identified(key, surface, data, row[:3], row[3:6], layer) for row in records)
+    stage = document.guiding_surface.layer(layer).stage
+    return tuple(guide_correspondence.captured(stage, surface, data, row[:3], row[3:6], layer) for row in records)
 
 
 def author_snap(session: Any, positions: Any, layer: str) -> tuple[GuideLandmark, ...]:
@@ -50,17 +51,34 @@ def placed_point(session: Any, item: Any, position: Any, layer: str = "") -> Any
     return replace(item, position=tuple(local), guide=hit)
 
 
-def point_frame(document: Any, resources: Any, item: Any) -> Any:
+def point_frame(document: Any, resources: Any, item: Any, cancel: int = 0) -> Any:
+    _, frame, _ = resolved_pose(document, resources, item, cancel)
+    return frame.reshape(16)
+
+
+def resolved_pose(document, resources, item, cancel):
     _, surface = mesh(document, resources, item.guide.layer)
     stage = document.guiding_surface.layer(item.guide.layer).stage
-    hit, reference = guide_correspondence.material_match(stage, resources, item.guide)
+    hit, reference = guide_correspondence.material_match(stage, resources, item.guide, cancel)
+    frame = material_frame(surface, hit, cancel)
+    angle = getattr(item, "material_angle", 0.0)
+    if reference is not None:
+        basis = frame[:3, :3].copy()
+        transport_material_direction(frame, reference)
+        direction = basis.T @ frame[:3, 0]
+        angle += np.arctan2(direction[1], direction[0])
+        frame[:3, :3] = basis
+    x, y = frame[:3, 0].copy(), frame[:3, 1].copy()
+    frame[:3, 0], frame[:3, 1] = np.cos(angle)*x+np.sin(angle)*y, np.cos(angle)*y-np.sin(angle)*x
+    return hit, frame, float(angle)
+
+
+def material_frame(surface, hit, cancel):
     record = np.zeros((1, 28))
     record[0, :3] = hit.corners
     record[0, 3:6] = hit.weights
-    frame = point_attachments.resolve(surface.engine, [surface.handle], [IDENTITY], [0], record)[0]
-    if reference is not None:
-        transport_material_direction(frame.reshape(4, 4), reference)
-    return frame
+    from anthroforge.native import surface_poses
+    return surface_poses.resolve(surface.array(0), record, cancel)[0]
 
 
 def transport_material_direction(frame: Any, reference: Any) -> None:

@@ -72,7 +72,7 @@ def placement_arguments(
 def point(engine: GeometryEngine, curve: Curve, index: int, options: dict[str, Any]) -> CurvePoint:
     if curve.engine == "PARAMETRIC":
         return parametric_point(curve, index, options)
-    if set(options) - set(FIELDS) - PROTECTION:
+    if set(options) - set(FIELDS) - PROTECTION - {"clearance"}:
         raise ValueError("Unknown curve-point setting.")
     if any(type(options[name]) is not bool for name in options.keys() & PROTECTION):
         raise ValueError("Point protection settings require Boolean values.")

@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 
 from anthroforge.application import construction_policy, object_revisions
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.results import EvaluationResult, Port
 from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
 from tests.test_tissue_contracts import membrane_document
@@ -45,7 +45,7 @@ def test_final_revision_reads_final_result_instead_of_unstacked_display():
 
 def test_tissue_target_locks_source_membrane_and_every_consumed_fiber_until_unbound():
     document, tissue = membrane_document()
-    anchor = Anchor(binding=SurfaceBinding(SurfaceReference(tissue.id, "TISSUE_FINAL")))
+    anchor = AttachedPoint(binding=SurfaceBinding(SurfaceReference(tissue.id, "TISSUE_FINAL")))
     attached = replace(document, objects=(*document.objects, anchor))
     curve = document.object(tissue.source).curves[0].curve
     for key in (tissue.id, tissue.source, curve):

@@ -13,7 +13,6 @@ from anthroforge.core.surfaces import Surface
 
 from . import (
     candidate_outputs,
-    geodesic_evaluation,
     guide_correspondence,
     guide_landmarks,
     guided_knots,
@@ -24,12 +23,13 @@ from .object_frames import Frames
 
 
 class Construction:
-    def __init__(self, engine, document, resources, mirror, cancel):
+    def __init__(self, engine, document, resources, mirror, cancel, traces):
         self.engine, self.document, self.mirror = engine, document, mirror
         self.resources = resources.snapshot()
         self.assets = self.resources.meshes
         self.cancel = SimpleNamespace(handle=cancel)
         self.hits = {}
+        self.traces = traces
 
     def install(self, item):
         objects = tuple(item if obj.id == item.id else obj for obj in self.document.objects)
@@ -45,14 +45,16 @@ class Construction:
             )
         return self.hits[hit]
 
-    def curve(self, curve):
+    def mapped_curve(self, curve):
         frame = Frames(self.engine, self.document).world(curve.id)
         inverse = np.linalg.inv(np.asarray(frame).reshape(4, 4))
         knots = [guided_knots.placed(p, self.mapped(p.guide), inverse) for p in curve.points]
-        item = replace(curve, points=tuple(knots))
-        path = geodesic_evaluation.evaluate(
-            self.engine, self.document, self.resources, item, self.cancel.handle
-        )
+        return replace(curve, points=tuple(knots))
+
+    def curve(self, curve):
+        frame = Frames(self.engine, self.document).world(curve.id)
+        item = self.mapped_curve(curve)
+        path = self.traces.evaluate(self, curve, item, frame)
         key = str(uuid4())
         self.resources.paths[key] = path
         self.install(replace(item, result=replace(item.result, asset=key)))
@@ -60,7 +62,7 @@ class Construction:
     def surface(self, source):
         for key in dict.fromkeys(use.curve for use in (*source.curves, *source.guide_boundaries)):
             self.curve(self.document.object(key))
-        interior = self.mapped(source.guide_interior)
+        interior = self.mapped(source.guide_interior) if source.guide_interior else None
         # Reflection reverses the winding of charts rebuilt from the ordered rails.
         item = replace(
             source, guide_interior=interior, flip=source.flip ^ bool(source.guide_boundaries)
@@ -76,7 +78,9 @@ class Construction:
         source = self.document.object(item.source)
         if isinstance(source, Point):
             hit = self.mapped(source.guide)
-            self.install(replace(source, guide=hit))
+            from .point_evaluation import guide_anchor
+            placed = guide_anchor(self.document, self.resources, replace(source, guide=hit), self.cancel.handle)
+            self.install(placed)
         elif isinstance(source, Curve):
             self.curve(source)
         elif isinstance(source, Surface):

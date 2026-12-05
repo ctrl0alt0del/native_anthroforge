@@ -123,7 +123,8 @@ def evaluate(engine: Any, doc: Any, resources: Any, cancel: int, target: str) ->
     key, guide = guide_landmarks.mesh(doc, resources, parent.id)
     rows = guide_contributions.for_layer(engine, doc, resources, parent, cancel)
     if not rows:
-        return ComputedStage(guide, resources.skin[parent.stage.data])
+        return ComputedStage(guide, resources.skin[parent.stage.data],
+                             construction_generation=parent.stage.construction_generation or parent.stage.asset)
     stage = doc.guiding_surface.layer(target).stage
     previous = cached(resources, stage, key)
     retained = resources.meshes[stage.asset].mesh if previous else None
@@ -148,7 +149,9 @@ def audited(engine: Any, doc: Any, resources: Any, parent: Any, rows: Any, previ
     mesh, arrays = displaced(guide, rows, previous, retained, lengths, cancel)
     report = guide_audit.run(engine, mesh, bones, [*rows, *lower], frame, lengths.clearance, cancel)
     report["peer_overlaps"] = warnings
-    return layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
+    from dataclasses import replace
+    result = layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
+    return replace(result, construction_generation=parent.stage.construction_generation or parent.stage.asset)
 
 
 def layer_result(doc: Any, resources: Any, key: str, mesh: Any, arrays: Any, rows: Any, report: Any) -> ComputedStage:
@@ -173,4 +176,5 @@ def mirror_products(rows, arrays):
             key = vcp_mirror_assets.key(row.signature, "TISSUE_FINAL")
             arrays["base_"+key], arrays["faces_"+key] = row.mirror_base, np.asarray(row.faces)
             products.update(row.mirror_meshes)
+            arrays.update(row.mirror_captures)
     return products

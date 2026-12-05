@@ -12,7 +12,6 @@ ColumnLayout {
     spacing: Theme.gap
     UiSection {
         title: "Create Fiber"
-        UiButton { objectName: "beginQuickFiber"; text: "Place Fiber on surfaces"; Layout.fillWidth: true; checked: panel.tool.state.mode==="FIBER"; onClicked: checked ? panel.tool.cancel() : panel.tool.begin("FIBER") }
         Label { visible: panel.tool.state.mode==="FIBER"; text: "Each point binds to the clicked surface · "+panel.keyboard.modifierName("continuePlacement")+" + click to continue · Plain click finishes from point 2 · Backspace removes a point · Esc cancels"; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
     }
     UiSection {

@@ -7,10 +7,12 @@ from uuid import uuid4
 
 import numpy as np
 
-from anthroforge.core.construction import Curve, CurvePoint
+from anthroforge.core.construction import CurvePoint
 from anthroforge.core.curve_engines import GeodesicSettings
 from anthroforge.core.curve_uses import CurveUse
 from anthroforge.core.entities import IDENTITY
+from anthroforge.core.fibers import Fiber
+from anthroforge.core.membranes import Membrane
 from anthroforge.core.results import Port
 from anthroforge.core.surfaces import Surface
 from anthroforge.native import guided_patches, guided_paths, topology
@@ -71,9 +73,12 @@ def loop(strokes: Any, endpoints: Any, unused: set[int]) -> list[Any]:
 def boundary(doc: Any, resources: Any, mesh: Any, xyz: Any, index: int, cancel: int, layer: str) -> PathAsset:
     hits = guide_landmarks.snap(doc, resources, xyz, cancel, layer)
     knots = tuple(CurvePoint(position=h.position, guide=h) for h in hits)
-    curve = Curve(name=f"Painted boundary {index+1}", points=knots, closed=True, paint_boundary=True, engine_settings=GeodesicSettings())
+    curve = Fiber(name=f"Painted boundary {index+1}", points=knots, closed=True, paint_boundary=True, engine_settings=GeodesicSettings())
     path, faces = guided_paths.evaluate(mesh, IDENTITY, curve, cancel)
-    return PathAsset(path, curve, guide_asset=doc.guiding_surface.layer(layer).stage.asset, guide_faces=faces)
+    from . import guide_fibers
+    key = doc.guiding_surface.layer(layer).stage.asset
+    asset = PathAsset(path, curve, guide_asset=key, guide_faces=faces)
+    return guide_fibers.capture(doc, mesh, key, curve, asset, IDENTITY, cancel)
 
 
 def evaluate(doc: Any, resources: Any, segments: Any, interior: Any, cancel: int, layer: str = "") -> Preview:
@@ -85,7 +90,7 @@ def evaluate(doc: Any, resources: Any, segments: Any, interior: Any, cancel: int
     face = guide_correspondence.face_id(guide, hit.corners)
     mesh = guided_patches.clip(guide, traces, face, hit.position, cancel)
     uses = tuple(CurveUse(p.authored.id) for p in paths)
-    patch = Surface(name="Painted guide patch", kind="PATCH", curves=uses, guide_interior=hit)
+    patch = Membrane(name="Painted Membrane", support_layer=layer, kind="PATCH", curves=uses, guide_interior=hit)
     return Preview(key, paths, patch, topology.finalize(mesh, None, cancel))
 
 

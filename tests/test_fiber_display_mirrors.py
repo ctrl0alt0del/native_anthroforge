@@ -1,24 +1,28 @@
 """World-radius presentation shares accepted tube geometry with strict reflected instances."""
 
+import pytest
+
 from anthroforge.core.mirroring import MirrorInstance
 from tests.test_fiber_display import frames, radius
 from tests.test_mirroring_desktop import controller as controller
 from tests.test_mirroring_desktop import mirrored_cube
+from tests.test_quick_fiber import placed
+from tests.test_skin_jobs import mock_builder
+
+
+@pytest.fixture(autouse=True)
+def bounded_guide(monkeypatch):
+    mock_builder(monkeypatch)
 
 
 def setup(controller):
     root, target, _ = mirrored_cube(controller)
-    controller.run(
-        "fiber.place",
-        dict(
-            owner=target, points=[dict(position=[x, 0, 0.501], target=target) for x in (-0.4, 0.4)]
-        ),
-    )
+    fiber = placed(controller.session, target, owner=target)
     controller.session.wait(5)
     controller.refresh()
     controller.session.wait(5)
     frames(controller)
-    key = controller.session.document.objects[0].id
+    key = fiber.id
     return root, key, MirrorInstance(key, root).id
 
 

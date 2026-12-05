@@ -10,11 +10,11 @@ from .construction import Control, Curve
 from .curve_dependencies import targets as curve_targets
 from .deformer_references import sources as deformer_sources
 from .entities import SCP
-from .fibers import Fiber
+from .fibers import AttachedCurve, Fiber
 from .junctions import Junction
 from .junctions import validate as validate_junctions
 from .membranes import Membrane
-from .points import Anchor, Point
+from .points import Anchor, AttachedPoint, Point
 from .reference_images import ReferenceImage
 from .surfaces import Surface
 from .tissues import TissueVCP
@@ -33,11 +33,11 @@ def kind(item: SceneObject) -> str:
         SCP: "SCP",
         Control: "CONTROL",
         Curve: "CURVE",
-        Fiber: "FIBER",
+        AttachedCurve: "CURVE", Fiber: "FIBER",
         Surface: "SURFACE",
         Membrane: "MEMBRANE",
         Point: "POINT",
-        Anchor: "ANCHOR",
+        AttachedPoint: "POINT", Anchor: "ANCHOR",
         TissueVCP: "TISSUE",
         ReferenceImage: "IMAGE",
     }[type(item)]
@@ -112,7 +112,7 @@ def construction_consumers(document: "Document") -> Mapping[str, frozenset[str]]
         definition = getattr(item, "primitive", None) or item
         for use in (*getattr(definition, "curves", ()), *getattr(definition, "guide_boundaries", ())):
             users.setdefault(use.curve, set()).add(item.id)
-        if isinstance(item, TissueVCP):
+        if isinstance(item, (TissueVCP, Anchor)):
             users.setdefault(item.source, set()).add(item.id)
     owners: tuple[SCP | Control, ...] = (*document.entities, *document.controls)
     for owner in owners:
@@ -163,8 +163,12 @@ def validate_object(item: Authored, records: Mapping[str, SceneObject]) -> None:
         validate_sources(item, records)
     if isinstance(item, TissueVCP):
         validate_tissue(item, records)
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         validate_anchor(item, records)
+    if isinstance(item, Anchor):
+        source = records.get(item.source)
+        if type(source) is not Point or not source.guide or source.guide.layer != item.guide.layer:
+            raise ValueError("An Anchor requires a defining guided Point on the same layer.")
 
 
 def validate_placement(
@@ -205,8 +209,8 @@ def validate_sources(item: Surface, records: Mapping[str, SceneObject]) -> None:
     from .surface_branches import validate_sources as validate_branches
     sources = [records.get(use.curve) for use in item.curves]
     validate_guided_sources(item, records)
-    if isinstance(item, Membrane) and any(not isinstance(source, Fiber) for source in sources):
-        raise ValueError("Membrane sources must all be Fibers.")
+    if isinstance(item, Membrane):
+        validate_membrane(item, records)
     if any(not isinstance(source, Curve) for source in sources):
         raise ValueError("Surface sources must be curves or fibers.")
     closed = {source.closed for source in sources if isinstance(source, Curve)}
@@ -217,6 +221,16 @@ def validate_sources(item: Surface, records: Mapping[str, SceneObject]) -> None:
     validate_branches(item, records)
 
 
+def validate_membrane(item: Membrane, records: Mapping[str, SceneObject]) -> None:
+    from .guide_support import identity
+
+    layer = identity(item)
+    for use in item.inputs:
+        source = records.get(use.curve)
+        if not isinstance(source, Fiber) or identity(source) != layer:
+            raise ValueError("Membrane sources must all be Fibers on its support layer.")
+
+
 def validate_guided_sources(item: Surface, records: Mapping[str, SceneObject]) -> None:
     if not item.guide_interior and not item.guide_boundaries:
         return
@@ -225,7 +239,7 @@ def validate_guided_sources(item: Surface, records: Mapping[str, SceneObject]) -
         raise ValueError("A guided loft needs its chart rows, a closed boundary and a selected interior.")
     for use in item.inputs:
         curve = records.get(use.curve)
-        if type(curve) is not Curve or curve.engine != "GEODESIC":
+        if not isinstance(curve, Curve) or curve.engine != "GEODESIC":
             raise ValueError("All guided surface curves must use GEODESIC.")
         from .guide_support import identity
         if identity(curve) != item.guide_interior.layer:
@@ -258,7 +272,7 @@ def validate_point_ids(document: "Document") -> None:
         raise ValueError("Authored identities must be nonempty and unique across the document.")
 
 
-def validate_anchor(item: Anchor, records: Mapping[str, SceneObject]) -> None:
+def validate_anchor(item: AttachedPoint, records: Mapping[str, SceneObject]) -> None:
     from .anatomical_surfaces import reference
 
     target = item.binding.reference

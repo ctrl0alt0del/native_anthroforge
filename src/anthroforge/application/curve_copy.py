@@ -7,7 +7,7 @@ from uuid import uuid4
 from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.curve_engines import RoutingSettings
 from anthroforge.core.fiber_support_policy import FiberSupportPolicy
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.parametric import ParametricSettings
 from anthroforge.core.results import EvaluationResult
 
@@ -62,7 +62,7 @@ def point_copies(curve: Curve, identities: dict[str, str]) -> tuple[CurvePoint, 
 
 
 def binding_changes(curve: Curve, identities: dict[str, str]) -> dict[str, Any]:
-    if not isinstance(curve, Fiber):
+    if not isinstance(curve, AttachedCurve):
         return {}
     bindings = tuple(
         replace(b, point=identities[b.point], target=identities.get(b.target, b.target))
@@ -76,11 +76,11 @@ def binding_changes(curve: Curve, identities: dict[str, str]) -> dict[str, Any]:
     )
 
 
-def remapped_support_policy(curve: Fiber, identities: dict[str, str]) -> FiberSupportPolicy:
+def remapped_support_policy(curve: AttachedCurve, identities: dict[str, str]) -> FiberSupportPolicy:
     return curve.support_policy.remapped(lambda ref: remap(ref, identities))
 
 
-def copied_edit(curve: Fiber, identities: dict[str, str]) -> Any:
+def copied_edit(curve: AttachedCurve, identities: dict[str, str]) -> Any:
     if not curve.edit:
         return None
     return replace(

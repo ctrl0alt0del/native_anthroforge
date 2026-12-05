@@ -86,10 +86,8 @@ def expand_curve(session: Any, before: Curve, after: Curve, result: Any, links: 
         raise ValueError("Detach a shared junction point before removing it.")
     for value in after.points:
         old = previous.get(value.id)
-        if not old or not value.junction or old.position == value.position:
-            continue
-        world = world_position(session, after, value.id)
-        expand_members(session, result, links[value.junction], world, value.junction, after.id)
+        if old and value.junction:
+            shared_edit(session, after, old, value, result, links[value.junction])
 
 
 def expand_members(
@@ -107,3 +105,18 @@ def expand_members(
             session, curve_sources.source(session.document, ref.curve)
         )
         changes[ref.curve] = positioned(session, item, ref, world, junction)
+
+
+def shared_edit(session, after, old, value, result, refs):
+    if old.position != value.position:
+        world = world_position(session, after, value.id)
+        expand_members(session, result, refs, world, value.junction, after.id)
+    if old.clearance == value.clearance and old.guide == value.guide:
+        return
+    from anthroforge.core.fibers import Fiber
+    for ref in refs:
+        if ref.curve != after.id and isinstance(after, Fiber):
+            item = result.get(ref.curve) or session.document.object(ref.curve)
+            points = tuple(replace(p, clearance=value.clearance, guide=value.guide)
+                           if p.id == ref.point else p for p in item.points)
+            result[ref.curve] = replace(item, points=points)

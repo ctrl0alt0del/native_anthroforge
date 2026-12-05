@@ -14,7 +14,7 @@ def shared_anchor(session, assembly):
     root, child = assembly
     session.command("mirror.configure", target=root, enabled=True)
     point = session.command("construction.point.create", position=[1, 0, 0])
-    anchor = session.command("anchor.create", source=point, parent=child)["object_id"]
+    anchor = session.command("construction.point.attach", source=point, parent=child)["object_id"]
     session.command("wait")
     session.command("mirror.attachment.share", source=anchor, binding="binding")
     session.command("wait")
@@ -39,7 +39,7 @@ def test_source_removal_is_blocked_before_any_consumer_binding_is_rewritten(sess
     root, child, anchor = shared_anchor(session, assembly)
     point = session.command("construction.point.create", position=[-1, 0, 0])
     dependent = session.command(
-        "anchor.create", source=point, parent=MirrorInstance(child, root).id
+        "construction.point.attach", source=point, parent=MirrorInstance(child, root).id
     )
     session.command("wait")
     before = session.document

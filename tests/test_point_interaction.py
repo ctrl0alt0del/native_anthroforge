@@ -3,7 +3,7 @@
 import pytest
 from PySide6.QtCore import QCoreApplication
 
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import AttachedPoint
 from anthroforge.desktop.controller import Controller
 from tests.test_anchor_operations import CUBE
 
@@ -30,17 +30,17 @@ def test_point_creation_selects_and_native_hover_matches_click(controller):
     assert controller.viewport_view.selectionCenter() == [1, 2, 3]
 
 
-def test_independent_anchor_becomes_selection_and_exposes_explicit_surface_role(controller):
+def test_attached_point_keeps_selection_and_exposes_explicit_surface_role(controller):
     session = controller.session
     bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
     session.wait()
     controller.construction_view.createPoint()
     source = controller.selection
     create = controller.construction_view.createConstruction
-    create("anchor.create", dict(source=source, parent=bone))
+    create("construction.point.attach", dict(source=source, parent=bone))
     session.wait()
     controller.refresh()
-    assert isinstance(session.document.object(controller.selection), Anchor)
+    assert isinstance(session.document.object(controller.selection), AttachedPoint)
     reference = dict(target=bone, role="SCP_GEOMETRY", instance="")
     assert controller.selection_view.selectedData["binding"]["reference"] == reference
     assert not controller.selection_view.selectedData["transformable"]

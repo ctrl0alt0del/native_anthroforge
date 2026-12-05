@@ -1,9 +1,10 @@
 """Create a curve and its first shared junction as one document operation."""
 
-from dataclasses import replace
+from dataclasses import fields, replace
 from typing import Any
 
-from anthroforge.core import curve_engines
+from anthroforge.core import curve_engines, guide_support
+from anthroforge.core.fibers import Fiber
 from anthroforge.core.junctions import Junction
 from anthroforge.native import curve_editing
 
@@ -47,6 +48,7 @@ def connected(session: Any, item: Any, ref: Any, curve: Any) -> str:
     world = junction_edits.world_position(session, item, ref.point)
     first = curve_editing.point(session.engine, curve, 0, dict(position=world))
     curve = replace(curve, points=(replace(first, junction=junction.id), *curve.points[1:]))
+    curve = branch_source(session, item, ref, curve)
     return install(session, item, curve, junction, bool(shared))
 
 
@@ -71,3 +73,17 @@ def tagged_source(session: Any, source: Any, junction: Junction) -> dict[str, An
     )
     changed = junction_edits.revised(session, before, replace(before, points=points))
     return {source.id: changed}
+
+
+def branch_source(session, source, ref, curve):
+    from . import guided_knots
+
+    if not isinstance(source, Fiber):
+        return curve
+    if guide_support.identity(source) != session.document.guiding_surface.active:
+        raise ValueError("Select the parent Fiber’s guide layer before branching.")
+    curve = guided_knots.bind(session, None, replace(curve, engine_settings=source.engine_settings))
+    shared = junction_edits.point(source, ref.point)
+    first = replace(curve.points[0], guide=shared.guide, clearance=shared.clearance)
+    state = {f.name: getattr(curve, f.name) for f in fields(curve)}
+    return Fiber(**(state | {"points": (first, *curve.points[1:])}))

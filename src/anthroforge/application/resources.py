@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 from anthroforge.core.construction import Curve
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.object_registry import Authored
-from anthroforge.core.points import Anchor, Point
+from anthroforge.core.points import AttachedPoint, Point
 from anthroforge.core.reference_images import ReferenceImage
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
@@ -66,7 +66,7 @@ class Resources:
                 continue
             if path.guide_asset:
                 keys["meshes"].add(path.guide_asset)
-            if isinstance(path.authored, Fiber):
+            if isinstance(path.authored, AttachedCurve):
                 retain_fiber_capture(path.authored, keys, pending)
         for key in keys["attachments"]:
             if key in self.attachments:
@@ -85,7 +85,7 @@ class Resources:
                 )
 
 
-def retain_fiber_capture(fiber: Fiber, keys: dict[str, set[str]], pending: list[str]) -> None:
+def retain_fiber_capture(fiber: AttachedCurve, keys: dict[str, set[str]], pending: list[str]) -> None:
     if fiber.attachment_asset:
         keys["attachments"].add(fiber.attachment_asset)
     if fiber.edit and fiber.edit.baseline not in keys["paths"]:
@@ -128,10 +128,10 @@ def references(entities: Iterable[SCP], objects: Iterable[Authored]) -> dict[str
     entities, objects = tuple(entities), tuple(objects)
     meshes = mesh_references(entities, objects)
     paths = {o.result.asset for o in objects if isinstance(o, Curve)}
-    paths.update(o.edit.baseline for o in objects if isinstance(o, Fiber) and o.edit)
+    paths.update(o.edit.baseline for o in objects if isinstance(o, AttachedCurve) and o.edit)
     paths.update(tissue_bases(objects, "CURVE"))
     images = {o.source for o in objects if isinstance(o, ReferenceImage)}
-    attachments = {o.attachment_asset for o in objects if isinstance(o, Fiber)}
+    attachments = {o.attachment_asset for o in objects if isinstance(o, AttachedCurve)}
     groups = dict(meshes=meshes, paths=paths, images=images, attachments=attachments)
     groups["bindings"] = {
         r.binding_asset for o in objects if isinstance(o, TissueVCP) for r in o.constraints
@@ -173,9 +173,9 @@ def tissue_meshes(objects: Iterable[Authored]) -> set[str]:
 
 def binding_meshes(objects: Iterable[Authored]) -> set[str]:
     rows = tuple(objects)
-    anchors = {o.binding.material_asset for o in rows if isinstance(o, Anchor)}
-    fields = {s.material_asset for o in rows if isinstance(o, Fiber) for s in o.supports}
-    pins = {b.material_asset for o in rows if isinstance(o, Fiber) for b in o.bindings}
+    anchors = {o.binding.material_asset for o in rows if isinstance(o, AttachedPoint)}
+    fields = {s.material_asset for o in rows if isinstance(o, AttachedCurve) for s in o.supports}
+    pins = {b.material_asset for o in rows if isinstance(o, AttachedCurve) for b in o.bindings}
     regions = {r.material_asset for o in rows if isinstance(o, TissueVCP) for r in o.constraints}
     guides = {o.guide.asset for o in rows if isinstance(o, Point) and o.guide}
     guides.update(o.guide_interior.asset for o in rows if isinstance(o, Surface) and o.guide_interior)

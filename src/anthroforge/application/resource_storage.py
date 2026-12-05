@@ -22,6 +22,7 @@ from anthroforge.native.routing import Report
 
 from . import attachment_storage, image_assets, object_codec, skin_storage
 from .assets import Asset
+from .fiber_trace import Trace
 from .path_assets import PathAsset
 from .resources import Resources
 
@@ -48,6 +49,7 @@ def path_metadata(asset: PathAsset) -> dict[str, Any]:
     return dict(
         authored=object_codec.encode(asset.authored),
         guide_asset=asset.guide_asset,
+        trace=(asset.capture.generation, asset.capture.domain) if asset.capture else None,
         diagnostics=asdict(asset.diagnostics) if asset.diagnostics else None,
     )
 
@@ -67,6 +69,10 @@ def write_path(archive: zipfile.ZipFile, key: str, curve: Any) -> None:
     write_array(archive, f"paths/{key}/parameters.npy", curve.path.array(1))
     if curve.guide_asset:
         write_array(archive, f"paths/{key}/guide_faces.npy", curve.guide_faces)
+    if curve.capture:
+        for name in ("normal", "tangent", "records"):
+            write_array(archive, f"paths/{key}/{name}.npy", getattr(curve.capture, name))
+        write_array(archive, f"paths/{key}/material.npy", curve.material)
 
 
 def write(archive: zipfile.ZipFile, resources: Resources) -> None:
@@ -158,7 +164,20 @@ def read_path(archive: zipfile.ZipFile, key: str, source: Any, engine: GeometryE
     diagnostics = read_routing_report(source["diagnostics"])
     guide = source.get("guide_asset", "")
     faces = read_array(archive, f"paths/{key}/guide_faces.npy") if guide else None
-    return PathAsset(paths.restore(engine, samples, parameters, authored.closed), authored, diagnostics, guide, faces)
+    capture, material = read_trace(archive, key, source.get("trace"), parameters)
+    return PathAsset(paths.restore(engine, samples, parameters, authored.path_closed), authored,
+                     diagnostics, guide, faces, capture, material)
+
+
+def read_trace(archive, key, metadata, parameters):
+    if not metadata:
+        return None, None
+    records, normal, tangent, material = (read_array(archive, f"paths/{key}/{name}.npy")
+                                 for name in ("records", "normal", "tangent", "material"))
+    n = len(parameters)
+    if records.shape != (n, 28) or any(v.shape != (n, 3) for v in (normal, tangent, material)):
+        raise ValueError("Invalid material path capture dimensions.")
+    return Trace(*metadata, records, normal, tangent, parameters), material
 
 
 def read_routing_report(report: Any) -> Report | None:

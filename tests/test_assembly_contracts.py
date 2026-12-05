@@ -8,12 +8,12 @@ from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.document import Document
 from anthroforge.core.graph_records import owned, references, rewritten
 from anthroforge.core.numeric_properties import PropertyRef
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
 
 
 def declared_document():
-    anchor = Anchor(id="anchor", binding=SurfaceBinding(SurfaceReference("external")))
+    anchor = AttachedPoint(id="anchor", binding=SurfaceBinding(SurfaceReference("external")))
     use = ReferenceUse(anchor.id, "support", "point", "SCP_GEOMETRY")
     ref = ExternalReference("external", "project", "bone", 3, "Bone", "SCP", (use,))
     return Document(objects=(anchor,), external_references=(ref,))

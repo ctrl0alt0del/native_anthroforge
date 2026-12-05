@@ -8,8 +8,14 @@ from anthroforge.core.construction import Curve
 from anthroforge.core.object_outputs import output
 from anthroforge.core.results import Port
 
-from . import candidate_dependencies, dependencies, guide_correspondence, guide_landmark_operations
-from . import guide_landmarks, guide_layer_edits, object_revisions
+from . import (
+    candidate_dependencies,
+    dependencies,
+    guide_correspondence,
+    guide_landmarks,
+    guide_layer_edits,
+    object_revisions,
+)
 from .candidate_evaluation import EvaluationContext
 
 
@@ -23,6 +29,8 @@ class Candidate:
 
 def positions(doc: Any, resources: Any, source: Any, cancel: int) -> dict[str, Any]:
     hits = guide_support.witnesses(source)
+    if not hits:
+        return {}
     keys = [point.id for point in source.points] if isinstance(source, Curve) else [""]
     return {key: guide_correspondence.resolve(doc.guiding_surface.layer(h.layer).stage, resources, h, cancel).position
             for key, h in zip(keys, hits, strict=True)}
@@ -72,8 +80,10 @@ def placed_source(value: Candidate, key: str, points: Any, corrections: Any) -> 
     if set(corrections) - points.keys():
         raise ValueError("Unknown landmark in placement corrections.")
     xyz = [corrections.get(name, point) for name, point in points.items()]
+    if not xyz:
+        return object_revisions.authored(original, replace(original, support_layer=value.destination))
     hits = guide_landmarks.snap(context.document, context.resources, xyz, context.cancel.handle, value.destination)
-    item = original
-    for name, hit in zip(points, hits, strict=True):
-        item = guide_landmark_operations.rebound(context, item, name, hit)
-    return object_revisions.authored(original, item)
+    from .assembly_layers import projected_source
+    from .object_frames import Frames
+    frame = Frames(context.engine, context.document).world(original.id)
+    return projected_source(original, hits, frame)

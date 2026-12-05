@@ -2,7 +2,6 @@
 
 from dataclasses import replace
 from typing import Any
-from uuid import uuid4
 
 from .consumed_paths import accepted
 
@@ -11,7 +10,7 @@ def resolve(document: Any, resources: Any, spec: Any) -> Any:
     curve = accepted(document, resources.paths, spec.source).authored
     identities = dict(spec.identities)
     for point in curve.points:
-        identities.setdefault(point.id, str(uuid4()))
+        identities.setdefault(point.id, point.id)
     endpoints = endpoint_mapping(curve, spec)
     bindings = tuple((endpoints.get(p, p), target, scope) for p, target, scope in spec.bindings)
     if {row[0] for row in bindings} - {p.id for p in curve.points}:

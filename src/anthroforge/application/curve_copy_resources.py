@@ -5,7 +5,7 @@ from typing import Any
 from uuid import uuid4
 
 from anthroforge.core.construction import Curve
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 
 from . import curve_copy
 from .surface_reference_codec import remap_capture
@@ -23,7 +23,7 @@ class Copies:
             if key not in self.identities:
                 self.identities[key] = str(uuid4())
         copied = curve_copy.clone(item, self.identities)
-        if isinstance(copied, Fiber):
+        if isinstance(copied, AttachedCurve):
             edit = copied.edit
             if edit:
                 edit = replace(edit, baseline=self.path(edit.baseline))

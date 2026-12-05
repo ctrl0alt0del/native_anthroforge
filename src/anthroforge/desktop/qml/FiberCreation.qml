@@ -16,11 +16,16 @@ ColumnLayout {
     function update(row, changes) { const next=Object.assign({},overrides); next[row.id]=Object.assign({},binding(row),changes); overrides=next; }
     function createFiber() {
         const bindings=rows.filter(r=>binding(r).bound).map(r=>({point:r.id,target:binding(r).target,role:binding(r).role}));
-        App.construction.createConstruction("fiber.create",{curve:sourceId,bindings:bindings});
+        App.construction.createConstruction("construction.curve.attach",{curve:sourceId,bindings:bindings});
     }
-    UiButton { objectName:"createFiberFromCurve"; property string sourceId: panel.sourceId; text:"Create Fiber"; Layout.fillWidth:true; enabled:!!panel.sourceId; hint:"Independent copy · endpoints bind to nearest SCP surfaces"; onClicked:panel.createFiber() }
+    UiButton {
+        objectName: "createGuideFiber"; text: "Create Fiber"; Layout.fillWidth: true
+        visible: panel.curve.engine === "GEODESIC"
+        onClicked: App.construction.createConstruction("fiber.create", {curve: panel.sourceId})
+    }
+    UiButton { visible: ["BEZIER","POLYLINE","ROUTED","PARAMETRIC"].includes(panel.curve.engine) && !panel.curve.bindings; objectName:"attachConstructionCurve"; property string sourceId: panel.sourceId; text:"Attach Curve"; Layout.fillWidth:true; enabled:!!panel.sourceId; hint:"Attach the existing Curve at its chosen control points"; onClicked:panel.createFiber() }
     UiSection {
-        title:"Fiber binding options"; expanded:false
+        visible: ["BEZIER","POLYLINE","ROUTED","PARAMETRIC"].includes(panel.curve.engine) && !panel.curve.bindings; title:"Curve attachment points"; expanded:false
         Label { text:panel.curve.closed ? "First point binds by default. Choose any additional anchors." : "Endpoints bind to nearest SCP surfaces. Override only where needed."; color:Theme.muted; Layout.fillWidth:true; wrapMode:Text.WordWrap }
         UiCheck { id:allPoints; objectName:"fiberAllPoints"; text:"Show all points"; hint:"Add or remove optional anatomical bindings" }
         UiField { id:search; objectName:"fiberPointSearch"; placeholderText:"Find a point…"; Layout.fillWidth:true }

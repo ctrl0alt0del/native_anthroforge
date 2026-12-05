@@ -66,7 +66,8 @@ def install_state(session: "Session", before: Authored, changed: Authored, **rel
     from . import consumer_parenting
 
     existing = related.pop("objects", session.document.objects)
-    objects = tuple(changed if o.id == changed.id else o for o in existing)
+    from . import point_operations
+    objects = tuple(changed if o.id == changed.id else point_operations.follow(o, changed) for o in existing)
     after = replace(session.document, objects=objects, **related)
     if changed.parent != before.parent:
         after = consumer_parenting.rebind(session, after, changed.id)

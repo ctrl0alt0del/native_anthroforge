@@ -21,6 +21,8 @@ class GuideLandmark:
     contributors: tuple[str, ...] = ()
     guide_frame: tuple[float, ...] = ()
     layer: str = "root"
+    construction_generation: str = ""
+    indexed_domain: str = ""
 
     def __post_init__(self) -> None:
         if self.guide_frame and (len(self.guide_frame) != 16 or not all(map(isfinite, self.guide_frame))):

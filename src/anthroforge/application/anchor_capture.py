@@ -3,11 +3,10 @@
 from dataclasses import dataclass, fields, replace
 from functools import partial
 from typing import TYPE_CHECKING, Any
-from uuid import uuid4
 
 from anthroforge.core.entities import Attachment
 from anthroforge.core.jobs import Job
-from anthroforge.core.points import Anchor, Point
+from anthroforge.core.points import AttachedPoint, Point
 from anthroforge.core.results import Port
 from anthroforge.core.scheduling import Workload
 from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
@@ -49,12 +48,12 @@ def create(session: Any, item: Point, parent: str, role: str, name: str) -> dict
     )
     if ref is None:
         attachment_defaults.candidates(session.document)
-    spec = Capture(item.id, str(uuid4()), ref, name)
+    spec = Capture(item.id, item.id, ref, name)
     job = authored_jobs.begin(session, partial(enqueue, session, spec))
     return dict(object_id=spec.identity, job_id=job)
 
 
-def rebind(session: Any, item: Anchor, parent: str, role: str, position: Any) -> str:
+def rebind(session: Any, item: AttachedPoint, parent: str, role: str, position: Any) -> str:
     ref = requested_parent(session, parent, role)
     location = tuple(position) if position is not None else ()
     spec = Capture(item.id, item.id, ref, item.name, location)
@@ -86,9 +85,10 @@ def enqueue(session: "Session", spec: Capture, origin: int) -> str:
     job.cancel = NativeCancellation(session.engine)
     job.restart_on_input_change = True
     job.retry = partial(enqueue, session, spec, origin)
-    job.observes = job.prerequisites = frozenset(inputs(session.document, spec))
+    job.observes = frozenset(inputs(session.document, spec))
     job.reads = frozenset(port.owner for port in job.observes)
     job.provides = frozenset((Port(spec.identity, "binding"),))
+    job.prerequisites = job.observes - job.provides
     job.workload = lambda document: Workload(affected=1, candidates=1, entities=1)
     return session.scheduler.submit(job)
 
@@ -136,14 +136,15 @@ def capture_binding(engine: Any, provider: Any, world: Any, cancel: int, query: 
     targets, records = point_attachments.capture(engine, *surfaces, [world], cancel=cancel)
     attachment = Attachment(child_mode="OBJECT_ORIGIN", binding=tuple(records[0].tolist()))
     binding = SurfaceBinding(provider.reference, attachment, material_asset=provider.asset_id)
-    frame = point_attachments.resolve(engine, *surfaces, targets, records, cancel)[0]
+    from anthroforge.native import surface_poses
+    frame = surface_poses.resolve(query.mesh.array(0), records, cancel, provider.frame)[0].reshape(16)
     return binding, frame
 
 
-def copied(item: Point, spec: Capture, binding: SurfaceBinding) -> Anchor:
+def copied(item: Point, spec: Capture, binding: SurfaceBinding) -> AttachedPoint:
     state = {f.name: getattr(item, f.name) for f in fields(Point)}
-    state.update(id=spec.identity, name=spec.name)
-    return Anchor(**state, binding=binding)
+    state.update(id=spec.identity, name=spec.name, guide=None)
+    return AttachedPoint(**state, binding=binding)
 
 
 def publish(session: Any, spec: Capture, origin: int, payload: Any) -> None:
@@ -159,11 +160,12 @@ def publish(session: Any, spec: Capture, origin: int, payload: Any) -> None:
     propagate(session, {Port(item.id, "binding")})
 
 
-def merge(document: Any, item: Anchor) -> Any:
+def merge(document: Any, item: AttachedPoint) -> Any:
     if item.id not in document.registry.records:
         return authored_jobs.append_object(document, item)
     before = document.object(item.id)
     updated = object_revisions.authored(before, item)
+    updated = replace(updated, result=replace(updated.result, authored_revision=updated.construction_revision))
     return replace(
         document, objects=tuple(updated if o.id == item.id else o for o in document.objects)
     )

@@ -2,30 +2,30 @@
 
 import pytest
 
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from tests.test_fiber_creation import CUBE, bind, scene
 
 
 def last_fiber(session):
     session.wait()
-    fibers = [item for item in session.document.objects if isinstance(item, Fiber)]
+    fibers = [item for item in session.document.objects if isinstance(item, AttachedCurve)]
     assert fibers, session.scheduler.errors
     return fibers[-1]
 
 
 @pytest.mark.parametrize("closed, count", [(False, 2), (True, 1)])
-def test_default_capture_is_independent_and_one_undo(session, closed, count):
+def test_default_capture_is_in_place_and_one_undo(session, closed, count):
     target, source = scene(session, closed)
     original = session.document.object(source)
     before = len(session.history.entries)
-    session.command("fiber.create", curve=source)
+    session.command("construction.curve.attach", curve=source)
     fiber = last_fiber(session)
     assert len(fiber.bindings) == count
     assert {b.target for b in fiber.bindings} == {target}
-    assert session.document.object(source) == original
+    assert fiber.id == source and fiber.points == original.points
     assert len(session.history.entries) == before + 1
     session.navigate(-1)
-    assert fiber.id not in session.document.registry.records
+    assert session.document.object(source) == original
     session.navigate(1)
     session.wait()
     assert session.document.object(fiber.id).bindings == fiber.bindings
@@ -46,7 +46,7 @@ def two_surfaces(session):
 
 def test_default_capture_chooses_a_different_nearest_surface_per_endpoint(session):
     root, other, source = two_surfaces(session)
-    session.command("fiber.create", curve=source)
+    session.command("construction.curve.attach", curve=source)
     fiber = last_fiber(session)
     assert [b.target for b in fiber.bindings] == [root, other]
     assert {b.role for b in fiber.bindings} == {"SCP_GEOMETRY"}
@@ -56,7 +56,7 @@ def test_explicit_override_and_automatic_pin_can_be_mixed(session):
     root, other, source = two_surfaces(session)
     first, last = session.document.object(source).points
     session.command(
-        "fiber.create",
+        "construction.curve.attach",
         curve=source,
         bindings=[dict(point=first.id, target=other), dict(point=last.id)],
     )
@@ -69,7 +69,7 @@ def test_default_capture_reports_missing_surfaces_without_history_or_objects(ses
     session.wait()
     before, count = session.document, len(session.history.entries)
     with pytest.raises(ValueError, match="No ready SCP surfaces"):
-        session.command("fiber.create", curve=source)
+        session.command("construction.curve.attach", curve=source)
     assert session.document == before and len(session.history.entries) == count
 
 

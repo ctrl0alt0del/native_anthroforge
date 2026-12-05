@@ -51,7 +51,7 @@ def test_any_parent_edit_keeps_all_candidate_surface_dependencies(session):
     fiber = bind(session, bone, source_curve(session, template))
     session.command("update_mode", entity=fiber.id, mode="MANUAL")
     session.command(
-        "fiber.binding.scope", curve=fiber.id, point=fiber.points[0].id, scope="ANY_PARENT"
+        "construction.curve.binding.scope", curve=fiber.id, point=fiber.points[0].id, scope="ANY_PARENT"
     )
     session.command(
         "curve.point.update", curve=fiber.id, point=fiber.points[0].id, position=[-0.2, 0.1, 0.7]

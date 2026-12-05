@@ -7,4 +7,6 @@ from .surfaces import Surface
 
 @dataclass(frozen=True, slots=True)
 class Membrane(Surface):
-    """An attached surface; anchoring is inherited exclusively through its Fibers."""
+    """A surface defined by Fibers on one layer."""
+
+    support_layer: str = "root"

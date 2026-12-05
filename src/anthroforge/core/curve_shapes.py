@@ -4,19 +4,19 @@ from dataclasses import replace
 from typing import Any
 
 from .construction import Curve, CurvePoint
-from .fibers import Fiber, FiberBinding
+from .fibers import AttachedCurve, FiberBinding
 
 
 def reshaped(item: Curve, **changes: Any) -> Curve:
     points = changes.get("points", item.points)
     closed = changes.get("closed", item.closed)
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         changes["bindings"] = shape_bindings(item, points, closed)
     return replace(item, **changes)
 
 
 def shape_bindings(
-    item: Fiber, points: tuple[CurvePoint, ...], closed: bool
+    item: AttachedCurve, points: tuple[CurvePoint, ...], closed: bool
 ) -> tuple[FiberBinding, ...]:
     live = {p.id for p in points}
     bindings = {b.point: b for b in item.bindings if b.point in live}
@@ -28,5 +28,5 @@ def shape_bindings(
     return tuple(bindings[p.id] for p in points if p.id in bindings)
 
 
-def binding_shape(item: Fiber) -> tuple[Any, ...]:
+def binding_shape(item: AttachedCurve) -> tuple[Any, ...]:
     return tuple((b.point, b.reference, b.attachment, b.material_asset) for b in item.bindings)

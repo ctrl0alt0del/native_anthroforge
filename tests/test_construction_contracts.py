@@ -78,7 +78,7 @@ def test_aligned_handle_edit_moves_opposite_handle(session):
 
 def test_fiber_binding_locks_then_unlocks_topology(session):
     entity = create(session)
-    source = session.document.entity(entity).primitive.curves[0].id
+    source = separate_rail(session, entity)
     fiber = bind(session, entity, source)
     with pytest.raises(ValueError, match="Topology is locked"):
         session.command("primitive.update", entity=entity, samples=40)
@@ -177,7 +177,7 @@ def test_retired_control_attachment_operation_rejects_without_mutation(session):
 
 def surface_consumer(session):
     parent = create(session)
-    source = session.document.entity(parent).primitive.curves[0].id
+    source = separate_rail(session, parent)
     fiber = bind(session, parent, source)
     child = session.command("primitive.from_curves", curves=[fiber.id], kind="BODY", parent=parent)
     session.command("wait", timeout=5)
@@ -311,3 +311,20 @@ def test_deleted_support_detaches_and_recalculates_external_consumers(session):
     session.command("wait", timeout=5)
     assert session.document.entity(target).result.status == "ready"
     assert session.document.control(control).result.status == "ready"
+
+
+def separate_rail(session, entity):
+    source = session.document.entity(entity).primitive.curves[0].id
+    points = session.document.object(source).points
+    rail = session.command("curve.create", points=[dict(position=p.position) for p in points])
+    session.wait()
+    return rail
+
+
+def test_bound_curve_cannot_capture_the_body_that_uses_it(session):
+    target = create(session)
+    key = session.document.entity(target).primitive.curves[0].id
+    before = session.document
+    with pytest.raises(ValueError, match="consumes its own path"):
+        bind(session, target, key)
+    assert session.document == before

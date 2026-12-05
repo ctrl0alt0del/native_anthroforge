@@ -60,7 +60,7 @@ def test_group_does_not_remove_a_true_attachment_cycle(session):
     membrane = session.document.object(session.document.object(first).source)
     fiber = session.document.object(membrane.curves[0].curve)
     session.command(
-        "fiber.binding.set",
+        "construction.curve.binding.set",
         curve=fiber.id,
         point=fiber.points[0].id,
         target=second,

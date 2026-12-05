@@ -2,15 +2,15 @@
 
 ## Layered guides in 0.4.5
 
-`guide.inspect` returns an ordered `layers` list and the project’s `active` drawing layer. Entries expose stable IDs, displayed numbers, accepted asset and revision, status and peer-overlap warnings. Use `guide.layer.select` or `guide.layer.build` with the stable `layer` ID. The skeletal root has ID `root`.
+`guide.inspect` returns an ordered `layers` list and the projectвЂ™s `active` drawing layer. Entries expose stable IDs, displayed numbers, accepted asset and revision, status and peer-overlap warnings. Use `guide.layer.select` or `guide.layer.build` with the stable `layer` ID. The skeletal root has ID `root`.
 
-`construction.point.create` with `guided=true`, `curve.create` with `engine="GEODESIC"`, and `guide.paint.preview` accept a support `layer`. A surface inherits the common support of its geodesics. Pass its ID to `tissue.create`. Begin and commit a transaction to batch peer edits. The scheduler publishes each affected layer in dependency order. See the [executable two-muscle recipe](../examples/tissues.json).
+`construction.point.create` with `guided=true`, `curve.create` with `engine="GEODESIC"`, and `guide.paint.preview` accept a support `layer`. A Membrane inherits the common layer of its boundary Fibers. Pass the Anchor, Fiber or Membrane ID to `tissue.create`. Begin and commit a transaction to batch peer edits. The scheduler publishes each affected layer in dependency order. See the [executable two-muscle recipe](../examples/tissues.json).
 
-Use `guide.move.begin` with a tissue `target` and destination `layer`. Inspect `guide.move.status`, wait for `awaiting_place`, then issue `guide.move.place`. Optional `corrections` map a construction ID and landmark ID to a world position. A point or interior uses an empty landmark ID. After `review`, commit using `guide.move.commit`, or discard using `guide.move.cancel`. Use `guide.layer.deletion` to inspect an empty layer’s dependents before `guide.layer.delete`. Explicitly choose `active` when deleting the selected layer and pass `rebind=true` when approving dependent bindings.
+Use `guide.move.begin` with a tissue `target` and destination `layer`. Inspect `guide.move.status`, wait for `awaiting_place`, then issue `guide.move.place`. Optional `corrections` map a construction ID and landmark ID to a world position. A point or interior uses an empty landmark ID. After `review`, commit using `guide.move.commit`, or discard using `guide.move.cancel`. Use `guide.layer.deletion` to inspect an empty layerвЂ™s dependents before `guide.layer.delete`. Explicitly choose `active` when deleting the selected layer and pass `rebind=true` when approving dependent bindings.
 
 For selective assembly, choose `guide_strategy="include_supports"` or `guide_strategy="map"` with `guide_layer_map` from source IDs to destination IDs. `destination_layer` is a shortcut when the selection uses one support. Review `assembly.status` evidence before committing. A bones-only extraction can read older files containing unsupported VCPs.
 
-The [0.4.3 authoring additions](authoring_043.md) close audit A1–A4: resolved component
+The [0.4.3 authoring additions](authoring_043.md) close audit A1вЂ“A4: resolved component
 reads, immutable candidate inspection, contextual choices and literal JSON arguments.
 See [qualification status](tasks/authoring-fixes-043.md). The historical
 [UI/authoring audit](authoring_audit_043.md) records the original gaps.
@@ -36,7 +36,7 @@ takes `field`. For deformer membership/weights provide `context.deformer`. Witho
 ordinary components do not claim weight editability. Generated Parametric controls, driven
 positions, junction followers and membership points retain their ordinary restrictions.
 
-Pages contain 1–16,384 rows. Reuse the returned revision with `expected_revision` for editing
+Pages contain 1вЂ“16,384 rows. Reuse the returned revision with `expected_revision` for editing
 and choice pages; changed inputs raise an error rather than mix revisions. Snapshot geometry
 is already immutable and uses the snapshot identity instead.
 
@@ -161,8 +161,8 @@ October 23 migration extensions are qualified in the
 [migration record](tasks/skeleton-shortcuts-migration.md):
 `curve.engine` accepts optional typed `settings` together with the engine switch in one
 transaction. Parametric settings add `interpolation: "POLYLINE" | "BEZIER"` and
-`bezier_resolution` (samples per segment, 1–1024). `resolution` still counts generated
-knots. Retained Bézier modes/handle offsets preserve imported authored construction.
+`bezier_resolution` (samples per segment, 1вЂ“1024). `resolution` still counts generated
+knots. Retained BГ©zier modes/handle offsets preserve imported authored construction.
 `curve.parametric.configure` edits these settings through the same topology policies.
 
 Shortcut/driver `policy.scope` optionally identifies a controlled SCP for attachment
@@ -197,11 +197,8 @@ construction operations. Ownership and acceptance are in the
 
 ## Tissue operations
 
-`tissue.create(source, name?, preset?)`
-accepts Point/Curve/Surface construction, including attached subclasses. Attached inputs
-are reused and return the Tissue ID. Generic inputs create an independent attached graph
-and return `{object_id, job_id}`; `wait` completes capture and downstream tissue evaluation.
-The whole creation is one undo action; failure/cancellation publishes no partial graph.
+Pass an existing Anchor, Fiber or Membrane to `tissue.create(source, name?, preset?)` to create a VCP and receive its ID. To build a sheet from multiple selected Fibers, pass `fibers=[...]` to the same command. It returns `object_id`, `membrane` and `job_id`. Waiting for the job completes both objects in one undo action.
+
 `tissue.configure(target, changes)` edits general settings,
 and `tissue.inflation(target, changes, part="main", side="a")` retains mode-specific data.
 `tissue.relaxation(target, changes)` edits None/Geometric/Static PBD settings. Unsupported
@@ -240,7 +237,7 @@ Point colors distinguish zero, partial and full weight; generated vertex coordin
 Generated tissue transforms remain unavailable. Generic object deletion preserves sources.
 
 Fiber creation binding rows accept an explicit `role`: `SCP_GEOMETRY`, `TISSUE_BASE`,
-or `TISSUE_FINAL`. `fiber.binding.set(curve, point, target, scope?, role?)` uses the same
+or `TISSUE_FINAL`. `construction.curve.binding.set(curve, point, target, scope?, role?)` uses the same
 provider policy. Omitted roles choose the provider's ordinary surface (SCP geometry or
 tissue final); an explicitly unavailable role is rejected. Captured material geometry
 is retained through deformation and untouched endpoints are not recaptured during edits.
@@ -299,16 +296,14 @@ Attached-point operations added in 0.2.2:
 | --- | --- | --- |
 | `construction.point.create` | optional `name`, `position`, `parent`, `owner`, TRS `values` | Point ID; omitted position uses the workspace cursor. |
 | `construction.point.update` | `target`, local `position` | Ordinary Point edit; Anchors require explicit rebind. |
-| `anchor.create` | Point `source`, optional anatomical `parent`, `role`, `name` | Independent Anchor creation with object/job IDs; source unchanged. Omitted parent chooses nearest ready SCP. |
-| `anchor.rebind` | Anchor `target`, anatomical `parent`, optional `role`, world `position` | Capture job ID; omitted position retains the current resolved location. |
-| `surface.create` | exclusively Fiber `curves`, existing surface settings | Creates a Membrane through the shared surface evaluator; mixed sources remain generic. |
-| `membrane.create` | Surface `source`, optional `name` | Object/job IDs for one independent attached graph; ordinary sources become Fibers, existing Fiber bindings and internal junction sharing are preserved. |
+| `anchor.create` | Guided Point `source`, optional `name` | Returns the new Anchor ID in `object_id`. The Point continues to define its guide position. |
+| `anchor.rebind` | Anchor `target` | Refreshes its capture on its defining PointвЂ™s layer. |
+| `construction.point.attach` | Point `source`, optional anatomical `parent` and `role` | Attaches the existing Point in place. Returns its ID and the capture job ID. |
+| `construction.point.rebind` | Attached Point `target`, anatomical `parent`, optional `role` and world `position` | Recaptures its anatomical frame. |
+| `surface.create` | Curve or Fiber `curves`, surface settings | Creates a Membrane when defined exclusively by Fibers on one layer. |
+| `membrane.create` | `fibers`, optional `name` | Returns object and job IDs for a Membrane with the selected Fibers as rails. |
 
-`parent` in Anchor capture names the anatomical target, not ordinary transform parenting.
-Explicit roles are `SCP_GEOMETRY`, `TISSUE_BASE` and `TISSUE_FINAL`; unavailable roles fail.
-Automatic conversion chooses SCP geometry only; use explicit Anchor/Fiber targets when
-Tissue Base/Final bindings are intended. Surface correspondence, exact sampling, branch
-identities and source transforms are remapped without changing the original construction.
+For an ordinary Point or Curve attachment, `parent` or a per-control `target` identifies the anatomical provider. Supported roles are `SCP_GEOMETRY`, `TISSUE_BASE` and `TISSUE_FINAL`. Automatic capture selects an eligible SCP.
 Generic inspection, naming, deletion and Make Independent retain their existing meanings.
 Primitive `curve.point.*` operations are unrelated to construction-point lifecycle.
 See the [tissue walkthrough](tissues_022.md) and [executable example](../examples/tissues.json).
@@ -513,9 +508,9 @@ creating a connected loft, Hook-driven cage, thickness, curved capsule and impor
 | curve.add | entity; optional source curve ID | Add a curve, or independent copy; BODY also gains a piece |
 | curve.remove | entity, curve | Remove owned curve/piece; first remove bindings targeting it |
 | curve.order | entity, curves=[all owned IDs] | Set complete curve order |
-| curve.split | entity, curve, segment, parameter | Split a zero-based Bézier segment at 0 < parameter < 1; returns the new point ID |
+| curve.split | entity, curve, segment, parameter | Split a zero-based BГ©zier segment at 0 < parameter < 1; returns the new point ID |
 | curve.update | entity, curve; name, closed, matrix, start, span, resolution | Curve coordinates, evaluation and optional loft sampling override |
-| point.insert | entity, curve, index, point={...} | Insert a Bézier control point |
+| point.insert | entity, curve, index, point={...} | Insert a BГ©zier control point |
 | point.update | entity, curve, point; position, left, right, left_mode, right_mode, radius, tilt | Geometric edit; handles follow Blender modes |
 | point.remove | entity, curve, point | Keep at least two points |
 | body.update | entity, piece; shape, width, depth, fit, length, position, sides | Body piece settings |
@@ -564,7 +559,7 @@ pairs), custom_handles (AUTO/VECTOR/AUTO_CLAMPED per pair), custom_extrapolate.
 Custom X coordinates must increase. Influence weights must match the target point count.
 Lattice controls use per-axis LINEAR/CARDINAL/CATMULL_ROM/BSPLINE interpolation, Outside,
 and optional cage weights; bindings separately own strength and target influence weights.
-Resolution is clamped by Blender-compatible limits: 1–64 per axis, at most 32,000 points.
+Resolution is clamped by Blender-compatible limits: 1вЂ“64 per axis, at most 32,000 points.
 
 Simple Solidify settings: enabled, thickness, offset [-1,1], rim, rim_only, even,
 high_quality_normals, flip, clamp [0,2], angle_clamp, weights, invert and minimum [0,1].
@@ -602,7 +597,7 @@ Image operations use the same session command API, with no Qt dependency:
   and calibration status. Generic `object.inspect`, `object.transform`, `object.reparent`,
   `object.rename` and `object.delete` also apply. Images cannot be transform parents.
 - `image.presentation(target, **settings)` updates the current workspace without anatomical
-  undo or geometry work. Settings: `opacity` (0–1), `depth` (`NORMAL`, `FRONT`, `BACK`),
+  undo or geometry work. Settings: `opacity` (0вЂ“1), `depth` (`NORMAL`, `FRONT`, `BACK`),
   `side` (`BOTH`, `FRONT`, `BACK`), `orthographic`, `perspective`, `only_axis_aligned`,
   and `pickable`. Axis-only visibility uses Blender's local-Z/view-axis tolerance and
   affects both drawing and picking without changing the image's transform.
@@ -635,11 +630,11 @@ obsolete output cannot publish. `tools/drawing_qualification.py` records this in
 
 ## Curve engines and optional conversion
 
-Authored curves store typed `engine_settings`: Bézier (`kind`, `resolution`), exact
+Authored curves store typed `engine_settings`: BГ©zier (`kind`, `resolution`), exact
 polyline (`kind`), or routing (`kind`, `samples`, `radius`, `accepted_steps`, `obstacle_mode`,
 `obstacles`, `excluded_obstacles`).
 There is no public solver generation selector. `curve.create` accepts `engine` and a
-`settings` dictionary; the existing Bézier `curve.edit(resolution=...)` operation remains
+`settings` dictionary; the existing BГ©zier `curve.edit(resolution=...)` operation remains
 an alias for its typed setting. Curve/Fiber consumers still share the same path contract.
 
 `curve.engine(curve, engine)` directly selects BEZIER, POLYLINE or ROUTED as one undoable
@@ -693,77 +688,26 @@ validated layout for geometry, fixed knots and reference parameters. Growth is b
 by the existing one-million-point native limit. Clearance and iteration caps do not
 adjust automatically.
 
-Accepted Bézier/polyline fibers are checked by the read-only `fiber_collisions.v1` Issues
+Accepted BГ©zier/polyline fibers are checked by the read-only `fiber_collisions.v1` Issues
 provider. `issues.recheck` and `issues.cancel` use the ordinary advisory coordinator. A
 `FIBER_COLLISION` finding identifies the fiber, intersected SCP, first offending sampled
 segment, accepted path/surface assets and numerical tolerance. Segment crossings and closed
 mesh containment are checked, including the closing edge. Only tiny neighborhoods around
 explicit bound knots permit their expected surface contact. This is a centerline check of
-the accepted sampled path, not a continuous Bézier proof or a physical fiber-radius test.
+the accepted sampled path, not a continuous BГ©zier proof or a physical fiber-radius test.
 It never changes engines, geometry, undo history or save checkpoints. Stale captures cannot
 publish current findings; failed or cancelled checks remain explicitly incomplete.
 Pinned actual-addon fixtures cover cold/warm skull routes, attachment deformation and surfaces.
 Recorded shared-fiber profiling includes preparation, publication and resource release; evidence
 and its limits are in [release validation](development_status.md#construction-objects-020).
 
-### Fiber creation
+### Fiber creation and material attachment
 
-`fiber.create(curve, bindings=None, name="Fiber")` starts an asynchronous independent copy.
+`fiber.create(curve, name="Fiber")` creates an independent Fiber from a geodesic Curve on its selected guide layer. A current accepted Curve returns the new Fiber ID immediately. A pending Curve returns object and job IDs. Each generated path sample retains its own triangle and material frame. Guide publications move those samples, while authored shape edits and guide rebuilds recalculate the geodesic and renew the capture. Edit `clearance` with `curve.point.update` to republish the cosmetic offset. [Capture, branching and persistence](tasks/fiber-guide-attachments.md)
 
-`fiber.place(points, owner="", name="Fiber")` creates a bound ROUTED Fiber directly.
-Each point requires `position` (world XYZ metres) and its clicked `target`; optional
-`role` selects the anatomical surface explicitly. Every point is bound to its chosen
-surface through confirmed placement, rather than assigned to the nearest default SCP.
-The operation returns a job ID. A worker captures attachments and solves the initial
-route before publishing the complete Fiber. No intermediate Curve enters the document;
-cancellation/failure leaves no draft, and successful creation is one undo action.
+`construction.curve.attach(curve, bindings?)` attaches an ordinary BГ©zier, polyline or routed Curve in place. With no explicit bindings, both open endpoints or the first closed control select eligible SCP surfaces. Each binding can specify a control point, target and surface role. The command returns a capture job ID. Existing BODY, Hook and surface consumers continue to reference the same Curve and authored control IDs.
 
-`fiber.presentation(target, radius)` sets a per-workspace world-space display radius
-in metres; `fiber.presentation.inspect(target)` returns that style. The default is
-0.001 m. Zero uses the ordinary centerline display. These operations preserve authored
-Fiber controls, numerical clearance, attached surfaces, results and anatomical undo.
-Styles persist in the workspace. Desktop tubes are native read-only presentation jobs;
-complete prepared meshes and their picking trees stage together. Radius changes do not
-reroute paths, rebuild tissues or block saving. Positive-radius tubes retain their last
-complete display while a replacement is prepared.
-Omitting bindings uses both open endpoints, or the first closed-curve point, with native
-nearest-ready-SCP capture. Explicit binding rows may omit `target` to use the same
-automatic choice for that point; explicit Tissue Base/Final overrides remain supported.
-Automatic candidates and coordinates are captured at dispatch, not when queued.
-Dense deformation support is a separate policy from choosing an endpoint: skeletal
-fibers capture eligible SCP surfaces, while explicitly tissue-backed fibers use only
-their selected parents (including selected SCPs). Nearby unrelated tissues do not
-become implicit deformation parents. Current-shape editing uses this same policy;
-`ANY_PARENT` still permits explicitly edited endpoints to choose an eligible tissue.
-Each binding is `{point: authored_point_id, target: anatomical_surface_id,
-capture_scope: "CURRENT_PARENT" | "ANY_PARENT"}`. Supply both open endpoints or
-at least one point on a closed curve. It returns the job identifier; completed creation
-appears in the Construction registry as `kind: "fiber"`. The source has no continuing
-reference to its copy. Invalid/incomplete bindings leave an ordinary curve unchanged.
-
-Direct `object.transform` on a Fiber is rejected before mutation. Use generic curve-point
-operations to shape fibers; their anatomical bindings and ordinary transform parenting
-remain supported. Desktop creation waits for an accepted object, exits component editing
-and selects the result unless the user has moved to a newer editing context. This selection
-intent does not change the headless command's job-ID result or its undo behavior.
-
-The accepted path follows captured anatomical surfaces through the common coordinator.
-Dense attachment fields are independently owned project resources; source edits cannot
-change them. Current-shape point edits use the ordinary curve operations. They retain the current dense
-shape, rebind changed anchors and preserve unchanged canonical anchors in the same transaction.
-`fiber.binding.scope(curve, point, scope)` chooses `CURRENT_PARENT` or `ANY_PARENT` for a
-bound authored point. `fiber.binding.set(curve, point, target, scope?)` adds or reassigns a
-binding at the current shape; using its existing target explicitly recaptures it.
-`fiber.binding.remove(curve, point)` removes an optional structural binding. Both open
-endpoints and at least one closed anchor must remain bound. Extend or remove an open
-endpoint to transfer its parent choice to the new endpoint; opening a closed fiber requires
-choosing both endpoint bindings first. Pending capture requests survive Manual-mode saving.
-Parent movement resolves its retained binding without choosing a new
-parent. Entering edit mode is a read-only query. Routed fibers edit authored constraints,
-then resolve their connecting path through the solver. Independent copies remap attachment
-resource owners, routing obstacles and pending edit baselines together. Shared immutable
-geometry buffers remain retained by their resource owners. These are construction operations;
-they do not certify anatomical accuracy or reconstruct muscles.
+Use `construction.curve.binding.set`, `construction.curve.binding.remove`, `construction.curve.binding.offset` and `construction.curve.binding.scope` to edit an anatomical capture. Scope can be `CURRENT_PARENT` or `ANY_PARENT`. Both open endpoints or at least one closed control must retain a binding. `construction.curve.rebind` explicitly renews the captures. Ordinarily, motion of the provider resolves the retained binding.
 
 ## Tissue creation and inspection cropping
 
@@ -915,7 +859,7 @@ routed Fibers and conversion previews. Running jobs and accepted results remain 
 `evaluate` explicitly requests fresh calculations.
 
 From 0.3.7, `preferences.set` also accepts `autosave_enabled` (boolean, default true)
-and `autosave_minutes` (integer 1–1440, default 5). The desktop hosts the periodic
+and `autosave_minutes` (integer 1вЂ“1440, default 5). The desktop hosts the periodic
 recovery service; headless scripts can configure the preference but do not implicitly
 start a timer. The Qt-independent application Autosave service shares the coordinator,
 committed checkpoints and cancellable atomic storage. It neither invokes manual Save
@@ -967,7 +911,7 @@ remain visible through occluders. These actions do not edit anatomy or create un
 
 Comparison statistics are vertex-weighted world-space displacement magnitudes in metres,
 using canonical identities or retained material coordinates, never nearest-surface matching.
-Blue → yellow → red spans zero to the report maximum; it is not an absolute shared color scale.
+Blue в†’ yellow в†’ red spans zero to the report maximum; it is not an absolute shared color scale.
 When comparing against a base, display the inflated stage and select the base as reference:
 one base sample can have several inflated sides, so reverse matching would be ambiguous.
 Different accepted construction revisions fail explicitly. Desktop displacement refreshes
@@ -1009,7 +953,7 @@ comparison buffers are temporary presentation resources, excluded from project f
 Paint `view` is camera origin/right/up/forward (XYZ each), pixels per unit at depth one,
 and perspective flag. Samples are a screen-space XY polyline centered on the viewport,
 Y upward. `brush=[radius_px,weight,strength,falloff_power,paint_through]`; weights/strength
-are 0–1. The default desktop brush affects visible samples; Paint Through is explicit.
+are 0вЂ“1. The default desktop brush affects visible samples; Paint Through is explicit.
 Base fields map through thickness; Rest fields retain their own material domain. Stroke
 coverage is based on the entire polyline and starting weights, not pointer event count.
 
@@ -1018,7 +962,7 @@ and `goal_basis` for influencing regions. Source-relative goals use accepted res
 target-relative goals resolve the retained binding against **current accepted targets**.
 They are not historical solver-force evidence. Unavailable goals report `goal_error`.
 
-Section planes keep `n·p+d >= 0`; no anatomical geometry is capped or replaced. Desktop
+Section planes keep `nВ·p+d >= 0`; no anatomical geometry is capped or replaced. Desktop
 section scope defaults to the selected tissue and comparison stages, with an explicit
 surrounding-geometry switch. Picking skips discarded intersections and returns original
 triangle IDs/material locations from the same displayed mesh.
@@ -1045,11 +989,11 @@ for visible-only painting; the desktop captures them from the displayed scene au
 `primitive.create(kind="SEGMENT_CHAIN", name?, parent?)` creates a parameter-driven
 SCP without a hidden curve or imported source. `chain.segment(entity, index, length?,
 radius?, bend?, samples?, sides?)` edits one segment; `chain.resize(entity, count)`
-sets 1–32 segments. `chain.configure(entity, spread?, bend_mode?, profile?, unite?)`
+sets 1вЂ“32 segments. `chain.configure(entity, spread?, bend_mode?, profile?, unite?)`
 edits shared settings. Angles use radians in the API and degrees in the inspector.
 `ADJACENT` uses each bend plus its predecessor; `CUMULATIVE` sums preceding bends.
 Zero length disables a segment; radius zero is permitted only for a disabled segment.
-The AUTO radius profile is flattened position/scale pairs, spanning 0–1.
+The AUTO radius profile is flattened position/scale pairs, spanning 0вЂ“1.
 
 `shrinkwrap.add(target, surface, offset=0, mode="ON_SURFACE")` returns a binding ID.
 `target` uses the common owner/stage/component reference; `surface` is an SCP ID or
@@ -1060,7 +1004,7 @@ modes are `ON_SURFACE`, `INSIDE`, `OUTSIDE`, `OUTSIDE_SURFACE`. Offsets are in t
 units, matching the qualified Blender behavior. Project/nearest-vertex/target-normal
 projection are not implemented by this adapter; it never substitutes them silently.
 
-`modifier.add(entity, kind="SUBDIVISION", levels=1)` adds linear subdivision (0–5).
+`modifier.add(entity, kind="SUBDIVISION", levels=1)` adds linear subdivision (0вЂ“5).
 `modifier.add(entity, kind="DISPLACE", offset=[x,y,z])` adds local vector displacement.
 Use `modifier.update(binding, levels? / offset?)`, normal deformer ordering/removal,
 and `body.update(..., subdivision=...)` for pre-bend base refinement.
@@ -1105,8 +1049,8 @@ downstream readiness without edits. See [operation signatures and walkthrough](s
 
 ## Audited authoring workflows (0.3.6): Fiber deformation supports
 
-`fiber.supports.inspect(curve)` returns authored policy, accepted captures and eligible
-surface references without editing. `fiber.supports.configure(curve, policy)` sets
+`construction.curve.supports.inspect(curve)` returns authored policy, accepted captures and eligible
+surface references without editing. `construction.curve.supports.configure(curve, policy)` sets
 `automatic` (default true), `included` and `excluded` reference arrays. Each reference
 contains target identity, role and optional mirror instance. These are deformation supports,
 not routing obstacles.
@@ -1116,16 +1060,16 @@ Schema 6 persists policy; schemas 4/5 load with existing automatic behavior and 
 accepted results. The preserved 0.3.4 implementation is delivered as
 [0.3.6](workflows_036.md), with current package qualification tracked there.
 
-`fiber.rebind(curve)` recaptures all bound points at current resolved positions on
+`construction.curve.rebind(curve)` recaptures all bound points at current resolved positions on
 their existing target roles, as one undo action. It does not silently choose new parents.
-`fiber.binding.offset(curve, point, value)` sets signed normal distance in metres on
+`construction.curve.binding.offset(curve, point, value)` sets signed normal distance in metres on
 the retained material pin. Native worker evaluation updates controls and handles; the
 point retains its surface reference. Manual-mode pending edits survive save/open.
 Bulk repair uses the explicit Issues operations below.
 
-`fiber.pins.check(curves=None)` requests on-demand read-only Issues checks. Query
+`construction.curve.pins.check(curves=None)` requests on-demand read-only Issues checks. Query
 `issues.list` with provider `fiber_pins.v1` for proposed per-pin repairs.
-`fiber.pins.repair(identities=[issue IDs])` explicitly approves selected proposals,
+`construction.curve.pins.repair(identities=[issue IDs])` explicitly approves selected proposals,
 validates all sources, and applies one transaction. Stale proposals must be rescanned.
 The existing Issues repair lifecycle verifies results after dependent publication.
 
@@ -1140,13 +1084,13 @@ object selection as one batch without editing construction or entering multi-cur
 component editing. Invalid batch identities leave selection unchanged.
 
 ROUTED `curve.engine_settings(curve, **settings)` includes nonnegative `length_weight`
-(default .9) and integer `checkpoint_steps` (1–1000, default 1). The latter sets native
+(default .9) and integer `checkpoint_steps` (1вЂ“1000, default 1). The latter sets native
 trial steps between checkpoints; `accepted_steps` still caps accepted solver updates.
 Neither disables collision validation. Inspection records every trial independently.
 
 `scp.split(entity, points=[interior point IDs])` splits a single whole-guide body into
 sibling SCP segments and shared endpoint Hook controls. The first SCP identity and its
-children remain. Supported guides are open Bézier/polyline, unshared, without curve-stage
+children remain. Supported guides are open BГ©zier/polyline, unshared, without curve-stage
 deformers; the SCP needs an anatomical parent. Unsupported constructions reject before
 editing. The operation returns created entity/control IDs and is one undo action.
 
@@ -1215,7 +1159,7 @@ Wider status-provider migration remains future work, outside 0.4.1.
 
 `skin.fit(shortcut, settings)` queues isolated sampling and publishes one independent
 result with coherent undo. Settings require `minimum`/`maximum`; optional `bones=4`,
-`samples=9`, `smoothing=1.0` retain addon defaults. Samples must be odd, 5–33; bones 1–64.
+`samples=9`, `smoothing=1.0` retain addon defaults. Samples must be odd, 5вЂ“33; bones 1вЂ“64.
 Public strategy is `SCALE_AWARE`; `skin.fit.authoring` additionally permits `SINGLE_ACTIVE`.
 `skin.fit.eligibility(identity)` returns the shared scalar/readiness assessment.
 `skin.fit.inspect(identity)` includes source provenance, stale state and per-sample errors,
@@ -1264,11 +1208,11 @@ Separate groups allow distinct property/role choices. Numerical types, dimension
 counts must match. Mapped external formulas remain disabled until explicitly enabled; normal
 one-writer and edit restrictions still apply.
 
-Headless sequence: inspect → wait → prepare → wait → import. `ready` stays false while a required
+Headless sequence: inspect в†’ wait в†’ prepare в†’ wait в†’ import. `ready` stays false while a required
 placement/material decision blocks commit. Mapping edits create new candidates; stale tokens
 or destination reads cannot publish. Saved source output for missing/changed inputs is noncurrent.
 Manual remains Manual. Saving emits schema 9 with required assets and provenance, excluding source
-skin/fits, workspaces and cameras. Readers retain schema-4–8 support. Reconstruction metadata for
+skin/fits, workspaces and cameras. Readers retain schema-4вЂ“8 support. Reconstruction metadata for
 selected anatomy is copied; include saved alternatives explicitly with `variants=[variant_id]`.
 
 ### Whole-skeleton updates (0.4.2)
@@ -1279,7 +1223,7 @@ and share the desktop policies. Source packages are pinned and never adopted as 
 | Operation | Arguments and result |
 | --- | --- |
 | `skeleton_update.inspect` | `path`; returns loading state/source token. Status exposes one-to-one identity/provenance suggestions; ambiguous matches remain empty. |
-| `skeleton_update.prepare` | `source`, `matches` (source→destination IDs or source/target rows), optional choices below. Returns a new preparation token/job. |
+| `skeleton_update.prepare` | `source`, `matches` (sourceв†’destination IDs or source/target rows), optional choices below. Returns a new preparation token/job. |
 | `skeleton_update.status` | Optional `wait=False`, `timeout=300`; inventory, readiness, changes, required sources, mapping/property findings, comparison rows, anchor evidence and skin impact. |
 | `skeleton_update.cancel` | Cancel/release the source and candidate; live document/history remain unchanged. |
 | `skeleton_update.apply` | `token`, `approved` (exact current acknowledgment keys); atomically adopts authored records and prepared outputs with one undo action. Returns identity mapping and affected owners. |
@@ -1374,7 +1318,7 @@ Desktop and headless clients use the same saved mode and coordinator lifecycle:
 | `skin.retry` | Retry the failed stage and its captured builder configuration; newer pending parameter edits are not applied implicitly. |
 | `skin.build` | Select Final and explicitly build the full pipeline in one undo action. |
 | `skin.configure`, `section="draft_settings"`, `values={"backend":"AVBD"}` | AVBD is the active default. Builder parameter edits stay pending until successfully applied; legacy FIELD selection is no longer authorable. |
-| `skin.configure`, `section="draft_settings"`, `values={"root_vertices":802}` with AVBD selected | Sets the initial root sampling target (integer 4–500000, default 402). Apply with `skin.envelope.build`, then `wait`. It affects only the first envelope; later SCP/VCP stages can increase the mesh count. |
+| `skin.configure`, `section="draft_settings"`, `values={"root_vertices":802}` with AVBD selected | Sets the initial root sampling target (integer 4вЂ“500000, default 402). Apply with `skin.envelope.build`, then `wait`. It affects only the first envelope; later SCP/VCP stages can increase the mesh count. |
 | `guide.configure`, `values={"patch_remesh_density":1.25}` | Project-wide starting vertex multiplier for added Follow Geometry and limb patches. Default 1.0, positive finite number. Rebuild layer 0 to apply. |
 | `skin.contributor.configure`, `owner=<SCP source id>`, `values={"patch_remesh_density":2.0}` | Use this absolute multiplier for the SCP and its mirror instances. Pass `null` to inherit the project setting. Inspect authored and resolved values with `skin.contributor.inspect`. Earlier unaffected stage checkpoints remain reusable. |
 | `skin.configure`, `section="topology_settings"`, `values={"target_quads":8100}` | Sets the document's quad topology target, independently of Draft initialization. Subtree reservations draw from this total or their nearest explicit ancestor budget. |

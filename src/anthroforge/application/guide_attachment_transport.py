@@ -137,7 +137,9 @@ def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
         contact_frame=facade.frame.tolist(),
     )
     arrays["contact_latest"] = facade.current
-    return ComputedStage(mesh, skin_assets.create(arrays, metadata), attachment=asset)
+    stage = request.document.guiding_surface.layers[0].stage
+    return ComputedStage(mesh, skin_assets.create(arrays, metadata), attachment=asset,
+                         construction_generation=stage.construction_generation or stage.attachment or stage.asset)
 
 
 def evaluate(engine: Any, document: Any, resources: Any, cancel: Any, minimum: float) -> Any:

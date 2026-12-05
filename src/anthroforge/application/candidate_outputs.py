@@ -71,8 +71,8 @@ def anchor(context: Any, port: Port) -> None:
     from .anchor_tasks import adopt
 
     item = context.document.object(port.owner)
-    resolved = point_evaluation.resolve(
-        context.engine, context.document, context.assets, item, context.cancel.handle
+    resolved = point_evaluation.evaluated(
+        context.engine, context.document, context.resources, item, context.cancel.handle
     )
     result = accepted_result(context.document, item, dependencies.ports(context.document, port), "")
     context.install(adopt(item, resolved, result))

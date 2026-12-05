@@ -6,26 +6,25 @@ from anthroforge.core import guide_support
 from anthroforge.core.mirroring import MirrorInstance
 from anthroforge.native import tissue_inflation, topology
 
-from . import guide_contributions, guide_tissue_boundary, skin_capture
+from . import guide_contributions, guide_tissue_boundary, mirror_fiber_captures, skin_capture
 from . import vcp_mirror_assets as assets
 from .vcp_mirror_construction import Construction
 
 
 def capture(engine, doc, resources, identity, guide, cancel):
-    item = doc.object(identity.owner)
     signature = assets.identity(engine, doc, identity.owner, identity.instance)
     if (cached := retained(doc, resources, identity, signature)) is not None:
         return cached
-    rule = doc.mirrors.plane(MirrorInstance(item.id, identity.instance))
+    rule = doc.mirrors.plane(MirrorInstance(identity.owner, identity.instance))
     try:
-        context = Construction(engine, doc, resources, rule, cancel)
-        counterpart = context.build(item)
+        traces = mirror_fiber_captures.Store(doc, resources, identity)
+        context = Construction(engine, doc, resources, rule, cancel, traces)
+        counterpart = context.build(doc.object(identity.owner))
         return contribution(context, counterpart, identity, guide, signature)
     except (ValueError, RuntimeError) as error:
+        item = doc.object(identity.owner)
         layer = guide_support.support(doc, item)
-        raise ValueError(
-            f"{item.name}: unplaceable mirrored VCP on guide layer {layer}. {error}"
-        ) from error
+        raise ValueError(f"{item.name}: unplaceable mirrored VCP on guide layer {layer}. {error}") from error
 
 
 def world_mesh(mesh, frame, cancel):
@@ -44,7 +43,9 @@ def contribution(ctx, item, identity, guide, signature):
     if item.base_state.kind == "SURFACE":
         original = ctx.assets[item.base_result.asset].mesh
         products[assets.key(signature, "TISSUE_BASE")] = world_mesh(original, row.frame, cancel)
-    return physical(item, identity, signature, products, base, faces)
+    result = physical(item, identity, signature, products, base, faces)
+    result.mirror_captures = ctx.traces.written
+    return result
 
 
 def physical(item, identity, signature, products, base, faces):
@@ -68,4 +69,6 @@ def retained(doc, resources, identity, signature):
     data = resources.skin[stage.data].arrays
     keys = [assets.key(signature, role) for role in ("TISSUE_BASE", "TISSUE_FINAL")]
     products = {k: resources.meshes[k].mesh for k in keys if k in stage.mirror_assets}
-    return physical(item, identity, signature, products, data["base_" + key], data["faces_" + key])
+    result = physical(item, identity, signature, products, data["base_" + key], data["faces_" + key])
+    result.mirror_captures = mirror_fiber_captures.retained(data, identity)
+    return result

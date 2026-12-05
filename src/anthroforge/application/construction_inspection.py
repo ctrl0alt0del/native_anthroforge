@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Any
 
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 
 from .curve_sources import world
 
@@ -14,7 +14,7 @@ def attachment(session: Any, item: Any) -> dict[str, Any]:
         owner_frame=dict(matrix=world(session.engine, session.document, item.id), available=True),
         transform_parent=item.parent,
         transform_parent_name=parent.name if parent else "",
-        bindings=[asdict(binding) for binding in item.bindings] if isinstance(item, Fiber) else [],
+        bindings=[asdict(binding) for binding in item.bindings] if isinstance(item, AttachedCurve) else [],
     )
 
 

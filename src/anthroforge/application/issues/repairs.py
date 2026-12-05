@@ -51,7 +51,7 @@ def retry(session: "Session", issue: Issue) -> tuple[str, ...]:
 
 
 def rebind_pin(session: "Session", issue: Issue) -> tuple[str, ...]:
-    return tuple(session.command("fiber.pins.repair", identities=[issue.id]))
+    return tuple(session.command("construction.curve.pins.repair", identities=[issue.id]))
 
 
 def register(session: "Session") -> None:

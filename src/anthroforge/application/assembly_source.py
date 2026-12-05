@@ -10,7 +10,7 @@ from typing import Any
 
 from anthroforge.core.document import Document
 
-from . import assembly_manifest
+from . import vcp_format
 from .storage import FORMAT, READ_VERSIONS, decode_document
 
 
@@ -34,7 +34,7 @@ def inspect(path: str, cancel: Any) -> Source:
             data = json.loads(archive.read("manifest.json"))
         require_format(data)
         scene = data["document"]
-        document = None if assembly_manifest.mixed(scene) else decode_document(scene)
+        document = compatible_document(scene)
         return Source(directory, target, str(original), digest, document, data)
     except Exception:
         directory.cleanup()
@@ -59,3 +59,8 @@ def snapshot(source: Path, target: Path, cancel: Any) -> str:
 def cancelled(cancel: Any) -> None:
     if cancel.is_set():
         raise ValueError("Anatomy import cancelled.")
+
+
+def compatible_document(scene):
+    vcp_format.require(scene, "assembly")
+    return decode_document(scene)

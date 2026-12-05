@@ -14,9 +14,7 @@ def test_neighborhood_includes_attached_fiber_without_changing_workspace(control
     controller.selection_view.select(target)
     before, cursor = session.document, session.history.cursor
     controller.neighborhood.inspect()
-    assert (
-        fiber.id in controller.neighborhood.members and curve not in controller.neighborhood.members
-    )
+    assert fiber.id == curve and curve in controller.neighborhood.members
     controller.viewport_view.saveCamera([0, 0, 0, 0, 0, 0, 12], False)
     assert session.document is before and session.history.cursor == cursor
     controller.neighborhood.restore()

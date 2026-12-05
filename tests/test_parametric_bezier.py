@@ -88,7 +88,7 @@ def test_fiber_preserves_bezier_path_and_sampling_then_follows_parent(session):
     np.testing.assert_allclose(
         path(session, fiber.id)[:, :3], before[:, :3] + [0, 0, 1], atol=1e-12
     )
-    np.testing.assert_array_equal(path(session, key), before)
+    assert key == fiber.id
 
 
 def test_bezier_segment_sampling_reports_incoming_attachment_lock(session):

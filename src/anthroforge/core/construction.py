@@ -6,7 +6,13 @@ from uuid import uuid4
 
 from .construction_values import integer as integer
 from .construction_values import validate_range as validate_range
-from .curve_engines import BezierSettings, GeodesicSettings, PathSettings, PolylineSettings, RoutingSettings
+from .curve_engines import (
+    BezierSettings,
+    GeodesicSettings,
+    PathSettings,
+    PolylineSettings,
+    RoutingSettings,
+)
 from .curve_uses import CurveUse
 from .entities import IDENTITY, validate_matrix
 from .guide_landmarks import GuideLandmark
@@ -47,6 +53,7 @@ class CurvePoint:
     junction: str = ""
     stacking_fixed: bool = False
     protected_crease: bool = False
+    clearance: float = 0.0
     guide: GuideLandmark | None = None
 
     def __post_init__(self) -> None:
@@ -55,6 +62,8 @@ class CurvePoint:
         modes = ("AUTO", "ALIGNED", "FREE", "VECTOR")
         if self.left_mode not in modes or self.right_mode not in modes:
             raise ValueError("Unknown Bézier handle mode.")
+        if not isfinite(self.clearance):
+            raise ValueError("Clearance must be finite.")
         if not isfinite(self.radius) or self.radius < 0 or not isfinite(self.tilt):
             raise ValueError("Curve radius must be nonnegative and radius/tilt finite.")
         if type(self.stacking_fixed) is not bool or type(self.protected_crease) is not bool:

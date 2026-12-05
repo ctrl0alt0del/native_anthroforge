@@ -4,8 +4,8 @@ from typing import Any
 
 from anthroforge.core.assembly import declaration
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.points import Anchor
+from anthroforge.core.fibers import AttachedCurve
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.results import EvaluationResult, Port
 from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.core.tissues import TissueVCP
@@ -33,9 +33,9 @@ def retained_provider(document: Any, resources: Any, reference: Any) -> Any:
 def locations(
     engine: Any, item: Any, provider: Any, meshes: Any, cancel: int, document: Any, batches: Any
 ) -> list[dict[str, Any]]:
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         return fiber_locations(item, provider, meshes, cancel)
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return [anchor_location(item, provider, meshes, cancel)]
     if isinstance(item, SCP):
         return scp_location(engine, item, provider, meshes, document)

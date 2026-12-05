@@ -70,13 +70,21 @@ def matching_depths(p: Any, guide: Any, layers: Any) -> LayerMapping:
 
 
 def record(p: Any, original: Any, changed: Any) -> Any:
+    if not p.layer_mapping:
+        return changed
     hits = guide_support.witnesses(changed)
+    if not hits and getattr(changed, "support_layer", "") in p.layer_mapping.mapping:
+        return replace(changed, support_layer=p.layer_mapping.mapping[changed.support_layer])
     if not hits or not p.layer_mapping.mapping:
         return changed
     layer = p.layer_mapping.mapping[hits[0].layer]
     p.mapping.changed.add(changed.id)
     if not p.layer_mapping.project:
         return guide_layer_edits.with_hits(changed, [replace(h, layer=layer) for h in hits])
+    return project_record(p, original, changed, layer)
+
+
+def project_record(p, original, changed, layer):
     points = assembly_layer_preview.source_positions(p, original)
     projected = guide_landmarks.snap(p.destination, p.available, points, layer=layer)
     frame = Frames(p.engine, p.source.document).world(original.id)
@@ -85,8 +93,10 @@ def record(p: Any, original: Any, changed: Any) -> Any:
 
 def projected_source(item: Any, hits: Any, frame: Any) -> Any:
     import numpy as np
+
     from anthroforge.core.construction import Curve
     from anthroforge.core.points import Point
+
     from . import guided_knots
 
     updated = guide_layer_edits.with_hits(item, hits)

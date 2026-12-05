@@ -5,10 +5,12 @@ import sys
 import numpy as np
 import pytest
 
-from anthroforge.application import quadwild_backend, quadwild_bundle, quadwild_steps
+from anthroforge.application import quadwild_backend, quadwild_bundle, quadwild_steps, skin_topology_capture
 from anthroforge.native.mesh import NativeCancellation
 from anthroforge.native.skin_guides import Guides
 from tests.conftest import CUBE
+from tests.test_skin_jobs import mock_builder
+from tests.test_tissue_workflow import assembly
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32" or not quadwild_bundle.location().is_dir(),
@@ -50,10 +52,8 @@ def test_patch_graph_failure_is_distinct_from_generic_failure(tmp_path):
         quadwild_steps.check_exit(1, log)
 
 
-def test_accepted_tissue_guides_reach_real_backend(session, tmp_path):
-    from anthroforge.application import skin_topology_capture
-    from tests.test_tissue_workflow import assembly
-
+def test_accepted_tissue_guides_reach_real_backend(session, tmp_path, monkeypatch):
+    mock_builder(monkeypatch)
     assembly(session)
     cancel = NativeCancellation(session.engine)
     captured = skin_topology_capture.capture(

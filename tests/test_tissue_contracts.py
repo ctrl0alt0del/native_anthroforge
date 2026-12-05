@@ -11,13 +11,14 @@ from anthroforge.application.transform_policy import require_object_transform
 from anthroforge.core import anatomical_surfaces
 from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.curve_engines import GeodesicSettings
-from anthroforge.core.guide_landmarks import GuideLandmark
 from anthroforge.core.curve_uses import CurveUse
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
+from anthroforge.core.fibers import Fiber
+from anthroforge.core.guide_landmarks import GuideLandmark
+from anthroforge.core.membranes import Membrane
 from anthroforge.core.points import Anchor, Point
 from anthroforge.core.results import EvaluationResult
-from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
 
@@ -27,7 +28,7 @@ def membrane_document():
     rows = tuple(guide_curve(bone, y) for y in (0, 1))
     boundary = guide_curve(bone, 0, closed=True)
     uses = tuple(CurveUse(row.id) for row in rows)
-    surface = Surface(curves=uses, guide_interior=rows[0].points[0].guide, guide_boundaries=(CurveUse(boundary.id),))
+    surface = Membrane(curves=uses, guide_interior=rows[0].points[0].guide, guide_boundaries=(CurveUse(boundary.id),))
     tissue = TissueVCP(source=surface.id)
     return Document(entities=(bone,), objects=(*rows, boundary, surface, tissue)), tissue
 
@@ -37,12 +38,13 @@ def guide_curve(bone, y, closed=False):
     for x, v in ((0, y), (1, y), (0.5, y + 0.25)):
         witness = GuideLandmark("guide", (0, 1, 2), (1, 0, 0), (x, v, 0), (bone.id,))
         points.append(CurvePoint(position=witness.position, guide=witness))
-    return Curve(tuple(points), engine_settings=GeodesicSettings(), closed=closed)
+    return Fiber(tuple(points), engine_settings=GeodesicSettings(), closed=closed)
 
 
 def test_anchor_and_membrane_preserve_generic_source_contracts():
     bone = SCP("Bone")
-    anchor = Anchor(binding=SurfaceBinding(SurfaceReference(bone.id)))
+    point = Point(guide=guide_curve(bone, 0).points[0].guide)
+    anchor = Anchor(source=point.id, guide=point.guide)
     document, tissue = membrane_document()
     assert isinstance(anchor, Point)
     assert isinstance(document.object(tissue.source), Surface)
@@ -59,7 +61,6 @@ def test_point_only_document_needs_no_dummy_scp():
 
 
 def test_guided_surface_rejects_an_ordinary_rail():
-    from anthroforge.core.construction import Curve
 
     document, tissue = membrane_document()
     first = document.objects[0]
@@ -72,7 +73,7 @@ def test_tissue_rejects_generic_surface_until_attached_conversion():
     document, tissue = membrane_document()
     original = document.object(tissue.source)
     generic = Surface(id=original.id, curves=original.curves)
-    with pytest.raises(ValueError, match="guided point"):
+    with pytest.raises(ValueError, match="Anchor, Fiber or Membrane"):
         replace(document, objects=(*document.objects[:-2], generic, tissue))
 
 
@@ -123,4 +124,4 @@ def test_typed_tissue_records_round_trip_without_runtime_handles():
     for item in document.objects:
         encoded = json.loads(json.dumps(object_codec.encode(item)))
         assert object_codec.decode(encoded) == item
-    assert storage.VERSION == 12 and {4, 5, 6, 7, 8, 9, 10}.issubset(storage.READ_VERSIONS)
+    assert storage.VERSION == 14 and {4, 5, 6, 7, 8, 9, 10}.issubset(storage.READ_VERSIONS)

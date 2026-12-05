@@ -8,10 +8,18 @@ from tests.test_fiber_editing import edited_point, second_surface
 from tests.test_junction_workflow import reference
 
 
+def second_curve(session, source):
+    points = session.document.object(source).points
+    key = session.command("curve.create", points=[dict(position=p.position) for p in points])
+    session.wait()
+    return key
+
+
 def connected(session):
     target, source = scene(session)
     other = second_surface(session, target)
-    a, b = bind(session, target, source), bind(session, other, source)
+    second = second_curve(session, source)
+    a, b = bind(session, target, source), bind(session, other, second)
     junction = session.command(
         "junction.create", source=reference(session, a.id), targets=[reference(session, b.id)]
     )
@@ -64,7 +72,7 @@ def test_follower_edit_rebinds_through_source_and_undo_is_atomic(session):
 
 def test_any_parent_choice_is_shared_after_source_publication(session):
     _, other, a, b, _ = connected(session)
-    session.command("fiber.binding.scope", **reference(session, b), scope="ANY_PARENT")
+    session.command("construction.curve.binding.scope", **reference(session, b), scope="ANY_PARENT")
     session.wait()
     assert bindings(session, a, b).capture_scope == "ANY_PARENT"
     edited_point(session, b, 0, [3, 0.1, 0.7])
@@ -74,7 +82,7 @@ def test_any_parent_choice_is_shared_after_source_publication(session):
 
 def test_explicit_binding_assignment_on_follower_updates_all_members(session):
     _, other, a, b, _ = connected(session)
-    session.command("fiber.binding.set", **reference(session, b), target=other)
+    session.command("construction.curve.binding.set", **reference(session, b), target=other)
     session.wait()
     assert_ready(session, a, b)
     assert bindings(session, a, b).target == other
@@ -82,7 +90,7 @@ def test_explicit_binding_assignment_on_follower_updates_all_members(session):
 
 def test_unbound_curve_cannot_own_a_mandatory_fiber_binding(session):
     target, source = scene(session)
-    fiber = bind(session, target, source)
+    fiber = bind(session, target, second_curve(session, source))
     before = session.document
     with pytest.raises(ValueError, match="bound fiber point"):
         session.command(
@@ -95,7 +103,7 @@ def test_unbound_curve_cannot_own_a_mandatory_fiber_binding(session):
 
 def test_bound_fiber_can_drive_ordinary_curve_and_roundtrip(session, tmp_path):
     target, source = scene(session)
-    fiber = bind(session, target, source)
+    fiber = bind(session, target, second_curve(session, source))
     session.command(
         "junction.create", source=reference(session, fiber.id), targets=[reference(session, source)]
     )
@@ -114,7 +122,7 @@ def test_manual_source_keeps_accepted_binding_until_explicit_evaluation(session)
     _, other, a, b, _ = connected(session)
     before = bindings(session, a, b)
     session.command("update_mode", entity=a, mode="MANUAL")
-    session.command("fiber.binding.set", **reference(session, a), target=other)
+    session.command("construction.curve.binding.set", **reference(session, a), target=other)
     session.wait()
     follower = session.document.object(b)
     assert follower.bindings[0].target == before.target and a in follower.result.pending

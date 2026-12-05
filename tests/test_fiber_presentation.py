@@ -13,6 +13,12 @@ from anthroforge.core.curve_engines import PolylineSettings
 from anthroforge.core.entities import IDENTITY
 from anthroforge.native import path_display, paths
 from tests.test_quick_fiber import cube, placed
+from tests.test_skin_jobs import mock_builder
+
+
+@pytest.fixture(autouse=True)
+def bounded_guide(monkeypatch):
+    mock_builder(monkeypatch)
 
 
 def line(session, closed=False):

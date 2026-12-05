@@ -3,7 +3,7 @@
 from typing import Any
 
 from anthroforge.core.curve_engines import RoutingSettings
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.routing_obstacles import references
 from anthroforge.core.scheduling import Workload
 
@@ -17,7 +17,7 @@ def kind(item: Any) -> str:
         return "curve_parametric"
     if isinstance(item.engine_settings, RoutingSettings):
         return "curve_routing"
-    return "fiber_path" if isinstance(item, Fiber) else "curve_path"
+    return "fiber_path" if isinstance(item, AttachedCurve) else "curve_path"
 
 
 def workload(session: Any, item: Any, document: Any) -> Workload:

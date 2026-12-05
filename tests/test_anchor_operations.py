@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from anthroforge.core.points import Anchor, Point
+from anthroforge.core.points import AttachedPoint, Point
 
 CUBE = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
 
@@ -15,7 +15,7 @@ def scene(session):
     session.wait()
     point = session.command("construction.point.create", position=[0, 0, 0.7])
     original = session.document.object(point)
-    anchor = session.command("anchor.create", source=point, parent=parent)["object_id"]
+    anchor = session.command("construction.point.attach", source=point, parent=parent)["object_id"]
     session.wait()
     assert anchor in session.document.registry.records, [j.error for j in session.scheduler.jobs]
     return parent, original, session.document.object(anchor)
@@ -30,13 +30,13 @@ def test_point_only_document_edit_undo_and_native_position(session):
     assert session.document.object(key).position == (1, 2, 3)
 
 
-def test_anchor_is_independent_point_with_retained_binding_and_one_undo(session):
+def test_attached_point_keeps_identity_with_retained_binding_and_one_undo(session):
     parent, original, anchor = scene(session)
-    assert isinstance(anchor, Anchor) and isinstance(anchor, Point)
-    assert anchor.id != original.id and session.document.object(original.id) == original
+    assert isinstance(anchor, AttachedPoint) and isinstance(anchor, Point)
+    assert anchor.id == original.id
     np.testing.assert_allclose(anchor.resolved_position, [0, 0, 0.7])
     session.navigate(-1)
-    assert anchor.id not in session.document.registry.records
+    assert session.document.object(anchor.id) == original
     session.navigate(1)
     session.wait()
     assert session.document.object(anchor.id).binding == anchor.binding
@@ -50,12 +50,12 @@ def test_parent_motion_updates_anchor_without_nearest_rebind(session):
     assert moved.result.status == "ready", moved.result.error
     assert moved.binding == anchor.binding and moved.result.revision > anchor.result.revision
     np.testing.assert_allclose(moved.resolved_position, [0, 0, 2.7])
-    assert session.document.object(original.id) == original
+    assert moved.id == original.id and moved.position == original.position
 
 
 def test_anchor_rebind_is_explicit_and_undoable(session):
     parent, _, anchor = scene(session)
-    session.command("anchor.rebind", target=anchor.id, parent=parent, position=[1, 0, 0.7])
+    session.command("construction.point.rebind", target=anchor.id, parent=parent, position=[1, 0, 0.7])
     session.wait()
     moved = session.document.object(anchor.id)
     assert moved.binding != anchor.binding, [j.error for j in session.scheduler.jobs]
@@ -70,7 +70,7 @@ def test_anchor_prevents_target_deletion_and_transform_bypass(session):
     parent, _, anchor = scene(session)
     with pytest.raises(ValueError, match="Rebind"):
         session.command("scp.delete", entity=parent)
-    with pytest.raises(ValueError, match="Anchor"):
+    with pytest.raises(ValueError, match="rebind|Anchor"):
         session.command("object.transform", target=anchor.id, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
     session.command("object.delete", target=anchor.id)
     session.command("scp.delete", entity=parent)

@@ -16,8 +16,17 @@ CONFIGURATION = frozenset(
 
 
 def create(
-    session: Any, source: str, name: str = "Tissue", preset: str = "MUSCLE", layer: str = ""
+    session: Any, source: str = "", name: str = "Tissue", preset: str = "MUSCLE", layer: str = "", fibers: list[str] | None = None
 ) -> str | dict[str, str]:
+    if fibers is not None:
+        from . import guide_membranes
+        if source:
+            raise ValueError("Choose an existing source or selected Fibers.")
+        return guide_membranes.tissue(session, fibers, name, preset, layer)
+    return create_from_source(session, source, name, preset, layer)
+
+
+def create_from_source(session, source, name, preset, layer):
     source_item = guided_creation.source(session, source, layer)
     item = definition(source_item, name, preset)
     tissue_policy.validate(item, session.document.registry.records)

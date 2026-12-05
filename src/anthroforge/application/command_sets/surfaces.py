@@ -1,7 +1,7 @@
 """Surfaces operation declarations; common execution lives in command_execution."""
 
 from .. import (
-    attached_creation,
+    guide_membranes,
     snap_tasks,
     surface_branch_operations,
     surface_correspondence,
@@ -18,7 +18,7 @@ COMMANDS = (
     edit("surface.snap.points", snap_tasks.confirm_samples),
     edit("surface.create", surface_operations.create),
     edit("surface.correspondence", surface_correspondence.configure),
-    edit("membrane.create", attached_creation.membrane),
+    edit("membrane.create", guide_membranes.create),
     edit("surface.update", surface_operations.update),
     edit("surface.source", surface_operations.source),
     edit("surface.sources", surface_sources.assign),

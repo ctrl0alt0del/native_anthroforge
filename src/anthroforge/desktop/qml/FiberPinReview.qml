@@ -18,7 +18,7 @@ UiDialog {
     function request(target) {
         curve=target; offset=0; selected=[];
         const args=target ? {curves:[target]} : {};
-        if(App.runtime.run("fiber.pins.check",args)) { open(); reload(); }
+        if(App.runtime.run("construction.curve.pins.check",args)) { open(); reload(); }
     }
     function reload() {
         const filters={provider:"fiber_pins.v1"};
@@ -57,7 +57,7 @@ UiDialog {
             UiButton { text:"Next"; enabled:dialog.offset+100<dialog.total; onClicked:{dialog.offset+=100;dialog.reload();} }
             Item { Layout.fillWidth:true }
             UiButton { text:"Cancel"; onClicked:dialog.close() }
-            UiButton { objectName:"applyFiberPinRepairs"; text:"Apply selected ("+dialog.selected.length+")"; enabled:dialog.complete && dialog.selected.length>0; onClicked:{const result=App.runtime.run("fiber.pins.repair",{identities:dialog.selected});if(result!==null && result!==undefined) dialog.close();} }
+            UiButton { objectName:"applyFiberPinRepairs"; text:"Apply selected ("+dialog.selected.length+")"; enabled:dialog.complete && dialog.selected.length>0; onClicked:{const result=App.runtime.run("construction.curve.pins.repair",{identities:dialog.selected});if(result!==null && result!==undefined) dialog.close();} }
         }
     }
 }

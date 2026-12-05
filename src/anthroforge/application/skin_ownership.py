@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.guide_landmarks import physical_contributors
 from anthroforge.core.mirroring import MirrorInstance, parse
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.skin_sources import Source
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
@@ -56,7 +56,7 @@ def targets(
     document: Any, owner: str, rule: str, warnings: set[str]
 ) -> tuple[tuple[str, str], ...]:
     item = document.object(owner)
-    if not isinstance(item, (Fiber, Anchor)):
+    if not isinstance(item, (AttachedCurve, AttachedPoint)):
         return tuple((key, rule) for key in construction(item)) + guided_targets(document, item, rule)
     result = []
     for key, ref in mirror_bindings.references(item):

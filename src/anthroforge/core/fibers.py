@@ -46,7 +46,7 @@ class FiberBinding:
 
 
 @dataclass(frozen=True, slots=True)
-class Fiber(Curve):
+class AttachedCurve(Curve):
     bindings: tuple[FiberBinding, ...] = ()
     attachment_asset: str = ""
     supports: tuple[CapturedSurface, ...] = ()
@@ -65,3 +65,15 @@ class Fiber(Curve):
         endpoints = {self.points[0].id, self.points[-1].id}
         if not self.closed and not endpoints.issubset(keys):
             raise ValueError("An open fiber requires both endpoint bindings.")
+
+
+@dataclass(frozen=True, slots=True)
+class Fiber(Curve):
+    """An independent geodesic with a material witness for every authored control."""
+
+    def __post_init__(self) -> None:
+        Curve.__post_init__(self)
+        if self.engine != "GEODESIC" or any(p.guide is None for p in self.points):
+            raise ValueError("A Fiber requires a guided geodesic at every control.")
+        if len({p.guide.layer for p in self.points}) != 1:
+            raise ValueError("A Fiber must belong to one guide layer.")

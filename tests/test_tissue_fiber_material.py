@@ -88,7 +88,7 @@ def test_explicit_base_binding_does_not_follow_inflation(session):
 def reject_unavailable_role(session, fiber, target):
     with pytest.raises(ValueError, match="provide"):
         session.command(
-            "fiber.binding.set",
+            "construction.curve.binding.set",
             curve=fiber.id,
             point=fiber.points[0].id,
             target=target,

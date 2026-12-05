@@ -6,8 +6,8 @@ from typing import Any
 from anthroforge.core import anatomical_surfaces
 from anthroforge.core.attachment_references import targets
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.points import Anchor
+from anthroforge.core.fibers import AttachedCurve
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.replacement_reviews import Change
 from anthroforge.core.results import Port
 from anthroforge.core.snapshot_definitions import same
@@ -145,7 +145,7 @@ def input_ports(document: Any, target: str, source: str = "") -> set[Port]:
     owners.update(bone.parent for bone in bones if bone.parent)
     graph = dependencies.graph(document)
     seeds = {port for port in graph if port.owner in owners}
-    if any(isinstance(item, Fiber) for item in dependents):
+    if any(isinstance(item, AttachedCurve) for item in dependents):
         for ref in surface_providers.references(document):
             seeds.update(anatomical_surfaces.inputs(ref))
     reads = dependencies.closure(graph, seeds)
@@ -165,9 +165,9 @@ def publish_changes(session: Any, candidate: Candidate, ports: set[Port]) -> Non
 
 
 def description(item: Any) -> str:
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         return "Recapture this Fiber's deformation supports and pins from its accepted shape."
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return "Recapture this Anchor on the same target from its accepted position."
     if isinstance(item, TissueVCP):
         return "Recapture target-relative tissue region goals on the same target."

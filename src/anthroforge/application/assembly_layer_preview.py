@@ -9,7 +9,13 @@ from anthroforge.core import guide_support
 from anthroforge.core.construction import Curve
 from anthroforge.core.surfaces import Surface
 
-from . import assembly_resources, geodesic_evaluation, guide_correspondence, guided_patches, skin_storage
+from . import (
+    assembly_resources,
+    geodesic_evaluation,
+    guide_correspondence,
+    guided_patches,
+    skin_storage,
+)
 from .object_frames import Frames
 
 
@@ -57,7 +63,7 @@ def compare(p: Any, doc: Any, resources: Any, item: Any) -> dict[str, Any]:
 def samples(p: Any, doc: Any, resources: Any, original: Any, item: Any) -> Any:
     cancel = getattr(p.cancel, "handle", 0)
     if isinstance(item, Curve):
-        path = geodesic_evaluation.evaluate(p.engine, doc, resources, item, cancel)
+        path = geodesic_evaluation.accepted_path(p.engine, doc, resources, item, cancel)
         resources.paths[item.result.asset] = path
         old = p.loaded.paths[original.result.asset].path.array()[:, :3]
         new = path.path.array()[:, :3]

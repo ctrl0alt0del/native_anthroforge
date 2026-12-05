@@ -1,14 +1,14 @@
 """Incoming anatomical binding references, independent of transform parenting and routing."""
 
-from .fibers import Fiber
-from .points import Anchor
+from .fibers import AttachedCurve
+from .points import AttachedPoint
 from .tissues import TissueVCP
 
 
 def targets(item: object) -> frozenset[str]:
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return frozenset((item.binding.reference.target,))
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         return frozenset(
             (
                 *(s.reference.target for s in item.supports),

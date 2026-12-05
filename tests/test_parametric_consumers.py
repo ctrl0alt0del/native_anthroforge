@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from anthroforge.application import curve_copy
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from tests.conftest import CUBE
 from tests.test_fiber_creation import bind, path
 from tests.test_junction_workflow import reference
@@ -25,14 +25,14 @@ def test_fiber_copy_is_exact_independent_and_follows_attachment(session, closed)
     before = path(session, key)
     fiber = bind(session, target, key)
     assert fiber.engine == "BEZIER" and fiber.closed == closed
-    assert not fiber.parametric_definition
+    assert fiber.parametric_definition is not None
     np.testing.assert_array_equal(path(session, fiber.id), before)
     session.command("scp.transform", entity=target, values=[0, 0, 1, 0, 0, 0, 1, 1, 1])
     session.wait()
     np.testing.assert_allclose(
         path(session, fiber.id)[:, :3], before[:, :3] + [0, 0, 1], atol=1e-12
     )
-    np.testing.assert_array_equal(path(session, key), before)
+    assert key == fiber.id
 
 
 def parametric_circle(session, closed):
@@ -47,9 +47,9 @@ def test_fiber_capture_uses_dispatched_resolution_and_endpoint_intent(session):
     imported(session)
     key = create(session, resolution=5)
     session.command("curve.parametric.configure", curve=key, changes=dict(resolution=11))
-    session.command("fiber.create", curve=key)
+    session.command("construction.curve.attach", curve=key)
     session.wait()
-    fiber = next(o for o in session.document.objects if isinstance(o, Fiber))
+    fiber = next(o for o in session.document.objects if isinstance(o, AttachedCurve))
     assert len(fiber.points) == 11, session.scheduler.errors
     assert {b.point for b in fiber.bindings} == {fiber.points[0].id, fiber.points[-1].id}
     np.testing.assert_array_equal(path(session, fiber.id), path(session, key))

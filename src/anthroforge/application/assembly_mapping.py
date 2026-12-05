@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from anthroforge.core import anatomical_surfaces, graph_records, numeric_properties
 from anthroforge.core.assembly import ExternalReference, ReferenceUse, declaration
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.results import Port
 from anthroforge.core.surface_references import SurfaceReference
 
@@ -83,7 +83,7 @@ class Mappings:
     def patch(self, original: Any, item: Any) -> Any:
         if getattr(original, "id", "") not in self.replacements:
             return self.outputs(original, item)
-        if isinstance(original, Fiber):
+        if isinstance(original, AttachedCurve):
             item = replace(item, support_policy=original.support_policy.remapped(self.surface))
         for ref in graph_records.references(original):
             if ref.path[0] == "support_policy":

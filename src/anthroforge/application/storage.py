@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from anthroforge.core.guiding_surface import GuideLayer, GuidingSurface, ROOT
-from anthroforge.core.skin_checkpoints import Checkpoint
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP, Attachment, AttachmentReceipt, Workspace
+from anthroforge.core.guiding_surface import ROOT, GuideLayer, GuidingSurface
 from anthroforge.core.junctions import decode as decode_junction
+from anthroforge.core.skin_checkpoints import Checkpoint
 from anthroforge.native.mesh import GeometryEngine
 
 from . import (
@@ -30,12 +30,13 @@ from . import (
     vcp_format,
 )
 from .construction_codec import control, entity_construction
-from .mirror_codec import fields as mirror_fields, snapshot as mirror_snapshot
+from .mirror_codec import fields as mirror_fields
+from .mirror_codec import snapshot as mirror_snapshot
 from .resources import Resources
 
 FORMAT = "anthroforge-project"
-VERSION = 13
-READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
+VERSION = 14
+READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
 STATE_RECORDS = (
     "entities",
     "controls",

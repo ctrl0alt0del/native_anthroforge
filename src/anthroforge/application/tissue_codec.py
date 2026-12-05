@@ -3,7 +3,7 @@
 from typing import Any
 
 from anthroforge.core.entities import Attachment
-from anthroforge.core.points import Anchor, Point
+from anthroforge.core.points import Anchor, AttachedPoint, Point
 from anthroforge.core.results import EvaluationResult
 from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
 from anthroforge.core.tissue_base import TissueBaseState
@@ -35,9 +35,11 @@ def point(kind: str, state: dict[str, Any]) -> Point:
 
     if state.get("guide") is not None:
         state["guide"] = GuideLandmark(**tuples(state["guide"]))
-    if kind == "anchor":
-        state["binding"] = binding(state["binding"])
+    if kind == "guide_anchor":
         return Anchor(**state)
+    if kind == "attached_point":
+        state["binding"] = binding(state["binding"])
+        return AttachedPoint(**state)
     return Point(**state)
 
 

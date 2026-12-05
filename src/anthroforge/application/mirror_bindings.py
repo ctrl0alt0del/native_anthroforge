@@ -4,16 +4,16 @@ from dataclasses import asdict, replace
 from typing import Any
 
 from anthroforge.core.entities import SCP
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.mirroring import MirrorInstance, SharedMirrorTarget
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import AttachedPoint
 from anthroforge.core.surface_references import SurfaceReference
 
 
 def references(item: Any) -> tuple[tuple[str, SurfaceReference], ...]:
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         return tuple((b.point, b.reference) for b in item.bindings)
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return (("binding", item.binding.reference),)
     if isinstance(item, SCP) and item.parent:
         return (

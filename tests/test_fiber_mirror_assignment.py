@@ -19,11 +19,11 @@ def reflected_support(session, assembly):
 def test_reflected_support_assignment_keeps_instance_edits_read_only(session, assembly):
     root, child, fiber = reflected_support(session, assembly)
     target = MirrorInstance(child, root).id
-    session.command("fiber.binding.set", curve=fiber.id, point=fiber.points[0].id, target=target)
+    session.command("construction.curve.binding.set", curve=fiber.id, point=fiber.points[0].id, target=target)
     session.wait()
     updated = session.document.object(fiber.id)
     assert updated.result.status == "ready", updated.result.error
     assert updated.bindings[0].target == child and updated.bindings[0].instance == root
     mirrored = MirrorInstance(fiber.id, root).id
     with pytest.raises(ValueError, match="read-only"):
-        session.command("fiber.binding.set", curve=mirrored, point=fiber.points[0].id, target=child)
+        session.command("construction.curve.binding.set", curve=mirrored, point=fiber.points[0].id, target=child)

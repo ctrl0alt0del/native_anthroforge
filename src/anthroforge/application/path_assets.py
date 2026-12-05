@@ -17,6 +17,8 @@ class PathAsset:
     diagnostics: Report | None = None
     guide_asset: str = ""
     guide_faces: Any = None
+    capture: Any = None
+    material: Any = None
 
 
 def evaluate(engine: GeometryEngine, curve: Curve, cancel: int = 0) -> PathAsset:

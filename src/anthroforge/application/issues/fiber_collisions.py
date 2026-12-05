@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from anthroforge.core import anatomical_surfaces
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.issues import Issue, evidence, fingerprint
 from anthroforge.core.object_registry import kind
 from anthroforge.core.results import Port
@@ -30,11 +30,11 @@ FIELDS = {
 }
 
 
-def fibers(document: Any) -> list[Fiber]:
+def fibers(document: Any) -> list[AttachedCurve]:
     return [
         o
         for o in document.objects
-        if isinstance(o, Fiber) and o.engine != "ROUTED" and o.result.asset
+        if isinstance(o, AttachedCurve) and o.engine != "ROUTED" and o.result.asset
     ]
 
 
@@ -130,7 +130,7 @@ def unavailable_surface(document: Any, ref: SurfaceReference, stamp: str, reason
 
 
 def query(
-    context: Context, items: list[Fiber], targets: tuple[SurfaceReference, ...], cancel: int
+    context: Context, items: list[AttachedCurve], targets: tuple[SurfaceReference, ...], cancel: int
 ) -> Any:
     handles, frames = surface_providers.inputs(
         context.engine, context.document, context.resources.meshes, targets
@@ -140,7 +140,7 @@ def query(
 
 
 def input_row(
-    context: Context, item: Fiber, targets: tuple[SurfaceReference, ...]
+    context: Context, item: AttachedCurve, targets: tuple[SurfaceReference, ...]
 ) -> path_collisions.CollisionPath:
     asset = context.resources.paths[item.result.asset]
     frame = curve_sources.world(context.engine, context.document, item.id)
@@ -154,7 +154,7 @@ def input_row(
 
 
 def finding(
-    context: Context, item: Fiber, hit: tuple[SurfaceReference, int], tolerance: float, stamp: str
+    context: Context, item: AttachedCurve, hit: tuple[SurfaceReference, int], tolerance: float, stamp: str
 ) -> Issue:
     target, segment = hit
     parent = context.document.object(target.target)
@@ -168,7 +168,7 @@ def finding(
     )
 
 
-def finding_identity(item: Fiber, target: SurfaceReference, stamp: str) -> dict[str, Any]:
+def finding_identity(item: AttachedCurve, target: SurfaceReference, stamp: str) -> dict[str, Any]:
     return dict(
         target=item.id,
         kind=kind(item),
@@ -180,7 +180,7 @@ def finding_identity(item: Fiber, target: SurfaceReference, stamp: str) -> dict[
     )
 
 
-def collision_evidence(item: Fiber, parent: Any, role: str, segment: int, tolerance: float) -> str:
+def collision_evidence(item: AttachedCurve, parent: Any, role: str, segment: int, tolerance: float) -> str:
     return evidence(
         segment=segment,
         tolerance_metres=tolerance,

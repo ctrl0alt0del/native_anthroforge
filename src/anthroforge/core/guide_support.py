@@ -16,6 +16,8 @@ def witnesses(item: Any) -> tuple[Any, ...]:
 
 def identity(item: Any, default: str = ROOT) -> str:
     layers = {hit.layer for hit in witnesses(item)}
+    if getattr(item, "support_layer", ""):
+        layers.add(item.support_layer)
     if len(layers) > 1:
         raise ValueError(f"{item.name} has landmarks on different guide layers.")
     return next(iter(layers), default)

@@ -97,7 +97,7 @@ def test_anchor_captures_mirror_and_blocks_removal(session, assembly):
     session.command("mirror.configure", target=root, enabled=True, shift=2)
     identity = MirrorInstance(child, root).id
     point = session.command("construction.point.create", position=[3, 0, 0])
-    result = session.command("anchor.create", source=point, parent=identity)
+    result = session.command("construction.point.attach", source=point, parent=identity)
     session.command("wait")
     anchor = session.document.object(result["object_id"])
     assert anchor.binding.reference == SurfaceReference(child, instance=root)
@@ -112,7 +112,7 @@ def test_plane_change_updates_bound_anchor_without_rebinding(session, assembly):
     root, child = assembly
     session.command("mirror.configure", target=root, enabled=True, shift=2)
     point = session.command("construction.point.create", position=[3, 0, 0])
-    result = session.command("anchor.create", source=point, parent=MirrorInstance(child, root).id)
+    result = session.command("construction.point.attach", source=point, parent=MirrorInstance(child, root).id)
     session.command("wait")
     before = session.document.object(result["object_id"])
     session.command("mirror.configure", target=root, shift=3)

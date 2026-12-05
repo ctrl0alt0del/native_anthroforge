@@ -54,12 +54,14 @@ def validate(records: tuple[Junction, ...], objects: tuple[Any, ...]) -> None:
 
 
 def validate_binding(junction: Junction, points: tuple[PointRef, ...], objects: Any) -> None:
-    from .fibers import Fiber
+    from .fibers import AttachedCurve
+
+    validate_guide_junction(points, objects)
 
     bound = {
         ref
         for ref in points
-        if isinstance(objects[ref.curve], Fiber)
+        if isinstance(objects[ref.curve], AttachedCurve)
         and any(b.point == ref.point for b in objects[ref.curve].bindings)
     }
     if bound and junction.source not in bound:
@@ -82,3 +84,16 @@ def edges(records: tuple[Junction, ...]) -> dict[Port, set[Port]]:
 
 def decode(value: dict[str, Any]) -> Junction:
     return Junction(PointRef(**value["source"]), value["id"])
+
+
+def validate_guide_junction(points, objects):
+    from .fibers import Fiber
+    from .guide_support import identity
+
+    curves = [objects[p.curve] for p in points]
+    if any(isinstance(c, Fiber) for c in curves):
+        if not all(isinstance(c, Fiber) for c in curves) or len({identity(c) for c in curves}) != 1:
+            raise ValueError("A Fiber junction requires Fibers on the same guide layer.")
+        values = {next(p.clearance for p in c.points if p.id == r.point) for c, r in zip(curves, points, strict=True)}
+        if len(values) != 1:
+            raise ValueError("A Fiber junction has one shared clearance.")

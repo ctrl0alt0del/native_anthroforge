@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from anthroforge.core.curve_conversion import ConversionSpec
 from anthroforge.core.curve_engines import decode
-from anthroforge.core.fibers import Fiber, FiberEdit
+from anthroforge.core.fibers import AttachedCurve, FiberEdit
 from anthroforge.core.jobs import Job
 from anthroforge.core.results import Port
 from anthroforge.core.routing_obstacles import graph as routing_graph
@@ -135,7 +135,7 @@ def capture(
 def compute(session: "Session", payload: Any, cancel: Any) -> path_assets.PathAsset:
     value, document, resources, preferences = payload
     candidate = convert(session.engine, value, cancel.handle)
-    if isinstance(candidate, Fiber):
+    if isinstance(candidate, AttachedCurve):
         edit = FiberEdit(value.source.result.asset, eligible(document, candidate.id))
         candidate = replace(candidate, edit=edit)
     return curve_evaluation.evaluate_item(
@@ -154,7 +154,7 @@ def preview_ports(document: Any, spec: ConversionSpec) -> set[Port]:
     candidate = replace(original, engine_settings=spec.settings)
     graph = routing_graph(document, candidate)
     inputs = {Port(original.id, "path")}
-    if isinstance(candidate, Fiber):
+    if isinstance(candidate, AttachedCurve):
         from .surface_providers import ports
 
         inputs |= ports(document, eligible(document, candidate.id))

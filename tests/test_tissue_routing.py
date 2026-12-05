@@ -6,17 +6,17 @@ import pytest
 from anthroforge.core.results import Port
 from anthroforge.core.routing_obstacles import references, targets
 from tests.test_automatic_routing import ready
-from tests.test_fiber_collision_issues import collisions
+from tests.test_fiber_collision_issues import collisions, scene
 from tests.test_fiber_creation import bind, path
-from tests.test_fiber_collision_issues import scene
 from tests.test_skin_jobs import mock_builder
 from tests.test_tissue_workflow import assembly, guided_bone
 
 
 def radial(session):
     bone = guided_bone(session)
-    point = session.command("construction.point.create", position=[0, 0, 0.5])
-    tissue = session.command("tissue.create", source=point, preset="CUSTOM")
+    point = session.command("construction.point.create", position=[0, 0, 0.5], guided=True)
+    anchor = session.command("anchor.create", source=point)["object_id"]
+    tissue = session.command("tissue.create", source=anchor, preset="CUSTOM")
     session.command("tissue.inflation", target=tissue, changes=dict(amount=0.3))
     session.wait()
     assert session.document.object(tissue).final_result.status == "ready"
@@ -127,8 +127,9 @@ def fail_final(monkeypatch, target):
 def test_failed_surface_keeps_unrelated_collision_evidence(session, monkeypatch):
     mock_builder(monkeypatch)
     bone, _ = scene(session)
-    point = session.command("construction.point.create", position=[0, 0, 0.5])
-    tissue = session.command("tissue.create", source=point, preset="CUSTOM")
+    point = session.command("construction.point.create", position=[0, 0, 0.5], guided=True)
+    anchor = session.command("anchor.create", source=point)["object_id"]
+    tissue = session.command("tissue.create", source=anchor, preset="CUSTOM")
     session.wait()
     fail_final(monkeypatch, tissue)
     session.command("evaluate", entities=[tissue])

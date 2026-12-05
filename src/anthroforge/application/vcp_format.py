@@ -2,8 +2,8 @@
 
 from typing import Any
 
-GUIDED = "layered_vcp_1"
-LEGACY = frozenset(("tissue", "mesh_vcp", "guided_vcp_1"))
+GUIDED = "layered_vcp_2"
+LEGACY = frozenset(("tissue", "mesh_vcp", "guided_vcp_1", "layered_vcp_1", "fiber", "anchor", "membrane"))
 
 
 def require(scene: dict[str, Any], scope: str = "main") -> None:

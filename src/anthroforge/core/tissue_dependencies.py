@@ -5,13 +5,13 @@ from collections.abc import Mapping
 from .anatomical_surfaces import inputs as surface_inputs
 from .object_outputs import output
 from .objects import ObjectRecord
-from .points import Anchor
+from .points import AttachedPoint
 from .results import Port
 from .tissues import TissueVCP
 
 
 def inputs(item: ObjectRecord, objects: tuple[ObjectRecord, ...]) -> set[Port]:
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         return surface_inputs(item.binding.reference)
     if isinstance(item, TissueVCP):
         records = {o.id: o for o in objects}

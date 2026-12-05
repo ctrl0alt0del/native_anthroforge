@@ -5,11 +5,11 @@ from typing import TYPE_CHECKING, Any
 from anthroforge.core.document import Document
 from anthroforge.core.entities import Workspace, descendants
 from anthroforge.core.fiber_presentation import decode as decode_fiber
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve, Fiber
 from anthroforge.core.image_presentation import decode as decode_image
 from anthroforge.core.inspection_views import decode_bookmark, decode_measurement
 from anthroforge.core.mirroring import source as mirror_source
-from anthroforge.core.points import Anchor
+from anthroforge.core.points import AttachedPoint
 
 if TYPE_CHECKING:
     from .session import Session
@@ -127,9 +127,9 @@ def associations(document: Document, target: str) -> set[str]:
 
 def object_anatomy(item: Any) -> set[str]:
     related = set(item.owners)
-    if isinstance(item, Fiber):
+    if isinstance(item, AttachedCurve):
         related.update(b.target for b in item.bindings)
-    if isinstance(item, Anchor):
+    if isinstance(item, AttachedPoint):
         related.add(item.binding.reference.target)
     return related
 

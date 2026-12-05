@@ -21,3 +21,9 @@ def eligible(document: Document, curve: str) -> tuple[SurfaceReference, ...]:
             )
         )
     )
+
+
+def require_independent(document: Document, curve: str, target: SurfaceReference) -> None:
+    reads = surface_providers.ports(document, (target,))
+    if Port(curve, "path") in dependencies.closure(dependencies.graph(document), reads):
+        raise ValueError("A Curve cannot attach to a surface that consumes its own path.")

@@ -13,11 +13,12 @@ def differential_fiber(session):
     )
     session.wait()
     bindings = endpoints(session.document.object(source), (first, second))
-    session.command("fiber.create", curve=source, bindings=bindings)
+    job = session.command("construction.curve.attach", curve=source, bindings=bindings)
     session.wait()
+    assert session.scheduler.registry.by_id[job].state == "succeeded", session.scheduler.registry.by_id[job].error
     session.command("scp.transform", entity=second, values=[1.5, 0, 1, 0, 0, 0, 1, 1, 1])
     session.wait()
-    return first, session.document.objects[-1].id
+    return first, source
 
 
 def endpoints(curve, parents):

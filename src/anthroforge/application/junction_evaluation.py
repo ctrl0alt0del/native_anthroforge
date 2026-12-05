@@ -27,7 +27,8 @@ def resolved(
 
 
 def definition(engine: Any, document: Any, resources: Any, item: Any) -> Any:
-    if not document.junctions:
+    from anthroforge.core.fibers import Fiber
+    if not document.junctions or isinstance(item, Fiber):
         return item
     links = {j.id: j for j in document.junctions}
     changed = item

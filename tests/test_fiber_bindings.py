@@ -11,7 +11,7 @@ from tests.test_fiber_editing import moved_fiber, second_surface
 
 
 def assign(session, fiber, point, target):
-    session.command("fiber.binding.set", curve=fiber, point=point, target=target)
+    session.command("construction.curve.binding.set", curve=fiber, point=point, target=target)
     session.wait()
     item = session.document.object(fiber)
     assert item.result.status == "ready", item.result.error
@@ -27,7 +27,7 @@ def test_structural_binding_add_remove_preserves_shape_and_undo(session):
     item = assign(session, key, point, target)
     assert len(item.bindings) == 3 and session.history.cursor == cursor + 1
     np.testing.assert_allclose(path(session, key), shape, atol=1e-12)
-    session.command("fiber.binding.remove", curve=key, point=point)
+    session.command("construction.curve.binding.remove", curve=key, point=point)
     session.wait()
     assert len(session.document.object(key).bindings) == 2
     session.navigate(-1)
@@ -53,7 +53,7 @@ def test_mandatory_binding_removal_rejected_without_a_partial_edit(session):
     fiber = bind(session, target, source)
     before = session.document
     with pytest.raises(ValueError, match="both endpoint"):
-        session.command("fiber.binding.remove", curve=fiber.id, point=fiber.points[0].id)
+        session.command("construction.curve.binding.remove", curve=fiber.id, point=fiber.points[0].id)
     assert session.document == before
 
 
@@ -101,7 +101,7 @@ def pending_project(session, location):
     fiber = bind(session, target, source)
     session.command("update_mode", entity=fiber.id, mode="MANUAL")
     point = fiber.points[1].id
-    session.command("fiber.binding.set", curve=fiber.id, point=point, target=target)
+    session.command("construction.curve.binding.set", curve=fiber.id, point=point, target=target)
     session.command("save", path=str(location), blocked_policy="wait")
     session.wait()
     return fiber, point

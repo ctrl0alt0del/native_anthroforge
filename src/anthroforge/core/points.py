@@ -21,7 +21,7 @@ class Point(ConstructionObject):
 
 
 @dataclass(frozen=True, slots=True)
-class Anchor(Point):
+class AttachedPoint(Point):
     binding: SurfaceBinding = field(kw_only=True)
     resolved_position: tuple[float, ...] = ()
     resolved_frame: tuple[float, ...] = ()
@@ -34,3 +34,20 @@ class Anchor(Point):
             raise ValueError("Resolved anchor position needs three finite coordinates.")
         if self.resolved_frame:
             validate_matrix(self.resolved_frame)
+
+
+@dataclass(frozen=True, slots=True)
+class Anchor(Point):
+    source: str = field(kw_only=True)
+    material_angle: float = 0.0
+    resolved_frame: tuple[float, ...] = ()
+    resolved_position: tuple[float, ...] = ()
+
+    def __post_init__(self) -> None:
+        Point.__post_init__(self)
+        if self.resolved_frame:
+            validate_matrix(self.resolved_frame)
+        if not isfinite(self.material_angle):
+            raise ValueError("Invalid guide frame orientation.")
+        if not self.source or self.guide is None:
+            raise ValueError("An Anchor requires a defining guided Point.")

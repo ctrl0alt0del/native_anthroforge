@@ -53,10 +53,10 @@ def test_shifted_plane_projects_to_the_authored_layer_triangle(session, monkeypa
         guiding_surface=SimpleNamespace(layer=lambda layer: SimpleNamespace(stage=stage))
     )
     resources = SimpleNamespace(skin={}, snapshot=lambda: SimpleNamespace(meshes={}, skin={}))
-    monkeypatch.setattr(guide_landmarks, "mesh", lambda d, r, layer: (layer, mesh))
-    context = Construction(session.engine, doc, resources, MirrorRule("plane", axis="Z", shift=0.25), 0)
+    monkeypatch.setattr(guide_landmarks, "mesh", lambda d, r, layer: (stage.asset, mesh))
+    context = Construction(session.engine, doc, resources, MirrorRule("plane", axis="Z", shift=0.25), 0, None)
     mapped = context.mapped(hit)
-    assert mapped.asset == mapped.layer == "raised"
+    assert mapped.asset == "upper" and mapped.layer == "raised"
     np.testing.assert_allclose(mapped.position, hit.position)
     assert context.mapped(hit) is mapped
 

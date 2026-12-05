@@ -106,15 +106,36 @@
     "arguments": {}
   },
   {
+    "operation": "fiber.create",
+    "arguments": {
+      "curve": "$rail1a"
+    },
+    "id": "rail1aFiber"
+  },
+  {
+    "operation": "fiber.create",
+    "arguments": {
+      "curve": "$rail1b"
+    },
+    "id": "rail1bFiber"
+  },
+  {
+    "operation": "fiber.create",
+    "arguments": {
+      "curve": "$edge1"
+    },
+    "id": "edge1Fiber"
+  },
+  {
     "operation": "surface.create",
     "arguments": {
       "kind": "LOFT",
       "curves": [
-        "$rail1a",
-        "$rail1b"
+        "$rail1aFiber",
+        "$rail1bFiber"
       ],
       "boundaries": [
-        "$edge1"
+        "$edge1Fiber"
       ],
       "interior": [
         0.02,
@@ -137,7 +158,7 @@
   {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$base1.objects.3.state.id",
+      "source": "$base1.objects.6.state.id",
       "name": "Layer 1",
       "preset": "MUSCLE"
     },
@@ -278,15 +299,36 @@
     "arguments": {}
   },
   {
+    "operation": "fiber.create",
+    "arguments": {
+      "curve": "$rail2a"
+    },
+    "id": "rail2aFiber"
+  },
+  {
+    "operation": "fiber.create",
+    "arguments": {
+      "curve": "$rail2b"
+    },
+    "id": "rail2bFiber"
+  },
+  {
+    "operation": "fiber.create",
+    "arguments": {
+      "curve": "$edge2"
+    },
+    "id": "edge2Fiber"
+  },
+  {
     "operation": "surface.create",
     "arguments": {
       "kind": "LOFT",
       "curves": [
-        "$rail2a",
-        "$rail2b"
+        "$rail2aFiber",
+        "$rail2bFiber"
       ],
       "boundaries": [
-        "$edge2"
+        "$edge2Fiber"
       ],
       "interior": [
         0.02,
@@ -313,7 +355,7 @@
   {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$base2.objects.8.state.id",
+      "source": "$base2.objects.14.state.id",
       "name": "Layer 2",
       "preset": "MUSCLE"
     },
@@ -394,9 +436,16 @@
     "arguments": {}
   },
   {
+    "operation": "fiber.create",
+    "arguments": {
+      "curve": "$rimpath"
+    },
+    "id": "rimFiber"
+  },
+  {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$rimpath",
+      "source": "$rimFiber",
       "name": "Guided rim",
       "preset": "RIM"
     },
@@ -414,14 +463,22 @@
         0,
         -0.55,
         0.35
-      ]
+      ],
+      "guided": true
     },
     "id": "point"
   },
   {
+    "operation": "anchor.create",
+    "arguments": {
+      "source": "$point"
+    },
+    "id": "bulkAnchor"
+  },
+  {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$point",
+      "source": "$bulkAnchor.object_id",
       "name": "Guided bulk",
       "preset": "CLOSED_BULK"
     },

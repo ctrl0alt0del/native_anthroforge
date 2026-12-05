@@ -4,7 +4,7 @@ from dataclasses import asdict
 from typing import Any
 
 from anthroforge.core.object_registry import kind
-from anthroforge.core.points import Anchor, Point
+from anthroforge.core.points import AttachedPoint, Point
 from anthroforge.core.reference_images import ReferenceImage
 from anthroforge.core.results import geometry_asset
 from anthroforge.native.comparison import fingerprint
@@ -49,7 +49,7 @@ def geometry(context: Any, item: Any, cancel: int) -> dict[str, Any]:
         asset = context.resources.images[item.source]
         return dict(kind="IMAGE", fingerprint=f"{asset.digest}:{item.width}:{item.height}")
     if isinstance(item, Point):
-        position = item.resolved_position if isinstance(item, Anchor) else ()
+        position = item.resolved_position if isinstance(item, AttachedPoint) else ()
         return dict(kind="POINT", fingerprint=str(position or item.position))
     key = geometry_asset(item)
     if key in context.resources.meshes:

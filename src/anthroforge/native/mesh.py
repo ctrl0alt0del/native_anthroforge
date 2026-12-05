@@ -4,6 +4,7 @@ import ctypes as c
 from pathlib import Path
 from threading import Event
 from typing import TYPE_CHECKING, Any
+from weakref import WeakValueDictionary
 
 import numpy as np
 
@@ -329,11 +330,22 @@ class Mesh:
             self.engine.library.af_mesh_release(self.handle)
 
 
+
+
 class NativeCancellation(Event):
+    _active = WeakValueDictionary()
+
+    @classmethod
+    def event(cls, handle: int) -> Event:
+        if not handle:
+            return Event()
+        return cls._active[handle]
+
     def __init__(self, engine: GeometryEngine) -> None:
         super().__init__()
         self.engine = engine
         self.handle = int(engine.library.af_cancel_create())
+        self._active[self.handle] = self
 
     def set(self) -> None:
         super().set()

@@ -5,7 +5,7 @@ from threading import Event
 import pytest
 
 from anthroforge.application import fiber_tasks, surface_jobs
-from anthroforge.core.fibers import Fiber
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.surfaces import Surface
 from tests.test_fiber_creation import scene
 from tests.test_path_lifecycle import point
@@ -31,7 +31,7 @@ def create(session, kind):
     target, source = scene(session)
     item = session.document.object(source)
     bindings = [dict(point=p.id, target=target) for p in (item.points[0], item.points[-1])]
-    return source, lambda: session.command("fiber.create", curve=source, bindings=bindings), Fiber
+    return source, lambda: session.command("construction.curve.attach", curve=source, bindings=bindings), AttachedCurve
 
 
 @pytest.mark.parametrize("kind", ["surface", "fiber"])
@@ -105,9 +105,9 @@ def test_fiber_history_does_not_accept_capture_from_later_parent_pose(session, m
     session.command("scp.transform", entity=target, values=[0, 0, 1, 0, 0, 0, 1, 1, 1])
     release.set()
     session.wait(5)
-    fiber = next(item for item in session.document.objects if isinstance(item, Fiber))
+    fiber = next(item for item in session.document.objects if isinstance(item, AttachedCurve))
     old = session.history.entries[origin].document
-    assert fiber.id not in old.registry.records
+    assert not isinstance(old.object(fiber.id), AttachedCurve)
     session.command("undo")
     session.wait(5)
     assert session.document.object(fiber.id).result.status == "ready"

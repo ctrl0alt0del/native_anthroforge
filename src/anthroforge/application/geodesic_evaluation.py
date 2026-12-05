@@ -20,3 +20,12 @@ def evaluate(engine: Any, document: Any, resources: Any, item: Any, cancel: int)
     previous = asset.path if asset and asset.guide_asset and asset.path.closed == item.path_closed else None
     path, faces = guided_paths.evaluate(mesh, frame, evaluated, cancel, previous)
     return path_assets.PathAsset(path, replace(item, result=EvaluationResult()), guide_asset=key, guide_faces=faces)
+
+
+def accepted_path(engine, document, resources, item, cancel):
+    from anthroforge.core.fibers import Fiber
+
+    from . import guide_fibers
+
+    operation = guide_fibers.evaluate if isinstance(item, Fiber) else evaluate
+    return operation(engine, document, resources, item, cancel)

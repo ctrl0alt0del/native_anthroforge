@@ -20,25 +20,30 @@ class CreationSelection:
         context = self.signature()
         self.pending = None
         result = self.controller.run(operation, arguments)
-        if isinstance(result, str) and result in self.controller.session.document.registry.authored:
-            self.accept(result)
+        key = result.get("object_id") if isinstance(result, dict) else result
+        immediate = not isinstance(result, dict) or not result.get("job_id")
+        if immediate and isinstance(key, str) and key in self.controller.session.document.registry.authored:
+            self.accept(key)
             return result
-        registry = self.controller.session.scheduler.registry
-        job = registry.by_id.get(result.get("job_id") if isinstance(result, dict) else result)
-        target = created_target(result, job)
+        target = self.job_target(result)
         if target:
-            self.pending = context, target
+            self.pending = context, target, type(self.controller.session.document.registry.authored.get(target))
             self.synchronize()
         return result
+
+    def job_target(self, result):
+        registry = self.controller.session.scheduler.registry
+        job = registry.by_id.get(result.get("job_id") if isinstance(result, dict) else result)
+        return created_target(result, job)
 
     def synchronize(self):
         if self.pending is None:
             return
-        context, target = self.pending
+        context, target, original_type = self.pending
         session = self.controller.session
         if context != self.signature():
             self.pending = None
-        elif target in session.document.registry.records:
+        elif (item := session.document.registry.authored.get(target)) and type(item) is not original_type:
             if session.history.before is None:
                 self.accept(target)
         elif not session.scheduler.registry.matching("output", (target,)):

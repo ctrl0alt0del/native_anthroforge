@@ -11,6 +11,8 @@ Each guide vertex captures one unit-weight frame at the closest point on the tri
 
 Each destination is evaluated from the immutable capture. Only the transition check reads the previous guide and its colliders. Restoring the capture pose therefore restores the guide. Undo, redo and downstream invalidation use the standard publication transaction.
 
+The proposed Fiber pin consumer reads the accepted layer-0 mesh at this publication boundary. [Fiber pin attachment specification](fiber-guide-attachments.md)
+
 An older guide definition upgrades at its last accepted guide and source pose on its first successful transport. Its saved per-face contributor masks supply the candidates. Legacy definitions missing the source snapshot or contributor masks use the regular construction path. A changed indexed attachment domain requires recapture or rebuild.
 
 ## Evidence and limits

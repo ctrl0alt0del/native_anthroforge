@@ -10,6 +10,8 @@ Both sources use the nearest published release tag on main’s first-parent hist
 | **Full build** | Create a fresh checkout, rebuild, run native CTest, the complete default pytest suite and relocated desktop acceptance, verify the artifacts and install only after qualification passes. The qualification receipt and raw results identify the branch and commit. |
 | **Rebuild dev binaries** | Compile the selected source with the Windows development CMake preset in a fresh build directory. Replace the primary project’s `build/dev/bin` after successful compilation and retain the previous directory at the path printed in the log. This action runs independently of portable packaging and qualification. |
 
+Quick and Full use an explicit `AF_AVBD_BUNDLE` or `AF_AVBD_SOURCE` when provided. Otherwise Branch Builds looks for the solver in the selected version’s installed portable. On the first build of a version, it searches earlier published releases on main’s first-parent history, starting with the nearest. Packaging checks the previous bundle’s manifest and file hashes before reuse. A machine with no installed solver needs one of the two explicit inputs.
+
 `tools/package.ps1` runs Quick from published main. For a formal main-only RC with qualification and promotion as separate commands, use the procedure below.
 
 ## Cut and qualify a candidate

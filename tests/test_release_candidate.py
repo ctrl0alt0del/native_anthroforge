@@ -1,5 +1,6 @@
 """Exercise the release gate with local Git remotes and small portable payloads."""
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -425,3 +426,69 @@ def test_quick_skips_an_already_installed_commit_with_its_source_archive(repo, t
     assert not portable_update.already_installed(folder.parent, revision)
     (folder.parent / "AnthroForge-0.4.6-source.zip").touch()
     assert portable_update.already_installed(folder.parent, revision)
+
+
+@pytest.fixture
+def new_release(repo):
+    import branch_builds
+
+    _, origin, work = repo
+    commit(origin, "feature", "new release")
+    git(origin, "tag", "v0.4.7")
+    branch_builds.refresh(work)
+    return work, work / "dist", branch_builds.revision(work)
+
+
+def install_solver(dist, version):
+    from portable_update import installed_runtime
+
+    bundle = installed_runtime(dist, version) / "avbd"
+    worker = "tools/runtime/skin/application_worker.py"
+    data = b"fixture solver"
+    record = dict(size=len(data), sha256=hashlib.sha256(data).hexdigest())
+    write_json(bundle / "manifest.json", dict(schema=1, revision="fixture", files={worker: record}))
+    (bundle / worker).parent.mkdir(parents=True)
+    (bundle / worker).write_bytes(data)
+    return bundle
+
+
+@pytest.mark.parametrize("mode", ["quick", "full"])
+def test_new_release_verifies_previous_published_solver(new_release, mode, monkeypatch, tmp_path):
+    from avbd_reuse import configured
+    from portable_update import installed_inputs
+
+    work, dist, revision = new_release
+    previous = install_solver(dist, "0.4.6")
+    install_solver(dist, "0.4.8")
+    env = {}
+    installed_inputs(work, env, dist, revision, mode)
+    assert env["AF_AVBD_BUNDLE"] == str(previous) and "AF_PORTABLE_INSTALLED_AVBD" not in env
+    monkeypatch.setenv("AF_AVBD_BUNDLE", env["AF_AVBD_BUNDLE"])
+    assert configured(tmp_path / "reused")
+    (previous / "tools/runtime/skin/application_worker.py").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Qualified AVBD bundle changed"):
+        configured(tmp_path / "rejected")
+
+
+def test_quick_prefers_current_install_and_respects_explicit_solver(new_release):
+    from portable_update import installed_inputs
+
+    work, dist, revision = new_release
+    previous = install_solver(dist, "0.4.6")
+    current = install_solver(dist, "0.4.7")
+    env = {}
+    installed_inputs(work, env, dist, revision, "quick")
+    assert env["AF_PORTABLE_INSTALLED_AVBD"] == env["AF_AVBD_BUNDLE"] == str(current)
+    for override in ({"AF_AVBD_SOURCE": "solver"}, {"AF_AVBD_BUNDLE": str(previous)}):
+        env = override.copy()
+        installed_inputs(work, env, dist, revision, "quick")
+        assert env.items() >= override.items() and "AF_PORTABLE_INSTALLED_AVBD" not in env
+        assert ("AF_AVBD_BUNDLE" in env) == ("AF_AVBD_BUNDLE" in override)
+
+
+def test_missing_installed_solver_names_supported_inputs(new_release):
+    from portable_update import installed_inputs
+
+    work, dist, revision = new_release
+    with pytest.raises(ValueError, match="AF_AVBD_BUNDLE or AF_AVBD_SOURCE"):
+        installed_inputs(work, {}, dist, revision, "quick")

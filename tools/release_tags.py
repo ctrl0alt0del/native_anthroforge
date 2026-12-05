@@ -37,9 +37,15 @@ def versions_by_commit(root):
     return result
 
 
-def main_version(root, commit):
+def main_versions(root, commit):
     versions = versions_by_commit(root)
     for ancestor in git(root, "rev-list", "--first-parent", commit).splitlines():
         if ancestor in versions:
-            return max(versions[ancestor])[1]
+            yield from (version for _, version in sorted(versions[ancestor], reverse=True))
+
+
+def main_version(root, commit):
+    version = next(main_versions(root, commit), None)
+    if version:
+        return version
     raise ValueError("Publish a release tag such as 0.4.6 on main to enable builds.")

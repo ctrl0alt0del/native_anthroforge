@@ -13,6 +13,7 @@ from PySide6.QtCore import QLockFile
 from release_candidate import build_environment, git, primary_dist, qualification_receipt
 from release_evidence import archive_name
 from release_install import install, under_lock
+from release_tags import main_versions
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,11 +47,30 @@ def worker_source(root, bundle):
     return ""
 
 
-def installed_inputs(root, env, runtime, mode):
-    if not (env.get("AF_AVBD_BUNDLE") or env.get("AF_AVBD_SOURCE")) and (runtime / "avbd").is_dir():
-        env["AF_AVBD_BUNDLE"] = str(runtime / "avbd")
-        if mode == "quick":
-            env["AF_PORTABLE_INSTALLED_AVBD"] = env["AF_AVBD_BUNDLE"]
+def installed_runtime(dist, version):
+    return dist / version / "AnthroForge.dist/anthroforge/_runtime"
+
+
+def installed_avbd(root, dist, revision):
+    current = installed_runtime(dist, revision["version"]) / "avbd"
+    if current.is_dir():
+        return current
+    for version in main_versions(root, revision["main"]):
+        bundle = installed_runtime(dist, version) / "avbd"
+        if bundle.is_dir():
+            return bundle
+    raise ValueError("No installed AVBD bundle found on the release history of main. "
+                     "Set AF_AVBD_BUNDLE or AF_AVBD_SOURCE to supply the qualified solver.")
+
+
+def installed_inputs(root, env, dist, revision, mode):
+    runtime = installed_runtime(dist, revision["version"])
+    if not (env.get("AF_AVBD_BUNDLE") or env.get("AF_AVBD_SOURCE")):
+        bundle = installed_avbd(root, dist, revision)
+        env["AF_AVBD_BUNDLE"] = str(bundle)
+        if mode == "quick" and bundle == runtime / "avbd":
+            env["AF_PORTABLE_INSTALLED_AVBD"] = str(bundle)
+        print(f"Using installed AVBD bundle: {bundle}", flush=True)
     if (runtime / "quadwild").is_dir():
         env["AF_QUADWILD_INPUT"] = str(runtime / "quadwild")
     if env.get("AF_AVBD_BUNDLE") and not env.get("AF_AVBD_SOURCE"):
@@ -75,9 +95,8 @@ def inputs(root, source, attempt, revision, mode):
         AF_RC_REVISION=revision["commit"],
         AF_BUILD_VERSION=revision["version"],
     )
-    runtime = primary / "dist" / revision["version"] / "AnthroForge.dist/anthroforge/_runtime"
     if mode != "native":
-        installed_inputs(root, env, runtime, mode)
+        installed_inputs(root, env, primary / "dist", revision, mode)
     return env
 
 

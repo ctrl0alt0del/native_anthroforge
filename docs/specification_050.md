@@ -3,8 +3,9 @@
 **Status: Confirmed product requirements — not implemented.**
 Consolidated 2026-10-29 from the Muscle Paint interview through Q45. This document
 defines behavior, not a qualified reconstruction algorithm or implementation plan.
-No package version, project schema or existing computation changes with this delivery.
-Research and experimental algorithm choices must remain distinguishable from this contract.
+The workbench review on 2026-12-06 clarified tool feedback and superseded the
+earlier rules for closed paths and missed fit tolerances. Research and experimental
+algorithm choices must remain distinguishable from this contract.
 
 ## 1. Outcome and existing contracts
 
@@ -58,9 +59,10 @@ boundary point. Use explicit junction identities and the existing root constrain
 Ambiguous proposals, such as crossing the entire main area or meeting multiple roots,
 are highlighted for direct viewport choice before generation.
 
-Keep existing restrictions: no nested branches, no closed branching and no overlapping
-root intervals. Closed **unbranched** strokes/loops are supported through explicit
-closure. Crossing the start of a stroke does not silently close it.
+Reject closed Muscle Paint paths, including unbranched loops, with a message that
+identifies the closed stroke and asks the user to open it. Preserve the draft for
+correction. Ordinary closed Curves remain supported. Nested branches, closed
+branching and overlapping root intervals are also unsupported.
 
 Disconnected strokes block both Generate and Update. Do not silently omit strokes,
 create separate membranes, reinterpret unsupported topology or publish a mismatching
@@ -107,10 +109,9 @@ endpoints distributed across them. A strip may span multiple SCPs; each endpoint
 to its appropriate surface. Do not force the whole strip onto one bone.
 
 Show proposed locations and targets and permit region adjustments. A missing valid end
-support leaves the painting unfinished; do not attach it to a distant bone. Branch roots
-use the existing shared-junction behavior. For a closed loop, the starting cross-section
-provides the default binding region; users may move it or add regions. Do not attach the
-whole loop to all covered surfaces.
+support leaves the painting unfinished. Highlight the affected end strip in the
+viewport and explain which attachment is required beside the tool's primary action.
+Branch roots use the existing shared-junction behavior.
 
 Use the existing confirmed exterior-placement and retained-material-binding policies.
 Preview contacts and confirmed bindings remain distinct. Preserve current source roles,
@@ -123,6 +124,11 @@ one. Both are explicit actions. Strokes only edit the paint draft until that act
 they do not repeatedly rebuild document construction. Do not add a mandatory separate
 Preview/Accept stage.
 
+Keep Generate and Update in the same place in the active tool, with the current
+painting name and any next action beside the button. When generation succeeds, select
+the generated Membrane and offer **Create Tissue** as a separate action. Keep a visible
+way to exit the active tool and return focus to its entry point on exit.
+
 Each Generate or Update is one undo action:
 
 - Undo Generate removes the Membrane and Fibers created by that generation, without
@@ -132,8 +138,9 @@ Each Generate or Update is one undo action:
   users can still undo individual strokes one by one.
 - Individual paint strokes and depth gestures remain undoable.
 
-Failure retains the preceding valid output. Keep the attempted result and its diagnostics
-available for understanding a failed fit, clearly distinct from published geometry.
+A structural failure retains the preceding valid output. Show the affected stroke
+or strip and the specific reason. When a structurally valid result is published with
+fit findings, show which targets it missed beside the new result.
 Use the existing coherent undo/lifecycle infrastructure; these requirements do not
 authorize competing histories or publication outside the coordinator.
 
@@ -178,7 +185,7 @@ silently relax either tolerance.
 
 | Finding | Generate/Update behavior |
 | --- | --- |
-| Requested approximation accuracy not reached | Block; retain prior output and show the best attempted result/mismatch. User refines paint or explicitly relaxes tolerance. |
+| Requested spatial or directional accuracy not reached | Publish a structurally valid result with an advisory finding for each missed target. Show the measured mismatch and requested tolerance. |
 | Missing required binding, disconnected strokes, unresolved branch ambiguity or unsupported topology | Block with a specific actionable explanation. |
 | Bone penetration | Allow generation/update and report an advisory Issue. |
 
@@ -197,8 +204,10 @@ implementation must not claim a certified maximum without evidence supporting th
 | Continued repainting after Tissue creation | Creating Tissue discards paint in 0.5.0. |
 | Bone penetration blocks generation | Advisory Issue; creation/update allowed. |
 | Undo generation also undoes paint | Painting and individual stroke history remain. |
-| Painting over a bone continuously glues the whole sheet to it | Contacts establish shape; explicit endpoint strips/loop regions/junctions establish attachments. |
+| Painting over a bone continuously glues the whole sheet to it | Contacts establish shape; explicit endpoint strips and junctions establish attachments. |
 | Any screen overlap implies stroke merging | Same physical sheet and compatible axial flow are required. |
+| Explicit closure produces an unbranched Muscle Paint loop | Closed Muscle Paint paths block generation. |
+| Missing a fit tolerance blocks publication | Spatial and directional misses are advisory when the result is structurally valid. |
 
 ## 10. Research and future implementation acceptance
 
@@ -206,12 +215,14 @@ Research must first inventory the addon's sparse fiber planner and native smooth
 fitter; qualify their applicability rather than claiming arbitrary painted surfaces are
 already solved. See [Muscle Paint research](muscle_paint_050_research.md).
 
-Future implementation evidence must cover open and explicit closed paintings, multi-SCP
+Future implementation evidence must cover open paintings, rejection of closed paths, multi-SCP
 attachments, genuine branches, narrow areas, crossing/opposite strokes, camera changes,
 thin-bone back faces, gaps with background bones, depth adjustment and target restrictions.
 Compare the actual reconstructed loft against the paint in position and direction,
 including independent holdout samples and multiple views. Validate generation failure,
-warning-only penetration, each undo/discard transition, cancellation and stale inputs.
+warning-only penetration and fit misses, each undo/discard transition, cancellation and
+stale inputs. Verify that a first-time user can locate Generate, identify an attachment
+to fix, and find Create Tissue on the generated Membrane.
 
 Desktop and headless results must agree through shared policies. Profile capture,
 projection, fitting, validation, publication and retained resources separately. Numerical

@@ -11,7 +11,7 @@ Each guide vertex captures one unit-weight frame at the closest point on the tri
 
 Each destination is evaluated from the immutable capture. Only the transition check reads the previous guide and its colliders. Restoring the capture pose therefore restores the guide. Undo, redo and downstream invalidation use the standard publication transaction.
 
-The proposed Fiber pin contract supports any guide layer. Pins bound to the skeletal guide read the corrected mesh published here. Pins bound to a higher layer read that layer’s own accepted output after its prerequisites resolve. Bone meshes used in this private correction are ineligible as Fiber routing obstacles. [Fiber pin attachment specification](fiber-guide-attachments.md)
+The agreed Fiber contract uses every vertex of its accepted geodesic path. A Fiber on the skeletal guide gathers from the corrected mesh published here. A Fiber on a higher layer waits for that layer’s own accepted output. The guide publisher owns all private replay steps and bone contacts. [Guide-only VCP sources and construction attachments](fiber-guide-attachments.md)
 
 An older guide definition upgrades at its last accepted guide and source pose on its first successful transport. Its saved per-face contributor masks supply the candidates. Legacy definitions missing the source snapshot or contributor masks use the regular construction path. A changed indexed attachment domain requires recapture or rebuild.
 

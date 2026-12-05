@@ -2,6 +2,8 @@
 
 Proposed requirements for the next VCP model. The names **Guiding Surface** and **Guided** are provisional.
 
+The later attachment specification revises the creation rule in item 3 below and the update behavior for geodesic Fibers. It establishes Anchor, Fiber and Membrane as the eligible VCP sources and defines when a captured Fiber moves with its guide. [Agreed attachment specification](fiber-guide-attachments.md)
+
 The [architecture design](guided-vcp-architecture.md) maps the agreed behavior to document ownership, geometry workers, authoring commands, persistence and release checks.
 
 ## Project model

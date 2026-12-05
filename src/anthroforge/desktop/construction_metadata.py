@@ -29,6 +29,20 @@ def describe(session, item):
     return result
 
 
+def tissue_action(row):
+    if row.get("readonly"):
+        return dict(available=False, reason="The selected object is read-only.")
+    if row.get("tissue_presets") and not row.get("is_tissue"):
+        return dict(available=True, reason="")
+    if row.get("kind") == "CURVE" and row.get("engine") == "GEODESIC":
+        return dict(available=False, reason="Create a Fiber from this geodesic Curve first.",
+                    route="FIBER")
+    if not row.get("id"):
+        return dict(available=False, reason="Select an Anchor, Fiber, or Membrane.")
+    return dict(available=False, route="GUIDE",
+                reason="Select an Anchor, Fiber, or Membrane, or paint a boundary in Guide.")
+
+
 def image_metadata(session, item):
     return dict(
         source=item.source,

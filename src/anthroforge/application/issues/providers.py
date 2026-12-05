@@ -1,7 +1,7 @@
 """Current object checks; no geometry computation or automatic repairs."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from threading import Event
 from typing import Any
 
@@ -59,8 +59,13 @@ def entity_source(document: Document, scope: str) -> Any:
         getattr(value, "status", ""),
         getattr(value, "error", ""),
         getattr(value, "pose_revision", 0),
-        (getattr(result, "pending", ()), getattr(value, "diagnostics", ())),
+        evaluation_findings(result, value),
     )
+
+
+def evaluation_findings(result: Any, value: Any) -> Any:
+    diagnostics = tuple(asdict(diagnostic) for diagnostic in getattr(value, "diagnostics", ()))
+    return getattr(result, "pending", ()), diagnostics
 
 
 def entity_scopes(document: Document) -> set[str]:

@@ -36,6 +36,12 @@ class SelectionView(QObject):
     def selectedData(self) -> Any:
         return self.controller.scene_projection.selected
 
+    @Property("QVariantMap", notify=changed)
+    def tissueAction(self) -> Any:
+        from ..construction_metadata import tissue_action
+
+        return tissue_action(self.selectedData)
+
     @Property(QObject, constant=True)
     def sceneChoices(self) -> Any:
         return self.controller.scene_projection.view
@@ -91,6 +97,17 @@ class SelectionView(QObject):
             or self.controller.construction.records.get(target)
             or self.controller.mirror_records.get(target, {})
         )
+
+    @Slot(str, str, str)
+    def rename(self, target: str, name: str, operation: str) -> None:
+        row = self.objectRecord(target)
+        document = self.controller.session.document
+        if not row or row.get("readonly") or target not in document.registry.records:
+            return
+        if operation == "scp" and target in document.index.entities:
+            self.controller.run("scp.rename", dict(entity=target, name=name))
+        elif operation == "object" and (row.get("is_tissue") or row.get("is_construction")):
+            self.controller.run("object.rename", dict(target=target, name=name))
 
     @Slot("QVariantList", "QVariantList", int, bool, float, result="QVariantMap")
     @Slot("QVariantList", "QVariantList", int, bool, float, bool, result="QVariantMap")

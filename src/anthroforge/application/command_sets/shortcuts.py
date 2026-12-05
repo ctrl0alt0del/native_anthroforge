@@ -6,6 +6,8 @@ from ..shortcut_inspection import operations
 
 COMMANDS = (
     edit("driver.create", driving_operations.create),
+    edit("driver.create_from_property", driving_operations.create_from_property),
+    edit("driver.link_property", driving_operations.link_property),
     edit("driver.configure", driving_operations.configure),
     edit("driver.value", driving_operations.set_value),
     edit("driver.remove", driving_operations.remove),

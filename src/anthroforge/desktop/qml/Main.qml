@@ -32,6 +32,7 @@ ApplicationWindow {
     readonly property bool modalOpen: skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || surfaceGrouping.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || importOptions.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
     readonly property int activeJobCount: App.activityModel.activeCount
     readonly property bool jobFailed: App.activityModel.hasFailures
+    readonly property bool guideToolActive: App.drawingTools.state.guide_active || false
     function inspectScene(): string { return viewport.inspectScene(); }
     function saveProject() {
         viewport.forceActiveFocus();
@@ -51,7 +52,7 @@ ApplicationWindow {
     Action { id: assemblyAction; text: "Import Anatomy from Project…"; enabled: !window.modalOpen && !App.runtime.state.editing && !App.runtime.state.waiting; onTriggered: assemblyFile.open() }
     Action { id: undoAction; text: "Undo"; enabled: !window.modalOpen && !window.typing; onTriggered: App.runtime.run("undo",{}) }
     Action { id: redoAction; text: "Redo"; enabled: !window.modalOpen && !window.typing; onTriggered: App.runtime.run("redo",{}) }
-    Action { id: tissueAction; text: "Create Tissue"; enabled: !window.modalOpen && !App.runtime.state.waiting && !App.selection.selectedData.readonly && !!App.selection.selectedData.tissue_presets?.length; onTriggered: App.construction.createConstruction("tissue.create",{source:App.selection.selectedData.id}) }
+    Action { id: tissueAction; text: "Create Tissue"; enabled: !window.modalOpen && !App.runtime.state.waiting && (App.selection.tissueAction.available || false); onTriggered: App.construction.createConstruction("tissue.create",{source:App.selection.selectedData.id}) }
     header: ColumnLayout {
         spacing: 0
         Rectangle {
@@ -107,7 +108,7 @@ ApplicationWindow {
                             onTriggered: App.construction.createSheetVcp()
                         }
                         UiMenuItem { text:"Surface from selection"; enabled:App.construction.surfaceAction.enabled; onTriggered:App.construction.createSurface("AUTO") }
-                        UiMenuItem { action:tissueAction }
+                        UiMenuItem { action:tissueAction; detail:App.selection.tissueAction.reason || "" }
                         UiMenuItem { text:"Reference image…"; onTriggered:imageFile.request("",viewport.imageAlignmentAxis) }
                     }
                     UiMenu {
@@ -145,7 +146,7 @@ ApplicationWindow {
         handle: Rectangle { implicitWidth: 4; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : "#1b1c1f" }
         Rectangle {
             id:navigationPane; visible:!App.workbench.focusEditor
-            SplitView.preferredWidth: App.workbench.paneWidth("navigation",210); SplitView.minimumWidth: 195; SplitView.maximumWidth: 440
+            SplitView.preferredWidth: App.workbench.paneWidth("navigation",210); SplitView.minimumWidth: 195; SplitView.maximumWidth: Math.max(195, Math.min(440, window.width * 0.22))
             color: Theme.panel
             ObjectBrowser {
                 anchors.fill: parent; anchors.margins: Theme.inset; keyboard: window.keyboardManager
@@ -183,7 +184,7 @@ ApplicationWindow {
                         CurveToolbar { keyboard: window.keyboardManager }
                         Rectangle { width:34; height:1; color:Theme.border }
                         UiButton { objectName:"createPrimitive"; width:34; height:34; glyph:"plus"; hint:"Create primitive"; enabled:!App.runtime.state.waiting; onClicked:createMenu.popup() }
-                        UiButton { objectName:"createTissueToolbar"; width:34; height:34; glyph:"mesh"; hint:"Create tissue from selected construction"; enabled:tissueAction.enabled; onClicked:tissueAction.trigger() }
+                        UiButton { objectName:"createTissueToolbar"; width:34; height:34; glyph:"mesh"; hint:App.selection.tissueAction.reason || "Create tissue from selected construction"; enabled:tissueAction.enabled; onClicked:tissueAction.trigger() }
                     }
                 }
             }
@@ -192,7 +193,7 @@ ApplicationWindow {
         }
         Rectangle {
             id:inspectorPane
-            SplitView.preferredWidth: App.workbench.paneWidth("inspector",330); SplitView.minimumWidth: 280; SplitView.maximumWidth: 500
+            SplitView.preferredWidth: App.workbench.paneWidth("inspector",330); SplitView.minimumWidth: 280; SplitView.maximumWidth: Math.max(280, Math.min(500, window.width * 0.29))
             color: Theme.panel
             RowLayout {
                 anchors.fill: parent; spacing: 0
@@ -201,12 +202,12 @@ ApplicationWindow {
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
                 InspectorHeader { id:inspectorHeader }
                 Shortcuts { objectName: "shortcutPanel"; visible: inspectorHeader.shortcuts && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset }
-                Inspector { category:inspectorHeader.category; id: inspector; objectName: "inspector"; visible: inspectorHeader.page==="Shape" && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset; onPickAnchor: function(mode) { viewport.anchorMode = mode; }; onDeleteRequested: entity => deleteDialog.request(entity); onImageRequested: parentId => imageFile.request(parentId,viewport.imageAlignmentAxis) }
+                Inspector { category:inspectorHeader.category; id: inspector; objectName: "inspector"; visible: inspectorHeader.page==="Shape" && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset; onGuideRequested: inspectorHeader.choose("Guide"); onPickAnchor: function(mode) { viewport.anchorMode = mode; }; onDeleteRequested: entity => deleteDialog.request(entity); onImageRequested: parentId => imageFile.request(parentId,viewport.imageAlignmentAxis) }
                 InspectionPane { objectName:"inspectionPane"; visible:inspectorHeader.page==="Inspect" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
-                GuidingSurfacePane { objectName:"guidingSurfacePane"; visible:inspectorHeader.page==="Guide" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
+                GuidingSurfacePane { objectName:"guidingSurfacePane"; visible:window.guideToolActive || (inspectorHeader.page==="Guide" && !App.drawingTools.state.active); Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
                 SkinPane { objectName:"skinPane"; visible:inspectorHeader.page==="Skin" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
                 UiScrollView {
-                    id: drawingSettings; visible: App.drawingTools.state.active
+                    id: drawingSettings; visible: App.drawingTools.state.active && !window.guideToolActive
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset; contentWidth: availableWidth
                     DrawingSettings { width: drawingSettings.availableWidth; keyboard: window.keyboardManager }
                 }
@@ -344,7 +345,12 @@ ApplicationWindow {
         numericEditing: App.numericEdits.active
         capabilities: ({transform:viewport.transformAvailable})
         onRequested: command => window.dispatchShortcut(command)
-        onCanceled: { viewport.cancelTransform(); App.drawingTools.clearStroke(); App.tissuePainting.cancelStroke(); }
+        onCanceled: {
+            viewport.cancelTransform()
+            if (window.guideToolActive) App.drawingTools.cancel()
+            else App.drawingTools.clearStroke()
+            App.tissuePainting.cancelStroke()
+        }
         onOffsetRequested: steps => viewport.surfaceOffset(steps)
         onOffsetReset: viewport.resetSurfaceOffset()
     }
@@ -362,7 +368,13 @@ ApplicationWindow {
         confirm: () => viewport.confirmTransform(),
         removeLastPoint: () => App.drawingTools.removeLast(),
         projection: () => viewport.orthographic = !viewport.orthographic, xray: () => viewport.xray = !viewport.xray,
-        cancel: () => { App.viewport.cancelViewportTools(); viewport.cancelTransform(); viewport.anchorMode = ""; viewport.forceActiveFocus(); }
+        cancel: () => {
+            if (window.guideToolActive) { App.drawingTools.cancel(); return; }
+            App.viewport.cancelViewportTools()
+            viewport.cancelTransform()
+            viewport.anchorMode = ""
+            viewport.forceActiveFocus()
+        }
     })
     function dispatchShortcut(command) {
         if(!keyboard.commandEnabled(command)) return;

@@ -16,7 +16,7 @@ Rectangle {
         Label { text:"Update"; color:Theme.muted }
         UiEnumCombo { objectName:"projectUpdateMode"; Layout.preferredWidth:110; codes:["LIVE","ON_RELEASE","MANUAL"]; value:App.runtime.state.mode; hint:"Choose when dependent geometry updates"; onChosen:code=>App.runtime.run("update_mode",{mode:code}) }
         UiButton { objectName:"recalculate"; text:"Recalculate"; hint:"Update pending geometry"; enabled:!App.runtime.state.waiting; onClicked:App.runtime.run("evaluate",{}) }
-        Label { text:bar.windowState.activeJobCount ? "Calculating…" : bar.windowState.jobFailed ? "Calculation failed" : "Idle"; color:bar.windowState.jobFailed ? Theme.danger : Theme.muted; Layout.fillWidth:true; elide:Text.ElideRight }
+        Label { text:bar.windowState.activeJobCount ? "Calculating…" : bar.windowState.jobFailed ? "See Activity for failed jobs" : "Idle"; color:bar.windowState.jobFailed ? Theme.danger : Theme.muted; Layout.fillWidth:true; elide:Text.ElideRight }
         UiButton { objectName:"operationDetails"; text:"Details"; flatStyle:true; enabled:!!App.runtime.state.message; hint:App.runtime.state.message || "Last operation"; onClicked:bar.detailsRequested() }
         Label {
             text:App.runtime.state.dirty ? "Unsaved" : "Saved"; color:App.runtime.state.dirty ? Theme.accent : Theme.muted; Layout.preferredWidth:50

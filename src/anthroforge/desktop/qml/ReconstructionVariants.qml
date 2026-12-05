@@ -24,14 +24,21 @@ ColumnLayout {
             required property var modelData
             width: ListView.view.width; highlighted: pane.selected === modelData.id
             text: modelData.name + (modelData.checkpoint ? " · checkpoint" : modelData.outdated ? " · supports changed" : "")
-            onClicked: { pane.selected=modelData.id; rename.text=modelData.name; }
+            onClicked: pane.selected = modelData.id
             onDoubleClicked: service.run(modelData.checkpoint ? "variant.fork" : "variant.enter", {variant:modelData.id})
             contentItem: Label { text: parent.text; wrapMode: Text.WordWrap; color: Theme.text }
             background: Rectangle { color: parent.highlighted ? Theme.selection : parent.hovered ? Theme.hover : "transparent" }
         }
         ScrollBar.vertical: ScrollBar {}
     }
-    UiField { id: rename; placeholderText: "Name"; Layout.fillWidth: true; enabled: !!pane.selected; onEditingFinished: if(pane.selected && text.trim()) service.run("variant.rename",{variant:pane.selected,name:text}) }
+    NameEdit {
+        placeholderText: "Name"; Layout.fillWidth: true; enabled: !!pane.selected
+        targetId: pane.selected
+        modelName: pane.selectedRecord?.name || ""
+        onRenameRequested: (target, name) => {
+            if ((pane.records.variants || []).some(row => row.id === target)) service.run("variant.rename", {variant: target, name: name})
+        }
+    }
     RowLayout {
         Layout.fillWidth: true
         UiButton { text: "Edit"; enabled: pane.mutableSelection && !App.runtime.state.editing; hint: pane.selectedRecord?.checkpoint ? "Fork this checkpoint to edit it" : "Edit with the normal anatomy tools"; onClicked: service.run("variant.enter",{variant:pane.selected}) }

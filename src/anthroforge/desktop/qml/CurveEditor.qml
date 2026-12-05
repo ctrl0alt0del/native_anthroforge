@@ -5,6 +5,7 @@ Item {
     id: editor
     required property var viewport
     required property var keyboard
+    required property var handleOverlay
     readonly property var interaction: App.authoring.curveInteraction
     readonly property bool dragging: drag !== null
     readonly property bool previewActive: visible && !App.runtime.state.hidden_categories.includes("curves") && !App.runtime.state.unpickable_categories.includes("curves") && keyboard.held("insertPoint") &&
@@ -26,13 +27,14 @@ Item {
         viewport.forceActiveFocus(); viewport.pointerPosition=Qt.point(mouse.x,mouse.y);
         if(previewActive) { signature=""; refreshPreview(); interaction.insert(); signature=""; return; }
         if(keyboard.matches("deeperSelection",mouse.modifiers)) { mouse.accepted=false; return; }
-        const ray=viewport.worldRay(mouse.x,mouse.y), extend=keyboard.matches("extendSelection",mouse.modifiers);
-        const hit=interaction.pressPoint(ray.origin,ray.direction,viewport.distance*.012,extend);
+        const extend = keyboard.matches("extendSelection", mouse.modifiers)
+        const hit = interaction.pressComponent(handleOverlay.hit(mouse.x, mouse.y), extend)
         if(!hit.key) { mouse.accepted=false; return; }
         pending={x:mouse.x,y:mouse.y,pivot:hit.position,extend:extend};
     }
     function move(mouse) {
         viewport.pointerPosition=Qt.point(mouse.x,mouse.y);
+        if (!pending && !drag) handleOverlay.hoveredKey = handleOverlay.hit(mouse.x, mouse.y)
         if(pending && Math.hypot(mouse.x-pending.x,mouse.y-pending.y)>=4) {
             interaction.beginPointDrag(pending.extend);
             if(App.viewport.beginTransform("Move")) drag=pending;
@@ -66,7 +68,10 @@ Item {
         onPositionChanged: mouse => editor.move(mouse)
         onReleased: editor.finish(false)
         onCanceled: editor.finish(true)
-        onExited: { if(!viewport.transforming) viewport.pointerPosition=Qt.point(-1,-1); }
+        onExited: {
+            editor.handleOverlay.hoveredKey = ""
+            if (!viewport.transforming) viewport.pointerPosition = Qt.point(-1, -1)
+        }
         onWheel: wheel => wheel.accepted=false
     }
     Timer { interval: 25; repeat: true; running: editor.previewActive; onTriggered: editor.refreshPreview() }

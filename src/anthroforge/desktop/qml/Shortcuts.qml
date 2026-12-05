@@ -65,6 +65,7 @@ ColumnLayout {
             required property string reason
             required property string ownerLabel
             required property string statusText
+            required property string geometryText
             width: ListView.view.width; spacing: 4
             RowLayout {
                 Layout.fillWidth: true
@@ -85,6 +86,17 @@ ColumnLayout {
                 }
             }
             Label { visible: panel.allObjects; text: row.ownerLabel + (uniformValue.unitLabel ? " · "+uniformValue.unitLabel : ""); color: Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap; Layout.fillWidth: true }
+            UiButton {
+                visible: row.kind === "PROPERTY" && row.reason.startsWith("Driven by")
+                text: App.shortcutPanel.propertyState(row.reference, App.shortcutPanel.propertyQueries.versions[row.reference.target] || 0).reason || row.reason
+                flatStyle: true; alignLeft: true; Layout.fillWidth: true
+                onClicked: App.shortcutPanel.openDriver(row.reference)
+            }
+            Label {
+                visible: !!row.geometryText
+                text: row.geometryText; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted
+                font.pixelSize: 11
+            }
             ShortcutValues {
                 shortcutKey: row.key
                 values: row.values; reference: row.reference; numericType: row.numericType

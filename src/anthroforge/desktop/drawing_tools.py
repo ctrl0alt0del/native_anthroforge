@@ -2,8 +2,11 @@
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from . import branch_placement, drawing_context, guide_paint_tool
+from . import branch_placement, drawing_context, guide_paint_tool, scene_projection
 from .image_tools import context_owner
+
+GUIDE_MODES = ("GUIDE_PAINT", "GUIDE_INTERIOR")
+DRAWING_MODES = ("DRAW", "POINTS", "BRANCH", "CURSOR", *GUIDE_MODES)
 
 DEFAULTS = dict(
     depth="VIEW",
@@ -50,6 +53,8 @@ class DrawingTools(QObject):
             options=self.options,
             branched=self.mode == "BRANCH",
             guide=self.guide.receipt, choosing_interior=self.guide.select_interior,
+            guide_active=self.uses_guide, boundary_ready=self.guide.boundary_ready,
+            guide_message=self.guide.message, guide_pending=self.guide.preview_pending,
             placement_mode=self.placement_mode,
         )
 
@@ -60,22 +65,49 @@ class DrawingTools(QObject):
             or self.controller.session.waiting_save
         ):
             return
+        if mode in GUIDE_MODES and not self.current_guide():
+            return
         self.cancel()
-        self.mode = mode if mode in ("DRAW", "POINTS", "BRANCH", "CURSOR", "GUIDE_PAINT", "GUIDE_INTERIOR") else ""
+        self.mode = mode if mode in DRAWING_MODES else ""
         if self.mode in ("POINTS", "BRANCH"):
             self.placement_mode = self.mode
         self.context = self.signature()
+        self.activate_mode()
+
+    def activate_mode(self):
         self.controller.authoring.setEditing(False)
         self.controller.viewport_view.cancelViewportTools(self)
+        if self.uses_guide:
+            scene_projection.publish(self.controller)
         self.changed.emit()
+
+    @property
+    def uses_guide(self):
+        return self.mode in GUIDE_MODES and self.context == self.signature()
+
+    def current_guide(self):
+        from anthroforge.application import guide_landmarks, guide_layers
+
+        session = self.controller.session
+        layer = session.document.guiding_surface.active
+        try:
+            guide_layers.require_hit(session, layer)
+            guide_landmarks.mesh(session.document, session.resources, layer)
+        except ValueError as error:
+            self.controller.message = str(error)
+            self.controller.notify()
+            return False
+        return True
 
     @Slot()
     def cancel(self):
-        if self.mode == "GUIDE_PAINT":
+        mode, self.mode = self.mode, ""
+        if mode == "GUIDE_PAINT":
             self.guide.invalidate()
-        self.mode = ""
         self.snapping = False
         self.clear_stroke()
+        if mode in GUIDE_MODES:
+            scene_projection.publish(self.controller)
 
     @Slot()
     def clearStroke(self):
@@ -90,8 +122,9 @@ class DrawingTools(QObject):
 
     @Slot()
     def pickGuideInterior(self):
-        self.guide.select_interior = True
-        self.changed.emit()
+        if self.mode == "GUIDE_PAINT":
+            self.guide.pick_interior()
+            self.changed.emit()
 
     @Slot()
     def addCurve(self):
@@ -111,14 +144,17 @@ class DrawingTools(QObject):
 
     def signature(self):
         session = self.controller.session
-        return session.document.id, session.active_workspace, session.document.guiding_surface.active
+        return (session.document.id, session.active_workspace,
+                session.document.guiding_surface.active)
 
     def synchronize(self):
+        if self.context != self.signature():
+            self.context, self.created = self.signature(), []
+            self.cancel()
+        if self.uses_guide and not self.guide.is_current():
+            self.cancel()
         if self.mode == "GUIDE_PAINT":
             self.guide.synchronize()
-        if self.context != self.signature():
-            self.cancel()
-            self.context, self.created = self.signature(), []
         published = [
             key for key in self.created if key in self.controller.session.document.registry.records
         ]

@@ -86,6 +86,10 @@ class Authoring(QObject):
     def componentRows(self):
         return self._component_rows
 
+    @Property("QVariantList", notify=changed)
+    def selectedKeys(self):
+        return self.selection
+
     @Property("QVariantMap", notify=changed)
     def selectedComponent(self):
         return self._component_lookup.get(self.selection[0], {}) if self.selection else {}
@@ -268,14 +272,17 @@ class Authoring(QObject):
             self.selectComponent(row["key"], False)
 
     @Slot("QVariantList", "QVariantList", float, int, bool, bool, result=bool)
-    def pick(self, origin, direction, radius, depth, select, extend):
+    @Slot("QVariantList", "QVariantList", float, int, bool, bool, bool, result=bool)
+    def pick(self, origin, direction, radius, depth, select, extend, points=True):
         if (
             not self.visible
             or not self.controller.selection_view.selectedData.get("pickable")
             or not len(self.rows)
         ):
             return False
-        return authoring_picking.pick(self, origin, direction, radius, depth, select, extend)
+        return authoring_picking.pick(
+            self, origin, direction, radius, depth, select, extend, points
+        )
 
     def update_hover(self, index, curve=""):
         if (index, curve) != (self.hover_index, self.hover_curve):

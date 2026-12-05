@@ -2,7 +2,9 @@
 
 import numpy as np
 
+from anthroforge.application import guide_paint
 from anthroforge.core.entities import IDENTITY
+from anthroforge.core.jobs import TERMINAL
 
 from . import section_queries
 
@@ -15,14 +17,30 @@ class GuidePaintTool:
     def clear(self):
         self.segments, self.active, self.interior = [], None, []
         self.select_interior, self.last_pixel = False, None
-        self.revision = self.tool.controller.session.document.guiding_surface.drawing.stage.revision
+        stage = self.tool.controller.session.document.guiding_surface.drawing.stage
+        self.revision, self.asset = stage.revision, stage.asset
         self.receipt = {}
+        self.boundary_ready, self.message = False, ""
+
+    def is_current(self):
+        session = self.tool.controller.session
+        guide = session.document.guiding_surface.drawing.stage
+        matching = (guide.revision, guide.asset) == (self.revision, self.asset)
+        return matching and self.asset in session.assets
+
+    def pick_interior(self):
+        if self.boundary_ready and not (self.preview_pending or self.receipt.get("ready")):
+            self.select_interior, self.message = True, ""
+
+    @property
+    def preview_pending(self):
+        return bool(self.receipt.get("token") and self.receipt.get("state") not in TERMINAL)
 
     def hit(self, ray):
         controller = self.tool.controller
         session = controller.session
         guide = session.document.guiding_surface.drawing.stage
-        if guide.revision != self.revision or guide.asset not in session.assets:
+        if not self.is_current():
             raise ValueError("The SCP guide changed. Start a new stroke on the current guide.")
         mesh = session.assets[guide.asset].mesh
         hit = session.engine.pick(mesh, IDENTITY, ray[:3], ray[3:6])
@@ -48,10 +66,13 @@ class GuidePaintTool:
         if self.select_interior:
             if press and hit:
                 self.preview(hit)
+            elif press:
+                self.message = "Click a visible part of the drawing layer inside the boundary."
             return
         if press:
             self.tool.painting, self.last_pixel, self.active = True, None, None
             self.invalidate()
+            self.boundary_ready, self.message = False, ""
         if self.tool.painting:
             self.sample(hit, ray[6:8])
 
@@ -80,16 +101,28 @@ class GuidePaintTool:
 
     def release(self):
         if self.active is not None and self.tool.hover:
-            last = self.active.pop()
-            previous = self.segments.pop()
-            closed = self.endpoint(self.tool.hover)
-            if self.active and np.linalg.norm(np.subtract(self.active[0], closed)) < self.radius():
-                closed = self.active[0]
-            previous.append(closed if self.active else last)
-            if len(previous) >= 2:
-                self.segments.append(previous)
+            self.finish_segment()
+        self.segments = [stroke for stroke in self.segments if len(stroke) > 1]
         self.active, self.tool.painting = None, False
+        self.check_boundary()
         self.redraw()
+
+    def finish_segment(self):
+        stroke = self.segments.pop()
+        previous = stroke.pop()
+        end = self.endpoint(self.tool.hover)
+        if stroke and np.linalg.norm(np.subtract(stroke[0], end)) < self.radius():
+            end = stroke[0]
+        stroke.append(end if stroke else previous)
+        self.segments.append(stroke)
+
+    def check_boundary(self):
+        try:
+            guide_paint.loops(self.segments)
+        except ValueError:
+            self.boundary_ready = False
+        else:
+            self.boundary_ready = True
 
     def radius(self):
         session = self.tool.controller.session
@@ -104,15 +137,18 @@ class GuidePaintTool:
 
     def invalidate(self):
         session = self.tool.controller.session
+        self.receipt = {}
         if session.guide_paint.job:
             session.guide_paint.clear()
             self.tool.controller.notify()
-        self.receipt = {}
 
     def preview(self, point):
         args = dict(segments=self.segments, interior=point, revision=self.revision)
-        self.tool.controller.run("guide.paint.preview", args)
-        self.interior, self.select_interior = point, False
+        if self.tool.controller.run("guide.paint.preview", args):
+            self.interior, self.select_interior, self.message = point, False, ""
+            self.synchronize()
+        else:
+            self.message = self.tool.controller.message
 
     def synchronize(self):
         status = self.tool.controller.session.guide_paint.status()
@@ -121,6 +157,8 @@ class GuidePaintTool:
             self.tool.changed.emit()
 
     def commit(self):
+        if not self.receipt.get("ready"):
+            return
         args = dict(token=self.receipt.get("token", ""))
         result = self.tool.controller.run("guide.paint.commit", args)
         if result:

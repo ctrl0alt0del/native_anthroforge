@@ -29,7 +29,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 Label { text: jobRow.label + " · " + jobRow.jobState; color: jobRow.error ? "#edab91" : "#bbcede"; elide: Text.ElideRight; Layout.fillWidth: true }
-                Label { text: jobRow.error || jobRow.progress + " · " + jobRow.elapsed.toFixed(2) + " s · " + jobRow.targets; color: "#839aaf"; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
+                Label { text: [jobRow.targets, jobRow.error || (jobRow.progress + " · " + jobRow.elapsed.toFixed(2) + " s")].filter(s => s).join(" · "); color: "#839aaf"; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
                 Label { visible: App.runtime.state.diagnostics; text: jobRow.scheduling; color: Theme.muted; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
             }
             UiButton {

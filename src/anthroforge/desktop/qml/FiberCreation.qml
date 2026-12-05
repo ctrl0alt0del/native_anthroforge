@@ -19,7 +19,7 @@ ColumnLayout {
         App.construction.createConstruction("construction.curve.attach",{curve:sourceId,bindings:bindings});
     }
     UiButton {
-        objectName: "createGuideFiber"; text: "Create Fiber"; Layout.fillWidth: true
+        objectName: "createGuideFiber"; text: "Create Fiber from geodesic Curve"; Layout.fillWidth: true
         visible: panel.curve.engine === "GEODESIC"
         onClicked: App.construction.createConstruction("fiber.create", {curve: panel.sourceId})
     }

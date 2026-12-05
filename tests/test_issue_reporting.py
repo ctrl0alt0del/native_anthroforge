@@ -8,7 +8,7 @@ from anthroforge.application.issues.presentation import Presentation
 from anthroforge.application.issues.reporting import Reporting
 from anthroforge.application.issues.repository import IssueRepository
 from anthroforge.application.issues.resolution import Resolution, Solver
-from anthroforge.core.issues import Issue, evidence
+from anthroforge.core.issues import Issue, evidence, fingerprint
 
 
 @pytest.fixture
@@ -95,3 +95,20 @@ def test_scope_mismatch_does_not_remove_accepted_evidence(reporting):
     with pytest.raises(ValueError, match="own provider"):
         reporting.complete(check, (issue("other.v1"),))
     assert issue().id in reporting.repository.records
+
+
+def test_tissue_findings_have_a_stable_evaluation_fingerprint():
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from anthroforge.application.issues.providers import evaluation_findings
+    from anthroforge.core.results import EvaluationResult
+    from anthroforge.core.tissue_diagnostics import TissueDiagnostic
+
+    result = EvaluationResult(pending=("guide",))
+    record = TissueDiagnostic(stage="rest", status="WARNING", part="left")
+    source = evaluation_findings(result, SimpleNamespace(diagnostics=(record,)))
+    same = evaluation_findings(result, SimpleNamespace(diagnostics=(replace(record),)))
+    changed_diagnostic = replace(record, status="OK")
+    changed = evaluation_findings(result, SimpleNamespace(diagnostics=(changed_diagnostic,)))
+    assert fingerprint(source) == fingerprint(same) != fingerprint(changed)

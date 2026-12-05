@@ -29,7 +29,7 @@ def synchronize(projection, targets=None, frames=None):
 
 def record(session, item, frame):
     row = object_record(session, item, frame)
-    row.update(metadata(item))
+    row.update(metadata(item), geometryLabel=geometry_status(item))
     source = session.document.object(item.source)
     row.update(
         tissue_modes=sorted(tissue_policy.inflation_modes(source)),
@@ -38,6 +38,20 @@ def record(session, item, frame):
         tissue_masks=tissue_policy.region_masks(item),
     )
     return qml(row)
+
+
+def geometry_status(item):
+    result = item.result
+    if result.status == "pending":
+        return "Update pending · showing accepted geometry" if result.asset else "Update pending"
+    if result.status == "unstacked":
+        return "Stack update failed · showing intrinsic geometry"
+    if result.status in ("failed", "blocked"):
+        label = "Update blocked" if result.status == "blocked" else "Update failed"
+        return label + (" · showing accepted geometry" if result.asset else "")
+    if result.pending:
+        return "Geometry ready · upstream update pending"
+    return f"Geometry ready · revision {result.revision}" if result.asset else "Awaiting geometry"
 
 
 def metadata(item):

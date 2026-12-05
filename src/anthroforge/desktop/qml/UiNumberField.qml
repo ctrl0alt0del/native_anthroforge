@@ -95,11 +95,24 @@ UiField {
         onReleased: { if(moved) field.finishScrub(); else field.beginText(); }
         onCanceled: field.cancelEdit()
     }
+    ContextMenu.onRequested: position => { if (field.propertyReference?.target) propertyMenu.popup(position.x, position.y) }
     TapHandler { acceptedButtons: Qt.RightButton; enabled: !!field.propertyReference?.target; onTapped: propertyMenu.popup() }
     UiMenu {
         id: propertyMenu
-        UiMenuItem { text: "Go to driving shortcut"; visible: !!field.propertyState.driver; onTriggered: App.shortcutPanel.openDriver(field.propertyReference) }
+        UiMenuItem { text: field.propertyState.reason || ""; visible: !!field.propertyState.driver; onTriggered: App.shortcutPanel.openDriver(field.propertyReference) }
+        UiMenuItem { objectName: "addDriverFromProperty"; text: "Add to Shortcuts"; visible: !!field.propertyState.can_create; onTriggered: App.shortcutPanel.createFromProperty(field.propertyReference) }
         UiMenuItem { text: field.propertyState.exposed ? "Hide shortcut" : "Expose as shortcut"; onTriggered: App.shortcutPanel.expose(field.propertyReference,"",!field.propertyState.exposed) }
+    }
+    Accessible.description: propertyState.reason || ""
+    rightPadding: propertyState.driver ? 22 : 9
+    ToolButton {
+        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+        width: 20; height: parent.height
+        visible: !!field.propertyState.driver; text: "↗"
+        Accessible.name: field.propertyState.reason || ""
+        onClicked: App.shortcutPanel.openDriver(field.propertyReference)
+        ToolTip.visible: hovered; ToolTip.text: Accessible.name
+        background: Item {}
     }
     ToolTip.visible: hovered && !scrubbing && !textEditing
     ToolTip.text: propertyState.reason || "Drag left/right to adjust · Click to type" + (propertyReference?.target ? " · Right-click for shortcut" : "")

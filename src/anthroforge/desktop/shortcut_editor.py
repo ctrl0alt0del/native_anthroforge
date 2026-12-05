@@ -1,11 +1,16 @@
 """Searchable shortcut details; UI adapts values without defining formula semantics."""
 
+import re
 from dataclasses import asdict
+from math import degrees
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from anthroforge.application import driving_operations, property_operations, shortcut_operations
+from anthroforge.application.property_guards import driven
+from anthroforge.core.numeric_properties import decode_reference
 from anthroforge.core.shortcuts import Shortcut
+from anthroforge.core.units import factor
 
 from .record_model import RecordModel
 from .shortcut_inspection_view import ShortcutInspectionView
@@ -110,16 +115,51 @@ class ShortcutEditor(QObject):
     @Slot(str, str)
     def discover(self, search, purpose):
         session = self.panel.controller.session
-        values = property_operations.discover(session, search=search, values=False)
-        rows = [
-            row
-            for value in values
-            if purpose == "INPUT" or value["writable"]
-            for row in property_choices(session, value)
-        ]
+        values = property_operations.discover(session, values=False)
+        rows = [row for value in values for row in self.eligible_choices(session, value, purpose)]
         if purpose == "INPUT":
-            rows.extend(driver_choices(session, search))
-        self.choices.synchronize_records(rows)
+            rows.extend(driver_choices(session))
+        self.choices.synchronize_records(match_choices(rows, search))
+
+    def eligible_choices(self, session, value, purpose):
+        if purpose == "INPUT":
+            return property_choices(session, value)
+        if not value["writable"]:
+            return []
+        rows = property_choices(session, value)
+        if purpose != "LINK":
+            return rows
+        driver = self.selected()
+        type_and_unit = (value["numeric_type"], value["dimension"])
+        if not driver or (driver.numeric_type, driver.dimension) != type_and_unit:
+            return []
+        return [r for r in rows if not driven(session.document, decode_reference(r["reference"]))]
+
+    @Slot("QVariantMap", result="QVariantMap")
+    def linkPreview(self, reference):
+        session = self.panel.controller.session
+        try:
+            target, current, proposed = driving_operations.direct_values(
+                session, self.key, reference
+            )
+        except (ValueError, KeyError) as error:
+            return dict(error=str(error))
+        units = session.workspace.display_units
+        return dict(
+            differs=current != proposed, current=display_value(current, target.dimension, units),
+            proposed=display_value(proposed, target.dimension, units),
+            expected=[str(current), str(proposed)], reference=reference, driver=self.key,
+        )
+
+    @Slot("QVariantMap", result=bool)
+    def linkProperty(self, preview):
+        if self.key != preview.get("driver"):
+            return False
+        result = self.panel.controller.run("driver.link_property", dict(
+            driver=self.key, reference=preview["reference"], expected=preview["expected"],
+        ))
+        self.synchronize()
+        return bool(result)
 
     @Slot(str, "QVariant")
     def configure(self, field, value):
@@ -210,7 +250,10 @@ def property_choices(session, value):
     owner = session.document.object(reference["target"]).name
     for component in range(count):
         ref = dict(reference, component=component if value.get("vector", count > 1) else None)
+        units = unit_label(value["dimension"], session.workspace.display_units)
         label = owner + " / " + component_label(dict(value, reference=ref))
+        if units:
+            label += " · " + units
         rows.append(dict(key=repr(ref), label=label, reference=ref, driver=""))
     return rows
 
@@ -221,6 +264,32 @@ def component_label(value):
         return value["label"]
     axis = "XYZ"[component] if value["components"] == 3 else str(component + 1)
     return value["label"] + " · " + axis
+
+
+def match_choices(rows, search):
+    query = words(search)
+    def matches(row):
+        tokens = words(row["label"])
+        return all(any(token.startswith(term) for token in tokens) for term in query)
+
+    found = [row for row in rows if matches(row)]
+    return sorted(found, key=lambda row: (words(row["label"]) != query, row["label"].casefold()))
+
+
+def words(label):
+    return re.findall(r"\w+|°", label.casefold())
+
+
+def unit_label(dimension, units):
+    return units if dimension == "LENGTH" else "°" if dimension == "ANGLE" else ""
+
+
+def display_value(value, dimension, units):
+    displayed = value / factor(units) if dimension == "LENGTH" else value
+    if dimension == "ANGLE":
+        displayed = degrees(value)
+    text = str(displayed) if isinstance(displayed, int) else f"{displayed:.8g}"
+    return (text + " " + unit_label(dimension, units)).rstrip()
 
 
 def details(value):
@@ -234,9 +303,8 @@ def details(value):
     )
 
 
-def driver_choices(session, search):
+def driver_choices(session):
     return [
         dict(key=d.id, label=d.label + " · Driver", reference={}, driver=d.id)
         for d in session.document.driving_shortcuts
-        if search.casefold() in d.label.casefold()
     ]

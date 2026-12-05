@@ -4,7 +4,6 @@ from anthroforge.application.skin_fit_preview import displayed as fitted_preview
 from anthroforge.core.entities import IDENTITY
 from anthroforge.core.skin_sources import contributors
 
-
 GUIDES = {"scp_guide": ("show_scp_guide", "#79b6bf"), "envelope": ("show_vcp_guide", "#cbb8a5")}
 
 
@@ -23,17 +22,26 @@ def visible(session, name):
     return name == primary(session)
 
 
-def stages(session):
+def stages(session, show_drawing_guide=False):
     seen = set()
-    for name in dict.fromkeys((primary(session), *GUIDES)):
-        if name == "none" or not visible(session, name):
+    candidates = dict.fromkeys((primary(session), *GUIDES))
+    if show_drawing_guide:
+        candidates = {"scp_guide": None}
+    for name in candidates:
+        if name == "none" or not (show_drawing_guide or visible(session, name)):
             continue
         if name == "envelope" and not contributors(session.document):
             continue
-        stage = (session.document.guiding_surface.drawing.stage if name == "scp_guide" else session.document.skin_stage(name))
+        stage = stage_for(session.document, name)
         if stage.asset in session.assets and stage.asset not in seen:
             seen.add(stage.asset)
             yield name, stage
+
+
+def stage_for(document, name):
+    if name == "scp_guide":
+        return document.guiding_surface.drawing.stage
+    return document.skin_stage(name)
 
 
 def displayed(session):
@@ -42,9 +50,10 @@ def displayed(session):
 
 def rows(controller):
     session = controller.session
-    preview = fitted_preview(session)
+    drawing_guide = controller.drawing_tools.uses_guide
+    preview = None if drawing_guide else fitted_preview(session)
     result = [preview_row(session, preview)] if preview is not None else []
-    for name, stage in stages(session):
+    for name, stage in stages(session, drawing_guide):
         if preview is not None and name not in GUIDES:
             continue
         row = record(session.document, stage, session.assets[stage.asset].mesh)
@@ -65,19 +74,28 @@ def move_preview(session):
     rows = [record(context.document, stage, context.assets[stage.asset].mesh) |
             dict(id="move-support:" + candidate.destination, color="#77b5c4", opacity=.55)]
     if session.guide_move.preview:
-        item = context.document.object(candidate.target)
-        from anthroforge.application.object_frames import Frames
-        mesh = context.assets[item.final_result.asset].mesh
-        rows.append(record(context.document, item.final_result, mesh) | dict(id="move-tissue:" + item.id,
-                    color="#d48568", matrix=list(Frames(session.engine, context.document).world(item.id))))
+        rows.append(moved_tissue_row(session, context, candidate.target))
     return rows
+
+
+def moved_tissue_row(session, context, target):
+    from anthroforge.application.object_frames import Frames
+
+    item = context.document.object(target)
+    mesh = context.assets[item.final_result.asset].mesh
+    frame = Frames(session.engine, context.document).world(target)
+    return record(context.document, item.final_result, mesh) | dict(
+        id="move-tissue:" + target, color="#d48568", matrix=list(frame)
+    )
 
 
 def paint_preview(session):
     paint = session.guide_paint.preview
     if paint is not None and paint.guide == session.document.guiding_surface.drawing.stage.asset:
-        row = preview_row(session, paint) | dict(id="guide-paint:" + str(session.document.id),
-                                                 geometry_asset=session.guide_paint.job, color="#ffb34d")
+        row = preview_row(session, paint) | dict(
+            id="guide-paint:" + str(session.document.id),
+            geometry_asset=session.guide_paint.job, color="#ffb34d"
+        )
         return [row]
     return []
 

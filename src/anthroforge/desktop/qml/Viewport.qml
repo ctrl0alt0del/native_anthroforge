@@ -90,7 +90,7 @@ Item {
         if(App.imageTools.state.active) { App.imageTools.probe(origin,direction,select); return {}; }
         if(measuring) { App.inspectionTools.probe(origin,direction,depthIndex,select); return {}; }
         if(App.authoring.visible) {
-            if(App.authoring.pick(origin,direction,distance*.012,depthIndex,select,!!extend) || App.authoring.state.editing) return {};
+            if(App.authoring.pick(origin,direction,distance*.012,depthIndex,select,!!extend,!curveEditor.visible || depthIndex>0) || App.authoring.state.editing) return {};
         }
         return App.selection.pick(origin, direction, depthIndex, select, distance*.012, !!extend);
     }
@@ -362,6 +362,7 @@ Item {
         visible: !viewport.comparisonBefore
         anchors.fill: parent; sourceCamera: view.camera
         orthographic: viewport.orthographic; distance: viewport.distance
+        projectCurves: curveEditor.visible
     }
     SelectionOutline {
         id: shortcutOutline; objectName: "shortcutEffectsOutline"; anchors.fill: parent
@@ -401,7 +402,8 @@ Item {
         onDoubleClicked: { if(!viewport.measuring) App.viewport.frameSelection(); }
     }
     TransformGizmo { id: gizmo; objectName: "transformGizmo"; anchors.fill: parent; viewport: viewport; enabled: !viewport.measuring && !viewport.comparisonBefore }
-    CurveEditor { id: curveEditor; objectName: "curveEditor"; anchors.fill: parent; viewport: viewport; keyboard: viewport.keyboard; enabled: !viewport.measuring && !viewport.comparisonBefore }
+    CurveEditOverlay { id: curveHandles; anchors.fill: parent; viewport: viewport; visible: curveEditor.visible }
+    CurveEditor { id: curveEditor; objectName: "curveEditor"; anchors.fill: parent; viewport: viewport; handleOverlay: curveHandles; keyboard: viewport.keyboard; enabled: !viewport.measuring && !viewport.comparisonBefore }
     CurveFeedback { anchors.fill: parent; viewport: viewport }
     ModalTransform { id: modalTransform; objectName: "modalTransform"; anchors.fill: parent; viewport: viewport }
     MeasurementOverlay { id: measurementOverlay; viewport: viewport }

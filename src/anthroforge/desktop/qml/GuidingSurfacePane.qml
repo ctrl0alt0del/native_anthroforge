@@ -6,7 +6,16 @@ import QtQuick.Layouts
 UiScrollView {
     id: pane
     readonly property var state: App.skinPanel.state
+    readonly property var tool: App.drawingTools.state
+    property string lastGuideMode: ""
     contentWidth: availableWidth
+    onToolChanged: {
+        if (lastGuideMode && !tool.guide_active && visible) {
+            const entry = lastGuideMode === "GUIDE_PAINT" ? paintAction : surfaceAction
+            entry.forceActiveFocus()
+        }
+        lastGuideMode = tool.guide_active ? tool.mode : ""
+    }
     function configure(key, value) {
         const values = {};
         values[key] = value;
@@ -26,6 +35,60 @@ UiScrollView {
             currentIndex: layers.findIndex(r => r.id === pane.state.guides?.active)
             onActivated: index => App.runtime.run("guide.layer.select", {layer: layers[index].id})
         }
+        ColumnLayout {
+            id: authoringActions
+            Layout.fillWidth: true
+            readonly property bool painting: pane.tool.mode === "GUIDE_PAINT"
+            readonly property var preview: pane.tool.guide || ({})
+            readonly property bool pending: pane.tool.guide_pending || false
+            readonly property bool guideReady: !!drawingLayer.layers[drawingLayer.currentIndex]?.current
+
+            RowLayout {
+                Layout.fillWidth: true
+                UiButton {
+                    id: paintAction
+                    objectName: "guidePaintAction"
+                    visible: pane.tool.mode !== "GUIDE_INTERIOR"
+                    Layout.fillWidth: true; primary: true
+                    text: !authoringActions.painting ? "Paint muscle boundary"
+                        : (authoringActions.preview.ready || authoringActions.pending) ? "Create tissue" : "Pick interior"
+                    enabled: !App.runtime.state.waiting && (authoringActions.painting
+                        ? !!authoringActions.preview.ready || (!authoringActions.pending && !pane.tool.choosing_interior && pane.tool.boundary_ready)
+                        : authoringActions.guideReady)
+                    onClicked: {
+                        if (!authoringActions.painting) App.drawingTools.begin("GUIDE_PAINT")
+                        else if (authoringActions.preview.ready) App.drawingTools.finish()
+                        else App.drawingTools.pickGuideInterior()
+                    }
+                }
+                UiButton {
+                    objectName: "cancelGuideTool"
+                    text: "Cancel"; visible: pane.tool.guide_active
+                    onClicked: App.drawingTools.cancel()
+                }
+            }
+            Label {
+                objectName: "guideToolFeedback"
+                Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
+                visible: !!text
+                text: pane.tool.guide_message || authoringActions.preview.error
+                    || (pane.tool.mode === "GUIDE_INTERIOR" ? "Click inside the selected boundary."
+                    : !authoringActions.painting ? (authoringActions.guideReady ? "" : "Build or select a current drawing layer.")
+                    : pane.tool.choosing_interior ? "Click inside the painted boundary."
+                    : authoringActions.pending ? "Preparing patch preview…"
+                    : authoringActions.preview.ready ? "Preview ready."
+                    : pane.tool.boundary_ready ? "" : "Join the ends of the painted boundary.")
+            }
+            UiButton {
+                id: surfaceAction
+                objectName: "guideSurfaceAction"
+                Layout.fillWidth: true
+                text: "Create surface from selected geodesics"
+                visible: !pane.tool.guide_active
+                enabled: authoringActions.guideReady && !App.runtime.state.waiting
+                onClicked: App.drawingTools.begin("GUIDE_INTERIOR")
+            }
+        }
         Repeater {
             model: drawingLayer.layers
             RowLayout {
@@ -41,68 +104,37 @@ UiScrollView {
                 UiButton { text: "Rebuild"; onClicked: App.runtime.run("guide.layer.build", {layer:modelData.id}) }
             }
         }
-        GuideLayerActions { state: pane.state; selectedLayer: drawingLayer.layers[drawingLayer.currentIndex] || ({}) }
-        Label { text: pane.state.configuration_state || ""; color: Theme.muted }
-        Repeater {
-            model: pane.state.parameters || []
-            NumericSetting {
-                required property var modelData
-                objectName: modelData.object_name
-                label: modelData.label
-                value: modelData.value
-                minimum: modelData.minimum
-                maximum: modelData.maximum ?? Infinity
-                step: modelData.step
-                decimals: modelData.decimals
-                hint: modelData.hint
-                live: false
-                onEdited: value => pane.configure(modelData.key, decimals ? value : Math.round(value))
+        GuideLayerActions { visible: !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.layers[drawingLayer.currentIndex] || ({}) }
+
+        UiSection {
+            title: "Guide settings"; stateKey: "guide/settings"; expanded: false
+            visible: !pane.tool.guide_active
+            Label { text: pane.state.configuration_state || ""; color: Theme.muted }
+            Repeater {
+                model: pane.state.parameters || []
+                NumericSetting {
+                    required property var modelData
+                    objectName: modelData.object_name
+                    label: modelData.label
+                    value: modelData.value
+                    minimum: modelData.minimum
+                    maximum: modelData.maximum ?? Infinity
+                    step: modelData.step
+                    decimals: modelData.decimals
+                    hint: modelData.hint
+                    live: false
+                    onEdited: value => pane.configure(modelData.key, decimals ? value : Math.round(value))
+                }
             }
-        }
-        DraftSkinContributorSettings {
-            guidePanel: true
-            source: pane.state.contributor || ({})
-            densityParameter: source.scp ? (pane.state.parameters || []).find(p => p.key === "patch_remesh_density") : null
-        }
-        Label {
-            visible: !pane.state.contributor?.scp
-            text: "Select an SCP to edit its guide settings."
-            color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
-        }
-        UiButton {
-            text: "Create surface from selected geodesics"
-            enabled: !!drawingLayer.layers[drawingLayer.currentIndex]?.current && !App.drawingTools.state.active
-            onClicked: {
-                App.runtime.run("workspace.update", {show_scp_guide:true})
-                App.drawingTools.begin("GUIDE_INTERIOR")
+            DraftSkinContributorSettings {
+                guidePanel: true
+                source: pane.state.contributor || ({})
+                densityParameter: source.scp ? (pane.state.parameters || []).find(p => p.key === "patch_remesh_density") : null
             }
-        }
-        RowLayout {
-            visible: App.drawingTools.state.mode === "GUIDE_INTERIOR"
-            Label { text:"Click inside the selected boundary."; color:Theme.text }
-            UiButton { text:"Cancel"; onClicked:App.drawingTools.cancel() }
-        }
-        UiButton {
-            text: "Paint muscle boundary"
-            enabled: !!drawingLayer.layers[drawingLayer.currentIndex]?.current && !paintActions.visible
-            onClicked: {
-                App.runtime.run("workspace.update", {show_scp_guide:true})
-                App.drawingTools.begin("GUIDE_PAINT")
-            }
-        }
-        ColumnLayout {
-            id: paintActions
-            visible: App.drawingTools.state.mode === "GUIDE_PAINT"
-            readonly property var preview: App.drawingTools.state.guide || ({})
             Label {
-                Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
-                text: paintActions.preview.error || (App.drawingTools.state.choosing_interior ? "Click inside the boundary." :
-                      (paintActions.preview.ready ? "Preview · " + paintActions.preview.faces + " triangles" : "Paint and join the boundary endpoints."))
-            }
-            RowLayout {
-                UiButton { text:"Pick interior"; enabled:App.drawingTools.state.count>=3; onClicked:App.drawingTools.pickGuideInterior() }
-                UiButton { text:"Create tissue"; enabled:!!paintActions.preview.ready; onClicked:App.drawingTools.finish() }
-                UiButton { text:"Cancel"; onClicked:App.drawingTools.cancel() }
+                visible: !pane.state.contributor?.scp
+                text: "Select an SCP to edit its guide settings."
+                color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
             }
         }
     }

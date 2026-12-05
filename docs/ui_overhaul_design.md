@@ -160,3 +160,7 @@ and [Default Apps settings](https://learn.microsoft.com/en-us/windows/uwp/launch
 define the implemented per-user registration and user-controlled default choice.
 The visual/layout proposal above is based on this repository's observed UI and the
 user's preferences, not a claim that a third-party design article proves a local defect.
+
+## Torso authoring follow-up
+
+See the [torso authoring UX audit](torso_ux_audit.md) for the 0.4.7 walkthrough and 0.4.8 workbench follow-up.

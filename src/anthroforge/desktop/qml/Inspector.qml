@@ -15,6 +15,7 @@ UiScrollView {
     signal pickAnchor(string mode)
     signal deleteRequested(string entity)
     signal imageRequested(string parentId)
+    signal guideRequested()
     clip: true; contentWidth: availableWidth
     function setAttachment(key, value) {
         const options = {entity:selected.id};
@@ -54,17 +55,34 @@ UiScrollView {
             Layout.fillWidth: true; spacing: 10
             RowLayout {
                 Image { source: inspector.selected.asset ? "icons/mesh.svg" : "icons/folder.svg"; sourceSize: Qt.size(19,19) }
-                UiField {
-                    id: nameField; objectName: "entityName"; Layout.fillWidth: true
+                NameEdit {
+                    objectName: "entityName"; Layout.fillWidth: true
                     Accessible.name: "Object name"
-                    onAccepted: inspector.parent.forceActiveFocus()
-                    Binding { target: nameField; property: "text"; when: !nameField.activeFocus; value: inspector.selected.name || "" }
-                    onEditingFinished: if (inspector.selected.id && text !== inspector.selected.name) App.runtime.run("scp.rename",{entity:inspector.selected.id,name:text})
+                    targetId: inspector.selected.is_tissue || inspector.selected.is_construction || inspector.selected.is_control ? "" : inspector.selected.id || ""
+                    modelName: inspector.selected.name || ""
+                    onRenameRequested: (target, name) => App.selection.rename(target, name, "scp")
                 }
             }
             Label { text: (inspector.selected.parent ? "Child SCP" : "Document root") + (inspector.selected.primitive ? "  ·  " + DisplayNames.label(inspector.selected.primitive.kind) : "  ·  Empty group"); color: Theme.muted; font.pixelSize: 11; Layout.fillWidth:true; wrapMode:Text.Wrap }
+            RowLayout {
+                Layout.fillWidth: true
+                UiButton {
+                    text: "Transform"; Layout.fillWidth: true
+                    onClicked: {
+                        scpTransform.expanded = true
+                        const top = scpTransform.mapToItem(inspector.contentItem.contentItem, 0, 0).y
+                        const limit = inspector.contentItem.contentHeight - inspector.contentItem.height
+                        inspector.contentItem.contentY = Math.max(0, Math.min(top, limit))
+                    }
+                }
+                UiButton {
+                    text: "Duplicate"; Layout.fillWidth: true; hint: "Create an independent copy"
+                    onClicked: App.runtime.run("scp.duplicate", {entity: inspector.selected.id})
+                }
+            }
             PrimitiveInspector { visible: !!inspector.selected.primitive }
             UiSection {
+                id: scpTransform
                 title: "Transform"; stateKey:"scp/transform"; expanded:false; objectName: "transformSection"
                 Repeater {
                     model: ["Position · "+App.runtime.state.display_units, "Rotation · °", "Scale"]
@@ -84,8 +102,10 @@ UiScrollView {
                                     property int component: groupIndex*3+index
                                     readonly property real unitFactor: groupIndex===0 ? App.runtime.state.unit_factor : 1
                                     objectName: "transform" + component
+                                    propertyReference: ({target: inspector.selected.id || "",
+                                        path: ["transform", ["position", "rotation", "scale"][groupIndex]], component: index})
                                     Layout.fillWidth: true; Layout.preferredWidth: 65; Layout.minimumWidth: 50
-                                    leftPadding: 23; rightPadding: 4
+                                    leftPadding: 23; rightPadding: propertyState.driver ? 22 : 4
                                     Accessible.name: ["Position","Rotation","Scale"][groupIndex] + " " + ["X","Y","Z"][index]
                                     value: inspector.selected.trs ? Number(inspector.selected.trs[component])/unitFactor : 0
                                     step: groupIndex===0 ? .001/unitFactor : groupIndex===1 ? 1 : .01
@@ -158,14 +178,10 @@ UiScrollView {
                     onActivated: App.runtime.run("update_mode",{entity:inspector.selected.id,mode:["INHERIT","LIVE","ON_RELEASE","MANUAL"][currentIndex]})
                 }
             }
-            RowLayout {
-                Layout.fillWidth: true
-                UiButton { text: "Duplicate"; Layout.fillWidth: true; hint: "Create an independent copy"; onClicked: App.runtime.run("scp.duplicate",{entity:inspector.selected.id}) }
-                UiButton { text: "Delete"; hint: "Delete this SCP, preserving children"; onClicked: inspector.deleteRequested(inspector.selected.id) }
-            }
+            UiButton { text: "Delete"; hint: "Delete this SCP, preserving children"; onClicked: inspector.deleteRequested(inspector.selected.id) }
         }
         ControlInspector { onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_control; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
-        ConstructionInspector { id: constructionInspector; onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
+        ConstructionInspector { id: constructionInspector; onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         TissueInspector { visible: !!inspector.selected.is_tissue; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         MirrorSettings { Layout.fillWidth: true }
         UiButton {

@@ -48,8 +48,8 @@ def curve_members(rows):
     return result
 
 
-def pick(editor, origin, direction, radius, depth, select, extend):
-    index = editor._point_index.pick(origin, direction, radius, depth)
+def pick(editor, origin, direction, radius, depth, select, extend, points=True):
+    index = editor._point_index.pick(origin, direction, radius, depth) if points else -1
     curve = editor._curve_index.pick(origin, direction, radius * 0.6, depth) if index < 0 else -1
     curve_id = editor._curve_ids[curve] if curve >= 0 else ""
     editor.update_hover(index, curve_id)

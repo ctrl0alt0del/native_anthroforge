@@ -3,10 +3,17 @@
 from dataclasses import asdict, replace
 from typing import Any, cast
 
+from anthroforge.core.numeric_properties import decode_reference
 from anthroforge.core.shortcuts import DrivingFormula, DrivingShortcut
 
-from . import property_catalog, shortcut_codec, shortcut_operations, shortcut_ownership
-from .property_guards import validate_writers
+from . import (
+    property_catalog,
+    property_operations,
+    shortcut_codec,
+    shortcut_operations,
+    shortcut_ownership,
+)
+from .property_guards import driven, validate_writers
 
 
 def selected(session: Any, driver: str) -> DrivingShortcut:
@@ -26,6 +33,51 @@ def create(
     driver = DrivingShortcut(label, value, numeric_type, dimension)
     session.replace_document(driving_shortcuts=(*session.document.driving_shortcuts, driver))
     return driver.id
+
+
+def create_from_property(session: Any, reference: dict[str, Any], label: str = "") -> str:
+    descriptor = direct_target(session, reference)
+    value = property_operations.read(session, descriptor.reference)
+    driver = create(session, label.strip() or descriptor.label, value,
+                    descriptor.numeric_type, descriptor.dimension)
+    add_formula(session, driver, reference, "value")
+    return driver
+
+
+def direct_target(session: Any, reference: dict[str, Any]) -> Any:
+    from .parametric_policy import descriptor as constrained
+    from .property_writes import editable
+
+    ref = decode_reference(reference)
+    value = constrained(session.document, property_catalog.resolve(session.document, ref))
+    editable(session, ref.target)
+    if not value.writable:
+        raise ValueError(value.reason or "Choose a writable target.")
+    if value.vector and ref.component is None:
+        raise ValueError("Choose one component of this property.")
+    if driven(session.document, ref):
+        raise ValueError("This property already has a driving shortcut.")
+    return value
+
+
+def direct_values(session: Any, driver: str, reference: dict[str, Any]) -> tuple[Any, ...]:
+    from .property_writes import prepare
+
+    source = selected(session, driver)
+    target = direct_target(session, reference)
+    if (source.numeric_type, source.dimension) != (target.numeric_type, target.dimension):
+        raise ValueError("Choose a target with the same numerical type and unit.")
+    authored = property_operations.read(session, target.reference)
+    prepare(session, target.reference.target, ((target.reference, target.validate(source.value)),))
+    return target, authored, source.value
+
+
+def link_property(session: Any, driver: str, reference: dict[str, Any],
+                  expected: list[str]) -> str:
+    _, current, proposed = direct_values(session, driver, reference)
+    if expected != [str(current), str(proposed)]:
+        raise ValueError("The shortcut or target changed. Review the target again.")
+    return add_formula(session, driver, reference, "value")
 
 
 def install(session: Any, value: DrivingShortcut) -> None:

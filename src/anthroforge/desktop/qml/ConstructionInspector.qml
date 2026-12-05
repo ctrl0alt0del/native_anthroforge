@@ -9,18 +9,30 @@ ColumnLayout {
     readonly property bool dialogVisible: imageInspector.dialogVisible
     readonly property var parents: { const revision=App.runtime.state.revision; const selected=App.selection.selectedId; return App.construction.ordinaryParents(); }
     signal deleteRequested(string entity)
+    signal guideRequested()
     Layout.fillWidth: true; spacing: Theme.gap
     enabled: !selected.readonly && !App.runtime.state.waiting
-    UiField {
-        id: nameField; Layout.fillWidth: true; Accessible.name: "Construction object name"
-        Binding { target: nameField; property: "text"; when: !nameField.activeFocus; value: panel.selected.name || "" }
-        onEditingFinished: if(panel.selected.is_construction && text !== panel.selected.name) App.runtime.run("object.rename",{target:panel.selected.id,name:text})
+    NameEdit {
+        Layout.fillWidth: true; Accessible.name: "Construction object name"
+        targetId: panel.selected.is_construction ? panel.selected.id : ""
+        modelName: panel.selected.name || ""
+        onRenameRequested: (target, name) => App.selection.rename(target, name, "object")
     }
     PrimitiveInspector { visible: panel.selected.kind === "CURVE" || panel.selected.kind === "FIBER" }
     ImageInspector { id: imageInspector; visible: panel.selected.kind === "IMAGE" }
     SurfaceInspector { visible: ["SURFACE","MEMBRANE"].includes(panel.selected.kind) }
     PointInspector { item: panel.selected; visible: ["POINT","ANCHOR"].includes(panel.selected.kind) }
-    TissueCreate { selected: panel.selected; visible: !!panel.selected.tissue_presets?.length }
+    TissueCreate { selected: panel.selected; visible: App.selection.tissueAction.available || false }
+    Label {
+        visible: ["CURVE", "SURFACE", "POINT"].includes(panel.selected.kind) && !App.selection.tissueAction.available
+        Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.WordWrap
+        text: App.selection.tissueAction.reason || ""
+    }
+    UiButton {
+        text: "Open Guide"; Layout.fillWidth: true
+        visible: ["CURVE", "SURFACE", "POINT"].includes(panel.selected.kind) && App.selection.tissueAction.route === "GUIDE"
+        onClicked: panel.guideRequested()
+    }
     FiberCreation { visible: panel.selected.kind==="CURVE"; curve: App.authoring.state.curves?.[0] || ({}) }
     Label { visible: !!panel.selected.users?.length; text: "Used by: "+(panel.selected.users || []).map(u=>u.name).join(", "); color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap }
     UiSection { title:"Transform & relationships"; stateKey:"construction/relationships"; expanded:false

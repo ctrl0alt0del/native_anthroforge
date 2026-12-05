@@ -6,7 +6,7 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from anthroforge.native import curve_queries, scene
 
-from . import authoring_state, curve_context
+from . import authoring_state, curve_context, presentation
 
 
 class CurveInteraction(QObject):
@@ -104,10 +104,20 @@ class CurveInteraction(QObject):
         if not ref.get("curve"):
             return {}
         key = authoring_state.component_key(ref)
+        return self.pressComponent(key, extend)
+
+    @Slot(str, bool, result="QVariantMap")
+    def pressComponent(self, key, extend):
+        editor = self.editor
+        row = editor._component_lookup.get(key)
+        if not row or not row.get("curve") or not presentation.component(editor, row, True):
+            return {}
+        if not editor.visible or not editor.controller.selection_view.selectedData.get("pickable"):
+            return {}
         if not extend and key not in editor.selection:
             editor.selectComponent(key, False)
         editor.drag_anchor = key
-        return dict(key=key, position=editor.rows[index][1])
+        return dict(key=key, position=row["world"])
 
     @Slot(bool)
     def beginPointDrag(self, extend):

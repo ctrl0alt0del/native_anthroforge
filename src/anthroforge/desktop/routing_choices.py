@@ -8,6 +8,7 @@ from anthroforge.core.construction import Curve
 from anthroforge.core.curve_constraints import required_points
 from anthroforge.core.curve_dependencies import targets as explicit_targets
 from anthroforge.core.curve_engines import RoutingSettings, decode
+from anthroforge.core.fibers import Fiber
 
 
 class RoutingChoices:
@@ -60,7 +61,7 @@ def point_row(point, index, required):
 
 def obstacle_rows(document, key, settings):
     curve = document.registry.construction.get(key)
-    if not isinstance(curve, Curve):
+    if not isinstance(curve, Curve) or isinstance(curve, Fiber):
         return []
     candidate = replace(curve, engine_settings=decode("ROUTED", settings))
     graph = routing_obstacles.graph(document, candidate)

@@ -3,6 +3,7 @@
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from anthroforge.application import property_operations, shortcut_operations
+from anthroforge.application.property_guards import driven
 from anthroforge.application.shortcut_ownership import property_owners
 from anthroforge.core.numeric_properties import decode_reference
 from anthroforge.core.shortcuts import implicit_identity
@@ -25,6 +26,7 @@ FIELDS = (
     "ownerLabel",
     "kind",
     "statusText",
+    "geometryText",
 )
 
 
@@ -138,6 +140,7 @@ class ShortcutPanel(QObject):
                 label=label or value["label"],
                 ownerLabel=owners or "Unassigned",
                 statusText="",
+                geometryText=geometry_summary(document, [value["reference"]["target"]]),
             )
         )
 
@@ -183,6 +186,20 @@ class ShortcutPanel(QObject):
             return str(property_operations.get(self.controller.session, reference)["value"])
         except (ValueError, KeyError):
             return ""
+
+    @Slot("QVariantMap")
+    def createFromProperty(self, reference):
+        from .shortcut_editor import component_label
+
+        if not self.propertyState(reference, 0).get("can_create"):
+            return
+        session = self.controller.session
+        value = property_operations.get(session, reference)
+        key = self.controller.run("driver.create_from_property",
+                                  dict(reference=reference, label=component_label(value)))
+        if key:
+            self.editor.select(key)
+            self.revealRequested.emit()
 
     @Slot()
     def createDriver(self):
@@ -264,17 +281,18 @@ def discover_for_panel(panel, search):
 
 
 def property_state(session, reference, exposed=None):
-    from anthroforge.application.property_guards import driven
-
     ref = decode_reference(reference)
     value = metadata_descriptor(session.document, ref)
     formula = driven(session.document, ref)
     driver = controlling_driver(session.document, formula)
+    writable = value.writable and driver is None
     return dict(
-        writable=value.writable and driver is None,
+        writable=writable,
+        can_create=writable and (not value.vector or ref.component is not None),
         reason=value.reason or ("Driven by " + driver.label if driver else ""),
         exposed=is_exposed(session.document, ref, exposed),
         driver=driver.id if driver else "",
+        driver_label=driver.label if driver else "",
         formula=formula,
     )
 
@@ -309,7 +327,18 @@ def missing_row(value, reason):
         reason=reason,
         ownerLabel="Missing property",
         kind="PROPERTY",
+        geometryText="",
     )
+
+
+def geometry_summary(document, targets):
+    from anthroforge.core.tissues import TissueVCP
+
+    from .tissue_projection import geometry_status
+
+    tissues = [document.registry.records.get(key) for key in dict.fromkeys(targets)]
+    return "\n".join(f"{item.name} · {geometry_status(item)}"
+                     for item in tissues if isinstance(item, TissueVCP))
 
 
 def driver_row(session, value):
@@ -325,4 +354,11 @@ def driver_row(session, value):
         reason="Virtual driver value",
         ownerLabel=owners or "Unassigned",
         kind="DRIVER",
+        geometryText=driver_geometry(session.document, value["id"]),
     )
+
+
+def driver_geometry(document, key):
+    driver = document.formula_index.drivers.get(key)
+    targets = [f.target.target for f in driver.formulas if f.enabled] if driver else []
+    return geometry_summary(document, targets)

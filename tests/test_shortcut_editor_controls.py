@@ -73,3 +73,47 @@ def test_driven_field_navigation_opens_hidden_controlling_driver(controller):
     panel.openDriver(ref)
     assert panel.editor.key == key and requested == [True]
     assert session.document.driving_shortcuts[0].exposed is False
+
+
+def upper_ribs(session):
+    key = session.command("scp.empty", name="Upper ribs")
+    component = reference(key, ("transform", "scale"), 0)
+    return key, component
+
+
+def test_property_driver_preserves_axis_value_until_edit_and_undoes_as_one_step(controller):
+    session = controller.session
+    _, scale_x = upper_ribs(session)
+    before = session.command("property.get", reference=scale_x)["value"]
+    key = session.command("driver.create_from_property", reference=scale_x, label="Shoulder width")
+    assert session.command("driver.inspect", driver=key)["value"] == before == 1
+    assert session.command("property.get", reference=scale_x)["value"] == before
+    session.command("undo")
+    assert not session.document.driving_shortcuts
+    assert session.command("property.get", reference=scale_x)["value"] == 1
+
+
+def test_target_picker_matches_display_label_and_keeps_axis_identity(controller):
+    session, editor = controller.session, controller.shortcut_panel.editor
+    key, scale_x = upper_ribs(session)
+    editor.discover("UPPER RIBS / Transform scale · X", "TARGET")
+    row, = editor.targets.rows
+    assert row["reference"] == scale_x
+    editor.discover("Upper ribs Scale Y", "TARGET")
+    row, = editor.targets.rows
+    assert row["reference"] == reference(key, ("transform", "scale"), 1)
+
+
+def test_linked_target_requires_review_of_current_value(controller):
+    session = controller.session
+    key, scale_x = upper_ribs(session)
+    scale_y = reference(key, ("transform", "scale"), 1)
+    driver_key = session.command("driver.create_from_property", reference=scale_x)
+    session.command("property.set", reference=scale_y, value=2.0)
+    args = dict(driver=driver_key, reference=scale_y, expected=["1.0", "1.0"])
+    with pytest.raises(ValueError, match="Review the target again"):
+        session.command("driver.link_property", **args)
+    args["expected"][0] = str(session.command("property.get", reference=scale_y)["value"])
+    args["expected"][1] = str(session.command("driver.inspect", driver=driver_key)["value"])
+    session.command("driver.link_property", **args)
+    assert len(session.command("driver.inspect", driver=driver_key)["formulas"]) == 2

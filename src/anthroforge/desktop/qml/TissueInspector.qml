@@ -22,6 +22,12 @@ ColumnLayout {
         UiCombo { objectName: "tissuePart"; visible: model.length>1; Layout.fillWidth: true; textRole: "label"; model: (panel.item.parts || []).map((p,i)=>({id:p.id,label:i ? "Branch "+i : "Main"})); currentIndex: Math.max(0,model.findIndex(p=>p.id===panel.partId)); onActivated: panel.partId=model[currentIndex].id }
         UiCombo { objectName: "tissueSide"; visible: panel.item.both_sides || false; Layout.fillWidth: true; model: ["Side A","Side B"]; currentIndex: panel.side==="b" ? 1 : 0; onActivated: panel.side=currentIndex===1 ? "b" : "a" }
     }
+    NameEdit {
+        objectName: "tissueName"; Layout.fillWidth: true; Accessible.name: "Tissue name"
+        targetId: panel.selected.is_tissue ? panel.selected.id : ""
+        modelName: panel.selected.name || ""
+        onRenameRequested: (target, name) => App.selection.rename(target, name, "object")
+    }
     UiSection {
         title: "Inflation"; stateKey:"tissue/inflation"
         UiCheck { text: "Enabled"; checked: panel.inflation.enabled ?? true; onClicked: panel.inflate("enabled",checked) }
@@ -68,17 +74,16 @@ ColumnLayout {
         UiCombo { enumLabels:true; Layout.fillWidth: true; model: ["INHERIT","LIVE","ON_RELEASE","MANUAL"]; currentIndex: Math.max(0,model.indexOf(panel.item.update_mode)); onActivated: App.runtime.run("update_mode",{entity:panel.selected.id,mode:currentText}) }
         UiButton { text: "Recalculate"; Layout.fillWidth: true; onClicked: App.runtime.run("evaluate",{entities:[panel.selected.id]}) }
     }
+    Label {
+        text: panel.selected.geometryLabel || ""
+        visible: !!text; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap
+    }
     UiSection { title:"Source & settings"; stateKey:"tissue/source"; expanded:false
     UiButton { objectName:"retargetTissueSource"; text:"Change source…"; Layout.fillWidth:true; enabled:App.tissueRetarget.eligibility.start?.available || false; hint:App.tissueRetarget.eligibility.start?.reason || "Choose new attached construction and review affected settings."; onClicked:App.tissueRetarget.choose(panel.selected.id) }
     UiSection {
         title:"Apply preset"; expanded:false
         UiCombo { objectName:"tissueApplyPreset"; Layout.fillWidth:true; model:panel.selected.tissue_presets || []; textRole:"name"; valueRole:"id"; currentIndex:Math.max(0,model.findIndex(p=>p.id===panel.item.preset)); hint:"Start from a preset configuration. Resets inflation, relaxation and preset-owned constraints.
 Custom fields, regions and source stay unchanged."; onActivated:App.runtime.run("tissue.preset.apply",{target:panel.selected.id,preset:currentValue}) }
-    }
-    UiField {
-        id: nameField; objectName: "tissueName"; Layout.fillWidth: true; Accessible.name: "Tissue name"
-        Binding { target: nameField; property: "text"; when: !nameField.activeFocus; value: panel.selected.name || "" }
-        onEditingFinished: if(panel.selected.is_tissue && text !== panel.selected.name) App.runtime.run("object.rename",{target:panel.selected.id,name:text})
     }
     UiButton { objectName: "editTissueSource"; text: "Edit construction"; glyph: "curve-points"; Layout.fillWidth: true; onClicked: App.construction.editConstruction(panel.item.source) }
     UiButton { objectName: "tissueMakeIndependent"; text: "Make source independent"; Layout.fillWidth: true; onClicked: App.runtime.run("consumer.make_independent",{entity:panel.selected.id}) }

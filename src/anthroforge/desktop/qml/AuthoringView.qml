@@ -7,6 +7,7 @@ View3D {
     required property var sourceCamera
     required property bool orthographic
     required property real distance
+    property bool projectCurves: false
     visible: App.authoring.visible
     camera: rig.camera
     environment: SceneEnvironment {
@@ -17,6 +18,6 @@ View3D {
     PresentationCamera { id: rig; sourceCamera: view.sourceCamera; orthographic: view.orthographic }
     Node {
         eulerRotation.x: -90
-        AuthoringOverlay { distance: view.distance }
+        AuthoringOverlay { distance: view.distance; projectCurves: view.projectCurves }
     }
 }

@@ -24,11 +24,11 @@ ColumnLayout {
     }
     ColumnLayout {
         Layout.fillWidth: true; visible: panel.page === "Geometry"
-        PrimitiveInspector { onInspectRequested: panel.inspectRequested(); visible: panel.selected.kind === "CURVE" || panel.selected.kind === "FIBER" }
         ImageInspector { id: imageInspector; visible: panel.selected.kind === "IMAGE" }
         SurfaceInspector { visible: ["SURFACE","MEMBRANE"].includes(panel.selected.kind) }
         PointInspector { item: panel.selected; visible: ["POINT","ANCHOR"].includes(panel.selected.kind) }
-        UiSection { title: "Create tissue"; expanded: false; visible: App.selection.tissueAction.available || ["CURVE", "SURFACE", "POINT"].includes(panel.selected.kind)
+    }
+    ColumnLayout { Layout.fillWidth: true; visible: panel.page === "Create tissue"
         TissueCreate { selected: panel.selected; visible: App.selection.tissueAction.available || false }
         Label {
             visible: ["CURVE", "SURFACE", "POINT"].includes(panel.selected.kind) && !App.selection.tissueAction.available
@@ -41,7 +41,6 @@ ColumnLayout {
             onClicked: panel.guideRequested()
         }
 
-        }
     }
     ColumnLayout { Layout.fillWidth: true; visible: panel.page === "Transform"
         ObjectTransform { selected: panel.selected; visible: panel.selected.kind !== "ANCHOR" }

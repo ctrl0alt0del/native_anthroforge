@@ -25,7 +25,7 @@ ColumnLayout {
     }
     UiCombo {
         visible: summary.guides.length > 1; Layout.fillWidth: true
-        Accessible.name: "Guide to inspect"; model: summary.guides; textRole: "name"
+        objectName: "curveChoice"; Accessible.name: "Guide to inspect"; model: summary.guides; textRole: "name"
         currentIndex: summary.body.guideIndex
         onActivated: index => summary.body.guideIndex = index
     }
@@ -34,6 +34,7 @@ ColumnLayout {
         text: summary.editor.standalone ? "" : summary.description()
     }
     NumericSetting {
+        objectName: "tissueInflationAmount"
         visible: !!summary.selected.is_tissue && !!summary.tissue.part.id; enabled: summary.writable
         propertyReference: ({target:summary.selected.id,path:["parts","@"+summary.tissue.part.id,summary.tissue.side,"inflation","amount"]})
         length: true; label: summary.tissue.muscleMode ? "Depth" : "Amount"

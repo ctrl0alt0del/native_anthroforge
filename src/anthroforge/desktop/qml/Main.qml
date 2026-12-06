@@ -24,7 +24,14 @@ ApplicationWindow {
     property bool closingConfirmed: false
     property bool activityOpen: false
     property bool issuesOpen: false
-    property string taskPage: ""
+    property string stage: "SCP"
+    property string skeletonPage: "Shape"
+    property string tissuePage: ""
+    property int skeletonTab: 0
+    property int tissueTab: 0
+    readonly property string stagePage: stage === "Skin" ? "Skin" : stage === "VCP" ? tissuePage : skeletonPage
+    readonly property string taskPage: stagePage === "Shape" ? "" : stagePage
+    property bool navigationDismissed: false
     property bool browsingObjects: false
     property bool evidenceOpen: false
     property var evidenceOrigin: null
@@ -57,11 +64,26 @@ ApplicationWindow {
     readonly property bool jobFailed: App.activityModel.hasFailures
     readonly property bool guideToolActive: App.drawingTools.state.guide_active || false
     function inspectScene(): string { return viewport.inspectScene(); }
+    function switchStage(next) {
+        navigationDismissed = false
+        if (stage === next) { browsingObjects = App.workbench.focusEditor && !taskPage; return }
+        if (stage === "SCP") skeletonTab = objects.currentIndex
+        if (stage === "VCP") tissueTab = objects.currentIndex
+        if (next === "VCP" && !tissuePage) tissuePage = App.selection.treeRows.some(row => row.is_tissue) ? "Shape" : "Guide"
+        inspector.detailed = false
+        stage = next
+        browsingObjects = App.workbench.focusEditor && !taskPage
+        if (next !== "Skin") objects.currentIndex = next === "SCP" ? skeletonTab : tissueTab
+    }
     function showInspector(page) {
         if (page === "Inspect") { openEvidence("Selection"); return }
-        if (page === "Shape") { evidenceOpen = false; taskPage = ""; browsingObjects = App.workbench.focusEditor; return }
-        taskPage = page
-        browsingObjects = false
+        if (page === "Skin") { switchStage("Skin"); return }
+        if (stage === "Skin") switchStage(page === "Guide" ? "VCP" : "SCP")
+        navigationDismissed = false
+        if (stage === "SCP") skeletonPage = page
+        else tissuePage = page
+        browsingObjects = page === "Shape" && App.workbench.focusEditor
+        if (page === "Shape") evidenceOpen = false
     }
     function runTool(action) { toolStrip.request(action); }
     function beginDrawing(mode) { toolStrip.beginDrawing(mode) }
@@ -192,37 +214,28 @@ ApplicationWindow {
             }
             contentItem: RowLayout {
                 spacing: Theme.gap
-                Repeater {
-                    model: [{name:"Objects", page:"Shape", key:"openObjects"}, {name:"Guide layers", page:"Guide", key:"openGuideLayers"},
-                            {name:"Final skin", page:"Skin", key:"openFinalSkin"}, {name:"Model controls", page:"Shortcuts", key:"openModelControls"}]
-                    UiButton {
-                        required property var modelData
-                        objectName: modelData.key; text: modelData.name; flatStyle: true
-                        checked: window.showingTask ? window.taskPage === modelData.page : modelData.page === "Shape"
-                        onClicked: if (!checked || !navigationPane.visible) window.runTool(() => window.showInspector(modelData.page))
-                    }
-                }
+                StageSelector { activeStage: window.stage; onChosen: stage => window.runTool(() => window.switchStage(stage)) }
                 ToolDivider {}
                 ToolIcon {
-                    objectName: "menuBarCreate"; text: "Create"; glyph: "plus"
+                    objectName: "menuBarCreate"; visible: window.stage !== "Skin"; text: "Create"; glyph: "plus"
                     onClicked: createChoices.open()
                     UiMenu {
                         id: createChoices; title: "Create"; y: parent.height
-                        UiMenuItem { objectName: "createPrimitive"; text:"Add a primitive…"; onTriggered:window.runTool(() => createMenu.popup()) }
+                        UiMenuItem { objectName: "createTissueToolbar"; visible: window.stage === "VCP"; action:tissueAction; detail:App.selection.tissueAction.reason || "" }
+                        UiMenuItem { objectName: "createPatchSurface"; visible: window.stage === "VCP"; text:"Surface from selection"; enabled:App.construction.surfaceAction.enabled; hint:App.construction.surfaceAction.hint; onTriggered:window.runTool(() => App.construction.createSurface("AUTO")) }
+                        UiMenuItem {
+                            text: "Create sheet VCP from selected Fibers"; visible: window.stage === "VCP"
+                            enabled: App.selection.selectedData.kind === "FIBER" && App.selection.selectedObjects.length > 1
+                            onTriggered: window.runTool(() => App.construction.createSheetVcp())
+                        }
+                        UiMenuItem { text: "Fiber from selected geodesic"; visible: window.stage === "VCP" && App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"; onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})) }
+                        UiMenuItem { text: "Anchor from selected point"; visible: App.selection.selectedData.kind === "POINT" && !!App.selection.selectedData.guide; onTriggered: window.runTool(() => App.construction.createConstruction("anchor.create",{source:App.selection.selectedId})) }
+                        UiMenuItem { objectName: "createPrimitive"; visible: window.stage === "SCP"; text:"Add a primitive…"; onTriggered:window.runTool(() => createMenu.popup()) }
                         UiMenuItem { objectName: "addConstructionPoint"; text:"Add point at cursor"; onTriggered:window.runTool(() => App.construction.createPoint()) }
                         UiMenuItem { objectName: "addCurveAtCursor"; text:"Add curve at cursor"; onTriggered:window.runTool(() => App.drawingTools.addCurve()) }
                         UiMenuItem { objectName: "regularPointPlacement"; text:"Place curve points"; onTriggered:window.beginDrawing("POINTS") }
                         UiMenuItem { objectName: "branchedPointPlacement"; text:"Branch from curve"; enabled:App.runtime.state.object_count > 0; onTriggered:window.beginDrawing("BRANCH") }
                         UiMenuItem { objectName: "drawCurve"; text:"Draw freehand curve"; onTriggered:window.beginDrawing("DRAW") }
-                        UiMenuItem {
-                            text: "Create sheet VCP from selected Fibers"
-                            enabled: App.selection.selectedData.kind === "FIBER" && App.selection.selectedObjects.length > 1
-                            onTriggered: window.runTool(() => App.construction.createSheetVcp())
-                        }
-                        UiMenuItem { text: "Fiber from selected geodesic"; visible: App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"; onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})) }
-                        UiMenuItem { text: "Anchor from selected point"; visible: App.selection.selectedData.kind === "POINT" && !!App.selection.selectedData.guide; onTriggered: window.runTool(() => App.construction.createConstruction("anchor.create",{source:App.selection.selectedId})) }
-                        UiMenuItem { objectName: "createPatchSurface"; text:"Surface from selection"; enabled:App.construction.surfaceAction.enabled; hint:App.construction.surfaceAction.hint; onTriggered:window.runTool(() => App.construction.createSurface("AUTO")) }
-                        UiMenuItem { objectName: "createTissueToolbar"; action:tissueAction; detail:App.selection.tissueAction.reason || "" }
                         UiMenuItem { text:"Reference image…"; onTriggered:imageFile.request("",viewport.imageAlignmentAxis) }
                     }
                 }
@@ -243,7 +256,7 @@ ApplicationWindow {
         onResizingChanged: if(!resizing && !window.showingTask && navigationPane.visible && inspectorPane.visible) App.workbench.savePanes(navigationPane.width,inspectorPane.width)
         handle: Rectangle { implicitWidth: 4; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : Theme.background }
         Rectangle {
-            id:navigationPane; visible:!App.workbench.focusEditor || !!window.taskPage || window.browsingObjects
+            id:navigationPane; visible:!App.workbench.focusEditor || (!window.navigationDismissed && (!!window.taskPage || window.browsingObjects))
             SplitView.preferredWidth: window.showingTask ? 315 : App.workbench.paneWidth("navigation",210); SplitView.minimumWidth: window.showingTask ? 285 : 195; SplitView.maximumWidth: Math.max(315, Math.min(460, window.width * 0.30))
             color: Theme.panel
             ColumnLayout {
@@ -251,14 +264,18 @@ ApplicationWindow {
                 ToolIcon {
                     visible: App.workbench.focusEditor; Layout.alignment: Qt.AlignRight
                     text: "Close navigation"; glyph: "close"
-                    onClicked: { window.taskPage = ""; window.browsingObjects = false; viewport.forceActiveFocus() }
+                    onClicked: { window.navigationDismissed = true; window.browsingObjects = false; viewport.forceActiveFocus() }
+                }
+                StageAreas {
+                    visible: window.stage !== "Skin"; page: window.stagePage
+                    onChosen: page => window.runTool(() => window.showInspector(page))
                 }
                 Shortcuts { id: shortcuts; onInspectRequested: window.openEvidence("Shortcut")
                     objectName: "shortcutPanel"; visible: window.showingTask && window.taskPage === "Shortcuts"; Layout.fillWidth: true; Layout.fillHeight: true }
-                GuidingSurfacePane { id: guideLayers; objectName: "guidingSurfacePane"; visible: window.showingTask && window.taskPage === "Guide"; Layout.fillWidth: true; Layout.fillHeight: true }
+                GuidingSurfacePane { id: guideLayers; tissueStage: window.stage === "VCP"; objectName: "guidingSurfacePane"; visible: window.showingTask && window.taskPage === "Guide"; Layout.fillWidth: true; Layout.fillHeight: true }
                 SkinPane { objectName: "skinPane"; visible: window.showingTask && window.taskPage === "Skin"; Layout.fillWidth: true; Layout.fillHeight: true; onReportRequested: report => window.openEvidence(report) }
                 ObjectBrowser {
-                    visible: !window.showingTask; Layout.fillWidth: true; Layout.fillHeight: true; keyboard: window.keyboardManager
+                    id: objects; tissueStage: window.stage === "VCP"; visible: !window.showingTask; Layout.fillWidth: true; Layout.fillHeight: true; keyboard: window.keyboardManager
                 onImportRequested: importAction.trigger(); onDeleteRequested: entity => deleteDialog.request(entity)
                 }
             }
@@ -298,7 +315,7 @@ ApplicationWindow {
         }
         Rectangle {
             id:inspectorPane
-            visible: !!App.selection.selectedId
+            visible: window.stage !== "Skin" && !!App.selection.selectedId
             SplitView.preferredWidth: App.workbench.paneWidth("inspector",330); SplitView.minimumWidth: 280; SplitView.maximumWidth: Math.max(280, Math.min(500, window.width * 0.29))
             color: Theme.panel
             ColumnLayout {
@@ -316,11 +333,23 @@ ApplicationWindow {
                         onImageRequested: entity => imageFile.request(entity,viewport.imageAlignmentAxis)
                     }
                 }
-                InspectorNavigation { inspector: inspector }
+                UiScrollView {
+                    id: overviewScroll; objectName: "pinnedOverview"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(overview.implicitHeight + 2 * Theme.inset, inspectorPane.height * 0.37)
+                    leftPadding: Theme.inset; topPadding: Theme.inset; bottomPadding: Theme.inset
+                    contentHeight: overview.implicitHeight
+                    Connections { target: App.selection; function onSelectionChanged() { overviewScroll.contentItem.contentY = 0 } }
+                    SelectionEssentials {
+                        id: overview; width: overviewScroll.availableWidth
+                        selected: inspector.selected; body: inspector.body; tissue: inspector.tissue
+                    }
+                }
+                InspectorNavigation { inspector: inspector; tissueStage: window.stage === "VCP" }
                 Inspector {
                     id: inspector; objectName: "inspector"; category: inspectorHeader.category
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset
-                    onGuideRequested: window.showInspector("Guide")
+                    onGuideRequested: { window.switchStage("VCP"); window.showInspector("Guide") }
                     onContributorRequested: { window.showInspector("Guide"); guideLayers.editContributor() }
                     onInspectRequested: { window.openEvidence("Selection"); evidence.showBlockers() }
                     onControlsRequested: { window.showInspector("Shortcuts"); shortcuts.chooseScope("affected") }

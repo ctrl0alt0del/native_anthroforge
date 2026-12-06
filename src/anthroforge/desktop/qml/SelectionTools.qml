@@ -36,6 +36,7 @@ RowLayout {
     BodyFromGuide { selected: context.selected; enabled: context.writable }
     ToolIcon {
         visible: context.curve && (context.geodesic || !context.guide.bindings)
+        objectName: context.geodesic ? "createFiberFromGuide" : "attachGuideCurve"
         text: context.geodesic ? "Create fiber" : "Attach curve…"; glyph: context.geodesic ? "fiber-add" : "chain"; enabled: context.writable
         onClicked: context.geodesic ? App.construction.createConstruction("fiber.create", {curve: context.selected.id}) : attachment.open()
         Popup {

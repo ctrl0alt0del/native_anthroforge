@@ -5,12 +5,28 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: panel
+    required property string page
+    readonly property var subjects: subjectList()
+    function subjectList() {
+        if (!item.standalone && !primitive.kind) return []
+        let pages = []
+        if (piece.id) pages.push("Body fit", "Base topology")
+        if (primitive.kind === "SEGMENT_CHAIN") pages.push("Segment chain")
+        if (curves.length) pages.push("Guide & points")
+        if (curve.bindings !== undefined) pages.push("Fiber supports")
+        if (item.standalone) pages.push("Curve settings")
+        if (["LOFT","BODY"].includes(primitive.kind)) pages.push("Sampling")
+        if (primitive.kind === "IMPORTED") pages.push("Source mesh")
+        if (!item.standalone) pages.push("Deformers", "Thickness")
+        return pages.concat("Calculation")
+    }
     signal inspectRequested()
     readonly property var item: App.authoring.state
     readonly property var primitive: item.primitive || {}
     readonly property var curves: item.curves || []
-    property alias guideIndex: curveChoice.currentIndex
-    readonly property var curve: curves[curveChoice.currentIndex] || curves[0] || {}
+    property int guideIndex: 0
+    onCurvesChanged: if (guideIndex >= curves.length) guideIndex = 0
+    readonly property var curve: curves[panel.guideIndex] || curves[0] || {}
     readonly property var use: (item.uses || []).find(u => u.curve === curve.id) || {}
     readonly property var points: curve.points || []
     readonly property var point: points[pointChoice.currentIndex] || {}
@@ -27,38 +43,33 @@ ColumnLayout {
         if(!selected.curve || !selected.point) return;
         const curveIndex=panel.curves.findIndex(c=>c.id===selected.curve);
         if(curveIndex<0) return;
-        curveChoice.currentIndex=curveIndex;
+        panel.guideIndex=curveIndex;
         pointChoice.currentIndex=panel.curves[curveIndex].points.findIndex(p=>p.id===selected.point);
     }
     Connections { target: App.authoring; function onChanged() { panel.syncSelection(); } }
-    UiSection {
-        title: "Body piece"; visible: !!panel.piece.id
-        UiCombo {
-            visible: panel.curves.length > 1; Layout.fillWidth: true; model: panel.curves; textRole: "name"
-            currentIndex: curveChoice.currentIndex; onActivated: index => curveChoice.currentIndex = index
-        }
+    ColumnLayout {
+        Layout.fillWidth: true; visible: panel.page === "Body fit"
+        Label { text: "Cross-section"; color: Theme.muted }
         UiCombo { Accessible.name: "Body cross-section"; enumLabels:true; Layout.fillWidth: true; model: ["BOX","CYLINDER","CAPSULE"]; currentIndex: Math.max(0,model.indexOf(panel.piece.shape)); enabled: !panel.topologyLocked; onActivated: panel.pieceSetting("shape",currentText) }
-        BodyDimensions { editorPanel: panel }
         UiCheck { text: "Fit entire curve"; checked: panel.piece.fit === undefined || panel.piece.fit; onClicked: panel.pieceSetting("fit",checked) }
-        NumericSetting { id: lengthField; propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"length"]}); length: true; label: "Fixed length"; value: panel.piece.length || 1; enabled: !panel.piece.fit; onEdited: value => panel.pieceSetting("length",value) }
+        NumericSetting { id: lengthField; propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"length"]}); length: true; label: "Fixed length"; value: panel.piece.length || 1; visible: !panel.piece.fit; onEdited: value => panel.pieceSetting("length",value) }
         NumericSetting { id: positionField; propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"position"]}); length: true; label: "Position along curve"; value: panel.piece.position || 0; onEdited: value => panel.pieceSetting("position",value) }
-        UiButton { text: "Guide · " + (panel.curve.name || ""); glyph: "curve-points"; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(panel.curve.id) }
-        UiSection { title: "Base topology"; expanded: false
+    }
+    ColumnLayout {
+        Layout.fillWidth: true; visible: panel.page === "Base topology"
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"sides"]}); label: "Radial sides"; value: panel.piece.sides || 16; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.pieceSetting("sides",Math.round(value)) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"subdivision"]}); label:"Base subdivision"; value:panel.piece.subdivision || 0; decimals:0; minimum:0; maximum:5; enabled:!panel.topologyLocked; onEdited:value=>panel.pieceSetting("subdivision",Math.round(value)) }
-        }
     }
-    UiButton { visible: panel.topologyLocked; text: "Topology locked · Show blockers"; onClicked: panel.inspectRequested(); flatStyle: true }
-    SegmentChainInspector { visible: panel.primitive.kind === "SEGMENT_CHAIN"; item: panel.item; topologyLocked: panel.topologyLocked }
+    UiButton { visible: panel.topologyLocked && ["Body fit","Base topology","Segment chain","Guide & points","Curve settings","Sampling","Thickness","Calculation"].includes(panel.page); text: "Topology locked · Show blockers"; onClicked: panel.inspectRequested(); flatStyle: true }
+    SegmentChainInspector { inlineContent: true; visible: panel.page === "Segment chain"; item: panel.item; topologyLocked: panel.topologyLocked }
     UiCombo {
-        visible: panel.item.editing && panel.primitive.kind === "BODY"; Layout.fillWidth: true
+        visible: panel.page === "Guide & points" && panel.item.editing && panel.primitive.kind === "BODY"; Layout.fillWidth: true
         Accessible.name: "Editable components"; model: ["Curve points", "Base vertices · Hook assignment"]
         currentIndex: panel.item.category === "BASE" ? 1 : 0
         onActivated: App.authoring.setCategory(currentIndex === 1 ? "BASE" : "CURVE")
     }
-    UiSection {
-        title: panel.item.standalone ? "Curve settings" : "Construction quality"; expanded: false; stateKey:"primitive/quality"
-        Label { visible: !panel.item.standalone; text: ({LOFT:"Ordered curve loft",BODY:"Curve-deformed body",SEGMENT_CHAIN:"Segment chain",IMPORTED:"Imported mesh"})[panel.primitive.kind] || ""; color: Theme.text }
+    ColumnLayout {
+        Layout.fillWidth: true; visible: ["Curve settings","Source mesh","Sampling"].includes(panel.page)
         CurveEngine { objectName: "standaloneEngine"; visible: !!panel.item.standalone; curve: panel.curve; enabled: !panel.topologyLocked }
         Label { visible: panel.topologyLocked; text: "Topology locked by child or surface attachments"; color: Theme.accent; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","samples"]}); objectName: "primitiveSamples"; visible: !panel.item.standalone && ["BODY","LOFT"].includes(panel.primitive.kind); label: "Samples"; value: panel.primitive.samples || 32; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.primitiveSetting("samples",Math.round(value)) }
@@ -66,27 +77,32 @@ ColumnLayout {
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","start"]}); visible: panel.primitive.kind === "LOFT"; label: "Sampling start"; value: panel.primitive.start || 0; onEdited: value => panel.primitiveSetting("start",value) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","span"]}); visible: panel.primitive.kind === "LOFT"; label: "Sampling span"; value: panel.primitive.span || 1; onEdited: value => panel.primitiveSetting("span",value) }
         UiCheck { visible: panel.primitive.kind === "LOFT"; text: "Cap closed cross-sections"; checked: panel.primitive.caps || false; enabled: !panel.topologyLocked; onClicked: panel.primitiveSetting("caps",checked) }
-        UiNotice { active: panel.visible; text: panel.item.result?.status === "pending" ? "Pending changes В· last accepted geometry shown" : "" }
-        UiNotice { active: panel.visible; text: panel.item.result?.pending?.length>0 ? "Using accepted support В· upstream changes pending" : "" }
         UiButton { objectName:"replaceImportedMesh"; text:"Replace source mesh"; Layout.fillWidth:true; enabled:App.meshReplacement.eligibility.start?.available || false; hint:App.meshReplacement.eligibility.start?.reason || "Replace the imported mesh while reviewing affected attachments."; visible:panel.primitive.kind==="IMPORTED"; onClicked:App.meshReplacement.choose(panel.item.id) }
     }
-    ParametricInspector { curve: panel.curve; visible: panel.item.standalone && panel.curve.engine === "PARAMETRIC" }
-    UiSection { title:"Fiber supports"; stateKey:"fiber/supports"; visible:panel.curve.bindings !== undefined; expanded:false
-    FiberSupports { curve:panel.curve; visible:panel.curve.bindings !== undefined }
-    NumericSetting {
-        objectName: "fiberDisplayRadius"
-        live: false
-        visible: panel.curve.bindings !== undefined
-        label: "Display radius"; length: true; minimum: 0
-        value: App.selection.selectedData.fiber_radius || 0
-        onEdited: value => App.runtime.run("fiber.presentation", {target:panel.curve.id,radius:value})
+    ParametricInspector { curve: panel.curve; visible: panel.page === "Curve settings" && panel.curve.engine === "PARAMETRIC" }
+    ColumnLayout {
+        Layout.fillWidth: true; visible: panel.page === "Fiber supports"
+        FiberSupports { curve:panel.curve; visible:panel.curve.bindings !== undefined }
+        NumericSetting {
+            objectName: "fiberDisplayRadius"
+            live: false
+            visible: panel.curve.bindings !== undefined
+            label: "Display radius"; length: true; minimum: 0
+            value: App.selection.selectedData.fiber_radius || 0
+            onEdited: value => App.runtime.run("fiber.presentation", {target:panel.curve.id,radius:value})
+        }
     }
-
+    ColumnLayout {
+        Layout.fillWidth: true; visible: panel.page === "Guide & points"
+        SymmetricConstruction { curve: panel.curve; topologyLocked: panel.topologyLocked }
+        UiButton {
+            visible: !panel.item.editing; text: "Edit guide points"
+            enabled: !!panel.item.component_editing
+            onClicked: { App.authoring.setCategory("CURVE"); App.authoring.setEditing(true) }
+        }
     }
-    SymmetricConstruction { curve: panel.curve; topologyLocked: panel.topologyLocked }
-    UiSection {
-        title: "Curves"; visible: panel.item.editing && panel.curves.length > 0
-        UiCombo { id: curveChoice; objectName: "curveChoice"; Layout.fillWidth: true; model: panel.curves; textRole: "name" }
+    ColumnLayout {
+        Layout.fillWidth: true; visible: panel.page === "Guide & points" && panel.item.editing && panel.curves.length > 0
         ColumnLayout {
             visible: !panel.item.standalone; Layout.fillWidth: true
             UiCombo { Layout.fillWidth: true; model: ["Shape and transform","Shape only"]; currentIndex: panel.use.mode === "SHAPE_ONLY" ? 1 : 0; hint: "Switching preserves current placement"; onActivated: App.runtime.run("primitive.curve_mode",{entity:panel.item.id,curve:panel.curve.id,mode:currentIndex===1?"SHAPE_ONLY":"SHAPE_AND_TRANSFORM"}) }
@@ -109,8 +125,8 @@ ColumnLayout {
             visible: !panel.item.standalone
             Repeater {
                 model: [-1,1]
-                UiButton { required property int modelData; text: modelData<0 ? "Earlier" : "Later"; enabled: !panel.topologyLocked && curveChoice.currentIndex+modelData>=0 && curveChoice.currentIndex+modelData<panel.curves.length
-                    onClicked: { const ids=panel.curves.map(c=>c.id), i=curveChoice.currentIndex, j=i+modelData; [ids[i],ids[j]]=[ids[j],ids[i]]; App.authoring.edit("curve.order",{entity:panel.item.id,curves:ids}); curveChoice.currentIndex=j; } }
+                UiButton { required property int modelData; text: modelData<0 ? "Earlier" : "Later"; enabled: !panel.topologyLocked && panel.guideIndex+modelData>=0 && panel.guideIndex+modelData<panel.curves.length
+                    onClicked: { const ids=panel.curves.map(c=>c.id), i=panel.guideIndex, j=i+modelData; [ids[i],ids[j]]=[ids[j],ids[i]]; App.authoring.edit("curve.order",{entity:panel.item.id,curves:ids}); panel.guideIndex=j; } }
             }
         }
         UiCheck { text: "Closed curve"; checked: panel.curve.closed || false; enabled: !panel.topologyLocked; onClicked: panel.curveSetting("closed",checked) }
@@ -139,7 +155,7 @@ ColumnLayout {
         }
         NumericSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"radius"]}); label: "Radius"; value: panel.point.radius === undefined ? 1 : panel.point.radius; onEdited: value => panel.pointSetting("radius",value) }
         NumericSetting { visible: App.selection.selectedData.kind === "FIBER"; label: "Guide clearance"; length: true; value: panel.point.clearance || 0; onEdited: value => panel.pointSetting("clearance",value) }
-        NumericSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"tilt"]}); label: "Tilt В· radians"; value: panel.point.tilt || 0; onEdited: value => panel.pointSetting("tilt",value) }
+        NumericSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"tilt"]}); label: "Tilt · radians"; value: panel.point.tilt || 0; onEdited: value => panel.pointSetting("tilt",value) }
         UiCheck { objectName: "pointProtectedCrease"; text: "Protect crease"; checked: panel.point.protected_crease || false; hint: "Retain this structural point in surfaces built from this curve"; onClicked: panel.pointSetting("protected_crease",checked) }
         RowLayout {
             enabled: panel.curve.engine !== "PARAMETRIC"
@@ -147,10 +163,12 @@ ColumnLayout {
             UiButton { text: "Remove point"; enabled: panel.points.length>(panel.curve.closed?3:2); onClicked: App.authoring.edit("point.remove",{entity:panel.item.id,curve:panel.curve.id,point:panel.point.id}) }
         }
     }
-    DeformerStack { pieceId: panel.piece.id || ""; visible: !panel.item.standalone; item: panel.item }
-    ThicknessInspector { visible: !panel.item.standalone; item: panel.item; topologyLocked: panel.topologyLocked }
-    UiSection {
-        title: "Calculation"; stateKey: "primitive/calculation"; expanded: false
+    DeformerStack { pieceId: panel.piece.id || ""; visible: panel.page === "Deformers"; item: panel.item }
+    ThicknessInspector { inlineContent: true; visible: panel.page === "Thickness"; item: panel.item; topologyLocked: panel.topologyLocked }
+    ColumnLayout {
+        Layout.fillWidth: true; visible: panel.page === "Calculation"
+        UiNotice { active: panel.visible; text: panel.item.result?.status === "pending" ? "Pending changes · last accepted geometry shown" : "" }
+        UiNotice { active: panel.visible; text: panel.item.result?.pending?.length>0 ? "Using accepted support · upstream changes pending" : "" }
         UiButton { text: panel.item.standalone ? "Recalculate curve" : "Recalculate this SCP"; Layout.fillWidth: true; onClicked: App.runtime.run("evaluate",{entities:[panel.item.id]}) }
     }
 }

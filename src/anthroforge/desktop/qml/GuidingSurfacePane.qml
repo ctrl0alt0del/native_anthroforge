@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 UiScrollView {
     id: pane
+    required property bool tissueStage
     readonly property var state: App.skinPanel.state
     readonly property var tool: App.drawingTools.state
     property string lastGuideMode: ""
@@ -31,7 +32,8 @@ UiScrollView {
     ColumnLayout {
         width: pane.availableWidth
         spacing: Theme.gap
-        Label { text: "Draw and snap on"; color: Theme.text }
+        UiCheck { objectName: "previewGuideSurface"; text: "Preview guide surface"; checked: !!pane.state.showDrawingLayer; onClicked: App.runtime.run("workspace.update", {show_scp_guide:checked}) }
+        Label { text: pane.tissueStage ? "Draw and snap on" : "Guide layer"; color: Theme.text }
         UiCombo {
             id: drawingLayer
             objectName: "drawingGuideLayer"
@@ -57,7 +59,7 @@ UiScrollView {
             }
         }
         ColumnLayout {
-            id: authoringActions
+            id: authoringActions; visible: pane.tissueStage || pane.tool.guide_active
             Layout.fillWidth: true
             readonly property bool painting: pane.tool.mode === "GUIDE_PAINT"
             readonly property var preview: pane.tool.guide || ({})
@@ -110,7 +112,7 @@ UiScrollView {
                 onClicked: App.drawingTools.begin("GUIDE_INTERIOR")
             }
         }
-        GuideLayerActions { visible: !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.layers[drawingLayer.currentIndex] || ({}) }
+        GuideLayerActions { visible: pane.tissueStage && !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.layers[drawingLayer.currentIndex] || ({}) }
 
         UiSection {
             id: guideSettings; title: "Guide settings"; stateKey: "guide/settings"; expanded: false

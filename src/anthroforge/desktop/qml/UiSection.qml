@@ -8,6 +8,7 @@ ColumnLayout {
     property string title: ""
     property string hint: ""
     property bool expanded: true
+    property bool inlineContent: false
     property string stateKey: ""
     property bool restored: false
     Component.onCompleted: { if(stateKey) expanded=App.workbench.expanded(stateKey,expanded); restored=true; }
@@ -16,19 +17,21 @@ ColumnLayout {
     spacing: Theme.gap
     Layout.fillWidth: true
     data: [
-    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.divider },
+    Rectangle { visible: !section.inlineContent; Layout.fillWidth: true; implicitHeight: 1; color: Theme.divider },
     RowLayout {
+        visible: !section.inlineContent || !!section.hint
         Layout.fillWidth: true; spacing: 0
         UiButton {
-            objectName: section.title + "Toggle"
+            visible: !section.inlineContent; objectName: section.title + "Toggle"
             Layout.fillWidth: true; flatStyle: true; alignLeft: true
             text: section.title; leftPadding: 24; font.weight: Font.DemiBold
             Image { x: 6; anchors.verticalCenter: parent.verticalCenter; source: "icons/chevron-down.svg"; sourceSize: Qt.size(12,12); rotation: section.expanded ? 0 : -90 }
             onClicked: section.expanded = !section.expanded
             Accessible.name: section.title + (section.expanded ? ", expanded" : ", collapsed")
         }
+        Item { visible: section.inlineContent; Layout.fillWidth: true }
         UiHelp { visible: !!section.hint; explanation: section.hint }
     },
-    ColumnLayout { id: body; visible: section.expanded; Layout.fillWidth: true; spacing: Theme.gap; Layout.bottomMargin: Theme.gap }
+    ColumnLayout { id: body; visible: section.inlineContent || section.expanded; Layout.fillWidth: true; spacing: Theme.gap; Layout.bottomMargin: Theme.gap }
     ]
 }

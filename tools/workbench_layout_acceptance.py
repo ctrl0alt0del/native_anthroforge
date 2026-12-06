@@ -35,13 +35,14 @@ def body_and_guide(controller):
     parent = controller.run("scp.empty", {"name": "Torso"})
     bone = controller.run("primitive.create", dict(parent=parent, kind="BODY", name="Clavicle"))
     settle(controller)
-    return controller.session.document.entity(bone).primitive.curves[0].curve
+    return bone, controller.session.document.entity(bone).primitive.curves[0].curve
 
 
 def check_properties(window):
     press(window, "allProperties")
     press(window, "menuItemTransform")
     assert find(window, "allProperties").property("text") == "Transform"
+    assert find(window, "pinnedOverview").isVisible()
     press(window, "allProperties")
     press(window, "menuItemBindings")
     assert find(window, "Used byToggle").isVisible()
@@ -72,20 +73,59 @@ def check_point_row(window, panel):
 
 
 def check_surface_navigation(window):
+    QTest.qWait(150)
     press(window, "openGuideLayers")
-    assert find(window, "guidingSurfacePane").isVisible()
     assert find(window, "drawingGuideLayer").isVisible()
+    assert not find(window, "guidePaintAction").isVisible()
+    press(window, "stageVCP")
+    press(window, "openGuideLayers")
+    assert find(window, "guidePaintAction").isVisible()
     press(window, "openFinalSkin")
     assert find(window, "skinPane").isVisible()
     assert find(window, "skinConfigurationState").isVisible()
+    press(window, "stageSCP")
+    assert find(window, "guidingSurfacePane").isVisible()
     press(window, "openObjects")
-    assert not find(window, "skinPane").isVisible()
+
+
+def modifier_action(window, owner, action):
+    press(window, owner)
+    press(window, "menuItem" + action)
+
+
+def check_modifiers(controller, window, bone):
+    controller.selection_view.select(bone)
+    QTest.qWait(140)
+    modifier_action(window, "allProperties", "Deformers")
+    modifier_action(window, "addModifier", "Subdivision")
+    modifier_action(window, "addModifier", "Displacement")
+    entries = controller.session.document.entity(bone).deformers
+    first, second = (entry.id for entry in entries)
+    press(window, "enableModifier_" + first)
+    assert not controller.session.document.entity(bone).deformers[0].enabled
+    press(window, "enableModifier_" + first)
+    assert controller.session.document.entity(bone).deformers[0].enabled
+    check_order_and_undo(controller, window, bone, first, second)
+
+
+def check_order_and_undo(controller, window, bone, first, second):
+    modifier_action(window, "modifierActions_" + second, "Move earlier")
+    assert [b.id for b in controller.session.document.entity(bone).deformers] == [second, first]
+    press(window, "expandModifier_" + second)
+    card = next(i for i in descendants(window.contentItem()) if i.isVisible() and i.objectName() == "modifierCard_" + second)
+    assert card.property("expanded")
+    modifier_action(window, "modifierActions_" + second, "Remove binding")
+    assert [b.id for b in controller.session.document.entity(bone).deformers] == [first]
+    controller.run("undo", {})
+    settle(controller)
+    assert [b.id for b in controller.session.document.entity(bone).deformers] == [second, first]
 
 
 def scenario(controller, window):
     check_surface_navigation(window)
     panel = find(window, "activeToolStrip")
-    guide = body_and_guide(controller)
+    bone, guide = body_and_guide(controller)
+    check_modifiers(controller, window, bone)
     controller.run("workspace.update", {"hidden_categories": ["curves"]})
     controller.selection_view.select(guide)
     QTest.qWait(150)

@@ -7,8 +7,11 @@ import QtQuick.Dialogs
 UiScrollView {
     id: inspector
     readonly property alias highlightedPiece: bodyInspector.highlightedPiece
+    readonly property alias body: bodyInspector
+    readonly property bool hasDraftSettings: !!App.skinPanel.state.contributor?.draft?.configurable && App.skinPanel.state.draft_settings?.backend === "AVBD"
     readonly property alias tissue: tissue
     property var selected: App.selection.selectedData
+    readonly property string constructionTopic: ({IMAGE:"Reference image", SURFACE:"Surface", MEMBRANE:"Surface", POINT:"Point", ANCHOR:"Anchor"})[selected.kind] || ""
     property string category: ""
     onCategoryChanged: if(contentItem) contentItem.contentY=0
     readonly property var attachment: selected.attachment || {}
@@ -40,9 +43,11 @@ UiScrollView {
             Label { text: "Nothing selected"; font.pixelSize: 15; color: Theme.text; Layout.alignment: Qt.AlignHCenter }
             Label { text: "Select an object in the viewport or outliner to edit its properties."; color: Theme.muted; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true }
         }
-        SelectionEssentials {
-            visible: !!inspector.selected.id && !inspector.detailed
-            selected: inspector.selected; body: bodyInspector; tissue: tissue
+        PrimitiveInspector {
+            id: bodyInspector; page: inspector.componentPage
+            visible: inspector.detailed && (!!inspector.selected.primitive || !!item.standalone) && subjects.includes(page)
+            enabled: !inspector.selected.readonly && !App.runtime.state.waiting
+            onInspectRequested: inspector.inspectRequested()
         }
         Label { visible: !!inspector.selected.readonly; text: inspector.selected.mirror_source ? "Mirrored instance · read-only" : "Outside this workspace · read-only"; color: Theme.accent; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         UiSection {
@@ -60,17 +65,14 @@ UiScrollView {
             visible: inspector.detailed && !!inspector.selected.id && !inspector.selected.is_control && !inspector.selected.is_construction && !inspector.selected.is_tissue
             enabled: !inspector.selected.readonly && !App.runtime.state.waiting
             Layout.fillWidth: true; spacing: 10
-            Label { text: "Empty group"; visible: !inspector.selected.primitive && inspector.componentPage === "Geometry"; color: Theme.muted }
-            PrimitiveInspector { id: bodyInspector; visible: !!inspector.selected.primitive && inspector.componentPage === "Geometry"; onInspectRequested: inspector.inspectRequested() }
             UiButton { text: "Model controls affecting this object"; visible: inspector.componentPage === "Bindings"; flatStyle: true; onClicked: inspector.controlsRequested() }
             UiButton {
                 visible: inspector.componentPage === "Bindings" && !!inspector.selected.parent
                 text: "Parent · " + (App.selection.objectRecord(inspector.selected.parent || "").name || ""); flatStyle: true
                 onClicked: App.selection.select(inspector.selected.parent)
             }
-            UiSection {
-                title: "Draft skin"; stateKey: "scp/draft-skin"; expanded: false
-                visible: inspector.componentPage === "Geometry" && !!App.skinPanel.state.contributor?.draft?.configurable && App.skinPanel.state.draft_settings?.backend === "AVBD"
+            ColumnLayout {
+                Layout.fillWidth: true; visible: inspector.componentPage === "Guide surface" && inspector.hasDraftSettings
                 Label { text: DisplayNames.label(App.skinPanel.state.contributor?.draft?.mode || "Inherited"); color: Theme.muted }
                 UiButton { text: "Edit guide contribution…"; onClicked: inspector.contributorRequested() }
             }
@@ -158,8 +160,8 @@ UiScrollView {
                     UiButton { text: "Origin to anchor"; hint: "Move the origin while preserving mesh position"; onClicked: App.runtime.run("scp.origin",{entity:inspector.selected.id}) }
                 }
             }
-            UiSection {
-                title: "Display & evaluation"; expanded: false; visible: inspector.componentPage === "Geometry"
+            ColumnLayout {
+                Layout.fillWidth: true; visible: inspector.componentPage === "Display & evaluation"
                 RowLayout {
                     Rectangle { implicitWidth: 24; implicitHeight: 24; radius: 4; color: inspector.selected.color || "#72b8ad"; border.color: Theme.border }
                     UiButton { text: "Object color…"; Layout.fillWidth: true; onClicked: { colorDialog.selectedColor = inspector.selected.color; colorDialog.open(); } }
@@ -173,7 +175,7 @@ UiScrollView {
             }
         }
         ControlInspector { page: inspector.componentPage; onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_control; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
-        ConstructionInspector { page: inspector.componentPage; id: constructionInspector; onInspectRequested: inspector.inspectRequested(); onBranchRequested: inspector.branchRequested(); onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
+        ConstructionInspector { page: inspector.componentPage === inspector.constructionTopic ? "Geometry" : inspector.componentPage; id: constructionInspector; onInspectRequested: inspector.inspectRequested(); onBranchRequested: inspector.branchRequested(); onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         TissueInspector { page: inspector.componentPage; id: tissue; visible: inspector.detailed && !!inspector.selected.is_tissue; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         ColumnLayout { visible: inspector.detailed && ["Bindings","Source & settings"].includes(inspector.componentPage); Layout.fillWidth: true; MirrorSettings { Layout.fillWidth: true } }
         UiNotice { text: inspector.selected.error || ""; error: true }

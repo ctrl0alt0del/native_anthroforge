@@ -7,7 +7,7 @@ from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
 from shiboken6 import delete
-from ui_acceptance import click, find, show_properties
+from ui_acceptance import click, find
 
 from anthroforge.desktop.app import create_engine
 from anthroforge.desktop.controller import Controller
@@ -52,7 +52,7 @@ def edit_name(window, object_name, name):
 
 def rename_previous(controller, window, upper):
     controller.selection_view.select(upper)
-    show_properties(window)
+    QTest.qWait(120)
     edit_name(window, "entityName", "Upper ribs")
     pelvis = next(item.id for item in controller.session.document.entities if item.name == "Pelvis")
     controller.selection_view.select(pelvis)
@@ -99,7 +99,7 @@ def curve_controls(controller, window):
         snapshot(window, f"curve-{width}")
     drag_visible_handle(controller, window, at)
     window.resize(*SIZES[0])
-    toggle_curve_edit(window)
+    click(window, "finishComponentEdit")
 
 
 def toggle_curve_edit(window):
@@ -196,7 +196,7 @@ def create_tissue(controller, window, viewport, x, name):
     click(window, "guidePaintAction")
     settle(controller)
     assert controller.selection_view.selectedData.get("is_tissue")
-    show_properties(window)
+    QTest.qWait(120)
     edit_name(window, "tissueName", name)
     QTest.keyClick(window, Qt.Key_Return)
     return controller.selection
@@ -218,7 +218,9 @@ def create_property_shortcut(controller, window, name, label):
 
 def width_shortcut(controller, window, upper):
     controller.selection_view.select(upper)
-    show_properties(window)
+    QTest.qWait(120)
+    click(window, "allProperties")
+    click(window, "menuItemTransform")
     section = find(window, "transformSection")
     section.setProperty("expanded", True)
     scroll_to(window, "transform6")
@@ -240,8 +242,7 @@ def fullness_shortcut(controller, window, left, right):
         session.command("property.set", reference=dict(target=key, path=inflation), value=0.02)
     settle(controller)
     controller.selection_view.select(left)
-    show_properties(window)
-    scroll_to(window, "tissueInflationAmountValue")
+    QTest.qWait(120)
     full = create_property_shortcut(
         controller, window, "tissueInflationAmountValue", "Pectoral fullness"
     )
@@ -331,6 +332,7 @@ def exercise(controller, window):
     rename_previous(controller, window, upper)
     curve_controls(controller, window)
     viewport = camera(window)
+    click(window, "stageVCP")
     click(window, "openGuideLayers")
     cancel_checks(controller, window)
     left = create_tissue(controller, window, viewport, -112, "Pectoral Left")
@@ -338,6 +340,17 @@ def exercise(controller, window):
     right = create_tissue(controller, window, viewport, 112, "Pectoral Right")
     proportions(controller, window, upper, left, right)
     geodesic_fiber(controller, window, left)
+    verify_stage_lists(controller, window)
+
+
+def verify_stage_lists(controller, window):
+    rows = controller.selection_view.treeRows
+    tissues = sum(bool(row.get("is_tissue")) for row in rows)
+    for stage, expected in (("stageSCP", len(rows) - tissues), ("stageVCP", tissues)):
+        click(window, stage)
+        click(window, "openObjects")
+        click(window, "anatomyTab")
+        assert find(window, "hierarchy").property("count") == expected
 
 
 def geodesic_fiber(controller, window, tissue):
@@ -348,10 +361,10 @@ def geodesic_fiber(controller, window, tissue):
     curve = session.command("curve.create", engine="GEODESIC", points=corners)
     settle(controller)
     controller.selection_view.select(curve)
-    show_properties(window)
+    QTest.qWait(120)
     assert controller.selection_view.tissueAction.get("route") == "FIBER"
-    scroll_to(window, "createGuideFiber")
-    click(window, "createGuideFiber")
+    click(window, "openObjects")
+    click(window, "createFiberFromGuide")
     settle(controller)
     assert controller.selection_view.selectedData.get("kind") == "FIBER"
 

@@ -28,7 +28,7 @@ ColumnLayout {
     Layout.fillWidth: true; Layout.margins: Theme.inset; spacing: 3
     RowLayout {
         Layout.fillWidth: true
-        Label { text: "Properties"; Layout.fillWidth: true; font.weight: Font.DemiBold; color: Theme.muted }
+        Label { text: "Overview"; Layout.fillWidth: true; font.weight: Font.DemiBold; color: Theme.muted }
         UiButton { id: details; objectName: "inspectPage"; text: "Inspect"; flatStyle: true; onClicked: header.inspectRequested() }
         UiButton {
             glyph: "more"; hint: "Actions for " + (header.selected.name || "selection"); flatStyle: true

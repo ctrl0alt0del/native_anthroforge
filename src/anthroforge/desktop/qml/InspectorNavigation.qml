@@ -1,43 +1,53 @@
+import AnthroForge.Desktop 1.0
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
 Rectangle {
     id: nav
+    required property bool tissueStage
     required property var inspector
     readonly property var selected: inspector.selected
-    readonly property var pages: selected.is_tissue ? ["Shape", "Weights & regions", "Evaluation", "Source & settings"] :
-        selected.kind === "HOOK" ? ["Bindings", "Transform"] : ["Geometry", "Transform", "Bindings"]
-    Layout.fillWidth: true; implicitHeight: 40; color: Theme.chrome
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
-    RowLayout {
-        anchors.left: parent.left; anchors.leftMargin: Theme.inset; height: parent.height; spacing: Theme.gap
-        UiButton {
-            id: overview; objectName: "showEssentials"; text: "Overview"; flatStyle: true
-            font.weight: nav.inspector.detailed ? Font.Normal : Font.DemiBold
-            onClicked: nav.inspector.detailed = false
+    readonly property var pages: topics()
+    function topics() {
+        if (selected.is_tissue) return ["Shape", "Weights & regions", "Evaluation", "Source & settings"]
+        if (selected.is_control) return selected.kind === "LATTICE" ? ["Cage resolution", "Cage weights", "Deformers", "Transform", "Bindings"] : ["Bindings", "Transform"]
+        const primitive = inspector.body
+        let result = primitive.subjects.slice()
+        if (selected.is_construction) {
+            if (!primitive.item.standalone && inspector.constructionTopic) result.push(inspector.constructionTopic)
+            if (tissueStage && (App.selection.tissueAction.available || ["CURVE","SURFACE","POINT"].includes(selected.kind))) result.push("Create tissue")
+        } else {
+            if (inspector.hasDraftSettings) result.push("Guide surface")
+            result.push("Display & evaluation")
         }
+        return result.concat(["Transform", "Bindings"])
+    }
+    Layout.fillWidth: true; implicitHeight: 43; color: Theme.chrome
+    Rectangle { width: parent.width; height: 1; color: Theme.border }
+    RowLayout {
+        anchors.fill: parent; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset; spacing: Theme.gap
+        Label { text: "Properties"; color: Theme.muted; font.weight: Font.DemiBold }
         UiButton {
-            id: topics; objectName: "allProperties"; flatStyle: true; glyph: "chevron-down"
-            text: nav.inspector.detailed ? nav.inspector.componentPage : "All properties"
-            font.weight: nav.inspector.detailed ? Font.DemiBold : Font.Normal
+            id: topicsButton; objectName: "allProperties"; Layout.fillWidth: true
+            text: nav.inspector.detailed ? nav.inspector.componentPage : "Choose a topic"; glyph: "chevron-down"
+            Accessible.name: "Property topic · " + text
             onClicked: menu.open()
             UiMenu {
-                id: menu; y: topics.height
+                id: menu; y: topicsButton.height; margins: Theme.gap
                 Repeater {
                     model: nav.pages
                     UiMenuItem {
                         required property string modelData
-                        text: modelData; checked: nav.inspector.detailed && nav.inspector.componentPage === modelData
+                        text: modelData; checked: nav.inspector.detailed && nav.inspector.componentPage === text
                         onTriggered: { nav.inspector.componentPage = modelData; nav.inspector.detailed = true }
                     }
                 }
             }
         }
-    }
-    Rectangle {
-        readonly property var tab: nav.inspector.detailed ? topics : overview
-        x: Theme.inset + tab.x; width: tab.width; anchors.bottom: parent.bottom
-        height: 2; color: Theme.accent
+        ToolIcon {
+            visible: nav.inspector.detailed; objectName: "showEssentials"; text: "Close property editor"; glyph: "close"
+            onClicked: nav.inspector.detailed = false
+        }
     }
 }

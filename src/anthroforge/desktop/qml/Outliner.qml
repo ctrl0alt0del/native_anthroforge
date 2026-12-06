@@ -8,18 +8,29 @@ ColumnLayout {
     signal importRequested()
     signal deleteRequested(string entity)
     property var collapsed: []
-    readonly property var rows: App.selection.treeRows
+    required property bool tissueStage
+    property bool allAnatomy: false
+    property string skeletonQuery: ""
+    property string tissueQuery: ""
+    onTissueStageChanged: allAnatomy = false
+    readonly property var rows: allAnatomy ? App.selection.treeRows : App.selection.treeRows.filter(row => !!row.is_tissue === tissueStage)
+    readonly property var depths: hierarchyDepths()
     readonly property var filtered: rows.filter(row => accepts(row))
     spacing: 8
     function accepts(row) {
         if (search.text) return row.name.toLowerCase().indexOf(search.text.toLowerCase()) >= 0;
         let parentId = row.parent;
         while (parentId) {
-            if (collapsed.indexOf(parentId) >= 0) return false;
             const parent = rows.find(item => item.id === parentId);
+            if (parent && collapsed.includes(parentId)) return false;
             parentId = parent ? parent.parent : "";
         }
         return true;
+    }
+    function hierarchyDepths() {
+        const levels = {}
+        for (const row of rows) levels[row.id] = (levels[row.parent] ?? -1) + 1
+        return levels
     }
     function toggle(values, value) {
         const copy = values.slice(), index = copy.indexOf(value);
@@ -28,19 +39,25 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true; Layout.topMargin: 3
-        Label { text: "Objects"; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.text; Layout.fillWidth: true }
-        Label { text: outliner.rows.length; color: Theme.muted; font.pixelSize: 11 }
+        UiField {
+            id: search; objectName: "outlinerSearch"; Layout.fillWidth: true
+            placeholderText: outliner.allAnatomy ? "Search anatomy" : outliner.tissueStage ? "Search tissues" : "Search skeleton"; Accessible.name: "Search hierarchy"
+            text: outliner.tissueStage ? outliner.tissueQuery : outliner.skeletonQuery
+            onTextEdited: if (outliner.tissueStage) outliner.tissueQuery = text; else outliner.skeletonQuery = text
+            onAccepted: hierarchy.forceActiveFocus()
+        }
+        Label { text: outliner.rows.length; Accessible.name: text + " objects"; color: Theme.muted; font.pixelSize: 11 }
         UiButton {
-            glyph: "more"; flatStyle: true; hint: "Object groups"; Accessible.name: "Object groups"
+            glyph: "more"; flatStyle: true; hint: "Hierarchy options"; Accessible.name: "Hierarchy options"
             onClicked: groups.open()
             UiMenu {
                 id: groups
-                UiMenuItem { text: "Add group"; enabled: !App.runtime.state.waiting; onTriggered: App.runtime.run("scp.empty", {name:"Group",parent:App.selection.selectedId}) }
-                UiMenuItem { text: "Group root"; hint: "Wrap the current root in a new assembly group"; enabled: !App.runtime.state.waiting; onTriggered: App.runtime.run("scp.wrap_root",{name:"Assembly"}) }
+                UiMenuItem { text: "Show all anatomy"; checkable: true; checked: outliner.allAnatomy; onTriggered: outliner.allAnatomy = checked }
+                UiMenuItem { text: "Add group"; visible: !outliner.tissueStage; enabled: !App.runtime.state.waiting; onTriggered: App.runtime.run("scp.empty", {name:"Group",parent:App.selection.selectedId}) }
+                UiMenuItem { text: "Group root"; visible: !outliner.tissueStage; hint: "Wrap the current root in a new assembly group"; enabled: !App.runtime.state.waiting; onTriggered: App.runtime.run("scp.wrap_root",{name:"Assembly"}) }
             }
         }
     }
-    UiField { id: search; objectName: "outlinerSearch"; Layout.fillWidth: true; placeholderText: "Search objects…"; Accessible.name: "Search hierarchy"; onAccepted: hierarchy.forceActiveFocus() }
     ListView {
         id: hierarchy
         objectName: "hierarchy"
@@ -57,7 +74,7 @@ ColumnLayout {
             border.color: modelData.id === App.selection.selectedId ? Theme.selectionBorder : "transparent"
             MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { hierarchy.forceActiveFocus(); App.selection.select(row.modelData.id); } }
             RowLayout {
-                anchors.fill: parent; spacing: 3; anchors.leftMargin: 3 + row.modelData.depth*14; anchors.rightMargin: 4
+                anchors.fill: parent; spacing: 3; anchors.leftMargin: 3 + outliner.depths[row.modelData.id]*14; anchors.rightMargin: 4
                 UiButton {
                     objectName: "expand_" + row.modelData.id
                     implicitWidth: 18; implicitHeight: 22; flatStyle: true
@@ -73,10 +90,11 @@ ColumnLayout {
                 UiButton { visible:row.actionsVisible; glyph: "target"; flatStyle: true; implicitWidth: 23; implicitHeight: 24; opacity: row.modelData.pickable ? .85 : .3; hint: "Toggle viewport picking"; onClicked: App.runtime.run("workspace.update",{unpickable:outliner.toggle(App.runtime.state.unpickable,row.modelData.id)}) }
             }
         }
-        Label { anchors.centerIn: parent; width: parent.width-12; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; visible: !outliner.filtered.length; text: search.text ? "No matching objects" : "Objects you add\nappear here."; color: Theme.muted; lineHeight: 1.5 }
+        Label { anchors.centerIn: parent; width: parent.width-12; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; visible: !outliner.filtered.length; text: search.text ? "No matching objects" : outliner.tissueStage ? "Create tissue on a guide surface." : "Create a primitive to start the skeleton."; color: Theme.muted; lineHeight: 1.5 }
     }
     RowLayout {
         Layout.fillWidth: true
+        visible: !outliner.tissueStage || outliner.allAnatomy
         UiButton { text: "Import"; glyph: "import"; Layout.fillWidth: true; enabled: !App.runtime.state.waiting; onClicked: outliner.importRequested() }
     }
 }

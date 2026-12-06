@@ -7,7 +7,7 @@ from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
 from shiboken6 import delete
-from ui_acceptance import click, find
+from ui_acceptance import click, find, menu_item, show_properties
 
 from anthroforge.desktop.app import create_engine
 from anthroforge.desktop.controller import Controller
@@ -42,7 +42,9 @@ def skeleton(controller):
 
 
 def edit_name(window, object_name, name):
-    field = click(window, object_name)
+    field = find(window, object_name)
+    assert field.isVisible(), object_name
+    click(window, object_name)
     assert field.hasActiveFocus(), object_name
     field.setProperty("text", name)
     return field
@@ -50,7 +52,7 @@ def edit_name(window, object_name, name):
 
 def rename_previous(controller, window, upper):
     controller.selection_view.select(upper)
-    click(window, "shapeTab")
+    show_properties(window)
     edit_name(window, "entityName", "Upper ribs")
     pelvis = next(item.id for item in controller.session.document.entities if item.name == "Pelvis")
     controller.selection_view.select(pelvis)
@@ -194,7 +196,7 @@ def create_tissue(controller, window, viewport, x, name):
     click(window, "guidePaintAction")
     settle(controller)
     assert controller.selection_view.selectedData.get("is_tissue")
-    click(window, "shapeTab")
+    show_properties(window)
     edit_name(window, "tissueName", name)
     QTest.keyClick(window, Qt.Key_Return)
     return controller.selection
@@ -216,7 +218,7 @@ def create_property_shortcut(controller, window, name, label):
 
 def width_shortcut(controller, window, upper):
     controller.selection_view.select(upper)
-    click(window, "shapeTab")
+    show_properties(window)
     section = find(window, "transformSection")
     section.setProperty("expanded", True)
     scroll_to(window, "transform6")
@@ -238,7 +240,7 @@ def fullness_shortcut(controller, window, left, right):
         session.command("property.set", reference=dict(target=key, path=inflation), value=0.02)
     settle(controller)
     controller.selection_view.select(left)
-    click(window, "shapeTab")
+    show_properties(window)
     scroll_to(window, "tissueInflationAmountValue")
     full = create_property_shortcut(
         controller, window, "tissueInflationAmountValue", "Pectoral fullness"
@@ -296,7 +298,7 @@ def capture_proportions(controller, window):
 
 def show_all_shortcuts(controller, window):
     controller.shortcut_panel.editor.select("")
-    click(window, "shortcutsTab")
+    click(window, "openModelControls")
     find(window, "shortcutPanel").setProperty("allObjects", True)
     QTest.qWait(120)
 
@@ -329,10 +331,10 @@ def exercise(controller, window):
     rename_previous(controller, window, upper)
     curve_controls(controller, window)
     viewport = camera(window)
-    click(window, "guideTab")
+    menu_item(window, "Surface tools", "menuItemGuide layers")
     cancel_checks(controller, window)
     left = create_tissue(controller, window, viewport, -112, "Pectoral Left")
-    click(window, "guideTab")
+    menu_item(window, "Surface tools", "menuItemGuide layers")
     right = create_tissue(controller, window, viewport, 112, "Pectoral Right")
     proportions(controller, window, upper, left, right)
     geodesic_fiber(controller, window, left)
@@ -346,7 +348,7 @@ def geodesic_fiber(controller, window, tissue):
     curve = session.command("curve.create", engine="GEODESIC", points=corners)
     settle(controller)
     controller.selection_view.select(curve)
-    click(window, "shapeTab")
+    show_properties(window)
     assert controller.selection_view.tissueAction.get("route") == "FIBER"
     scroll_to(window, "createGuideFiber")
     click(window, "createGuideFiber")

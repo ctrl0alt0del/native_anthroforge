@@ -10,6 +10,7 @@ ColumnLayout {
     readonly property var parents: { const revision=App.runtime.state.revision; const selected=App.selection.selectedId; return App.construction.ordinaryParents(); }
     signal deleteRequested(string entity)
     signal guideRequested()
+    signal branchRequested()
     Layout.fillWidth: true; spacing: Theme.gap
     enabled: !selected.readonly && !App.runtime.state.waiting
     NameEdit {
@@ -32,6 +33,10 @@ ColumnLayout {
         text: "Open Guide"; Layout.fillWidth: true
         visible: ["CURVE", "SURFACE", "POINT"].includes(panel.selected.kind) && App.selection.tissueAction.route === "GUIDE"
         onClicked: panel.guideRequested()
+    }
+    UiButton {
+        text: "Branch from curve"; visible: panel.selected.kind === "CURVE"
+        Layout.fillWidth: true; onClicked: panel.branchRequested()
     }
     FiberCreation { visible: panel.selected.kind==="CURVE"; curve: App.authoring.state.curves?.[0] || ({}) }
     Label { visible: !!panel.selected.users?.length; text: "Used by: "+(panel.selected.users || []).map(u=>u.name).join(", "); color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap }

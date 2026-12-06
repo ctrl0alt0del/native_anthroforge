@@ -158,9 +158,10 @@ class GuidePaintTool:
 
     def commit(self):
         if not self.receipt.get("ready"):
-            return
+            return False
         args = dict(token=self.receipt.get("token", ""))
         result = self.tool.controller.run("guide.paint.commit", args)
         if result:
             self.tool.cancel()
             self.tool.controller.selection_view.select(result)
+        return bool(result)

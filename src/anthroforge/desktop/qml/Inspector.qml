@@ -16,6 +16,7 @@ UiScrollView {
     signal deleteRequested(string entity)
     signal imageRequested(string parentId)
     signal guideRequested()
+    signal branchRequested()
     clip: true; contentWidth: availableWidth
     function setAttachment(key, value) {
         const options = {entity:selected.id};
@@ -48,7 +49,6 @@ UiScrollView {
             UiButton { text: "Isolate"; Layout.fillWidth: true; onClicked: App.runtime.run("view.isolate",{targets:[inspector.selected.id]}) }
             UiButton { text: "Show all"; Layout.fillWidth: true; onClicked: App.runtime.run("view.show_all",{}) }
         }
-        DraftSkinContributorSettings { source: App.skinPanel.state.contributor || ({}) }
         ColumnLayout {
             visible: !!inspector.selected.id && !inspector.selected.is_control && !inspector.selected.is_construction && !inspector.selected.is_tissue
             enabled: !inspector.selected.readonly && !App.runtime.state.waiting
@@ -67,7 +67,7 @@ UiScrollView {
             RowLayout {
                 Layout.fillWidth: true
                 UiButton {
-                    text: "Transform"; Layout.fillWidth: true
+                    text: "Transform values"; Layout.fillWidth: true
                     onClicked: {
                         scpTransform.expanded = true
                         const top = scpTransform.mapToItem(inspector.contentItem.contentItem, 0, 0).y
@@ -82,8 +82,13 @@ UiScrollView {
             }
             PrimitiveInspector { visible: !!inspector.selected.primitive }
             UiSection {
+                title: "Draft skin"; stateKey: "scp/draft-skin"; expanded: false
+                visible: !!App.skinPanel.state.contributor?.scp
+                DraftSkinContributorSettings { source: App.skinPanel.state.contributor || ({}) }
+            }
+            UiSection {
                 id: scpTransform
-                title: "Transform"; stateKey:"scp/transform"; expanded:false; objectName: "transformSection"
+                title: "Transform values"; stateKey:"scp/transform"; expanded:false; objectName: "transformSection"
                 Repeater {
                     model: ["Position · "+App.runtime.state.display_units, "Rotation · °", "Scale"]
                     delegate: ColumnLayout {
@@ -181,7 +186,7 @@ UiScrollView {
             UiButton { text: "Delete"; hint: "Delete this SCP, preserving children"; onClicked: inspector.deleteRequested(inspector.selected.id) }
         }
         ControlInspector { onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_control; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
-        ConstructionInspector { id: constructionInspector; onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
+        ConstructionInspector { id: constructionInspector; onBranchRequested: inspector.branchRequested(); onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         TissueInspector { visible: !!inspector.selected.is_tissue; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         MirrorSettings { Layout.fillWidth: true }
         UiButton {

@@ -18,7 +18,7 @@ from tissue_editor_acceptance import (
     run,
     settle,
 )
-from ui_acceptance import click, find
+from ui_acceptance import click, find, menu_item
 
 from tests.test_branch_creation import curve
 from tests.test_surface_grouping import ambiguous
@@ -35,11 +35,8 @@ def project(window, position):
 
 
 def menu(controller, window):
-    button = find(window, "placeCurvePoints")
-    center = button.mapToScene(QPointF(button.width() / 2, button.height() / 2)).toPoint()
-    QTest.mouseClick(window, Qt.RightButton, pos=center)
-    QTest.qWait(100)
-    assert window.grabWindow().save(str(OUTPUT / "alternate-tools.png"))
+    click(window, "menuBarCreate")
+    assert window.grabWindow().save(str(OUTPUT / "create-tools.png"))
     click(window, "branchedPointPlacement")
     assert controller.drawing_tools.mode == "BRANCH"
 
@@ -63,11 +60,19 @@ def placement(controller, window):
 def complete(controller, window, first, source, before):
     QTest.mouseClick(window, Qt.LeftButton, pos=first)
     assert not controller.session.document.junctions
-    QTest.mouseClick(window, Qt.LeftButton, Qt.ShiftModifier, pos=project(window, [0.6, 1.2, 0]))
+    QTest.mouseClick(window, Qt.LeftButton, pos=project(window, [0.6, 1.2, 0]))
     assert controller.drawing_tools.mode == "BRANCH"
     QTest.mouseClick(window, Qt.LeftButton, pos=project(window, [1, 1.3, 0]))
+    assert controller.drawing_tools.point_count() == 3
+    menu_item(window, "Create", "drawCurve")
+    click(window, "finishAndSwitch")
     settle(controller)
-    assert not controller.drawing_tools.mode
+    verify_branch(controller, window, source, before)
+
+
+def verify_branch(controller, window, source, before):
+    assert controller.drawing_tools.mode == "DRAW"
+    controller.drawing_tools.cancel()
     assert controller.session.history.cursor == before + 1
     assert len(controller.session.document.objects[-1].points) == 3
     assert controller.session.document.object(source).points[1].junction
@@ -82,7 +87,7 @@ def grouping(controller, window):
     settle(controller)
     for index, key in enumerate(keys):
         controller.selection_view.select(key, index > 0)
-    click(window, "createPatchSurface")
+    menu_item(window, "Create", "createPatchSurface")
     QTest.qWait(100)
     assert window.property("modalOpen")
     assert window.grabWindow().save(str(OUTPUT / "ambiguous-groups.png"))
@@ -102,9 +107,26 @@ def choose_split(controller, window, keys):
     assert set(u.curve for u in item.curves) == set(keys)
 
 
+def keep_and_discard(controller, window):
+    menu_item(window, "Create", "regularPointPlacement")
+    original = controller.session.document
+    first = project(window, [0.05, 1.05, 0])
+    QTest.mouseClick(window, Qt.LeftButton, pos=first)
+    menu_item(window, "Create", "drawCurve")
+    assert not find(window, "finishAndSwitch").isEnabled()
+    click(window, "keepEditingDraft")
+    assert controller.drawing_tools.point_count() == 1
+    menu_item(window, "Create", "drawCurve")
+    click(window, "discardAndSwitch")
+    assert controller.drawing_tools.mode == "DRAW"
+    assert controller.session.document is original
+    controller.drawing_tools.cancel()
+
+
 def exercise(controller, window):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     placement(controller, window)
+    keep_and_discard(controller, window)
     grouping(controller, window)
 
 
@@ -116,6 +138,6 @@ if __name__ == "__main__":
         app.setFont(QFont("Segoe UI"))
         try:
             run(exercise)
-            print("Offscreen branch menu, preview, Shift continuation, undo and grouping passed.")
+            print("Offscreen branch menu, preview, explicit finish, undo and grouping passed.")
         finally:
             delete(app)

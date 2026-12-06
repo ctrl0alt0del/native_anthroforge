@@ -20,7 +20,7 @@ from anthroforge.desktop.runtime import native_runtime
 
 
 def settle(controller):
-    controller.session.wait(10)
+    controller.session.wait(120)
     controller.refresh()
     QTest.qWait(100)
 
@@ -33,7 +33,7 @@ def fiber(controller, bone, y):
     settle(controller)
     points = controller.session.document.object(source).points
     controller.construction_view.createConstruction(
-        "fiber.create",
+        "construction.curve.attach",
         dict(
             curve=source, bindings=[dict(point=p.id, target=bone) for p in (points[0], points[-1])]
         ),

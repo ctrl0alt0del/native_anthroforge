@@ -17,17 +17,16 @@ ColumnLayout {
     Component.onCompleted: refresh()
     RowLayout {
         Layout.fillWidth: true
-        UiButton { text: "Selected SCP/VCP"; Layout.fillWidth: true; checked: !panel.allObjects; onClicked: panel.allObjects=false }
-        UiButton { text: "All"; Layout.fillWidth: true; checked: panel.allObjects; onClicked: panel.allObjects=true }
+        UiButton { text: "For selection"; Layout.fillWidth: true; checked: !panel.allObjects; onClicked: panel.allObjects=false }
+        UiButton { text: "Whole project"; Layout.fillWidth: true; checked: panel.allObjects; onClicked: panel.allObjects=true }
     }
-    UiField { id: search; visible: !panel.editing; Layout.fillWidth: true; placeholderText: "Search shortcuts"; onTextChanged: panel.refresh() }
+    UiField { id: search; visible: !panel.editing; Layout.fillWidth: true; placeholderText: "Search model controls"; onTextChanged: panel.refresh() }
     RowLayout {
         visible: !panel.editing; Layout.fillWidth: true
         UiButton {
             text: panel.choosing ? "Close list" : "Add property…"; Layout.fillWidth: true
             onClicked: { panel.choosing=!panel.choosing; if(panel.choosing) panel.adapter.discover(""); }
         }
-        UiButton { text: "New driver"; Layout.fillWidth: true; onClicked: { panel.allObjects=true; panel.adapter.createDriver(); } }
     }
     ColumnLayout {
         visible: panel.choosing && !panel.editing; Layout.fillWidth: true; spacing: 4
@@ -44,6 +43,11 @@ ColumnLayout {
                 onClicked: panel.adapter.expose(reference, "", checked)
             }
         }
+    }
+    UiSection {
+        visible: !panel.editing
+        title: "Advanced controls"; stateKey: "shortcuts/advanced"; expanded: false
+        UiButton { text: "New driver"; Layout.fillWidth: true; onClicked: { panel.allObjects=true; panel.adapter.createDriver(); } }
     }
     ListView {
         id: list; objectName: "shortcutList"; Layout.fillWidth: true; Layout.fillHeight: true
@@ -118,7 +122,18 @@ ColumnLayout {
                 visible: list.dropKey===row.key
             }
         }
-        Label { anchors.centerIn: parent; width: parent.width-16; visible: list.count===0; text: "Expose the properties you use for anatomical editing."; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: Theme.muted }
+        ColumnLayout {
+            anchors.centerIn: parent; width: parent.width - 16; visible: list.count === 0
+            Label {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: Theme.muted
+                text: search.text ? "No matching model controls." : panel.allObjects ? "Add a property to control it from here." : "No model controls for this selection."
+            }
+            UiButton {
+                text: "Show project controls"; Layout.alignment: Qt.AlignHCenter
+                visible: !panel.allObjects && !search.text
+                onClicked: panel.allObjects = true
+            }
+        }
     }
     ShortcutEditor { visible: panel.editing; adapter: panel.adapter.editing; Layout.fillWidth: true; Layout.fillHeight: true }
 }

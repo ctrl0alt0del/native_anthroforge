@@ -33,6 +33,17 @@ def click(window, name):
     return item
 
 
+def menu_item(window, menu, name):
+    click(window, "menuBar" + menu)
+    return click(window, name)
+
+
+def show_properties(window):
+    if find(window, "inspectorHeader").property("page") != "Shape":
+        click(window, "shapePage")
+    QTest.qWait(80)
+
+
 def shortcuts(window):
     click(window, "toolMove")
     QTest.keyClick(window, Qt.Key.Key_E)
@@ -48,11 +59,16 @@ def shortcuts(window):
     click(window, "toolMove")
 
 
+def open_xray(window):
+    click(window, "viewOptions")
+    click(window, "xrayToggle")
+
+
 def shading_controls(controller, window, output):
     before = controller.session.document
     viewport = find(window, "viewport")
     assert not viewport.property("xray")
-    click(window, "xrayToggle")
+    open_xray(window)
     assert viewport.property("xray")
     assert window.grabWindow().save(str(output / "ui-xray.png"))
     QTest.keyClick(window, Qt.Key.Key_Z, Qt.KeyboardModifier.AltModifier)

@@ -30,6 +30,7 @@ class DrawingTools(QObject):
     changed = Signal()
     pointsAdded = Signal(list)
     resetPreview = Signal()
+    curveCreated = Signal()
 
     def __init__(self, controller):
         super().__init__(controller)
@@ -55,7 +56,7 @@ class DrawingTools(QObject):
             guide=self.guide.receipt, choosing_interior=self.guide.select_interior,
             guide_active=self.uses_guide, boundary_ready=self.guide.boundary_ready,
             guide_message=self.guide.message, guide_pending=self.guide.preview_pending,
-            placement_mode=self.placement_mode,
+            placement_mode=self.placement_mode, can_finish=self.can_finish_curve,
         )
 
     @Slot(str)
@@ -244,15 +245,6 @@ class DrawingTools(QObject):
         if self.mode == "DRAW" and self.painting:
             self.finish()
 
-    @Slot("QVariantList", "QVariantList", bool)
-    def click(self, ray, normal, continue_placement):
-        before = self.point_count()
-        self.pointer(ray, normal, True)
-        count = self.point_count()
-        placement = self.mode in ("POINTS", "BRANCH")
-        if placement and count > max(1, before) and not continue_placement:
-            self.finish()
-
     def point_count(self):
         if self.mode == "GUIDE_PAINT":
             return sum(map(len, self.guide.segments))
@@ -266,18 +258,32 @@ class DrawingTools(QObject):
             return self.guide.commit()
         self.finish_curve()
 
+    @property
+    def can_finish_curve(self):
+        minimum = 3 if self.options["closed"] else 2
+        return self.stroke is not None and self.stroke.count >= minimum
+
+    @Slot(result=bool)
+    def finishDraft(self):
+        if self.mode == "GUIDE_PAINT":
+            return self.guide.commit()
+        return self.finish_curve() if self.mode in ("POINTS", "BRANCH") else False
+
     def finish_curve(self):
-        if self.stroke is None or self.stroke.count < (3 if self.options["closed"] else 2):
+        if not self.can_finish_curve:
             self.require_more_points()
-            return
+            return False
         samples = self.stroke.read().tolist()
         args = dict(owner=context_owner(self.controller))
         result = self.submit(samples, args)
-        if result:
-            self.created.append(result if isinstance(result, str) else result["object_id"])
-            if self.mode in ("POINTS", "BRANCH"):
-                self.mode = ""
-            self.clear_stroke()
+        if not result:
+            return False
+        self.created.append(result if isinstance(result, str) else result["object_id"])
+        if self.mode in ("POINTS", "BRANCH"):
+            self.mode = ""
+        self.clear_stroke()
+        self.curveCreated.emit()
+        return True
 
     def require_more_points(self):
         count = "three" if self.options["closed"] else "two"

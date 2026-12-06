@@ -28,6 +28,7 @@ UiSection {
     NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","segments","#"+panel.segmentIndex,"bend"]}); objectName:"segmentBend"; label:"Bend · degrees"; value:(panel.segment.bend || 0)*180/Math.PI; onEdited:value=>panel.setSegment("bend",value*Math.PI/180) }
     UiSection {
         title:"Construction settings"; expanded:false
+        Label { text: "Topology is locked by child or surface attachments."; visible: panel.topologyLocked; color: Theme.accent; wrapMode: Text.Wrap; Layout.fillWidth: true }
         NumericSetting { label:"Segment count"; decimals:0; minimum:1; maximum:32; enabled:!panel.topologyLocked; value:panel.segments.length; onEdited:value=>App.authoring.edit("chain.resize",{entity:panel.item.id,count:Math.round(value)}) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","segments","#"+panel.segmentIndex,"samples"]}); label:"Samples"; decimals:0; minimum:2; maximum:256; enabled:!panel.topologyLocked; value:panel.segment.samples || 10; onEdited:value=>panel.setSegment("samples",Math.round(value)) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","segments","#"+panel.segmentIndex,"sides"]}); label:"Radial sides"; decimals:0; minimum:3; maximum:128; enabled:!panel.topologyLocked; value:panel.segment.sides || 12; onEdited:value=>panel.setSegment("sides",Math.round(value)) }

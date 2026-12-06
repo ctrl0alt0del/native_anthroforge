@@ -11,17 +11,9 @@ ColumnLayout {
     readonly property bool capturing: tool.state.count>0
     spacing: Theme.gap
     UiSection {
-        title: "Create Fiber"
-        Label { visible: panel.tool.state.mode==="FIBER"; text: "Each point binds to the clicked surface · "+panel.keyboard.modifierName("continuePlacement")+" + click to continue · Plain click finishes from point 2 · Backspace removes a point · Esc cancels"; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-    }
-    UiSection {
-        title: "Create curve"
+        title: "Curve placement"
+        visible: panel.tool.state.mode !== "CURSOR"
         Label { visible: panel.tool.state.branched; text: "First point joins the nearest visible curve control point."; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-        UiButton { text: "Add Curve at cursor"; Layout.fillWidth: true; onClicked: App.drawingTools.addCurve() }
-        RowLayout {
-            UiButton { text: panel.tool.state.placement_mode==="BRANCH" ? "Branched Points" : "Place Points"; Layout.fillWidth: true; checked: ["POINTS","BRANCH"].includes(panel.tool.state.mode); onClicked: panel.tool.begin(panel.tool.state.placement_mode) }
-            UiButton { text: "Draw"; Layout.fillWidth: true; checked: panel.tool.state.mode==="DRAW"; onClicked: panel.tool.begin("DRAW") }
-        }
         ColumnLayout {
             visible: panel.tool.state.mode==="DRAW" || ["POINTS","BRANCH"].includes(panel.tool.state.mode); Layout.fillWidth: true
             UiCombo { enumLabels:true; Layout.fillWidth: true; enabled: !panel.capturing; model: ["VIEW","SURFACE","IMAGE"]; currentIndex: model.indexOf(panel.options.depth); onActivated: panel.tool.setting("depth",currentText) }
@@ -37,17 +29,15 @@ ColumnLayout {
             NumericSetting { live: false; enabled: !panel.capturing; label: "Radius"; value: panel.options.radius; onEdited: value=>panel.tool.setting("radius",value) }
             UiCheck { enabled: !panel.capturing; text: "Closed curve"; checked: panel.options.closed; onClicked: panel.tool.setting("closed",checked) }
             UiCheck { enabled: !panel.capturing; visible: panel.tool.state.mode==="DRAW" && !panel.options.closed; text: "Close near starting point"; checked: panel.options.auto_close; onClicked: panel.tool.setting("auto_close",checked) }
-            Label { text: panel.tool.state.mode==="DRAW" ? "Release to finish · Draw again to create another" : panel.keyboard.modifierName("continuePlacement")+" + click to continue · Click to finish from point 2 · Backspace to remove"; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-            Label { visible: ["POINTS","BRANCH"].includes(panel.tool.state.mode); text: "Hold "+panel.keyboard.modifierName("snapSurface")+" to snap to a surface · Combine with "+panel.keyboard.modifierName("continuePlacement")+" to continue"; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-            RowLayout {
-                UiButton { visible: ["POINTS","BRANCH"].includes(panel.tool.state.mode); text: "Finish curve"; enabled: panel.tool.state.count>=2; onClicked: panel.tool.finish() }
-                UiButton { text: "Exit tool"; onClicked: panel.tool.cancel() }
+            Label {
+                visible: ["POINTS","BRANCH"].includes(panel.tool.state.mode)
+                text: "Hold " + panel.keyboard.modifierName("snapSurface") + " to snap to a surface."
+                color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true
             }
         }
     }
     UiSection {
-        title: "3D cursor"
+        title: "3D cursor coordinates"; expanded: false; visible: panel.tool.state.mode === "CURSOR"
         VectorSetting { live: false; label: "World position"; length: true; values: App.runtime.state.cursor || [0,0,0]; onEdited: values=>App.runtime.run("workspace.update",{cursor:values}) }
-        UiButton { text: "Place on surface"; checked: panel.tool.state.mode==="CURSOR"; Layout.fillWidth: true; onClicked: panel.tool.begin("CURSOR") }
     }
 }

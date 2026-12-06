@@ -34,6 +34,23 @@ ApplicationWindow {
     readonly property bool jobFailed: App.activityModel.hasFailures
     readonly property bool guideToolActive: App.drawingTools.state.guide_active || false
     function inspectScene(): string { return viewport.inspectScene(); }
+    function showInspector(page) { inspectorHeader.choose(page); }
+    function runTool(action) { toolStrip.request(action); }
+    function beginDrawing(mode) { runTool(() => App.drawingTools.begin(mode)); }
+    function startTransform(mode) {
+        runTool(() => {
+            if (App.drawingTools.state.active) App.drawingTools.cancel()
+            viewport.startModalTransform(mode)
+        })
+    }
+    function chooseTransform(mode) {
+        runTool(() => {
+            App.drawingTools.cancel()
+            App.inspectionTools.cancel()
+            window.activeTool = mode
+            viewport.forceActiveFocus()
+        })
+    }
     function saveProject() {
         viewport.forceActiveFocus();
         if (App.runtime.state.path) App.project.saveProject(App.runtime.state.path, "");
@@ -43,16 +60,16 @@ ApplicationWindow {
         if (App.feedback.state.busy || App.reportBrowser.state.busy || reportsDialog.editingDescription) { close.accepted=false; return; }
         if (App.runtime.state.dirty && !closingConfirmed) { close.accepted = false; closeDialog.open(); }
     }
-    Action { id: newAction; text: "New project"; enabled: !window.modalOpen; onTriggered: { viewport.forceActiveFocus(); App.project.newDocument(); } }
-    Action { id: openAction; text: "Open project…"; enabled: !window.modalOpen; onTriggered: { viewport.forceActiveFocus(); openDialog.open(); } }
+    Action { id: newAction; text: "New project"; enabled: !window.modalOpen; onTriggered: window.runTool(() => { viewport.forceActiveFocus(); App.project.newDocument(); }) }
+    Action { id: openAction; text: "Open project…"; enabled: !window.modalOpen; onTriggered: window.runTool(() => { viewport.forceActiveFocus(); openDialog.open(); }) }
     Action { id: saveAction; text: "Save"; enabled: !window.modalOpen; onTriggered: window.saveProject() }
     Action { id: saveAsAction; text: "Save as…"; enabled: !window.modalOpen; onTriggered: { viewport.forceActiveFocus(); saveDialog.open(); } }
-    Action { id: importAction; text: "Import mesh…"; enabled: !window.modalOpen; onTriggered: importFile.open() }
+    Action { id: importAction; text: "Import mesh…"; enabled: !window.modalOpen; onTriggered: window.runTool(() => importFile.open()) }
     Action { id: skeletonAction; text: "Update Skeleton from Project…"; enabled: !window.modalOpen && !App.runtime.state.editing && !App.runtime.state.waiting; onTriggered: skeletonFile.open() }
     Action { id: assemblyAction; text: "Import Anatomy from Project…"; enabled: !window.modalOpen && !App.runtime.state.editing && !App.runtime.state.waiting; onTriggered: assemblyFile.open() }
     Action { id: undoAction; text: "Undo"; enabled: !window.modalOpen && !window.typing; onTriggered: App.runtime.run("undo",{}) }
     Action { id: redoAction; text: "Redo"; enabled: !window.modalOpen && !window.typing; onTriggered: App.runtime.run("redo",{}) }
-    Action { id: tissueAction; text: "Create Tissue"; enabled: !window.modalOpen && !App.runtime.state.waiting && (App.selection.tissueAction.available || false); onTriggered: App.construction.createConstruction("tissue.create",{source:App.selection.selectedData.id}) }
+    Action { id: tissueAction; text: "Create Tissue"; enabled: !window.modalOpen && !App.runtime.state.waiting && (App.selection.tissueAction.available || false); onTriggered: window.runTool(() => App.construction.createConstruction("tissue.create",{source:App.selection.selectedData.id})) }
     header: ColumnLayout {
         spacing: 0
         Rectangle {
@@ -88,7 +105,7 @@ ApplicationWindow {
                         UiMenuItem {
                             text: "Create Fiber from geodesic Curve"
                             enabled: App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"
-                            onTriggered: App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})
+                            onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId}))
                         }
                         UiMenuItem { text: "Delete selected"; shortcutHint: keyboard.shortcut("deleteSelection"); enabled: !!App.selection.selectedId && !App.selection.selectedData.readonly; onTriggered: deleteDialog.request(App.selection.selectedId) }
                         MenuSeparator {}
@@ -96,23 +113,36 @@ ApplicationWindow {
                     }
                     UiMenu {
                         title:"Create"
-                        UiMenuItem { text:"Primitive…"; onTriggered:createMenu.popup() }
-                        UiMenuItem { text:"Point at cursor"; onTriggered:App.construction.createPoint() }
-                        UiMenuItem { text:"Curve at cursor"; onTriggered:App.drawingTools.addCurve() }
-                        UiMenuItem { text:"Place curve points"; onTriggered:App.drawingTools.begin("POINTS") }
-                        UiMenuItem { text:"Place branched points"; onTriggered:App.drawingTools.begin("BRANCH") }
-                        UiMenuItem { text:"Draw curve"; onTriggered:App.drawingTools.begin("DRAW") }
+                        UiMenuItem { objectName: "createPrimitive"; text:"Add a primitive…"; onTriggered:window.runTool(() => createMenu.popup()) }
+                        UiMenuItem { objectName: "addConstructionPoint"; text:"Add point at cursor"; onTriggered:window.runTool(() => App.construction.createPoint()) }
+                        UiMenuItem { objectName: "addCurveAtCursor"; text:"Add curve at cursor"; onTriggered:window.runTool(() => App.drawingTools.addCurve()) }
+                        UiMenuItem { objectName: "regularPointPlacement"; text:"Place curve points"; onTriggered:window.beginDrawing("POINTS") }
+                        UiMenuItem { objectName: "branchedPointPlacement"; text:"Branch from curve"; enabled:App.runtime.state.object_count > 0; onTriggered:window.beginDrawing("BRANCH") }
+                        UiMenuItem { objectName: "drawCurve"; text:"Draw freehand curve"; onTriggered:window.beginDrawing("DRAW") }
                         UiMenuItem {
                             text: "Create sheet VCP from selected Fibers"
                             enabled: App.selection.selectedData.kind === "FIBER" && App.selection.selectedObjects.length > 1
-                            onTriggered: App.construction.createSheetVcp()
+                            onTriggered: window.runTool(() => App.construction.createSheetVcp())
                         }
-                        UiMenuItem { text:"Surface from selection"; enabled:App.construction.surfaceAction.enabled; onTriggered:App.construction.createSurface("AUTO") }
-                        UiMenuItem { action:tissueAction; detail:App.selection.tissueAction.reason || "" }
+                        UiMenuItem { objectName: "createPatchSurface"; text:"Surface from selection"; enabled:App.construction.surfaceAction.enabled; hint:App.construction.surfaceAction.hint; onTriggered:window.runTool(() => App.construction.createSurface("AUTO")) }
+                        UiMenuItem { objectName: "createTissueToolbar"; action:tissueAction; detail:App.selection.tissueAction.reason || "" }
                         UiMenuItem { text:"Reference image…"; onTriggered:imageFile.request("",viewport.imageAlignmentAxis) }
                     }
                     UiMenu {
+                        title: "Surface tools"
+                        UiMenuItem { text: "Guide layers"; onTriggered: window.runTool(() => window.showInspector("Guide")) }
+                        UiMenuItem { text: "Final skin"; onTriggered: window.runTool(() => window.showInspector("Skin")) }
+                    }
+                    UiMenu {
+                        title: "Inspect"
+                        UiMenuItem { text: "Ruler"; onTriggered: viewport.rulerRequested() }
+                        UiMenuItem { text: "Measurements"; onTriggered: viewport.openInspection("measurements") }
+                        UiMenuItem { objectName: "placeCursor"; text: "Place 3D cursor"; onTriggered: window.beginDrawing("CURSOR") }
+                        UiMenuItem { text: "Selection details"; enabled: !!App.selection.selectedId; onTriggered: window.runTool(() => window.showInspector("Inspect")) }
+                    }
+                    UiMenu {
                         title: "View"
+                        UiMenuItem { text: "Named cameras"; onTriggered: viewport.openInspection("cameras") }
                         UiMenuItem { objectName:"reconstructionMenu"; text:"Reconstruction"; checkable:true; checked:App.reconstructionPanel.opened; onTriggered:App.reconstructionPanel.setOpen(checked) }
                         UiMenuItem { objectName:"focusEditorMenu"; text:"Focus editor"; checkable:true; checked:App.workbench.focusEditor; onTriggered:App.workbench.setFocusEditor(checked) }
                         UiMenuItem { text: "Frame selected"; shortcutHint: "F"; onTriggered: App.viewport.frameSelection() }
@@ -126,6 +156,7 @@ ApplicationWindow {
                         UiMenuItem { text: "Activity panel"; checkable: true; checked: window.activityOpen; onTriggered: window.activityOpen = checked }
                         UiMenuItem { text: "Issues panel"; checkable: true; checked: window.issuesOpen; onTriggered: { window.issuesOpen = checked; if(checked) window.activityOpen = false; } }
                         MenuSeparator {}
+                        UiMenuItem { text: "Diagnostics…"; onTriggered: diagnostics.open() }
                         UiMenuItem { text: App.performance.state.recording ? "Stop recording" : "Record performance"; shortcutHint: keyboard.shortcut("recordPerformance"); onTriggered: App.performance.toggle() }
                     }
                     UiMenu {
@@ -136,13 +167,16 @@ ApplicationWindow {
                     }
                 }
                 Label { text:App.project.documentName; color:Theme.muted; Layout.fillWidth:true; horizontalAlignment:Text.AlignRight; elide:Text.ElideMiddle }
-                ProfileStatus { keyboard: window.keyboardManager }
+                UiButton {
+                    text: "Model controls"; objectName: "openModelControls"; flatStyle: true
+                    onClicked: window.runTool(() => window.showInspector("Shortcuts"))
+                }
             }
         }
     }
     SplitView {
         id: panels; anchors.fill: parent; orientation: Qt.Horizontal
-        onResizingChanged: if(!resizing && navigationPane.visible) App.workbench.savePanes(navigationPane.width,inspectorPane.width)
+        onResizingChanged: if(!resizing && navigationPane.visible && inspectorPane.visible) App.workbench.savePanes(navigationPane.width,inspectorPane.width)
         handle: Rectangle { implicitWidth: 4; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : "#1b1c1f" }
         Rectangle {
             id:navigationPane; visible:!App.workbench.focusEditor
@@ -150,7 +184,7 @@ ApplicationWindow {
             color: Theme.panel
             ObjectBrowser {
                 anchors.fill: parent; anchors.margins: Theme.inset; keyboard: window.keyboardManager
-                onImportRequested: importFile.open(); onDeleteRequested: entity => deleteDialog.request(entity)
+                onImportRequested: importAction.trigger(); onDeleteRequested: entity => deleteDialog.request(entity)
             }
         }
         Rectangle {
@@ -166,26 +200,22 @@ ApplicationWindow {
                 onManageRequested:workspaceManager.open()
                 onImageRequested:imageFile.request("",viewport.imageAlignmentAxis)
                 onOverlaysRequested:overlays.open()
+                onTransformRequested: mode => window.chooseTransform(mode)
             }
             Item {
                 Layout.fillWidth: true; Layout.fillHeight: true
-                Viewport { id: viewport; objectName: "viewport"; anchors.fill: parent; toolMode: window.activeTool; keyboard: keyboard; onImportRequested: importFile.open() }
-                UiScrollView {
-                    anchors.left:parent.left; anchors.top:parent.top; anchors.bottom:parent.bottom; anchors.margins:8
-                    width:50; contentHeight:viewportTools.height; contentWidth:34
-                    ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
-                    Column {
-                        id: viewportTools; spacing: 5
-                        Repeater {
-                            model: [{name:"Move",icon:"move",command:"grab"},{name:"Rotate",icon:"rotate",command:"turn"},{name:"Scale",icon:"scale",command:"resize"}]
-                            UiButton { required property var modelData; objectName: "tool"+modelData.name; width: 34; height: 34; glyph: modelData.icon; enabled: viewport.transformAvailable; checkable: true; checked: enabled && window.activeTool === modelData.name && !App.drawingTools.state.active; hint: modelData.name+" gizmo · "+keyboard.shortcut(modelData.command)+": mouse transform"; onClicked: { App.drawingTools.cancel(); window.activeTool = modelData.name; } }
-                        }
-                        Rectangle { width: 34; height: 1; color: Theme.border }
-                        CurveToolbar { keyboard: window.keyboardManager }
-                        Rectangle { width:34; height:1; color:Theme.border }
-                        UiButton { objectName:"createPrimitive"; width:34; height:34; glyph:"plus"; hint:"Create primitive"; enabled:!App.runtime.state.waiting; onClicked:createMenu.popup() }
-                        UiButton { objectName:"createTissueToolbar"; width:34; height:34; glyph:"mesh"; hint:App.selection.tissueAction.reason || "Create tissue from selected construction"; enabled:tissueAction.enabled; onClicked:tissueAction.trigger() }
-                    }
+                Viewport {
+                    id: viewport; objectName: "viewport"; anchors.fill: parent
+                    toolMode: window.activeTool; keyboard: keyboard; toolSwitchPending: !!toolStrip.pending
+                    onImportRequested: importAction.trigger()
+                    onOpenRequested: openAction.trigger()
+                    onCreateRequested: createMenu.popup()
+                    onRulerRequested: window.runTool(() => viewport.openInspection("ruler"))
+                }
+                WorkbenchToolStrip {
+                    id: toolStrip; viewport: viewport
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.margins: 10; z: 15
                 }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: window.activityOpen ? 160 : 0; visible: window.activityOpen; color: Theme.panel; Activity { anchors.fill: parent; anchors.margins: 10 } }
@@ -193,16 +223,16 @@ ApplicationWindow {
         }
         Rectangle {
             id:inspectorPane
+            visible: !!App.selection.selectedId || inspectorHeader.page !== "Shape" || App.drawingTools.state.active
             SplitView.preferredWidth: App.workbench.paneWidth("inspector",330); SplitView.minimumWidth: 280; SplitView.maximumWidth: Math.max(280, Math.min(500, window.width * 0.29))
             color: Theme.panel
             RowLayout {
                 anchors.fill: parent; spacing: 0
-                InspectorNavigation { header: inspectorHeader }
                 ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
-                InspectorHeader { id:inspectorHeader }
+                InspectorHeader { id:inspectorHeader; guideActive: window.guideToolActive }
                 Shortcuts { objectName: "shortcutPanel"; visible: inspectorHeader.shortcuts && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset }
-                Inspector { category:inspectorHeader.category; id: inspector; objectName: "inspector"; visible: inspectorHeader.page==="Shape" && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset; onGuideRequested: inspectorHeader.choose("Guide"); onPickAnchor: function(mode) { viewport.anchorMode = mode; }; onDeleteRequested: entity => deleteDialog.request(entity); onImageRequested: parentId => imageFile.request(parentId,viewport.imageAlignmentAxis) }
+                Inspector { category:inspectorHeader.category; id: inspector; objectName: "inspector"; visible: inspectorHeader.page==="Shape" && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset; onGuideRequested: inspectorHeader.choose("Guide"); onBranchRequested: window.beginDrawing("BRANCH"); onPickAnchor: function(mode) { viewport.anchorMode = mode; }; onDeleteRequested: entity => deleteDialog.request(entity); onImageRequested: parentId => imageFile.request(parentId,viewport.imageAlignmentAxis) }
                 InspectionPane { objectName:"inspectionPane"; visible:inspectorHeader.page==="Inspect" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
                 GuidingSurfacePane { objectName:"guidingSurfacePane"; visible:window.guideToolActive || (inspectorHeader.page==="Guide" && !App.drawingTools.state.active); Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
                 SkinPane { objectName:"skinPane"; visible:inspectorHeader.page==="Skin" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
@@ -212,6 +242,19 @@ ApplicationWindow {
                     DrawingSettings { width: drawingSettings.availableWidth; keyboard: window.keyboardManager }
                 }
                 }
+            }
+        }
+    }
+    UiDialog {
+        id: diagnostics
+        title: "Diagnostics"; anchors.centerIn: parent
+        modal: false; standardButtons: Dialog.Close
+        ColumnLayout {
+            ProfileStatus { keyboard: window.keyboardManager }
+            UiCheck {
+                text: "Show viewport timings"
+                checked: App.runtime.state.diagnostics
+                onClicked: App.runtime.run("workspace.update", {diagnostics: checked})
             }
         }
     }
@@ -227,12 +270,14 @@ ApplicationWindow {
     ToastOverlay {}
     UiMenu {
         id: createMenu
-        UiMenuItem { text: "Ordered curve loft"; onTriggered: App.authoring.create("LOFT","CAPSULE") }
-        MenuSeparator {}
-        UiMenuItem { text: "Curve-deformed box"; onTriggered: App.authoring.create("BODY","BOX") }
-        UiMenuItem { text: "Curve-deformed cylinder"; onTriggered: App.authoring.create("BODY","CYLINDER") }
-        UiMenuItem { text: "Curve-deformed capsule"; onTriggered: App.authoring.create("BODY","CAPSULE") }
+        UiMenuItem { text: "Box"; onTriggered: App.authoring.create("BODY","BOX") }
+        UiMenuItem { text: "Cylinder"; onTriggered: App.authoring.create("BODY","CYLINDER") }
+        UiMenuItem { text: "Capsule"; onTriggered: App.authoring.create("BODY","CAPSULE") }
         UiMenuItem { text: "Segment chain"; onTriggered: App.authoring.create("SEGMENT_CHAIN","CAPSULE") }
+        UiMenu {
+            title: "Build from curves"
+            UiMenuItem { text: "Ordered curve loft"; onTriggered: App.authoring.create("LOFT","CAPSULE") }
+        }
         MenuSeparator {}
         UiMenuItem { text: "Import mesh…"; onTriggered: importFile.open() }
     }
@@ -347,8 +392,8 @@ ApplicationWindow {
         onRequested: command => window.dispatchShortcut(command)
         onCanceled: {
             viewport.cancelTransform()
-            if (window.guideToolActive) App.drawingTools.cancel()
-            else App.drawingTools.clearStroke()
+            if (App.drawingTools.state.mode === "DRAW" && App.drawingTools.state.painting)
+                App.drawingTools.clearStroke()
             App.tissuePainting.cancelStroke()
         }
         onOffsetRequested: steps => viewport.surfaceOffset(steps)
@@ -359,17 +404,18 @@ ApplicationWindow {
         saveAs: () => saveAsAction.trigger(), importMesh: () => importAction.trigger(),
         undo: () => undoAction.trigger(), redo: () => redoAction.trigger(),
         deleteSelection: () => deleteDialog.request(App.selection.selectedId), frame: () => App.viewport.frameSelection(),
-        move: () => activeTool = "Move", rotate: () => activeTool = "Rotate", scale: () => activeTool = "Scale",
-        grab: () => viewport.startModalTransform("Move"), turn: () => viewport.startModalTransform("Rotate"), resize: () => viewport.startModalTransform("Scale"),
+        move: () => chooseTransform("Move"), rotate: () => chooseTransform("Rotate"), scale: () => chooseTransform("Scale"),
+        grab: () => startTransform("Move"), turn: () => startTransform("Rotate"), resize: () => startTransform("Scale"),
         viewX: () => viewport.setView("Right"), viewY: () => viewport.setView("Front"), viewZ: () => viewport.setView("Top"),
         restoreView: () => viewport.restoreView(),
         recordPerformance: () => App.performance.toggle(),
         reportFeedback: () => App.feedback.request(window),
-        confirm: () => viewport.confirmTransform(),
-        removeLastPoint: () => App.drawingTools.removeLast(),
+        confirm: () => { if (!toolStrip.pending) viewport.confirmTransform(); },
+        removeLastPoint: () => { if (!toolStrip.pending) App.drawingTools.removeLast(); },
         projection: () => viewport.orthographic = !viewport.orthographic, xray: () => viewport.xray = !viewport.xray,
         cancel: () => {
-            if (window.guideToolActive) { App.drawingTools.cancel(); return; }
+            if (toolStrip.pending) { toolStrip.keepEditing(); return; }
+            if (App.drawingTools.state.active) { App.drawingTools.cancel(); return; }
             App.viewport.cancelViewportTools()
             viewport.cancelTransform()
             viewport.anchorMode = ""

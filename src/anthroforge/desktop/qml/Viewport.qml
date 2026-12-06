@@ -10,6 +10,29 @@ Item {
     id: viewport
     clip: true
     signal importRequested()
+    signal openRequested()
+    signal createRequested()
+    signal rulerRequested()
+    property bool toolSwitchPending: false
+    readonly property string transformGesture: modalTransforming ? modalTransform.gesture.mode : gizmo.dragging ? gizmo.drag.mode : ""
+    readonly property string transformPrompt: {
+        const target = App.selection.selectedData.name || "Selection";
+        if (!gizmo.dragging) return target + " · Click or press Enter to apply. Esc cancels.";
+        const axis = gizmo.drag.hit.axis;
+        return target + (axis >= 0 && axis < 3 ? " · " + ["X","Y","Z"][axis] + " axis" : "") + " · Release to apply. Esc cancels.";
+    }
+    readonly property string guidePrompt: App.drawingTools.state.guide_active ? guideInstruction() : ""
+    function guideInstruction() {
+        const drawing = App.drawingTools.state, guide = App.skinPanel.state.guides;
+        const layer = guide?.layers.find(row => row.id === guide.active);
+        const name = layer ? "Layer " + layer.number + (layer.number === 0 ? " · skeleton" : "") : "Drawing layer";
+        if (drawing.guide_message || drawing.guide?.error) return name + " · " + (drawing.guide_message || drawing.guide.error);
+        if (drawing.mode === "GUIDE_INTERIOR" || drawing.choosing_interior) return name + " · Click inside the boundary.";
+        if (drawing.guide_pending) return name + " · Preparing patch preview…";
+        if (drawing.guide?.ready) return name + " · Preview ready. Create tissue or cancel.";
+        return name + (drawing.boundary_ready ? " · Choose Pick interior to continue." : " · Paint a closed boundary on the highlighted layer.");
+    }
+    function openInspection(page) { inspectionTools.show(page); }
     property var keyboard: inactiveInput
     QtObject {
         id: inactiveInput
@@ -412,7 +435,7 @@ Item {
     ImageCalibrationOverlay { viewport: viewport }
     DrawingOverlay { viewport: viewport }
     TissuePaintingOverlay { viewport: viewport }
-    InspectionTools { viewport: viewport; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 12; z: 10 }
+    InspectionTools { id: inspectionTools; viewport: viewport; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 12; z: 10 }
     Connections {
         target: App.inspectionTools
         function onBookmarkRequested(values, orthographic, name) { viewport.applyBookmark(values,orthographic,name); }
@@ -445,25 +468,14 @@ Item {
             font.pixelSize: 10; color: "#9699a3"; width: parent.width; wrapMode: Text.WordWrap
         }
     }
-    Row {
-        anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10; spacing: 4
-        Repeater {
-            model: [{name:"Right",axis:"X",command:"viewX"},{name:"Front",axis:"Y",command:"viewY"},{name:"Top",axis:"Z",command:"viewZ"}]
-            UiButton { required property var modelData; objectName: modelData.command; text: modelData.axis+" · "+keyboard.shortcut(modelData.command); flatStyle: true; hint: modelData.name+" view · Center selection and preserve zoom"; onClicked: viewport.setView(modelData.name) }
-        }
-        UiButton { objectName: "restoreView"; text: "Restore · "+keyboard.shortcut("restoreView"); flatStyle: true; enabled: viewport.canRestoreView; hint: "Restore the view before axis alignment, including zoom and projection"; onClicked: viewport.restoreView() }
-        UiButton { glyph: "grid"; flatStyle: true; checked: viewport.gridVisible; checkable: true; hint: "Toggle reference grid (0.25 m spacing)"; onClicked: viewport.gridVisible = checked }
-        UiButton { objectName: "xrayToggle"; text: "X-ray"; flatStyle: true; checked: viewport.xray; checkable: true; hint: "See through surfaces (Alt+Z)"; onClicked: viewport.xray = checked }
-    }
     ColumnLayout {
         anchors.centerIn: parent; width: Math.min(320, parent.width-90); spacing: 14
         visible: App.runtime.state.object_count === 0 && !viewport.drawing
         Image { source: "icons/mesh.svg"; sourceSize: Qt.size(40,40); opacity: .4; Layout.alignment: Qt.AlignHCenter }
         Label { text: "New project"; color: Theme.text; font.pixelSize: 22; Layout.alignment: Qt.AlignHCenter }
-        Label { text: "Import a mesh or start with a curve. Use Create for more construction tools."; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; lineHeight: 1.4 }
-        UiButton { text: "Import mesh…"; glyph: "import"; primary: true; Layout.alignment: Qt.AlignHCenter; onClicked: viewport.importRequested() }
-        UiButton { objectName:"emptyAddCurve"; text:"Add curve"; glyph:"curve-add"; Layout.alignment:Qt.AlignHCenter; onClicked:App.drawingTools.addCurve() }
-        Label { text: "OBJ · STL · PLY  /  Ctrl+I"; color: Theme.muted; font.pixelSize: 11; Layout.alignment: Qt.AlignHCenter }
+        UiButton { objectName: "emptyAddPrimitive"; text: "Add a primitive"; glyph: "plus"; primary: true; Layout.alignment: Qt.AlignHCenter; onClicked: viewport.createRequested() }
+        UiButton { objectName: "emptyOpenProject"; text: "Open project…"; Layout.alignment: Qt.AlignHCenter; onClicked: viewport.openRequested() }
+        UiButton { text: "Import mesh…"; glyph: "import"; Layout.alignment: Qt.AlignHCenter; onClicked: viewport.importRequested() }
     }
     Timer {
         id: cameraSave; interval: 250; onTriggered: viewport.storeCamera()

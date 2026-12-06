@@ -12,7 +12,7 @@ from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
 from shiboken6 import delete
 from tissue_editor_acceptance import scene, settle
-from ui_acceptance import click, find, resize_panel
+from ui_acceptance import click, find, menu_item, resize_panel
 from usability_037_acceptance import findings
 
 from anthroforge.desktop.app import create_engine
@@ -54,7 +54,7 @@ def snapshot(window, name, report):
 
 def pages(controller, window, report):
     before = controller.session.document
-    for name in ("inspectTab", "shortcutsTab", "shapeTab"):
+    for name in ("inspectPage", "openModelControls", "shapePage"):
         click(window, name)
         QTest.qWait(100)
         snapshot(window, name, report)
@@ -70,7 +70,7 @@ def pages(controller, window, report):
 
 def tissue(controller, window, report):
     scene(controller)
-    activate(window, "createTissueToolbar")
+    menu_item(window, "Create", "createTissueToolbar")
     settle(controller)
     assert controller.selection_view.selectedData["is_tissue"]
     for width, height in ((1440, 900), (1050, 680)):
@@ -88,24 +88,25 @@ def preview(controller, window):
     before = controller.session.document
     activate(window, "tissuePreviewStart")
     settle(controller)
-    click(window, "inspectTab")
-    click(window, "shapeTab")
+    click(window, "inspectPage")
+    click(window, "shapePage")
     assert find(window, "tissuePreviewCancel").isVisible()
     activate(window, "tissuePreviewCancel")
     assert controller.session.document is before
 
 
 def inspect(controller, window, report):
-    click(window, "inspectTab")
+    click(window, "inspectPage")
     assert find(window, "tissueCheckGeometry").isVisible()
     activate(window, "tissueCheckGeometry")
     settle(controller)
     snapshot(window, "geometry-findings", report)
     click(window, "issuesToggle")
-    click(window, "shapeTab")
+    click(window, "shapePage")
 
 
 def enum_contract(controller, window):
+    click(window, "calculationToggle")
     combo = find(window, "projectUpdateMode")
     combo.forceActiveFocus()
     QTest.keyClick(window, Qt.Key.Key_Down)
@@ -114,6 +115,7 @@ def enum_contract(controller, window):
     assert combo.property("displayText") == "On release"
     assert controller.session.document.update_mode == "ON_RELEASE"
     QTest.keyClick(window, Qt.Key.Key_Up)
+    QTest.keyClick(window, Qt.Key.Key_Escape)
     QTest.qWait(80)
 
 
@@ -126,8 +128,8 @@ def curve(controller, window, report):
     activate(window, "editPrimitive")
     assert controller.authoring.state["editing"]
     before = controller.session.document
-    click(window, "inspectTab")
-    click(window, "shapeTab")
+    click(window, "inspectPage")
+    click(window, "shapePage")
     assert controller.authoring.state["editing"]
     assert controller.session.document is before
     snapshot(window, "curve-editing", report)
@@ -163,7 +165,7 @@ def large_relationships(controller, window, report):
         controller.session.command("scp.empty", name=f"Consumer {index:03}", parent=root)
     settle(controller)
     controller.selection_view.select(root)
-    click(window, "inspectTab")
+    click(window, "inspectPage")
     QTest.qWait(100)
     filter_relationships(window, report)
     outliner_hover(controller, window)

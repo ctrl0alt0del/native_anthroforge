@@ -77,7 +77,7 @@ UiScrollView {
                     : pane.tool.choosing_interior ? "Click inside the painted boundary."
                     : authoringActions.pending ? "Preparing patch preview…"
                     : authoringActions.preview.ready ? "Preview ready."
-                    : pane.tool.boundary_ready ? "" : "Join the ends of the painted boundary.")
+                    : pane.tool.boundary_ready ? "Choose Pick interior." : "Paint a closed boundary on the highlighted layer.")
             }
             UiButton {
                 id: surfaceAction

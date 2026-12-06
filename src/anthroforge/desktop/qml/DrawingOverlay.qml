@@ -52,7 +52,7 @@ Item {
     MouseArea {
         id: pointer
         objectName: "drawingPointer"
-        anchors.fill: parent; enabled: overlay.active && !viewport.keyboard.blocked
+        anchors.fill: parent; enabled: overlay.active && !viewport.keyboard.blocked && !viewport.toolSwitchPending
         acceptedButtons: Qt.LeftButton; hoverEnabled: true
         cursorShape: Qt.CrossCursor
         function preview() {
@@ -64,8 +64,7 @@ Item {
             const values=ray.origin.concat(ray.direction,[mouse.x,mouse.y,overlay.tool.state.options.radius]);
             overlay.tool.setProjection(viewport.cameraPosition(),!viewport.orthographic);
             overlay.tool.setSnapping(viewport.keyboard.matches("snapSurface",mouse.modifiers));
-            if(press) overlay.tool.click(values,normal,viewport.keyboard.matches("continuePlacement",mouse.modifiers));
-            else overlay.tool.pointer(values,normal,false);
+            overlay.tool.pointer(values,normal,press);
         }
         onPressed: mouse => { viewport.forceActiveFocus(); update(mouse,true); }
         onPositionChanged: mouse => update(mouse,false)

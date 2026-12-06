@@ -28,9 +28,17 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true; Layout.topMargin: 3
-        Label { text: "OUTLINER"; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1; color: Theme.muted; Layout.fillWidth: true }
+        Label { text: "Objects"; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1; color: Theme.muted; Layout.fillWidth: true }
         Label { text: outliner.rows.length; color: Theme.muted; font.pixelSize: 11 }
-        UiButton { glyph: "plus"; hint: "Add an empty group under the selected SCP"; enabled: !App.runtime.state.waiting; onClicked: App.runtime.run("scp.empty", {name:"Group",parent:App.selection.selectedId}) }
+        UiButton {
+            glyph: "more"; hint: "Object groups"; Accessible.name: "Object groups"
+            onClicked: groups.open()
+            UiMenu {
+                id: groups
+                UiMenuItem { text: "Add group"; enabled: !App.runtime.state.waiting; onTriggered: App.runtime.run("scp.empty", {name:"Group",parent:App.selection.selectedId}) }
+                UiMenuItem { text: "Group root"; hint: "Wrap the current root in a new assembly group"; enabled: !App.runtime.state.waiting; onTriggered: App.runtime.run("scp.wrap_root",{name:"Assembly"}) }
+            }
+        }
     }
     UiField { id: search; objectName: "outlinerSearch"; Layout.fillWidth: true; placeholderText: "Search objects…"; Accessible.name: "Search hierarchy"; onAccepted: hierarchy.forceActiveFocus() }
     ListView {
@@ -64,11 +72,10 @@ ColumnLayout {
                 UiButton { visible:row.actionsVisible; glyph: "target"; flatStyle: true; implicitWidth: 23; implicitHeight: 24; opacity: row.modelData.pickable ? .85 : .3; hint: "Toggle viewport picking"; onClicked: App.runtime.run("workspace.update",{unpickable:outliner.toggle(App.runtime.state.unpickable,row.modelData.id)}) }
             }
         }
-        Label { anchors.centerIn: parent; width: parent.width-12; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; visible: !outliner.filtered.length; text: search.text ? "No matching objects" : "Your imported objects\nwill appear here."; color: Theme.muted; lineHeight: 1.5 }
+        Label { anchors.centerIn: parent; width: parent.width-12; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; visible: !outliner.filtered.length; text: search.text ? "No matching objects" : "Objects you add\nappear here."; color: Theme.muted; lineHeight: 1.5 }
     }
     RowLayout {
         Layout.fillWidth: true
         UiButton { text: "Import"; glyph: "import"; Layout.fillWidth: true; enabled: !App.runtime.state.waiting; onClicked: outliner.importRequested() }
-        UiButton { text: "Group root"; hint: "Wrap the current root in a new assembly group"; enabled: !App.runtime.state.waiting; onClicked: App.runtime.run("scp.wrap_root",{name:"Assembly"}) }
     }
 }

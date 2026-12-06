@@ -6,7 +6,7 @@ import QtQuick.Layouts
 UiSection {
     id: panel
     property var item: ({})
-    title: "Deformers"
+    title: "Deformers"; stateKey: "primitive/deformers"; expanded: false
     hint: item.stable_geometry_members === false ? "Edit cage points for local deformation of a Segment Chain." : "Select points in Edit Primitive to bind a Hook to a selection."
     RowLayout {
         UiButton { text: "Add Hook"; onClicked: App.authoring.addDeformer("HOOK"); Layout.fillWidth: true }

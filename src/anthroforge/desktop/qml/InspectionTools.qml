@@ -7,7 +7,20 @@ Rectangle {
     id: tools
     required property var viewport
     readonly property var model: App.inspectionTools
-    property bool expanded: false
+    property string page: ""
+    readonly property bool expanded: !!page
+    visible: expanded
+    function show(requested) {
+        page = requested === "cameras" ? "cameras" : "measurements";
+        if (requested === "ruler" && !model.state.active) {
+            model.toggle();
+            viewport.forceActiveFocus();
+        }
+    }
+    function closePanel() {
+        if (model.state.active) model.cancel();
+        page = "";
+    }
     property var expandedMeasurements: []
     width: Math.min(320, viewport.width-24)
     height: expanded ? Math.min(content.implicitHeight+header.height+32, viewport.height-100) : header.height+16
@@ -23,22 +36,23 @@ Rectangle {
         anchors.fill: parent; anchors.margins: Theme.gap; spacing: Theme.gap
         RowLayout {
             id: header
-            UiButton { objectName: "inspectionToolsToggle"; text: "Measurements & views"; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: tools.expanded=!tools.expanded }
-            UiButton { objectName: "measureSurface"; text: "Ruler"; checked: tools.model.state.active; enabled: !viewport.transforming && !App.runtime.state.waiting; hint: "Pick two surface points · Esc to finish"; onClicked: { tools.expanded=true; tools.model.toggle(); viewport.forceActiveFocus(); } }
+            Label { text: tools.page === "cameras" ? "Named cameras" : "Measurements"; font.bold: true; Layout.fillWidth: true }
+            UiButton { objectName: "inspectionToolsToggle"; text: "Close"; flatStyle: true; onClicked: tools.closePanel() }
+            UiButton { objectName: "measureSurface"; text: tools.model.state.active ? "Done" : "Ruler"; visible: tools.page === "measurements"; checked: tools.model.state.active; enabled: !viewport.transforming && !App.runtime.state.waiting; hint: "Pick two surface points · Esc to finish"; onClicked: tools.model.state.active ? tools.model.cancel() : viewport.rulerRequested() }
         }
         UiScrollView {
             id: scroll; visible: tools.expanded; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentWidth: availableWidth
             ColumnLayout {
                 id: content; width: scroll.availableWidth; spacing: Theme.gap
-                Label { visible: tools.model.state.active; Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.accent; text: "Pick "+(tools.model.state.start.entity ? "second" : "first")+" surface point · Esc to finish" }
-                UiDetail { visible: tools.model.state.active; label: "XYZ"; value: tools.model.state.hover.entity && tools.model.state.hover.position ? tools.xyz(tools.model.state.hover.position)+" "+App.runtime.state.display_units : "Point at a surface" }
+                Label { visible: tools.page === "measurements" && tools.model.state.active; Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.accent; text: "Pick "+(tools.model.state.start.entity ? "second" : "first")+" surface point · Esc to finish" }
+                UiDetail { visible: tools.page === "measurements" && tools.model.state.active; label: "XYZ"; value: tools.model.state.hover.entity && tools.model.state.hover.position ? tools.xyz(tools.model.state.hover.position)+" "+App.runtime.state.display_units : "Point at a surface" }
                 UiSection {
-                    title: "Measurements"; hint: "Pick two surface points with Ruler. Alt-click reaches deeper surfaces. Expand a measurement for XYZ coordinates. Rulers keep fixed coordinates; changed surfaces are marked stale."
+                    title: "Measurements"; visible: tools.page === "measurements"; hint: "Pick two surface points with Ruler. Alt-click reaches deeper surfaces. Expand a measurement for XYZ coordinates. Rulers keep fixed coordinates; changed surfaces are marked stale."
                     Label { visible: !tools.model.state.measurements.length; text: "No measurements yet"; color: Theme.muted }
                     Repeater { model: tools.model.state.measurements; MeasurementRow { required property var modelData; measurement: modelData; viewport: tools.viewport; expanded: tools.expandedMeasurements.includes(modelData.id); onToggleDetails: tools.toggleMeasurement(modelData.id) } }
                 }
                 UiSection {
-                    title: "Named cameras"; hint: "Save the current camera, then use Go to restore it. Restoring a view preserves an active edit."
+                    title: "Named cameras"; visible: tools.page === "cameras"; hint: "Save the current camera, then use Go to restore it. Restoring a view preserves an active edit."
                 RowLayout {
                     UiField { id: bookmarkName; objectName: "bookmarkName"; Layout.fillWidth: true; placeholderText: "View name" }
                     UiButton { objectName: "saveBookmark"; text: "Save"; enabled: !App.runtime.state.waiting; onClicked: tools.saveBookmark() }

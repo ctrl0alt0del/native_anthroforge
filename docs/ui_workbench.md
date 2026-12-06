@@ -1,30 +1,35 @@
 # AnthroForge workbench
 
-The 0.3.7 workbench reorganizes existing tools. Geometry, attachments, formulas,
-calculation scheduling and project schema remain unchanged.
+The 0.4.8 workbench organizes commands by task and shows the active tool's next step beside the model. Projects use the existing geometry, attachment, and calculation behavior.
 
 ## Where to find things
 
 | Work | Location |
 | --- | --- |
-| New/open/save, recent projects, recovery, import and inspection export | File menu and existing shortcuts |
-| Undo, redo, delete and Preferences | Edit menu and existing shortcuts |
-| Primitives, curves, points, fibers, surfaces, tissues and images | Create menu; common tools also on the viewport rail |
-| Workspace selection, focus and management | Above the viewport |
-| Projection, framing and overlays | Above the viewport; axis views, restoration and X-ray remain inside it |
-| Object shaping | **Shape**, the default context-editor page |
-| Exposed properties and drivers | **Shortcuts**, retaining Selected SCP/VCP and All |
-| Dependencies, tissue stages, geometry findings and point explanations | **Inspect** |
-| Calculation progress and failures | Activity and Issues in the bottom strip |
-| Attachment enablement, update mode and Recalculate | Bottom strip |
-| Last operation details | Details in the bottom strip |
-| Object count, document revision and display units | Hover Saved/Unsaved in the bottom strip |
-| Profiler, reports and keyboard help | Existing View/Help actions; recording indicator in the menu strip |
+| Start a blank project | **Add a primitive**, **Open project**, and **Import mesh** in the viewport |
+| New/open/save, recent projects, recovery, import, and inspection export | **File** and the existing shortcuts |
+| Primitives, curves, points, surfaces, tissue, and images | **Create**. Ordered curve loft is under **Add a primitive → Build from curves**. |
+| Create or attach a Fiber | Select a curve and use **Properties**. Geodesic curves show **Create Fiber**. The existing **Edit** command is also available. |
+| Move, rotate, or scale | Labeled tools above the viewport for eligible selections. The existing mouse-transform shortcuts open a gesture with Apply and Cancel. |
+| Camera views, saved cameras, grid, X-ray, and overlays | **View** and **View options** above the viewport |
+| Guide layers, boundary paint, and final skin | **Surface tools**. While painting, the active strip shows the drawing layer and next action. |
+| Object shaping, geometry findings, dependencies, and point explanations | **Properties** and its **Details** action. Surface ruler and measurements are under **Inspect**. |
+| Exposed properties and drivers | **Model controls**, with **For selection** and **Whole project**. A selection without controls links directly to project controls. **Advanced controls** contains driver creation. |
+| Adding a group or grouping the root | **Object groups** menu in the Anatomy outliner |
+| Jobs, issues, or recent operation details | Bottom strip. **View** also opens Activity and Issues. |
+| Attachments, update policy, and recalculation | **Calculation** in the bottom strip |
+| Profiling, recording status, reveal report, and viewport timings | **View → Diagnostics**. The recording shortcut and Help actions remain available. |
+
+## Curve placement and drafts
+
+Every plain viewport click adds one point. Use **Finish curve** or Enter to commit the draft, **Remove last point** or Backspace to step back, and **Cancel** or Esc to exit. An open curve requires two points and a closed curve requires three. Branch placement joins a visible curve control point before placing the remaining points. A freehand stroke still creates a curve on release and leaves the tool ready for another stroke. Choose **Done** to exit.
+
+When switching tools with an unfinished point draft or painted boundary, choose **Finish and switch**, **Discard and switch**, or **Keep editing**. Finish is available when the draft is valid. A completed ruler measurement stays visible after **Done**.
 
 Both navigation views offer search. Anatomy row actions appear on hover or selection,
 leaving more room for inactive object names. Clipped names expose their full text on hover.
 
-The inspector remembers the page for each object category. Pane widths, Focus editor
+The inspector remembers Properties or Details for each object category. Pane widths, Focus editor
 and named disclosure sections persist locally, beside the preferences file in
 `workbench.ini`. They do not change the project or create Undo entries. **View → Focus
 editor** hides document navigation without changing the anatomical workspace.

@@ -28,6 +28,7 @@ ColumnLayout {
         pointChoice.currentIndex=panel.curves[curveIndex].points.findIndex(p=>p.id===selected.point);
     }
     Connections { target: App.authoring; function onChanged() { panel.syncSelection(); } }
+    SegmentChainInspector { visible: panel.primitive.kind === "SEGMENT_CHAIN"; item: panel.item; topologyLocked: panel.topologyLocked }
     UiSection {
         title: panel.item.standalone ? "Curve" : "Primitive"; stateKey:"primitive/main"
         Label { visible: !panel.item.standalone; text: ({LOFT:"Ordered curve loft",BODY:"Curve-deformed body",SEGMENT_CHAIN:"Segment chain",IMPORTED:"Imported mesh"})[panel.primitive.kind] || ""; color: Theme.text }
@@ -43,7 +44,6 @@ ColumnLayout {
         UiNotice { active: panel.visible; text: panel.item.result?.status === "pending" ? "Pending changes В· last accepted geometry shown" : "" }
         UiNotice { active: panel.visible; text: panel.item.result?.pending?.length>0 ? "Using accepted support В· upstream changes pending" : "" }
         UiButton { objectName:"replaceImportedMesh"; text:"Replace source mesh"; Layout.fillWidth:true; enabled:App.meshReplacement.eligibility.start?.available || false; hint:App.meshReplacement.eligibility.start?.reason || "Replace the imported mesh while reviewing affected attachments."; visible:panel.primitive.kind==="IMPORTED"; onClicked:App.meshReplacement.choose(panel.item.id) }
-        UiButton { text: panel.item.standalone ? "Recalculate curve" : "Recalculate this SCP"; Layout.fillWidth: true; onClicked: App.runtime.run("evaluate",{entities:[panel.item.id]}) }
     }
     ParametricInspector { curve: panel.curve; visible: panel.item.standalone && panel.curve.engine === "PARAMETRIC" }
     UiSection { title:"Fiber supports"; stateKey:"fiber/supports"; visible:panel.curve.bindings !== undefined; expanded:false
@@ -133,7 +133,10 @@ ColumnLayout {
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"sides"]}); label: "Radial sides"; value: panel.piece.sides || 16; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.pieceSetting("sides",Math.round(value)) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"subdivision"]}); label:"Base subdivision"; value:panel.piece.subdivision || 0; decimals:0; minimum:0; maximum:5; enabled:!panel.topologyLocked; onEdited:value=>panel.pieceSetting("subdivision",Math.round(value)) }
     }
-    SegmentChainInspector { visible: panel.primitive.kind === "SEGMENT_CHAIN"; item: panel.item; topologyLocked: panel.topologyLocked }
     DeformerStack { visible: !panel.item.standalone; item: panel.item }
     ThicknessInspector { visible: !panel.item.standalone; item: panel.item; topologyLocked: panel.topologyLocked }
+    UiSection {
+        title: "Calculation"; stateKey: "primitive/calculation"; expanded: false
+        UiButton { text: panel.item.standalone ? "Recalculate curve" : "Recalculate this SCP"; Layout.fillWidth: true; onClicked: App.runtime.run("evaluate",{entities:[panel.item.id]}) }
+    }
 }

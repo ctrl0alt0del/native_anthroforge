@@ -26,7 +26,7 @@ Item {
     Binding { target: App.heldInput; property: "buttonCapture"; value: manager.snapping && !manager.blocked && !manager.typing ? manager.pointerBindings.resetSurfaceOffset : 0 }
     property var modifierBindings: ({insertPoint:Qt.ShiftModifier, snapSurface:Qt.ControlModifier,
         extendSelection:Qt.ControlModifier, precision:Qt.ShiftModifier, pan:Qt.ShiftModifier,
-        deeperSelection:Qt.AltModifier, continuePlacement:Qt.ShiftModifier})
+        deeperSelection:Qt.AltModifier})
     function modifierName(action) {
         const binding=modifierBindings[action];
         return [{flag:Qt.ControlModifier,name:"Ctrl"},{flag:Qt.ShiftModifier,name:"Shift"},{flag:Qt.AltModifier,name:"Alt"}].filter(row=>(binding & row.flag)!==0).map(row=>row.name).join("+");

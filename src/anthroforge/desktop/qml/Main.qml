@@ -122,6 +122,50 @@ ApplicationWindow {
                         UiMenuItem { objectName: "preferencesMenu"; text: "Preferences…"; enabled: !window.modalOpen && !App.runtime.state.editing; onTriggered: preferencesDialog.open() }
                     }
                     UiMenu {
+                        title: "View"
+                        UiMenuItem { text: "Named cameras"; onTriggered: viewport.openInspection("cameras") }
+                        UiMenuItem { objectName:"reconstructionMenu"; text:"Reconstruction"; checkable:true; checked:App.reconstructionPanel.opened; onTriggered:App.reconstructionPanel.setOpen(checked) }
+                        UiMenuItem { objectName:"focusEditorMenu"; text:"Focus editor"; checkable:true; checked:App.workbench.focusEditor; onTriggered:App.workbench.setFocusEditor(checked) }
+                        UiMenuItem { text: "Frame selected"; shortcutHint: "F"; onTriggered: App.viewport.frameSelection() }
+                        UiMenuItem { objectName: "restoreViewMenu"; text: "Restore view"; shortcutHint: keyboard.shortcut("restoreView"); enabled: viewport.canRestoreView; onTriggered: viewport.restoreView() }
+                        UiMenuItem { text: "Orthographic"; checkable: true; checked: viewport.orthographic; onTriggered: viewport.orthographic = checked }
+                        UiMenuItem { text: "X-ray"; shortcutHint: "Alt+Z"; checkable: true; checked: viewport.xray; onTriggered: viewport.xray = checked }
+                        MenuSeparator {}
+                        UiMenuItem { text: "Transform handles"; checkable: true; checked: App.runtime.state.handles; onTriggered: App.runtime.run("workspace.update",{handles:checked}) }
+                        UiMenuItem { text: "Attachment markers"; checkable: true; checked: App.runtime.state.anchors; onTriggered: App.runtime.run("workspace.update",{anchors:checked}) }
+                        UiMenuItem { text: "Performance diagnostics"; checkable: true; checked: App.runtime.state.diagnostics; onTriggered: App.runtime.run("workspace.update",{diagnostics:checked}) }
+                        UiMenuItem { text: "Activity panel"; checkable: true; checked: window.activityOpen; onTriggered: window.activityOpen = checked }
+                        UiMenuItem { text: "Issues panel"; checkable: true; checked: window.issuesOpen; onTriggered: { window.issuesOpen = checked; if(checked) window.activityOpen = false; } }
+                        MenuSeparator {}
+                        UiMenuItem { text: "Diagnostics…"; onTriggered: diagnostics.open() }
+                        UiMenuItem { text: App.performance.state.recording ? "Stop recording" : "Record performance"; shortcutHint: keyboard.shortcut("recordPerformance"); onTriggered: App.performance.toggle() }
+                    }
+                    UiMenu {
+                        title: "Help"; objectName: "helpMenu"
+                        UiMenuItem { objectName: "reportFeedbackMenu"; text: "Report a bug / recommendation…"; shortcutHint: keyboard.shortcut("reportFeedback"); enabled: !window.modalOpen && !App.feedback.state.active; onTriggered: App.feedback.request(window) }
+                        UiMenuItem { objectName: "viewReportsMenu"; text: "View reports…"; enabled: !window.modalOpen; onTriggered: reportsDialog.open() }
+                        UiMenuItem { text: "Navigation and shortcuts"; onTriggered: helpDialog.open() }
+                    }
+                }
+                Label { text:App.project.documentName; color:Theme.muted; Layout.fillWidth:true; horizontalAlignment:Text.AlignRight; elide:Text.ElideMiddle }
+            }
+        }
+        ToolBar {
+            objectName: "workbenchTools"
+            Accessible.name: "Workbench tools"
+            Layout.fillWidth: true
+            leftPadding: Theme.inset; rightPadding: Theme.inset
+            topPadding: 5; bottomPadding: 5
+            background: Rectangle {
+                color: Theme.panel
+                Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.divider }
+            }
+            contentItem: RowLayout {
+                spacing: Theme.gap
+                UiMenuBar {
+                    workbench: true
+                    primaryMenu: "Create"
+                    UiMenu {
                         title:"Create"
                         UiMenuItem { objectName: "createPrimitive"; text:"Add a primitive…"; onTriggered:window.runTool(() => createMenu.popup()) }
                         UiMenuItem { objectName: "addConstructionPoint"; text:"Add point at cursor"; onTriggered:window.runTool(() => App.construction.createPoint()) }
@@ -150,37 +194,13 @@ ApplicationWindow {
                         UiMenuItem { objectName: "placeCursor"; text: "Place 3D cursor"; onTriggered: window.beginDrawing("CURSOR") }
                         UiMenuItem { text: "Selection details"; enabled: !!App.selection.selectedId; onTriggered: window.runTool(() => window.showInspector("Inspect")) }
                     }
-                    UiMenu {
-                        title: "View"
-                        UiMenuItem { text: "Named cameras"; onTriggered: viewport.openInspection("cameras") }
-                        UiMenuItem { objectName:"reconstructionMenu"; text:"Reconstruction"; checkable:true; checked:App.reconstructionPanel.opened; onTriggered:App.reconstructionPanel.setOpen(checked) }
-                        UiMenuItem { objectName:"focusEditorMenu"; text:"Focus editor"; checkable:true; checked:App.workbench.focusEditor; onTriggered:App.workbench.setFocusEditor(checked) }
-                        UiMenuItem { text: "Frame selected"; shortcutHint: "F"; onTriggered: App.viewport.frameSelection() }
-                        UiMenuItem { objectName: "restoreViewMenu"; text: "Restore view"; shortcutHint: keyboard.shortcut("restoreView"); enabled: viewport.canRestoreView; onTriggered: viewport.restoreView() }
-                        UiMenuItem { text: "Orthographic"; checkable: true; checked: viewport.orthographic; onTriggered: viewport.orthographic = checked }
-                        UiMenuItem { text: "X-ray"; shortcutHint: "Alt+Z"; checkable: true; checked: viewport.xray; onTriggered: viewport.xray = checked }
-                        MenuSeparator {}
-                        UiMenuItem { text: "Transform handles"; checkable: true; checked: App.runtime.state.handles; onTriggered: App.runtime.run("workspace.update",{handles:checked}) }
-                        UiMenuItem { text: "Attachment markers"; checkable: true; checked: App.runtime.state.anchors; onTriggered: App.runtime.run("workspace.update",{anchors:checked}) }
-                        UiMenuItem { text: "Performance diagnostics"; checkable: true; checked: App.runtime.state.diagnostics; onTriggered: App.runtime.run("workspace.update",{diagnostics:checked}) }
-                        UiMenuItem { text: "Activity panel"; checkable: true; checked: window.activityOpen; onTriggered: window.activityOpen = checked }
-                        UiMenuItem { text: "Issues panel"; checkable: true; checked: window.issuesOpen; onTriggered: { window.issuesOpen = checked; if(checked) window.activityOpen = false; } }
-                        MenuSeparator {}
-                        UiMenuItem { text: "Diagnostics…"; onTriggered: diagnostics.open() }
-                        UiMenuItem { text: App.performance.state.recording ? "Stop recording" : "Record performance"; shortcutHint: keyboard.shortcut("recordPerformance"); onTriggered: App.performance.toggle() }
-                    }
-                    UiMenu {
-                        title: "Help"; objectName: "helpMenu"
-                        UiMenuItem { objectName: "reportFeedbackMenu"; text: "Report a bug / recommendation…"; shortcutHint: keyboard.shortcut("reportFeedback"); enabled: !window.modalOpen && !App.feedback.state.active; onTriggered: App.feedback.request(window) }
-                        UiMenuItem { objectName: "viewReportsMenu"; text: "View reports…"; enabled: !window.modalOpen; onTriggered: reportsDialog.open() }
-                        UiMenuItem { text: "Navigation and shortcuts"; onTriggered: helpDialog.open() }
-                    }
                 }
-                Label { text:App.project.documentName; color:Theme.muted; Layout.fillWidth:true; horizontalAlignment:Text.AlignRight; elide:Text.ElideMiddle }
+                Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 18; color: Theme.divider }
                 UiButton {
                     text: "Model controls"; objectName: "openModelControls"; flatStyle: true
                     onClicked: window.runTool(() => window.showInspector("Shortcuts"))
                 }
+                Item { Layout.fillWidth: true }
             }
         }
     }

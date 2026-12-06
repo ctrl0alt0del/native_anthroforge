@@ -4,6 +4,10 @@ The 0.4.8 workbench organizes commands by task and shows the active tool's next 
 
 ## Where to find things
 
+The workbench toolbar sits below **File**, **Edit**, **View**, and **Help**. It
+groups **Create**, **Surface tools**, **Inspect**, and **Model controls** above
+the viewport.
+
 | Work | Location |
 | --- | --- |
 | Start a blank project | **Add a primitive**, **Open project**, and **Import mesh** in the viewport |

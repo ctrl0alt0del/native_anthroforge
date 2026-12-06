@@ -27,8 +27,14 @@ ColumnLayout {
             UiCombo { objectName: "tissuePart"; visible: model.length>1; Layout.fillWidth: true; textRole: "label"; model: (panel.item.parts || []).map((p,i)=>({id:p.id,label:i ? "Branch "+i : "Main"})); currentIndex: Math.max(0,model.findIndex(p=>p.id===panel.partId)); onActivated: panel.partId=model[currentIndex].id }
             UiCombo { objectName: "tissueSide"; visible: panel.item.both_sides || false; Layout.fillWidth: true; model: ["Side A","Side B"]; currentIndex: panel.side==="b" ? 1 : 0; onActivated: panel.side=currentIndex===1 ? "b" : "a" }
         }
-        UiSection {
-            title: "Inflation"; stateKey:"tissue/inflation"
+        EditorModes {
+            id: shapeMode; objectName: "tissueShapeMode"
+            choices: [{name:"Inflation",icon:"inflate"}]
+                .concat(panel.muscleMode || panel.selected.tissue_domain !== "POINT" || panel.part.id !== "main" ? [{name:"Envelope",icon:"shell"}] : [],
+                        panel.muscleMode ? [{name:"Smoothing",icon:"falloff"}] : [{name:"Relaxation",icon:"projection"}])
+        }
+        ColumnLayout {
+            visible: shapeMode.current === "Inflation"; Layout.fillWidth: true
             UiCheck { text: "Enabled"; checked: panel.inflation.enabled ?? true; onClicked: panel.inflate("enabled",checked) }
             UiEnumCombo { objectName: "tissueInflationMode"; Layout.fillWidth: true; codes: panel.selected.tissue_modes || []; value:panel.inflation.mode || ""; hint:"Choose how the tissue gains volume"; onChosen:code=>panel.inflate("mode",code) }
             TissueProfile { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","profile"]}); visible: panel.inflation.mode === "SECTION_PROFILE"; profile: panel.inflation.profile || ({}); previewing: inflationDraft.editing; onEdited: value=>panel.inflate("profile",value); onResetRequested: inflationDraft.reset("PROFILE") }
@@ -42,28 +48,27 @@ ColumnLayout {
                 model: panel.inflation.mode === "RADIAL" ? ["X","Y","Z"] : []
                 NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","scale"]}); required property string modelData; required property int index; label: "Scale " + modelData; value: panel.inflation.scale?.[index] ?? 1; onEdited: value => { let scale=Array.from(panel.inflation.scale); scale[index]=value; panel.inflate("scale",scale); } }
             }
-        UiSection { title:"Boundary & taper"; stateKey:"tissue/boundary"; expanded:false; visible:panel.muscleMode
-            NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_band"]}); visible: panel.muscleMode; label: "Boundary band · samples"; value: panel.inflation.boundary_band || 0; onEdited: value => panel.inflate("boundary_band",value) }
-            NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_strength"]}); visible: panel.muscleMode; label: "Boundary attenuation"; value: panel.inflation.boundary_strength || 0; onEdited: value => panel.inflate("boundary_strength",value) }
-            NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_power"]}); objectName: "tissueBoundaryPower"; visible: panel.muscleMode; label: "Boundary power"; minimum: 0.0001; maximum: 1000; value: panel.inflation.boundary_power ?? 1; hint: "Shape the inflation transition away from the boundary"; onEdited: value => panel.inflate("boundary_power",value) }
-            NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","length_taper"]}); visible: panel.muscleMode; label: "Longitudinal taper"; value: panel.inflation.length_taper || 0; onEdited: value => panel.inflate("length_taper",value) }
-
         }
+        ColumnLayout {
+            visible: shapeMode.current === "Envelope"; Layout.fillWidth: true
+            UiSection { title:"Boundary & taper"; stateKey:"tissue/boundary"; visible:panel.muscleMode; expanded:false
+                NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_band"]}); visible: panel.muscleMode; label: "Boundary band · samples"; value: panel.inflation.boundary_band || 0; onEdited: value => panel.inflate("boundary_band",value) }
+                NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_strength"]}); visible: panel.muscleMode; label: "Boundary attenuation"; value: panel.inflation.boundary_strength || 0; onEdited: value => panel.inflate("boundary_strength",value) }
+                NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_power"]}); objectName: "tissueBoundaryPower"; visible: panel.muscleMode; label: "Boundary power"; minimum: 0.0001; maximum: 1000; value: panel.inflation.boundary_power ?? 1; hint: "Shape the inflation transition away from the boundary"; onEdited: value => panel.inflate("boundary_power",value) }
+                NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","length_taper"]}); visible: panel.muscleMode; label: "Longitudinal taper"; value: panel.inflation.length_taper || 0; onEdited: value => panel.inflate("length_taper",value) }
+            }
             UiCheck { visible: panel.selected.tissue_domain !== "POINT"; text: "Reverse side"; checked: panel.item.reverse || false; onClicked: panel.configure("reverse",checked) }
             UiCheck { objectName: "tissueBothSides"; visible: panel.muscleMode; text: "Two-sided envelope"; checked: panel.item.both_sides || false; onClicked: panel.configure("both_sides",checked) }
             TissueSideCopy { visible: panel.muscleMode && panel.item.both_sides; enabled: !inflationDraft.editing; target: panel.selected.id || ""; part: panel.part.id || "main"; multipleParts: (panel.item.parts || []).length>1 }
         }
-        ColumnLayout { Layout.fillWidth: true
-            TissueInflationDraft { id: inflationDraft; target: panel.selected.id || ""; part: panel.part.id || "main"; side: panel.side; inflation: panel.part[panel.side]?.inflation || ({}) }
-
-        }
+        TissueInflationDraft { id: inflationDraft; target: panel.selected.id || ""; part: panel.part.id || "main"; side: panel.side; inflation: panel.part[panel.side]?.inflation || ({}) }
         UiSection {
-            visible: panel.part.id !== "main"; title: "Branch connector"; expanded: false
+            visible: shapeMode.current === "Envelope" && panel.part.id !== "main"; title: "Branch connector"; expanded: false
             NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,"connector_width"]}); label: "Width"; value: panel.part.connector_width ?? 0.25; onEdited: value=>panel.connector(value,panel.part.connector_fullness) }
             NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,"connector_fullness"]}); label: "Fullness"; length: true; value: panel.part.connector_fullness || 0; onEdited: value=>panel.connector(panel.part.connector_width,value) }
         }
-        TissueSmoothing { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"smoothing"]}); visible: panel.muscleMode; settings: panel.part[panel.side]?.smoothing || ({}); diagnostic: panel.item.diagnostics?.find(d=>d.stage==="rest" && d.part===panel.part.id && d.side===panel.side); onEdited: (key,value)=>{const changes={}; changes[key]=value; App.runtime.run("tissue.smoothing",{target:panel.selected.id,part:panel.part.id,side:panel.side,changes:changes});} }
-        TissueRelaxation { item: panel.item; supported: !panel.muscleMode }
+        TissueSmoothing { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"smoothing"]}); inlineContent: true; visible: shapeMode.current === "Smoothing" && panel.muscleMode; settings: panel.part[panel.side]?.smoothing || ({}); diagnostic: panel.item.diagnostics?.find(d=>d.stage==="rest" && d.part===panel.part.id && d.side===panel.side); onEdited: (key,value)=>{const changes={}; changes[key]=value; App.runtime.run("tissue.smoothing",{target:panel.selected.id,part:panel.part.id,side:panel.side,changes:changes});} }
+        TissueRelaxation { visible: shapeMode.current === "Relaxation"; inlineContent: true; item: panel.item; supported: !panel.muscleMode }
     }
     TissueRegions { visible: panel.page === "Weights & regions"; item: panel.item; masks: panel.selected.tissue_masks || [] }
     TissueFields { id: fields; visible: panel.page === "Weights & regions"; item: panel.item }

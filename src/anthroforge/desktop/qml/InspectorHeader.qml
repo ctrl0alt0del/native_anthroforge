@@ -16,6 +16,9 @@ ColumnLayout {
         const geometry = guide ? DisplayNames.label(guide.engine) + " " + kind.toLowerCase() + " · " + (guide.points?.length || 0) + " points" : kind
         return geometry + (selected.readonly ? " · Read-only" : "")
     }
+    property bool compactOverview: false
+    property bool overviewExpanded: false
+    signal toggleOverview()
     signal inspectRequested()
     signal deleteRequested(string entity)
     signal imageRequested(string entity)
@@ -28,8 +31,14 @@ ColumnLayout {
     Layout.fillWidth: true; Layout.margins: Theme.inset; spacing: 3
     RowLayout {
         Layout.fillWidth: true
+        ToolIcon {
+            visible: header.compactOverview; objectName: "toggleOverview"
+            text: header.overviewExpanded ? "Collapse overview details" : "Expand overview details"
+            checked: header.overviewExpanded; glyph: checked ? "chevron-down" : "chevron-right"
+            implicitWidth: 26; implicitHeight: 28; onClicked: header.toggleOverview()
+        }
         Label { text: "Overview"; Layout.fillWidth: true; font.weight: Font.DemiBold; color: Theme.muted }
-        UiButton { id: details; objectName: "inspectPage"; text: "Inspect"; flatStyle: true; onClicked: header.inspectRequested() }
+        ToolIcon { id: details; objectName: "inspectPage"; text: "Inspect"; glyph: "inspect"; onClicked: header.inspectRequested() }
         UiButton {
             glyph: "more"; hint: "Actions for " + (header.selected.name || "selection"); flatStyle: true
             onClicked: actions.popup()

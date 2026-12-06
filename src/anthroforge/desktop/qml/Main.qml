@@ -321,6 +321,9 @@ ApplicationWindow {
         }
         Rectangle {
             id:inspectorPane
+            readonly property bool compactOverview: inspector.detailed && !!inspector.body.piece.id && height < 620 && overview.implicitHeight > height * .24
+            property bool overviewExpanded: false
+            onCompactOverviewChanged: overviewExpanded = false
             visible: window.stage !== "Skin" && !!App.selection.selectedId
             SplitView.preferredWidth: App.workbench.paneWidth("inspector",330); SplitView.minimumWidth: 280; SplitView.maximumWidth: Math.max(280, Math.min(500, window.width * 0.29))
             color: Theme.panel
@@ -333,6 +336,8 @@ ApplicationWindow {
                         anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset
                         id: inspectorHeader
+                        compactOverview: inspectorPane.compactOverview; overviewExpanded: inspectorPane.overviewExpanded
+                        onToggleOverview: inspectorPane.overviewExpanded = !inspectorPane.overviewExpanded
                         onInspectRequested: window.evidenceOpen && evidence.report === "Selection" ? window.closeEvidence() : window.openEvidence("Selection")
                         onCategoryChanged: if (evidence && !window.taskPage && evidence.report === "Selection") window.evidenceOpen = !!selected.id && App.workbench.page(category) === "Inspect"
                         onDeleteRequested: entity => deleteDialog.request(entity)
@@ -340,7 +345,7 @@ ApplicationWindow {
                     }
                 }
                 UiScrollView {
-                    id: overviewScroll; objectName: "pinnedOverview"
+                    id: overviewScroll; objectName: "pinnedOverview"; visible: overview.implicitHeight > 0 && (!inspectorPane.compactOverview || inspectorPane.overviewExpanded)
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(overview.implicitHeight + 2 * Theme.inset, inspectorPane.height * 0.37)
                     leftPadding: Theme.inset; topPadding: Theme.inset; bottomPadding: Theme.inset

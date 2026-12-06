@@ -27,7 +27,7 @@ Rectangle {
     Rectangle { width: parent.width; height: 1; color: Theme.border }
     RowLayout {
         anchors.fill: parent; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset; spacing: Theme.gap
-        Label { text: "Properties"; color: Theme.muted; font.weight: Font.DemiBold }
+        Label { visible: !nav.inspector.detailed; text: "Properties"; color: Theme.muted; font.weight: Font.DemiBold }
         UiButton {
             id: topicsButton; objectName: "allProperties"; Layout.fillWidth: true
             text: nav.inspector.detailed ? nav.inspector.componentPage : "Choose a topic"; glyph: "chevron-down"
@@ -44,6 +44,11 @@ Rectangle {
                     }
                 }
             }
+        }
+        ToolIcon {
+            objectName: "inspectTopologyLock"; text: "Topology locked · Show blockers"; glyph: "lock"
+            visible: nav.inspector.detailed && nav.inspector.body.visible && nav.inspector.body.topologyLocked
+            implicitWidth: 30; onClicked: nav.inspector.inspectRequested()
         }
         ToolIcon {
             visible: nav.inspector.detailed; objectName: "showEssentials"; text: "Close property editor"; glyph: "close"

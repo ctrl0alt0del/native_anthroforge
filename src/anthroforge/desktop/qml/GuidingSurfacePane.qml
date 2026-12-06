@@ -12,6 +12,7 @@ UiScrollView {
     contentWidth: availableWidth
     function editContributor() {
         guideSettings.expanded = true
+        guideMode.choice = "Contributor"
         contributor.expanded = true
         Qt.callLater(() => {
             contentItem.contentY = Math.max(0,Math.min(contributor.mapToItem(contentItem.contentItem,0,0).y,contentHeight-availableHeight))
@@ -118,8 +119,13 @@ UiScrollView {
             id: guideSettings; title: "Guide settings"; stateKey: "guide/settings"; expanded: false
             visible: !pane.tool.guide_active
             Label { text: pane.state.configuration_state || ""; color: Theme.muted }
+            EditorModes {
+                id: guideMode; objectName: "guideMode"
+                choices: [{name:"Mesh",icon:"mesh"},{name:"Solver",icon:"sliders"},{name:"Contributor",icon:"target"}]
+                readonly property var solverKeys: ["bending_multiplier","material_length_ratio","stop_motion"]
+            }
             Repeater {
-                model: pane.state.parameters || []
+                model: (pane.state.parameters || []).filter(p => guideMode.current !== "Contributor" && (guideMode.solverKeys.includes(p.key) === (guideMode.current === "Solver")))
                 NumericSetting {
                     required property var modelData
                     objectName: modelData.object_name
@@ -134,13 +140,17 @@ UiScrollView {
                     onEdited: value => pane.configure(modelData.key, decimals ? value : Math.round(value))
                 }
             }
-            DraftSkinContributorSettings {
-                id: contributor; guidePanel: true
-                source: pane.state.contributor || ({})
-                densityParameter: source.scp ? (pane.state.parameters || []).find(p => p.key === "patch_remesh_density") : null
+            ColumnLayout {
+                visible: guideMode.current === "Contributor"; Layout.fillWidth: true
+                Label { visible: contributor.visible; text: contributor.source.name || ""; color: Theme.text }
+                DraftSkinContributorSettings {
+                    id: contributor; guidePanel: true; inlineContent: true
+                    source: pane.state.contributor || ({})
+                    densityParameter: source.scp ? (pane.state.parameters || []).find(p => p.key === "patch_remesh_density") : null
+                }
             }
             Label {
-                visible: !pane.state.contributor?.scp
+                visible: guideMode.current === "Contributor" && !pane.state.contributor?.scp
                 text: "Select an SCP to edit its guide settings."
                 color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
             }

@@ -60,7 +60,6 @@ ColumnLayout {
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"sides"]}); label: "Radial sides"; value: panel.piece.sides || 16; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.pieceSetting("sides",Math.round(value)) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"subdivision"]}); label:"Base subdivision"; value:panel.piece.subdivision || 0; decimals:0; minimum:0; maximum:5; enabled:!panel.topologyLocked; onEdited:value=>panel.pieceSetting("subdivision",Math.round(value)) }
     }
-    UiButton { visible: panel.topologyLocked && ["Body fit","Base topology","Segment chain","Guide & points","Curve settings","Sampling","Thickness","Calculation"].includes(panel.page); text: "Topology locked · Show blockers"; onClicked: panel.inspectRequested(); flatStyle: true }
     SegmentChainInspector { inlineContent: true; visible: panel.page === "Segment chain"; item: panel.item; topologyLocked: panel.topologyLocked }
     UiCombo {
         visible: panel.page === "Guide & points" && panel.item.editing && panel.primitive.kind === "BODY"; Layout.fillWidth: true
@@ -164,7 +163,7 @@ ColumnLayout {
         }
     }
     DeformerStack { pieceId: panel.piece.id || ""; visible: panel.page === "Deformers"; item: panel.item }
-    ThicknessInspector { inlineContent: true; visible: panel.page === "Thickness"; item: panel.item; topologyLocked: panel.topologyLocked }
+    ThicknessInspector { visible: panel.page === "Thickness"; item: panel.item; topologyLocked: panel.topologyLocked }
     ColumnLayout {
         Layout.fillWidth: true; visible: panel.page === "Calculation"
         UiNotice { active: panel.visible; text: panel.item.result?.status === "pending" ? "Pending changes · last accepted geometry shown" : "" }

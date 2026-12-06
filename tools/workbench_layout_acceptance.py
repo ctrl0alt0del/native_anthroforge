@@ -140,11 +140,49 @@ def check_order_and_undo(controller, window, bone, first, second):
     assert [b.id for b in controller.session.document.entity(bone).deformers] == [second, first]
 
 
+def shell_pages(window):
+    for page, field in (("Edges", "numericClamp"), ("Weights", "numericMinimum weight factor")):
+        press(window, "shellMode" + page)
+        assert find(window, field).isVisible()
+        assert not find(window, "shellPresetCentered").isVisible()
+    press(window, "shellModeNormals")
+    assert not find(window, "numericClamp").isVisible()
+    press(window, "shellModeShell")
+
+
+def check_offset_undo(controller, bone):
+    controller.run("undo", {})
+    settle(controller)
+    assert controller.session.document.entity(bone).thickness.offset == 0
+
+
+def check_shell(controller, window, bone):
+    window.resize(1050, 680)
+    modifier_action(window, "allProperties", "Thickness")
+    press(window, "toggleOverview")
+    assert find(window, "pinnedOverview").isVisible()
+    press(window, "toggleOverview")
+    press(window, "shellAdd")
+    press(window, "shellPresetCentered")
+    assert controller.session.document.entity(bone).thickness.offset == 0
+    press(window, "shellPresetOutward")
+    assert controller.session.document.entity(bone).thickness.offset == 1
+    check_offset_undo(controller, bone)
+    shell_pages(window)
+    press(window, "shellRemove")
+    assert controller.session.document.entity(bone).thickness is None
+
+
+def check_body_editors(controller, window, bone):
+    check_modifiers(controller, window, bone)
+    check_shell(controller, window, bone)
+
+
 def scenario(controller, window):
     check_surface_navigation(window)
     panel = find(window, "activeToolStrip")
     bone, guide = body_and_guide(controller)
-    check_modifiers(controller, window, bone)
+    check_body_editors(controller, window, bone)
     controller.run("workspace.update", {"hidden_categories": ["curves"]})
     controller.selection_view.select(guide)
     QTest.qWait(150)

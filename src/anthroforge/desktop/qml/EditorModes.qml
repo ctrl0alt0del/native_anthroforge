@@ -1,0 +1,27 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+RowLayout {
+    id: rail
+    required property var choices
+    property string choice: ""
+    readonly property string current: choices.some(c => c.name === choice) ? choice : choices[0]?.name || ""
+    Layout.fillWidth: true; spacing: 3
+    Repeater {
+        model: rail.choices
+        ToolIcon {
+            required property var modelData
+            objectName: rail.objectName + modelData.name
+            implicitWidth: 32; implicitHeight: 31; text: modelData.name; glyph: modelData.icon
+            hint: modelData.hint || ""
+            checked: rail.current === modelData.name
+            Accessible.role: Accessible.PageTab; Accessible.selected: checked
+            onClicked: rail.choice = modelData.name
+        }
+    }
+    Label {
+        Layout.fillWidth: true; Layout.minimumWidth: 0; text: rail.current
+        horizontalAlignment: Text.AlignRight; color: Theme.muted; elide: Text.ElideRight
+    }
+}

@@ -10,6 +10,8 @@ RowLayout {
     property real value: 0
     property var propertyReference: ({})
     property int decimals: 4
+    property bool prominent: false
+    readonly property bool writable: enabled && !field.propertyLocked
     property bool length: false
     property bool mixed: false
     property bool live: true
@@ -22,9 +24,15 @@ RowLayout {
     signal edited(real value)
     function focusValue() { field.forceActiveFocus(); field.selectAll() }
     Layout.fillWidth: true
-    Label { text: setting.label + (setting.length ? " · " + App.runtime.state.display_units : ""); color: Theme.muted; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap; ToolTip.visible: labelHover.hovered && !!setting.hint; ToolTip.text: setting.hint; HoverHandler { id: labelHover } }
+    Label { text: setting.label + (setting.length ? " · " + App.runtime.state.display_units : ""); color: setting.prominent ? Theme.text : Theme.muted; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap; ToolTip.visible: labelHover.hovered && !!setting.hint; ToolTip.text: setting.hint; HoverHandler { id: labelHover } }
     UiNumberField {
-        id: field; Layout.preferredWidth: 100; selectByMouse: true
+        id: field; Layout.preferredWidth: setting.prominent ? 86 : 96;
+        horizontalAlignment: TextInput.AlignRight; font.pixelSize: setting.prominent ? 15 : 12
+        background: Rectangle {
+            radius: Theme.radius; color: field.activeFocus || field.hovered ? Theme.header : Theme.field
+            border.color: field.activeFocus ? Theme.focus : field.hovered ? Theme.muted : Theme.border
+        }
+        selectByMouse: true
         propertyReference: setting.propertyReference
         objectName: setting.objectName ? setting.objectName+"Value" : "numeric"+setting.label
         Accessible.name: setting.label

@@ -7,7 +7,6 @@ ColumnLayout {
     required property var settings
     signal edited(string key, var value)
     Layout.fillWidth: true
-    Label { text:"Deformation"; color:Theme.text; font.bold:true; Layout.topMargin:Theme.gap }
     UiCombo {
         objectName:"skinDeformation"; Layout.fillWidth:true
         textRole:"label"; valueRole:"id"

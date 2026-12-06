@@ -48,8 +48,8 @@ ColumnLayout {
         if (selected.is_tissue) return DisplayNames.label(tissue.inflation.mode || "") + (tissue.item.both_sides ? " · Side " + tissue.side.toUpperCase() : "")
         if (selected.is_control) return links.length ? "" : "No objects bound."
         if (body.curve.id) return ""
-        if (selected.kind === "IMAGE") return "Reference image"
+        if (selected.kind === "IMAGE") return ""
         if (selected.is_construction) return selected.parent ? "Attached to " + (App.selection.objectRecord(selected.parent).name || "parent") : "In world space"
-        return selected.primitive ? DisplayNames.label(selected.primitive.kind) : "Group of anatomical objects"
+        return selected.primitive ? "" : "Group of anatomical objects"
     }
 }

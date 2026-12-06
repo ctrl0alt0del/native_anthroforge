@@ -11,7 +11,10 @@ UiScrollView {
     contentWidth: availableWidth
     function change(section,key,value) { const values={}; values[key]=value; App.runtime.run("skin.configure",{section:section,values:values}); }
     function editTopologyBudget() {
-        stageSettings.expanded = true
+        modes.choice = "Topology"
+        Qt.callLater(focusBudget)
+    }
+    function focusBudget() {
         contentItem.contentY = Math.max(0, Math.min(topologySettings.mapToItem(contentItem.contentItem,0,0).y, contentHeight - availableHeight));
         topologySettings.focusCount();
     }
@@ -35,37 +38,43 @@ UiScrollView {
             visible:!!pane.state.pipeline?.can_retry; enabled:visible
             onClicked:App.runtime.run("skin.retry",{})
         }
-        UiButton { objectName:"skinBuild"; primary:true; text:"Build Skin"; Layout.fillWidth:true; enabled:pane.readiness.build.available; hint:pane.readiness.build.reason; onClicked:App.runtime.run("skin.build",{}) }
-        Label { text: "After anatomy edits, update"; color: Theme.muted }
+        EditorModes {
+            id: modes; objectName: "skinMode"
+            choices: [{name:"Build",icon:"shell"},{name:"Topology",icon:"mesh"}]
+                .concat(pane.state.contributor?.scp || pane.state.contributor?.flow_available ? [{name:"Contributor",icon:"target"}] : [],
+                        [{name:"Deformation",icon:"projection"},{name:"Saved fits",icon:"folder"}])
+        }
+        UiButton { visible: modes.current === "Build"; objectName:"skinBuild"; primary:true; text:"Build Skin"; Layout.fillWidth:true; enabled:pane.readiness.build.available; hint:pane.readiness.build.reason; onClicked:App.runtime.run("skin.build",{}) }
+        Label { visible: modes.current === "Build"; text: "After anatomy edits, update"; color: Theme.muted }
         UiCombo {
-            objectName: "skinFinalMode"; Layout.fillWidth: true
+            visible: modes.current === "Build"; objectName: "skinFinalMode"; Layout.fillWidth: true
             model: ["Draft skin","Final skin"]; currentIndex: pane.state.update_mode === "FINAL" ? 1 : 0
             onActivated: index => App.runtime.run("skin.update_mode",{mode:index ? "FINAL" : "DRAFT"})
         }
-        UiSection { id: stageSettings; title: "Topology and stage settings"; expanded: false
-        SkinTopologySettings { id:topologySettings; settings:pane.state.topology_settings; onEdited:(key,value)=>pane.change("topology_settings",key,value) }
-        SkinTopologyContributorSettings {
-            contributor:pane.state.contributor || ({})
-            onEditDocumentBudget:pane.editTopologyBudget()
+        SkinTopologySettings { visible: modes.current === "Topology"; id:topologySettings; settings:pane.state.topology_settings; onEdited:(key,value)=>pane.change("topology_settings",key,value) }
+        ColumnLayout { Layout.fillWidth: true; visible: modes.current === "Contributor"
+            SkinTopologyContributorSettings {
+                contributor:pane.state.contributor || ({})
+                onEditDocumentBudget:pane.editTopologyBudget()
+            }
         }
-        UiButton { objectName:"skinBuildTopology"; text:"Rebuild topology"; Layout.fillWidth:true; enabled:pane.readiness.topology.available; hint:pane.readiness.topology.reason; onClicked:App.runtime.run("skin.topology.build",{}) }
-        SkinDeformationSettings { settings:pane.state.deformation_settings; onEdited:(key,value)=>pane.change("deformation_settings",key,value) }
+        UiButton { visible: modes.current === "Topology"; objectName:"skinBuildTopology"; text:"Rebuild topology"; Layout.fillWidth:true; enabled:pane.readiness.topology.available; hint:pane.readiness.topology.reason; onClicked:App.runtime.run("skin.topology.build",{}) }
+        SkinDeformationSettings { visible: modes.current === "Deformation"; settings:pane.state.deformation_settings; onEdited:(key,value)=>pane.change("deformation_settings",key,value) }
         UiButton {
-            objectName:"skinBuildReference"; text:"Rebuild deformation reference"; Layout.fillWidth:true
+            visible: modes.current === "Deformation"; objectName:"skinBuildReference"; text:"Rebuild deformation reference"; Layout.fillWidth:true
             enabled:pane.readiness.reference.available
             hint:pane.readiness.reference.reason || "Initialize skin deformation from the current anatomy and topology."
             onClicked:App.runtime.run("skin.reference.build",{})
         }
         UiButton {
-            objectName:"skinUpdate"; text:"Update skin"; Layout.fillWidth:true
+            visible: modes.current === "Deformation"; objectName:"skinUpdate"; text:"Update skin"; Layout.fillWidth:true
             enabled:pane.readiness.update.available; hint:pane.readiness.update.reason
             onClicked:App.runtime.run("skin.evaluate",{})
         }
-        }
-        UiSection { title: "Saved fits"; expanded: false
+        ColumnLayout { Layout.fillWidth: true; visible: modes.current === "Saved fits"
             SkinFits { adapter: App.skinPanel.fits; onInspectRequested: pane.reportRequested("Fit") }
         }
-        UiButton { text: "Inspect skin report"; Layout.fillWidth: true; onClicked: pane.reportRequested("Skin") }
-        SkinExport { }
+        UiButton { visible: modes.current === "Build"; text: "Inspect skin report"; Layout.fillWidth: true; onClicked: pane.reportRequested("Skin") }
+        SkinExport { visible: modes.current === "Build" }
     }
 }

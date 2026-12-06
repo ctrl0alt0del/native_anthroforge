@@ -93,30 +93,42 @@ Pane {
         ColumnLayout {
             visible: card.expanded; Layout.fillWidth: true; Layout.leftMargin: Theme.inset; Layout.rightMargin: Theme.inset
             Layout.topMargin: Theme.gap; Layout.bottomMargin: Theme.inset; spacing: Theme.gap
-            NumericSetting { propertyReference: ({target:card.stack.item.id,path:["deformers","@"+card.binding.id,"strength"]}); visible:card.binding.kind!=="SUBDIVISION"; label: "Strength"; value: card.binding.strength; onEdited: value => card.set("strength",value) }
-            ShrinkwrapSettings { binding: card.binding; visible: !!card.binding.shrinkwrap }
+            EditorModes {
+                id: sections; objectName: "modifierModes_" + card.binding.id
+                visible: choices.length > 1
+                choices: card.binding.kind === "HOOK" ? [{name:"Strength",icon:"sliders"},{name:"Falloff",icon:"falloff"},{name:"Members",icon:"target"},{name:"Weights",icon:"weights"}].concat(card.binding.falloff === "CURVE" ? [{name:"Curve",icon:"curve-points"}] : [])
+                       : card.binding.kind === "SUBDIVISION" ? [{name:"Settings",icon:"sliders"}]
+                       : [{name:"Settings",icon:"sliders"},{name:"Weights",icon:"weights"}]
+            }
+            NumericSetting { propertyReference: ({target:card.stack.item.id,path:["deformers","@"+card.binding.id,"strength"]}); visible:["Strength","Settings"].includes(sections.current) && card.binding.kind!=="SUBDIVISION"; label: "Strength"; value: card.binding.strength; onEdited: value => card.set("strength",value) }
+            ShrinkwrapSettings { binding: card.binding; visible: sections.current === "Settings" && !!card.binding.shrinkwrap }
             NumericSetting { propertyReference: ({target:card.stack.item.id,path:["deformers","@"+card.binding.id,"subdivision"]}); visible:card.binding.kind==="SUBDIVISION"; label:"Simple subdivision levels"; decimals:0; minimum:0; maximum:5; value:card.binding.subdivision || 0; onEdited:value=>App.authoring.edit("modifier.update",{binding:card.binding.id,levels:Math.round(value)}) }
-            VectorSetting { propertyReference: ({target:card.stack.item.id,path:["deformers","@"+card.binding.id,"displacement"]}); visible:card.binding.kind==="DISPLACE"; length:true; label:"Local displacement"; values:card.binding.displacement || [0,0,0]; onEdited:values=>App.authoring.edit("modifier.update",{binding:card.binding.id,offset:values}) }
+            VectorSetting { propertyReference: ({target:card.stack.item.id,path:["deformers","@"+card.binding.id,"displacement"]}); visible:sections.current === "Settings" && card.binding.kind==="DISPLACE"; length:true; label:"Local displacement"; values:card.binding.displacement || [0,0,0]; onEdited:values=>App.authoring.edit("modifier.update",{binding:card.binding.id,offset:values}) }
             UiSection {
-                title: "Falloff"; expanded: false; visible: card.binding.kind === "HOOK"; Layout.fillWidth: true
+                title: "Falloff"; inlineContent: true; visible: sections.current === "Falloff"; Layout.fillWidth: true
                 UiCombo { enumLabels:true; Layout.fillWidth: true; model: ["NONE","CURVE","SMOOTH","SPHERE","ROOT","SHARP","LINEAR","CONSTANT","INVERSE_SQUARE"]; currentIndex: model.indexOf(card.binding.falloff); onActivated: card.set("falloff",currentText) }
                 NumericSetting { propertyReference: ({target:card.stack.item.id,path:["deformers","@"+card.binding.id,"radius"]}); length: true; label: "Falloff radius"; value: card.binding.radius; onEdited: value => card.set("radius",value) }
                 UiCheck { text: "Uniform falloff"; checked: card.binding.uniform; onClicked: card.set("uniform",checked) }
                 VectorSetting { propertyReference: ({target:card.stack.item.id,path:["deformers","@"+card.binding.id,"center"]}); length: true; label: "Falloff center"; values: card.binding.center; onEdited: values => App.authoring.edit("hook.recenter",{binding:card.binding.id,center:values}) }
+            }
+            UiSection {
+                title: "Custom falloff curve"; visible: sections.current === "Curve"; inlineContent: true
                 ProfilePairs {
-                    visible: card.binding.falloff === "CURVE"
                     firstLabel: "Distance"; secondLabel: "Influence"; editHandles: true
                     values: card.binding.custom; handles: card.binding.custom_handles
                     samples: visible && card.binding.custom ? App.authoring.falloffSamples(card.stack.item.id,card.binding.id) : []
                     onEdited: values => card.set("custom",values)
                     onHandlesEdited: handles => card.set("custom_handles",handles)
                 }
-                UiField { visible: card.binding.falloff === "CURVE"; Layout.fillWidth: true; placeholderText: "Falloff XY pairs"; text: card.binding.custom.join(", "); onEditingFinished: card.set("custom",text.split(",").map(Number)) }
-                UiField { visible: card.binding.falloff === "CURVE"; Layout.fillWidth: true; placeholderText: "AUTO / VECTOR / AUTO_CLAMPED per point"; text: card.binding.custom_handles.join(", "); onEditingFinished: card.set("custom_handles",text.trim()?text.split(",").map(s=>s.trim().toUpperCase()):[]) }
+                UiSection {
+                    title: "Exact values"; expanded: false
+                    UiField { Layout.fillWidth: true; placeholderText: "Falloff XY pairs"; text: card.binding.custom.join(", "); onEditingFinished: card.set("custom",text.split(",").map(Number)) }
+                    UiField { Layout.fillWidth: true; placeholderText: "AUTO / VECTOR / AUTO_CLAMPED per point"; text: card.binding.custom_handles.join(", "); onEditingFinished: card.set("custom_handles",text.trim()?text.split(",").map(s=>s.trim().toUpperCase()):[]) }
+                }
                 UiCheck { visible: card.binding.falloff === "CURVE"; text: "Extrapolate falloff ends"; checked: card.binding.custom_extrapolate; onClicked: card.set("custom_extrapolate",checked) }
             }
             UiSection {
-                title: "Hook members"; expanded: false; visible: card.binding.kind === "HOOK"
+                title: "Hook members"; inlineContent: true; visible: sections.current === "Members"
                 UiField { visible:card.stack.item.stable_geometry_members !== false; Layout.fillWidth: true; placeholderText: "Member indices (empty = none)"; text: card.binding.indices.join(", "); onEditingFinished: card.set("indices",text.trim()?text.split(",").map(Number):[]) }
                 Flow {
                     Layout.fillWidth: true; spacing: 4
@@ -126,7 +138,7 @@ Pane {
                 }
             }
             UiSection {
-                title: "Influence weights"; expanded: false; visible: card.binding.kind !== "SUBDIVISION"
+                title: "Influence weights"; inlineContent: true; visible: sections.current === "Weights"
                 UiCheck { visible:card.binding.kind!=="SUBDIVISION"; text: "Invert weights"; checked: card.binding.invert; onClicked: card.set("invert",checked) }
                 RowLayout {
                     visible:card.binding.kind!=="SUBDIVISION" && card.stack.item.stable_geometry_members !== false

@@ -102,7 +102,7 @@ ColumnLayout {
     }
     StageEditor {
         id: guideEditor; title: "Guide & points"; modesName: "pointSettings"
-        choices: [{name:"Point",icon:"curve-points"}, {name:"Point shape",icon:"sliders"}, {name:"Curve",icon:"curve-draw"}].concat(panel.item.standalone ? [] : [{name:"Guide use",icon:"chain"}])
+        choices: [{name:"Point",icon:"curve-points"}, {name:"Point shape",icon:"sliders"}, {name:"Curve",icon:"curve-draw"}].concat(panel.item.standalone ? [] : [{name:"Guide use",icon:"chain"}, {name:"Guides",icon:"folder"}])
         Layout.fillWidth: true; visible: panel.page === "Guide & points" && panel.item.editing && panel.curves.length > 0
         ColumnLayout {
             visible: guideEditor.current === "Guide use"; Layout.fillWidth: true
@@ -116,18 +116,20 @@ ColumnLayout {
                 UiButton { text: "Make independent"; hint: "Copy this consumer's source with new identities"; onClicked: App.runtime.run("primitive.make_independent",{entity:panel.item.id,curve:panel.curve.id}) }
             }
         }
-        RowLayout {
-            visible: guideEditor.current === "Guide use"
-            UiButton { text: "Add"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.add",{entity:panel.item.id}) }
-            UiButton { text: "Copy"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.add",{entity:panel.item.id,source:panel.curve.id}) }
-            UiButton { text: "Remove"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.remove",{entity:panel.item.id,curve:panel.curve.id}) }
-        }
-        RowLayout {
-            visible: guideEditor.current === "Guide use"
-            Repeater {
-                model: [-1,1]
-                UiButton { required property int modelData; text: modelData<0 ? "Earlier" : "Later"; enabled: !panel.topologyLocked && panel.guideIndex+modelData>=0 && panel.guideIndex+modelData<panel.curves.length
-                    onClicked: { const ids=panel.curves.map(c=>c.id), i=panel.guideIndex, j=i+modelData; [ids[i],ids[j]]=[ids[j],ids[i]]; App.authoring.edit("curve.order",{entity:panel.item.id,curves:ids}); panel.guideIndex=j; } }
+        ColumnLayout {
+            visible: guideEditor.current === "Guides"; Layout.fillWidth: true
+            UiCombo { Accessible.name: "Guide curve"; Layout.fillWidth: true; model: panel.curves.map(c => c.name); currentIndex: panel.guideIndex; onActivated: panel.guideIndex = currentIndex }
+            RowLayout {
+                spacing: 2
+                ToolIcon { text: "Add guide"; glyph: "plus"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.add",{entity:panel.item.id}) }
+                ToolIcon { text: "Copy guide"; glyph: "copy"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.add",{entity:panel.item.id,source:panel.curve.id}) }
+                ToolIcon { text: "Remove guide"; glyph: "delete"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.remove",{entity:panel.item.id,curve:panel.curve.id}) }
+                Item { implicitWidth: 6 }
+                Repeater {
+                    model: [-1,1]
+                    ToolIcon { required property int modelData; text: modelData<0 ? "Move guide earlier" : "Move guide later"; glyph: modelData<0 ? "chevron-up" : "chevron-down"; enabled: !panel.topologyLocked && panel.guideIndex+modelData>=0 && panel.guideIndex+modelData<panel.curves.length
+                        onClicked: { const ids=panel.curves.map(c=>c.id), i=panel.guideIndex, j=i+modelData; [ids[i],ids[j]]=[ids[j],ids[i]]; App.authoring.edit("curve.order",{entity:panel.item.id,curves:ids}); panel.guideIndex=j; } }
+                }
             }
         }
         ColumnLayout {
@@ -143,12 +145,15 @@ ColumnLayout {
         }
         ColumnLayout {
             Layout.fillWidth: true; visible: guideEditor.current === "Point"
-            Label { text: "Control point"; color: Theme.muted }
-            FiberBinding { curve: panel.curve; point: panel.point }
-            CurveJunction { curve: panel.curve; point: panel.point }
-            UiButton { objectName:"splitSCP"; text:"Split into connected SCPs"; visible:panel.primitive.kind === "BODY"; enabled:!!App.authoring.selectedComponent.point; hint:"Split at selected interior guide points; keep children on the first segment and join neighboring ends with shared Hooks."; onClicked:App.authoring.splitSCP() }
             UiCombo { id: pointChoice; objectName: "pointChoice"; Layout.fillWidth: true; model: panel.points.map((p,i)=>"Point "+(i+1)); onActivated: { const rows=App.authoring.componentRows.filter(r=>r.point===panel.point.id && r.part==="position"); if(rows.length) App.authoring.selectComponent(rows[0].key,false); } }
             VectorSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"position"]}); enabled: panel.curve.engine !== "PARAMETRIC"; length: true; label: "Point position"; values: panel.point.position || [0,0,0]; onEdited: values => panel.pointSetting("position",values) }
+            RowLayout {
+                ToolIcon { glyph: "point-add"; text: "Insert point"; enabled: panel.curve.engine !== "PARAMETRIC"; onClicked: { const p=(panel.point.position || [0,0,0]).slice(); p[0]+=.1; App.authoring.edit("point.insert",{entity:panel.item.id,curve:panel.curve.id,index:pointChoice.currentIndex+1,point:{position:p}}); } }
+                ToolIcon { glyph: "point-remove"; text: "Remove point"; enabled: panel.curve.engine !== "PARAMETRIC" && panel.points.length>(panel.curve.closed?3:2); onClicked: App.authoring.edit("point.remove",{entity:panel.item.id,curve:panel.curve.id,point:panel.point.id}) }
+                ToolIcon { glyph:"knife"; objectName:"splitSCP"; text:"Split into connected SCPs"; visible:panel.primitive.kind === "BODY"; enabled:!!App.authoring.selectedComponent.point; hint:"Split at selected interior guide points; keep children on the first segment and join neighboring ends with shared Hooks."; onClicked:App.authoring.splitSCP() }
+            }
+            FiberBinding { curve: panel.curve; point: panel.point }
+            CurveJunction { curve: panel.curve; point: panel.point }
         }
         ColumnLayout {
             Layout.fillWidth: true; visible: guideEditor.current === "Point shape"
@@ -166,14 +171,6 @@ ColumnLayout {
             NumericSetting { visible: App.selection.selectedData.kind === "FIBER"; label: "Guide clearance"; length: true; value: panel.point.clearance || 0; onEdited: value => panel.pointSetting("clearance",value) }
             NumericSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"tilt"]}); label: "Tilt · radians"; value: panel.point.tilt || 0; onEdited: value => panel.pointSetting("tilt",value) }
             UiCheck { objectName: "pointProtectedCrease"; text: "Protect crease"; checked: panel.point.protected_crease || false; hint: "Retain this structural point in surfaces built from this curve"; onClicked: panel.pointSetting("protected_crease",checked) }
-        }
-        ColumnLayout {
-            Layout.fillWidth: true; visible: guideEditor.current === "Point"
-            RowLayout {
-                enabled: panel.curve.engine !== "PARAMETRIC"
-                UiButton { text: "Insert point"; onClicked: { const p=(panel.point.position || [0,0,0]).slice(); p[0]+=.1; App.authoring.edit("point.insert",{entity:panel.item.id,curve:panel.curve.id,index:pointChoice.currentIndex+1,point:{position:p}}); } }
-                UiButton { text: "Remove point"; enabled: panel.points.length>(panel.curve.closed?3:2); onClicked: App.authoring.edit("point.remove",{entity:panel.item.id,curve:panel.curve.id,point:panel.point.id}) }
-            }
         }
 
     }

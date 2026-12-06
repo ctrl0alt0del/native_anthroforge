@@ -43,7 +43,10 @@ ColumnLayout {
     function activate(entry, modifiers) {
         branch = entry.node.key
         if (!entry.node.id) toggle(entry.node, !entry.open)
-        else App.selection.select(entry.node.id, keyboard.matches("extendSelection", modifiers))
+        else {
+            if (search.text.trim()) expanded = Tree.reveal(roots, entry.node, expanded)
+            App.selection.select(entry.node.id, keyboard.matches("extendSelection", modifiers))
+        }
     }
     function showOptions(row, anchor) {
         if (!row.id) return

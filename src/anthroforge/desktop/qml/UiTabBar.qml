@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 
 TabBar {
-    spacing: 0
-    padding: 0
-    background: Rectangle { color: Theme.field }
+    spacing: 3
+    padding: 3
+    background: Rectangle { color: Theme.field; border.color: Theme.divider; radius: Theme.radius + 2 }
 }

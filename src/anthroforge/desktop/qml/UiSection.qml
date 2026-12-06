@@ -16,13 +16,13 @@ ColumnLayout {
     spacing: Theme.gap
     Layout.fillWidth: true
     data: [
-    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border },
+    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.divider },
     RowLayout {
         Layout.fillWidth: true; spacing: 0
         UiButton {
             objectName: section.title + "Toggle"
             Layout.fillWidth: true; flatStyle: true; alignLeft: true
-            text: section.title; leftPadding: 24
+            text: section.title; leftPadding: 24; font.weight: Font.DemiBold
             Image { x: 6; anchors.verticalCenter: parent.verticalCenter; source: "icons/chevron-down.svg"; sourceSize: Qt.size(12,12); rotation: section.expanded ? 0 : -90 }
             onClicked: section.expanded = !section.expanded
             Accessible.name: section.title + (section.expanded ? ", expanded" : ", collapsed")

@@ -28,10 +28,10 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true; Layout.topMargin: 3
-        Label { text: "Objects"; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1; color: Theme.muted; Layout.fillWidth: true }
+        Label { text: "Objects"; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.text; Layout.fillWidth: true }
         Label { text: outliner.rows.length; color: Theme.muted; font.pixelSize: 11 }
         UiButton {
-            glyph: "more"; hint: "Object groups"; Accessible.name: "Object groups"
+            glyph: "more"; flatStyle: true; hint: "Object groups"; Accessible.name: "Object groups"
             onClicked: groups.open()
             UiMenu {
                 id: groups
@@ -51,9 +51,10 @@ ColumnLayout {
             id: row
             required property var modelData
             readonly property bool actionsVisible: rowHover.hovered || modelData.id===App.selection.selectedId
-            width: hierarchy.width; height: 30; radius: 3
+            width: hierarchy.width; height: 31; radius: Theme.radius
             HoverHandler { id:rowHover }
             color: modelData.id === App.selection.selectedId ? Theme.selection : rowHover.hovered ? Theme.hover : "transparent"
+            border.color: modelData.id === App.selection.selectedId ? Theme.selectionBorder : "transparent"
             MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { hierarchy.forceActiveFocus(); App.selection.select(row.modelData.id); } }
             RowLayout {
                 anchors.fill: parent; spacing: 3; anchors.leftMargin: 3 + row.modelData.depth*14; anchors.rightMargin: 4
@@ -66,7 +67,7 @@ ColumnLayout {
                     onClicked: outliner.collapsed = outliner.toggle(outliner.collapsed,row.modelData.id)
                 }
                 Image { source: row.modelData.asset ? "icons/mesh.svg" : "icons/folder.svg"; sourceSize: Qt.size(14,14); opacity: row.modelData.readonly ? .4 : .85 }
-                Label { text: row.modelData.name; Layout.fillWidth: true; elide: Text.ElideRight; color: row.modelData.readonly ? Theme.muted : Theme.text; font.pixelSize: 12; HoverHandler { id:nameHover } ToolTip.visible:nameHover.hovered && truncated; ToolTip.text:text; ToolTip.delay:500 }
+                Label { text: row.modelData.name; Layout.fillWidth: true; elide: Text.ElideRight; color: row.modelData.id === App.selection.selectedId ? Theme.accent : row.modelData.readonly ? Theme.muted : Theme.text; font.pixelSize: 12; HoverHandler { id:nameHover } ToolTip.visible:nameHover.hovered && truncated; ToolTip.text:text; ToolTip.delay:500 }
                 UiButton { visible:row.actionsVisible; glyph: "eye"; flatStyle: true; implicitWidth: 23; implicitHeight: 24; opacity: row.modelData.visible ? .85 : .3; hint: row.modelData.visible ? "Hide object" : "Show object"; onClicked: App.runtime.run("workspace.update",{hidden:outliner.toggle(App.runtime.state.hidden,row.modelData.id)}) }
                 UiButton { visible:row.actionsVisible; glyph: "delete"; objectName: "delete_" + row.modelData.id; flatStyle: true; implicitWidth: 23; implicitHeight: 24; enabled: !row.modelData.readonly && !App.runtime.state.waiting; hint: "Delete, preserving children"; onClicked: outliner.deleteRequested(row.modelData.id) }
                 UiButton { visible:row.actionsVisible; glyph: "target"; flatStyle: true; implicitWidth: 23; implicitHeight: 24; opacity: row.modelData.pickable ? .85 : .3; hint: "Toggle viewport picking"; onClicked: App.runtime.run("workspace.update",{unpickable:outliner.toggle(App.runtime.state.unpickable,row.modelData.id)}) }

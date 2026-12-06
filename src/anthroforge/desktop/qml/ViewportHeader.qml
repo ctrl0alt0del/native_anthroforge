@@ -10,22 +10,28 @@ Rectangle {
     signal imageRequested()
     signal overlaysRequested()
     signal transformRequested(string mode)
-    color:Theme.panel; implicitHeight:layout.implicitHeight+10
+    color: Theme.chrome; implicitHeight: layout.implicitHeight + 12
+    Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.divider }
     GridLayout {
-        id: layout; anchors.fill:parent; anchors.margins:5
-        columns:header.width<620 ? 1 : 2; columnSpacing:Theme.gap; rowSpacing:3
+        id: layout; anchors.fill: parent; anchors.margins: 6; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset
+        columns: header.width < 500 ? 1 : 2; columnSpacing:Theme.gap; rowSpacing:3
         RowLayout {
             Layout.fillWidth:true; spacing:4
-            WorkspaceSelector { Layout.fillWidth:true; Layout.minimumWidth:110 }
-            UiButton { objectName:"manageWorkspace"; glyph:"more"; hint:"Manage workspaces"; enabled:!App.runtime.state.waiting && !App.runtime.state.editing; onClicked:header.manageRequested() }
-            UiButton { objectName:"focusSelection"; glyph:"target"; hint:"Focus selected anatomy and descendants"; enabled:!!App.selection.selectedId && !App.selection.selectedData.is_construction && !App.selection.selectedData.is_control && !App.runtime.state.waiting; onClicked:App.selection.focusSelection() }
+            WorkspaceSelector {
+                Layout.fillWidth: true; Layout.minimumWidth: 110
+                Layout.preferredWidth: 220; Layout.maximumWidth: 290
+            }
+            UiButton { objectName:"manageWorkspace"; glyph:"more"; flatStyle:true; hint:"Manage workspaces"; enabled:!App.runtime.state.waiting && !App.runtime.state.editing; onClicked:header.manageRequested() }
+            UiButton { objectName:"focusSelection"; glyph:"target"; flatStyle:true; hint:"Focus selected anatomy and descendants"; enabled:!!App.selection.selectedId && !App.selection.selectedData.is_construction && !App.selection.selectedData.is_control && !App.runtime.state.waiting; onClicked:App.selection.focusSelection() }
+            Item { Layout.fillWidth: true }
         }
         RowLayout {
-            Layout.fillWidth:true; spacing:4
+            Layout.fillWidth: true; spacing: 4
+            Item { Layout.fillWidth: true; visible: layout.columns > 1 }
             UiButton { objectName:"addWorldImage"; glyph:"image"; flatStyle:true; hint:"Add a world reference image"+(header.viewport.imageAlignmentAxis ? " · "+header.viewport.imageAlignmentAxis+" alignment" : ""); enabled:!App.runtime.state.waiting && !App.runtime.state.editing; onClicked:header.imageRequested() }
             UiButton { text:header.viewport.orthographic ? "Orthographic" : "Perspective"; flatStyle:true; hint:"Switch projection · 5"; onClicked:header.viewport.orthographic=!header.viewport.orthographic }
             UiButton { glyph:"frame"; flatStyle:true; hint:"Frame selected · F"; onClicked:App.viewport.frameSelection() }
-            Item { Layout.fillWidth:true }
+            Item { Layout.fillWidth:true; visible: layout.columns === 1 }
             UiButton {
                 objectName: "viewOptions"; text: "View options"; flatStyle: true
                 onClicked: viewOptions.open()

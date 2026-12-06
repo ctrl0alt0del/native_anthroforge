@@ -73,11 +73,21 @@ ApplicationWindow {
     header: ColumnLayout {
         spacing: 0
         Rectangle {
-            Layout.fillWidth: true; implicitHeight: 40; color: "#25262a"
+            Layout.fillWidth: true; implicitHeight: 44; color: Theme.chrome
+            Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.divider }
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10; spacing: 10
-                Label { text: "ANTHROFORGE"; font.bold: true; font.pixelSize: 12; font.letterSpacing: 1; color: Theme.text }
-                Label { objectName: "applicationVersion"; text: Application.version; color: Theme.accent; font.pixelSize: 10 }
+                RowLayout {
+                    spacing: 8
+                    Rectangle {
+                        Layout.preferredWidth: 27; Layout.preferredHeight: 27
+                        radius: Theme.radius + 1; color: Theme.selection; border.color: Theme.selectionBorder
+                        Image { anchors.centerIn: parent; source: "icons/mesh.svg"; sourceSize: Qt.size(16, 16) }
+                    }
+                    Label { text: "AnthroForge"; font.weight: Font.DemiBold; font.pixelSize: 15; color: Theme.text }
+                    Label { objectName: "applicationVersion"; text: Application.version; color: Theme.muted; font.pixelSize: 11 }
+                }
+                Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 20; color: Theme.divider }
                 UiMenuBar {
                     background: Item {}
                     UiMenu {
@@ -177,7 +187,7 @@ ApplicationWindow {
     SplitView {
         id: panels; anchors.fill: parent; orientation: Qt.Horizontal
         onResizingChanged: if(!resizing && navigationPane.visible && inspectorPane.visible) App.workbench.savePanes(navigationPane.width,inspectorPane.width)
-        handle: Rectangle { implicitWidth: 4; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : "#1b1c1f" }
+        handle: Rectangle { implicitWidth: 4; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : Theme.background }
         Rectangle {
             id:navigationPane; visible:!App.workbench.focusEditor
             SplitView.preferredWidth: App.workbench.paneWidth("navigation",210); SplitView.minimumWidth: 195; SplitView.maximumWidth: Math.max(195, Math.min(440, window.width * 0.22))
@@ -214,8 +224,9 @@ ApplicationWindow {
                 }
                 WorkbenchToolStrip {
                     id: toolStrip; viewport: viewport
-                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                    anchors.margins: 10; z: 15
+                    anchors.top: parent.top; anchors.left: parent.left
+                    anchors.margins: Theme.inset
+                    width: Math.max(0, Math.min(parent.width - 2 * Theme.inset, 830)); z: 15
                 }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: window.activityOpen ? 160 : 0; visible: window.activityOpen; color: Theme.panel; Activity { anchors.fill: parent; anchors.margins: 10 } }

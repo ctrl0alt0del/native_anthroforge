@@ -16,6 +16,7 @@ Button {
     verticalPadding: Math.min(6, Math.max(0, (height - implicitContentHeight) / 2))
     hoverEnabled: true
     font.pixelSize: 12
+    font.weight: primary || checked ? Font.DemiBold : Font.Normal
     Accessible.name: hint || text
     ToolTip.visible: hovered && (!!hint || label.truncated)
     ToolTip.text: label.truncated ? text + (hint ? "\n" + hint : "") : hint
@@ -39,7 +40,8 @@ Button {
             Text {
                 id: label
                 visible: !!control.text; text: control.text; font: control.font
-                color: control.enabled ? Theme.text : Theme.muted
+                color: !control.enabled ? Theme.muted : control.primary ? Theme.accentInk
+                    : control.checked ? Theme.accent : Theme.text
                 horizontalAlignment: control.alignLeft ? Text.AlignLeft : Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 Layout.fillWidth: true; Layout.minimumWidth: 0
@@ -48,9 +50,21 @@ Button {
         }
     }
     background: Rectangle {
-        radius: 4
-        color: control.down ? Theme.selection : control.checked ? Theme.selection : control.hovered ? Theme.hover : control.primary ? "#574333" : control.flatStyle ? "transparent" : Theme.header
-        border.color: control.activeFocus || control.checked || control.primary ? Theme.accent : control.flatStyle ? "transparent" : Theme.border
-        opacity: control.enabled ? 1 : .45
+        radius: Theme.radius
+        color: {
+            if (control.primary && control.enabled)
+                return control.hovered || control.down ? Theme.accentHover : Theme.accent;
+            if (control.checked || control.down) return Theme.selection;
+            if (control.hovered && control.enabled) return Theme.hover;
+            return control.flatStyle ? "transparent" : Theme.header;
+        }
+        border.color: {
+            if (control.visualFocus) return control.primary && control.enabled ? Theme.accentInk : Theme.focus;
+            if (control.primary && control.enabled) return "transparent";
+            if (control.checked) return Theme.selectionBorder;
+            return control.flatStyle ? "transparent" : Theme.border;
+        }
+        border.width: control.visualFocus ? 2 : 1
+        opacity: control.enabled ? 1 : .62
     }
 }

@@ -27,7 +27,7 @@ ComboBox {
         x: control.width-width-9; y: (control.height-height)/2
         opacity: control.enabled ? 1 : .45
     }
-    background: Rectangle { radius: 4; color: Theme.field; border.color: control.activeFocus ? Theme.accent : Theme.border }
+    background: Rectangle { radius: Theme.radius; color: Theme.field; border.color: control.visualFocus ? Theme.focus : Theme.border }
     delegate: ItemDelegate {
         required property int index
         width: ListView.view ? ListView.view.width : control.availableWidth
@@ -43,7 +43,7 @@ ComboBox {
         y: control.height + 3; width: control.width; margins: Theme.gap
         onAboutToShow: width=control.choiceWidth()
         implicitHeight: Math.min(contentItem.implicitHeight + 8, 330); padding: 4
-        background: Rectangle { color: Theme.panel; border.color: Theme.border; radius: 4 }
+        background: Rectangle { color: Theme.panel; border.color: Theme.border; radius: Theme.radius + 2 }
         contentItem: ListView { clip: true; implicitHeight: contentHeight; model: control.popup.visible ? control.delegateModel : null; currentIndex: control.highlightedIndex; ScrollIndicator.vertical: ScrollIndicator {} }
     }
 }

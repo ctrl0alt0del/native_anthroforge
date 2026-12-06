@@ -7,17 +7,18 @@ Rectangle {
     id: bar
     required property var windowState
     signal detailsRequested()
-    color:Theme.panel; implicitHeight:36
+    color: Theme.chrome; implicitHeight: 35
+    Rectangle { width: parent.width; height: 1; color: Theme.divider }
     RowLayout {
         anchors.fill:parent; anchors.leftMargin:8; anchors.rightMargin:8; spacing:6
-        UiButton { objectName:"activityToggle"; text:"Activity"+(bar.windowState.activeJobCount ? " ("+bar.windowState.activeJobCount+")" : ""); Layout.preferredWidth:100; flatStyle:true; checked:bar.windowState.activityOpen; onClicked:{ bar.windowState.activityOpen=!bar.windowState.activityOpen; if(bar.windowState.activityOpen) bar.windowState.issuesOpen=false; } }
-        UiButton { objectName:"issuesToggle"; text:"Issues ("+(App.issuePanel.state.count || 0)+")"; Layout.preferredWidth:90; flatStyle:true; visible:(App.issuePanel.state.count || 0)>0 || bar.windowState.issuesOpen; checked:bar.windowState.issuesOpen; hint:App.issuePanel.state.summary || "Review issues and suggested repairs"; onClicked:{ bar.windowState.issuesOpen=!bar.windowState.issuesOpen; if(bar.windowState.issuesOpen) bar.windowState.activityOpen=false; } }
+        UiButton { objectName:"activityToggle"; text:"Activity"+(bar.windowState.activeJobCount ? " ("+bar.windowState.activeJobCount+")" : ""); flatStyle:true; checked:bar.windowState.activityOpen; onClicked:{ bar.windowState.activityOpen=!bar.windowState.activityOpen; if(bar.windowState.activityOpen) bar.windowState.issuesOpen=false; } }
+        UiButton { objectName:"issuesToggle"; text:"Issues ("+(App.issuePanel.state.count || 0)+")"; flatStyle:true; visible:(App.issuePanel.state.count || 0)>0 || bar.windowState.issuesOpen; checked:bar.windowState.issuesOpen; hint:App.issuePanel.state.summary || "Review issues and suggested repairs"; onClicked:{ bar.windowState.issuesOpen=!bar.windowState.issuesOpen; if(bar.windowState.issuesOpen) bar.windowState.activityOpen=false; } }
         UiButton {
             text: "Calculation"; objectName: "calculationToggle"; flatStyle: true
             onClicked: calculation.open()
             Popup {
                 id: calculation
-                x: parent.width - width; y: -height - 6
+                x: 0; y: -height - Theme.gap
                 width: 245; padding: Theme.inset
                 background: Rectangle { color: Theme.panel; border.color: Theme.border; radius: Theme.radius }
                 ColumnLayout {

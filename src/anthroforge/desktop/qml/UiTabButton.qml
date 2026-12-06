@@ -8,6 +8,7 @@ TabButton {
     implicitHeight: Theme.controlHeight + 4
     padding: Theme.gap
     font.pixelSize: 12
+    font.weight: checked ? Font.DemiBold : Font.Normal
     hoverEnabled: true
     Accessible.name: text
     Accessible.description: hint
@@ -21,15 +22,14 @@ TabButton {
             height: control.vertical ? parent.width : parent.height
             rotation: control.vertical ? -90 : 0
             text: control.text; font: control.font
-            color: control.enabled && (control.checked || control.hovered) ? Theme.text : Theme.muted
+            color: control.enabled && control.checked ? Theme.accent : control.enabled && control.hovered ? Theme.text : Theme.muted
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
     }
     background: Rectangle {
-        color: control.checked ? Theme.panel : control.hovered ? Theme.hover : Theme.field
-        Rectangle { width: control.vertical ? 2 : parent.width; height: control.vertical ? parent.height : 2; color: Theme.accent; visible: control.checked }
-        Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.border; visible: !control.checked }
-        Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.color: Theme.accent; visible: control.visualFocus }
+        radius: Theme.radius
+        color: control.checked ? Theme.selection : control.hovered ? Theme.hover : "transparent"
+        border.color: control.visualFocus ? Theme.focus : control.checked ? Theme.selectionBorder : "transparent"
     }
 }

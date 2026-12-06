@@ -25,11 +25,11 @@ ColumnLayout {
         if (objectPage) App.workbench.setPage(category, value);
     }
     Connections { target: App.shortcutPanel; function onRevealRequested() { header.choose("Shortcuts"); } }
-    Layout.fillWidth: true; spacing: 5
+    Layout.fillWidth: true; spacing: 6
     RowLayout {
         Layout.fillWidth: true
         Layout.leftMargin: Theme.inset; Layout.rightMargin: Theme.inset; Layout.topMargin: Theme.inset
-        Label { text: header.heading; color: Theme.text; font.bold: true; Layout.fillWidth: true }
+        Label { text: header.heading; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.fillWidth: true }
         UiButton {
             objectName: "shapePage"; text: "Back to Properties"; flatStyle: true
             visible: header.page !== "Shape" && !header.drawing
@@ -41,8 +41,13 @@ ColumnLayout {
             onClicked: header.choose("Inspect")
         }
     }
+    Rectangle {
+        Layout.fillWidth: true; Layout.preferredHeight: 1
+        Layout.leftMargin: Theme.inset; Layout.rightMargin: Theme.inset
+        color: Theme.divider
+    }
     Label {
-        objectName:"inspectorObjectTitle"; visible:!!header.selected.id && header.objectPage && !header.drawing; text:header.selected.name || ""; color:Theme.text; font.pixelSize:16; font.bold:true
+        objectName:"inspectorObjectTitle"; visible:!!header.selected.id && header.objectPage && !header.drawing; text:header.selected.name || ""; color:Theme.text; font.pixelSize:18; font.weight:Font.DemiBold
         Layout.fillWidth:true; wrapMode:Text.Wrap; maximumLineCount:2; elide:Text.ElideRight
         Layout.leftMargin:Theme.inset; Layout.rightMargin:Theme.inset; Layout.topMargin:Theme.inset
         HoverHandler { id:nameHover }

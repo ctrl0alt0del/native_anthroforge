@@ -12,7 +12,7 @@ TextField {
     selectedTextColor: Theme.text
     selectByMouse: true
     background: Rectangle {
-        radius: 4; color: Theme.field
-        border.color: control.activeFocus ? Theme.accent : control.hovered ? "#64666f" : Theme.border
+        radius: Theme.radius; color: Theme.field
+        border.color: control.activeFocus ? Theme.focus : control.hovered && control.enabled ? Theme.muted : Theme.border
     }
 }

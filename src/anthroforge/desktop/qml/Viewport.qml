@@ -225,7 +225,7 @@ Item {
     }
     onOrthographicChanged: { App.viewport.setViewportProjection(orthographic); cameraSave.restart(); }
 
-    Rectangle { anchors.fill: parent; color: "#24262b" }
+    Rectangle { anchors.fill: parent; color: Theme.canvas }
     ImageLayer {
         id: backImages; anchors.fill: parent; sourceCamera: view.camera; orthographic: viewport.orthographic; viewAxis: viewport.imageViewAxis
         depthLayer: "BACK"
@@ -265,7 +265,7 @@ Item {
             visible: viewport.gridVisible
             eulerRotation.x: -90
             geometry: GridGeometry { horizontalLines: 41; verticalLines: 41; horizontalStep: .25; verticalStep: .25 }
-            materials: DefaultMaterial { lighting: DefaultMaterial.NoLighting; diffuseColor: "#33363c"; cullMode: Material.NoCulling }
+            materials: DefaultMaterial { lighting: DefaultMaterial.NoLighting; diffuseColor: Theme.divider; cullMode: Material.NoCulling }
             opacity: .22
         }
         PathScene { effects: shortcutEffects.data }
@@ -465,17 +465,32 @@ Item {
             text: Object.entries(App.runtime.metrics).map(function(pair) {
                 return pair[0].replace(/_/g," ") + " " + pair[1].p95_ms.toFixed(1) + " ms";
             }).join(" · ")
-            font.pixelSize: 10; color: "#9699a3"; width: parent.width; wrapMode: Text.WordWrap
+            font.pixelSize: 10; color: Theme.muted; width: parent.width; wrapMode: Text.WordWrap
         }
     }
     ColumnLayout {
-        anchors.centerIn: parent; width: Math.min(320, parent.width-90); spacing: 14
+        anchors.centerIn: parent; width: Math.min(360, parent.width - 28); spacing: Theme.gap
         visible: App.runtime.state.object_count === 0 && !viewport.drawing
-        Image { source: "icons/mesh.svg"; sourceSize: Qt.size(40,40); opacity: .4; Layout.alignment: Qt.AlignHCenter }
-        Label { text: "New project"; color: Theme.text; font.pixelSize: 22; Layout.alignment: Qt.AlignHCenter }
-        UiButton { objectName: "emptyAddPrimitive"; text: "Add a primitive"; glyph: "plus"; primary: true; Layout.alignment: Qt.AlignHCenter; onClicked: viewport.createRequested() }
-        UiButton { objectName: "emptyOpenProject"; text: "Open project…"; Layout.alignment: Qt.AlignHCenter; onClicked: viewport.openRequested() }
-        UiButton { text: "Import mesh…"; glyph: "import"; Layout.alignment: Qt.AlignHCenter; onClicked: viewport.importRequested() }
+        Rectangle {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: 54; Layout.preferredHeight: 54
+            radius: 12; color: Theme.panel; border.color: Theme.border
+            Image { anchors.centerIn: parent; source: "icons/mesh.svg"; sourceSize: Qt.size(29, 29) }
+        }
+        Label {
+            text: "New project"; color: Theme.text; font.pixelSize: 26; font.weight: Font.DemiBold
+            Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: Theme.gap
+        }
+        UiButton {
+            objectName: "emptyAddPrimitive"; text: "Add a primitive"; primary: true
+            Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 158; Layout.preferredHeight: 36
+            onClicked: viewport.createRequested()
+        }
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter; spacing: Theme.gap
+            UiButton { objectName: "emptyOpenProject"; text: "Open project…"; glyph: "folder"; flatStyle: true; onClicked: viewport.openRequested() }
+            UiButton { text: "Import mesh…"; glyph: "import"; flatStyle: true; onClicked: viewport.importRequested() }
+        }
     }
     Timer {
         id: cameraSave; interval: 250; onTriggered: viewport.storeCamera()

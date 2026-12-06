@@ -16,9 +16,10 @@ Rectangle {
     readonly property string mode: drawing.mode || (ruler.active ? "RULER" : viewport.transformGesture ? "TRANSFORM" : App.authoring.state.editing ? "EDIT" : "")
     property var pending: null
     property bool created: false
+    readonly property bool sideBySide: !!mode && width >= 640
     visible: !!mode || created
     color: Theme.panel; border.color: pending ? Theme.accent : Theme.border
-    radius: 4; implicitHeight: layout.implicitHeight + 16
+    radius: Theme.radius + 3; implicitHeight: layout.implicitHeight + 2 * Theme.gap
 
     function request(action) {
         if (pending) return;
@@ -65,24 +66,32 @@ Rectangle {
         function onCurveCreated() { strip.created = true; receiptTimer.restart(); }
     }
     Timer { id: receiptTimer; interval: 3400; onTriggered: strip.created = false }
-    ColumnLayout {
+    GridLayout {
         id: layout
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-        anchors.margins: 8; spacing: 5
-        RowLayout {
-            Layout.fillWidth: true
-            Label { text: strip.title(); font.bold: true; color: Theme.text; wrapMode: Text.Wrap; Layout.fillWidth: true }
-            Label { visible: strip.placing && !strip.pending; text: strip.drawing.count + (strip.drawing.count === 1 ? " point" : " points"); color: Theme.accent }
+        anchors.margins: Theme.gap; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset
+        columns: strip.sideBySide ? 2 : 1; rowSpacing: Theme.gap; columnSpacing: Theme.inset
+        ColumnLayout {
+            Layout.fillWidth: true; spacing: 2
+            RowLayout {
+                Layout.fillWidth: true; spacing: Theme.gap
+                Label { text: strip.title(); font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.text; wrapMode: Text.Wrap }
+                Label { visible: strip.placing && !strip.pending; text: strip.drawing.count + (strip.drawing.count === 1 ? " point" : " points"); color: Theme.accent }
+                Item { Layout.fillWidth: true }
+            }
+            Label { visible: !!text; text: strip.instruction(); color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap }
         }
-        Label { visible: !!text; text: strip.instruction(); color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap }
         Flow {
-            Layout.fillWidth: true; spacing: 4
+            Layout.fillWidth: !strip.sideBySide
+            Layout.maximumWidth: strip.sideBySide ? Math.floor(layout.width * 0.6) : layout.width
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+            spacing: 5
             visible: !!strip.mode
             UiButton { visible: !!strip.pending; objectName: "finishAndSwitch"; text: "Finish and switch"; enabled: strip.canFinish; onClicked: strip.resolveSwitch(true) }
             UiButton { visible: !!strip.pending; objectName: "discardAndSwitch"; text: "Discard and switch"; onClicked: strip.resolveSwitch(false) }
             UiButton { visible: !!strip.pending; objectName: "keepEditingDraft"; text: "Keep editing"; primary: true; onClicked: strip.keepEditing() }
-            UiButton { visible: !strip.pending && strip.placing && strip.drawing.count > 0; objectName: "removeLastDraftPoint"; text: "Remove last point"; onClicked: strip.tool.removeLast() }
-            UiButton { visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","GUIDE_INTERIOR","TRANSFORM"].includes(strip.mode); text: "Cancel"; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
+            UiButton { visible: !strip.pending && strip.placing && strip.drawing.count > 0; objectName: "removeLastDraftPoint"; text: "Remove last point"; flatStyle: true; onClicked: strip.tool.removeLast() }
+            UiButton { visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","GUIDE_INTERIOR","TRANSFORM"].includes(strip.mode); text: "Cancel"; flatStyle: true; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
             UiButton { visible: !strip.pending && strip.placing; objectName: "finishCurveDraft"; text: "Finish curve"; primary: true; enabled: strip.canFinish; onClicked: strip.tool.finish() }
             UiButton {
                 visible: !strip.pending && strip.painting && !strip.drawing.choosing_interior

@@ -46,8 +46,6 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         UiButton { objectName: "tissuePreviewStart"; visible: !panel.editing; text: "Preview inflation edits"; Layout.fillWidth: true; onClicked: panel.start() }
-        UiButton { objectName: "tissuePreviewAccept"; visible: panel.editing; text: "Accept"; primary: true; Layout.fillWidth: true; enabled: panel.preview.state==="ready"; onClicked: panel.accept() }
-        UiButton { objectName: "tissuePreviewCancel"; visible: panel.editing; text: "Cancel"; Layout.fillWidth: true; onClicked: panel.cancel() }
     }
     UiNotice { active: panel.visible && panel.editing; text: "Inflated rest preview · " + panel.preview.state }
     UiNotice { active: panel.visible && panel.editing; text: panel.preview.error || ""; error: true }

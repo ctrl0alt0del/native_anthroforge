@@ -295,6 +295,13 @@ class Authoring(QObject):
 
         add_deformer(self, kind)
 
+    @Slot(str)
+    def addBaseLattice(self, piece):
+        from .authoring_actions import add_deformer
+
+        if piece:
+            add_deformer(self, "LATTICE", piece)
+
     @Slot(str, "QVariantMap")
     def edit(self, operation, arguments):
         from .curve_context import command

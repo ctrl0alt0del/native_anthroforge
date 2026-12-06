@@ -4,12 +4,12 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: section
+    signal inspectRequested()
     required property var adapter
     readonly property var selected: adapter.state
     readonly property var settings: selected.report?.settings || ({})
     property real previewValue: 0
     Layout.fillWidth: true
-    Label { text: "Fitted shortcuts"; color: Theme.text; font.bold: true; Layout.topMargin: Theme.gap }
     Label { visible: fits.count===0; text: "Select a shortcut and choose Fit to bones to save a fitted skin."; color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
     UiField { Layout.fillWidth: true; placeholderText: "Search fitted shortcuts"; onTextChanged: section.adapter.search(text) }
     ListView {
@@ -49,20 +49,6 @@ ColumnLayout {
             UiButton { text: "Delete fit"; onClicked: section.adapter.remove() }
         }
         Label { text: "Saved snapshot; playback does not recalculate anatomy."; color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
-        UiSection {
-            title: "Fit accuracy"; Layout.fillWidth: true
-            UiDetail { label:"Active bones"; value:String(section.selected.report?.active_bones ?? "—") }
-            UiDetail { label:"Moving region"; value:section.selected.report?.moving_validation_p95 == null ? "Unavailable" : Number(section.selected.report.moving_validation_p95).toPrecision(3)+"% of height" }
-            UiHelp { explanation:"Worst held-out 95th-percentile error among vertices that move. Error is expressed as a percentage of model height." }
-            Label { text: "Error at sampled values, relative to the captured skin. Held-out samples were not used to fit bones."; color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
-            Repeater {
-                model: section.selected.report?.rows || []
-                UiDetail {
-                    required property var modelData
-                    label: Number(modelData.value).toPrecision(4)+(modelData.training ? " · Training" : " · Held-out")
-                    value: "Whole: "+Number(modelData.p95_percent_height).toPrecision(3)+"% · Moving: "+Number(modelData.moving_p95_percent_height).toPrecision(3)+"%"
-                }
-            }
-        }
+        UiButton { text: "Inspect fit accuracy"; onClicked: section.inspectRequested() }
     }
 }

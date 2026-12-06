@@ -11,7 +11,12 @@ ColumnLayout {
     readonly property bool isFiber: curve.bindings !== undefined
     readonly property bool mandatory: binding && (!curve.closed ? (point.id===curve.points[0].id || point.id===curve.points[curve.points.length-1].id) : curve.bindings.length===1)
     visible: isFiber; Layout.fillWidth: true; spacing: Theme.gap
-    Label { text: "Anatomical binding"; color: Theme.muted }
+    UiButton {
+        readonly property string targetId: panel.binding?.instance ? "mirror/" + panel.binding.instance + "/" + panel.binding.target : panel.binding?.target || ""
+        visible: !!targetId; text: "Bound to · " + (App.selection.objectRecord(targetId).name || targetId)
+        glyph: "target"; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(targetId)
+    }
+    UiSection { title: panel.binding ? "Change point binding" : "Bind this point"; expanded: false
     SurfaceSelector {
         id: target; objectName: "fiberBindingTarget"; Layout.fillWidth: true
         target: panel.binding?.instance ? "mirror/" + panel.binding.instance + "/" + panel.binding.target : (panel.binding?.target || "")
@@ -31,6 +36,7 @@ ColumnLayout {
         onActivated: App.runtime.run("construction.curve.binding.scope",{curve:panel.curve.id,point:panel.point.id,scope:currentIndex===1?"ANY_PARENT":"CURRENT_PARENT"})
     }
     MirrorSharing { visible: !!panel.binding; source: panel.curve.id || ""; binding: panel.point.id || "" }
+    }
     NumericSetting {
         objectName:"fiberPinNormalOffset"; visible:!!panel.binding?.attachment; label:"Normal Offset"; length:true
         value:panel.binding?.attachment?.binding?.[17] || 0

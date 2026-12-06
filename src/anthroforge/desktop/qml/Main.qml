@@ -24,6 +24,29 @@ ApplicationWindow {
     property bool closingConfirmed: false
     property bool activityOpen: false
     property bool issuesOpen: false
+    property string taskPage: ""
+    property bool browsingObjects: false
+    property bool evidenceOpen: false
+    property var evidenceOrigin: null
+    function openEvidence(report) {
+        evidenceOrigin = activeFocusItem
+        evidence.report = report
+        evidenceOpen = true
+        if (report === "Selection") App.workbench.setPage(inspectorHeader.category, "Inspect")
+    }
+    function closeEvidence() {
+        evidenceOpen = false
+        if (evidence.report === "Selection") App.workbench.setPage(inspectorHeader.category, "Shape")
+        if (evidenceOrigin && evidenceOrigin.visible) evidenceOrigin.forceActiveFocus()
+        else if (App.selection.selectedId) inspectorHeader.focusInspect()
+        else viewport.forceActiveFocus()
+    }
+    readonly property bool showingTask: !!taskPage && !browsingObjects
+    readonly property int drawerHeight: Math.min(290, Math.round(panels.height * 0.32))
+    onActivityOpenChanged: if (activityOpen) { issuesOpen = false; evidenceOpen = false }
+    onIssuesOpenChanged: if (issuesOpen) { activityOpen = false; evidenceOpen = false }
+    onEvidenceOpenChanged: if (evidenceOpen) { activityOpen = false; issuesOpen = false }
+    Connections { target: App.shortcutPanel; function onRevealRequested() { window.showInspector("Shortcuts") } }
     Connections { target: App.tissueInspection; function onFindingsRequested() { window.issuesOpen=true; window.activityOpen=false; } }
     Connections { target: App.spatialEvidence; function onFindingsRequested() { window.issuesOpen=true; window.activityOpen=false; } }
     property string activeTool: "Move"
@@ -34,7 +57,12 @@ ApplicationWindow {
     readonly property bool jobFailed: App.activityModel.hasFailures
     readonly property bool guideToolActive: App.drawingTools.state.guide_active || false
     function inspectScene(): string { return viewport.inspectScene(); }
-    function showInspector(page) { inspectorHeader.choose(page); }
+    function showInspector(page) {
+        if (page === "Inspect") { openEvidence("Selection"); return }
+        if (page === "Shape") { evidenceOpen = false; taskPage = ""; return }
+        taskPage = page
+        browsingObjects = false
+    }
     function runTool(action) { toolStrip.request(action); }
     function beginDrawing(mode) { runTool(() => App.drawingTools.begin(mode)); }
     function startTransform(mode) {
@@ -117,6 +145,7 @@ ApplicationWindow {
                             enabled: App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"
                             onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId}))
                         }
+                        UiMenuItem { text: "Split body along guide"; visible: App.authoring.state.primitive?.kind === "BODY"; enabled: viewport.splitTool.available; hint: App.authoring.state.split_reason || "Click anywhere along the guide"; onTriggered: window.runTool(() => viewport.splitTool.start()) }
                         UiMenuItem { text: "Delete selected"; shortcutHint: keyboard.shortcut("deleteSelection"); enabled: !!App.selection.selectedId && !App.selection.selectedData.readonly; onTriggered: deleteDialog.request(App.selection.selectedId) }
                         MenuSeparator {}
                         UiMenuItem { objectName: "preferencesMenu"; text: "Preferences…"; enabled: !window.modalOpen && !App.runtime.state.editing; onTriggered: preferencesDialog.open() }
@@ -126,6 +155,7 @@ ApplicationWindow {
                         UiMenuItem { text: "Named cameras"; onTriggered: viewport.openInspection("cameras") }
                         UiMenuItem { objectName:"reconstructionMenu"; text:"Reconstruction"; checkable:true; checked:App.reconstructionPanel.opened; onTriggered:App.reconstructionPanel.setOpen(checked) }
                         UiMenuItem { objectName:"focusEditorMenu"; text:"Focus editor"; checkable:true; checked:App.workbench.focusEditor; onTriggered:App.workbench.setFocusEditor(checked) }
+                        UiMenuItem { text: "Show all objects"; onTriggered: App.runtime.run("view.show_all",{}) }
                         UiMenuItem { text: "Frame selected"; shortcutHint: "F"; onTriggered: App.viewport.frameSelection() }
                         UiMenuItem { objectName: "restoreViewMenu"; text: "Restore view"; shortcutHint: keyboard.shortcut("restoreView"); enabled: viewport.canRestoreView; onTriggered: viewport.restoreView() }
                         UiMenuItem { text: "Orthographic"; checkable: true; checked: viewport.orthographic; onTriggered: viewport.orthographic = checked }
@@ -178,6 +208,8 @@ ApplicationWindow {
                             enabled: App.selection.selectedData.kind === "FIBER" && App.selection.selectedObjects.length > 1
                             onTriggered: window.runTool(() => App.construction.createSheetVcp())
                         }
+                        UiMenuItem { text: "Fiber from selected geodesic"; visible: App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"; onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})) }
+                        UiMenuItem { text: "Anchor from selected point"; visible: App.selection.selectedData.kind === "POINT" && !!App.selection.selectedData.guide; onTriggered: window.runTool(() => App.construction.createConstruction("anchor.create",{source:App.selection.selectedId})) }
                         UiMenuItem { objectName: "createPatchSurface"; text:"Surface from selection"; enabled:App.construction.surfaceAction.enabled; hint:App.construction.surfaceAction.hint; onTriggered:window.runTool(() => App.construction.createSurface("AUTO")) }
                         UiMenuItem { objectName: "createTissueToolbar"; action:tissueAction; detail:App.selection.tissueAction.reason || "" }
                         UiMenuItem { text:"Reference image…"; onTriggered:imageFile.request("",viewport.imageAlignmentAxis) }
@@ -206,15 +238,32 @@ ApplicationWindow {
     }
     SplitView {
         id: panels; anchors.fill: parent; orientation: Qt.Horizontal
-        onResizingChanged: if(!resizing && navigationPane.visible && inspectorPane.visible) App.workbench.savePanes(navigationPane.width,inspectorPane.width)
+        onResizingChanged: if(!resizing && !window.showingTask && navigationPane.visible && inspectorPane.visible) App.workbench.savePanes(navigationPane.width,inspectorPane.width)
         handle: Rectangle { implicitWidth: 4; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : Theme.background }
         Rectangle {
-            id:navigationPane; visible:!App.workbench.focusEditor
-            SplitView.preferredWidth: App.workbench.paneWidth("navigation",210); SplitView.minimumWidth: 195; SplitView.maximumWidth: Math.max(195, Math.min(440, window.width * 0.22))
+            id:navigationPane; visible:!App.workbench.focusEditor || !!window.taskPage
+            SplitView.preferredWidth: window.showingTask ? 315 : App.workbench.paneWidth("navigation",210); SplitView.minimumWidth: window.showingTask ? 285 : 195; SplitView.maximumWidth: Math.max(315, Math.min(460, window.width * 0.30))
             color: Theme.panel
-            ObjectBrowser {
-                anchors.fill: parent; anchors.margins: Theme.inset; keyboard: window.keyboardManager
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: Theme.inset; spacing: Theme.gap
+                RowLayout {
+                    visible: !!window.taskPage; Layout.fillWidth: true
+                    UiButton { text: "Objects"; checked: window.browsingObjects; flatStyle: true; onClicked: window.browsingObjects = true }
+                    UiButton {
+                        Layout.fillWidth: true; flatStyle: true; checked: window.showingTask
+                        text: ({Shortcuts:"Model controls", Guide:"Guide layers", Skin:"Final skin"})[window.taskPage] || ""
+                        onClicked: window.browsingObjects = false
+                    }
+                    UiButton { glyph: "close"; hint: "Close task pane"; flatStyle: true; onClicked: { window.taskPage = ""; viewport.forceActiveFocus() } }
+                }
+                Shortcuts { id: shortcuts; onInspectRequested: window.openEvidence("Shortcut")
+                    objectName: "shortcutPanel"; visible: window.showingTask && window.taskPage === "Shortcuts"; Layout.fillWidth: true; Layout.fillHeight: true }
+                GuidingSurfacePane { id: guideLayers; objectName: "guidingSurfacePane"; visible: window.showingTask && window.taskPage === "Guide"; Layout.fillWidth: true; Layout.fillHeight: true }
+                SkinPane { objectName: "skinPane"; visible: window.showingTask && window.taskPage === "Skin"; Layout.fillWidth: true; Layout.fillHeight: true; onReportRequested: report => window.openEvidence(report) }
+                ObjectBrowser {
+                    visible: !window.showingTask; Layout.fillWidth: true; Layout.fillHeight: true; keyboard: window.keyboardManager
                 onImportRequested: importAction.trigger(); onDeleteRequested: entity => deleteDialog.request(entity)
+                }
             }
         }
         Rectangle {
@@ -242,36 +291,39 @@ ApplicationWindow {
                     onCreateRequested: createMenu.popup()
                     onRulerRequested: window.runTool(() => viewport.openInspection("ruler"))
                 }
-                WorkbenchToolStrip {
-                    id: toolStrip; viewport: viewport
-                    anchors.top: parent.top; anchors.left: parent.left
-                    anchors.margins: Theme.inset
-                    width: Math.max(0, Math.min(parent.width - 2 * Theme.inset, 830)); z: 15
-                }
             }
-            Rectangle { Layout.fillWidth: true; implicitHeight: window.activityOpen ? 160 : 0; visible: window.activityOpen; color: Theme.panel; Activity { anchors.fill: parent; anchors.margins: 10 } }
-            Rectangle { Layout.fillWidth: true; implicitHeight: window.issuesOpen ? 290 : 0; visible: window.issuesOpen; color: Theme.panel; Issues { anchors.fill: parent; anchors.margins: 10 } }
+            WorkbenchToolStrip { id: toolStrip; viewport: viewport; tissue: inspector.tissue; keyboard: window.keyboardManager; Layout.fillWidth: true }
+            Rectangle { Layout.fillWidth: true; implicitHeight: Math.min(160,window.drawerHeight); visible: window.activityOpen; color: Theme.panel; Activity { anchors.fill: parent; anchors.margins: 10 } }
+            Rectangle { Layout.fillWidth: true; implicitHeight: window.drawerHeight; visible: window.issuesOpen; color: Theme.panel; Issues { anchors.fill: parent; anchors.margins: 10 } }
+            EvidenceDrawer {
+                id: evidence; Layout.fillWidth: true; Layout.preferredHeight: window.drawerHeight
+                visible: window.evidenceOpen; onClosed: window.closeEvidence()
+            }
         }
         Rectangle {
             id:inspectorPane
-            visible: !!App.selection.selectedId || inspectorHeader.page !== "Shape" || App.drawingTools.state.active
+            visible: !!App.selection.selectedId
             SplitView.preferredWidth: App.workbench.paneWidth("inspector",330); SplitView.minimumWidth: 280; SplitView.maximumWidth: Math.max(280, Math.min(500, window.width * 0.29))
             color: Theme.panel
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent; spacing: 0
-                ColumnLayout {
-                Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
-                InspectorHeader { id:inspectorHeader; guideActive: window.guideToolActive }
-                Shortcuts { objectName: "shortcutPanel"; visible: inspectorHeader.shortcuts && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset }
-                Inspector { category:inspectorHeader.category; id: inspector; objectName: "inspector"; visible: inspectorHeader.page==="Shape" && !App.drawingTools.state.active; Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset; onGuideRequested: inspectorHeader.choose("Guide"); onBranchRequested: window.beginDrawing("BRANCH"); onPickAnchor: function(mode) { viewport.anchorMode = mode; }; onDeleteRequested: entity => deleteDialog.request(entity); onImageRequested: parentId => imageFile.request(parentId,viewport.imageAlignmentAxis) }
-                InspectionPane { objectName:"inspectionPane"; visible:inspectorHeader.page==="Inspect" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
-                GuidingSurfacePane { objectName:"guidingSurfacePane"; visible:window.guideToolActive || (inspectorHeader.page==="Guide" && !App.drawingTools.state.active); Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
-                SkinPane { objectName:"skinPane"; visible:inspectorHeader.page==="Skin" && !App.drawingTools.state.active; Layout.fillWidth:true; Layout.fillHeight:true; Layout.margins:Theme.inset }
-                UiScrollView {
-                    id: drawingSettings; visible: App.drawingTools.state.active && !window.guideToolActive
-                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset; contentWidth: availableWidth
-                    DrawingSettings { width: drawingSettings.availableWidth; keyboard: window.keyboardManager }
+                InspectorHeader {
+                    id: inspectorHeader
+                    onInspectRequested: window.evidenceOpen && evidence.report === "Selection" ? window.closeEvidence() : window.openEvidence("Selection")
+                    onCategoryChanged: if (evidence && !window.taskPage && evidence.report === "Selection") window.evidenceOpen = !!selected.id && App.workbench.page(category) === "Inspect"
+                    onDeleteRequested: entity => deleteDialog.request(entity)
+                    onImageRequested: entity => imageFile.request(entity,viewport.imageAlignmentAxis)
                 }
+                Inspector {
+                    id: inspector; objectName: "inspector"; category: inspectorHeader.category
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset
+                    onGuideRequested: window.showInspector("Guide")
+                    onContributorRequested: { window.showInspector("Guide"); guideLayers.editContributor() }
+                    onInspectRequested: { window.openEvidence("Selection"); evidence.showBlockers() }
+                    onControlsRequested: { window.showInspector("Shortcuts"); shortcuts.chooseScope("affected") }
+                    onBranchRequested: window.beginDrawing("BRANCH")
+                    onPickAnchor: mode => { viewport.anchorMode = mode; viewport.forceActiveFocus() }
+                    onDeleteRequested: entity => deleteDialog.request(entity)
                 }
             }
         }
@@ -319,7 +371,26 @@ ApplicationWindow {
         id: overlays; x: Math.max(0,window.width-650); y: 110; padding: 14
         background: Rectangle { color: Theme.panel; border.color: Theme.border; radius: 6 }
         ColumnLayout {
-            Label { text: "VIEWPORT OVERLAYS"; color: Theme.muted; font.pixelSize: 10 }
+            Label { text: "Viewport display"; color: Theme.muted; font.pixelSize: 10 }
+            Label { text: "Mirrored instances"; color: Theme.muted }
+    UiCombo {
+        objectName: "mirrorDisplay"; Layout.fillWidth: true
+        model: ["Both sides", "Source only", "Mirror only"]
+        currentIndex: Math.max(0,["BOTH","SOURCE","MIRROR"].indexOf(App.runtime.state.mirror_display || "BOTH"))
+        onActivated: App.runtime.run("workspace.update",{mirror_display:["BOTH","SOURCE","MIRROR"][currentIndex]})
+    }
+            Label { text: "Skin"; color: Theme.muted }
+        UiCombo {
+            objectName:"skinDisplay"; Layout.fillWidth:true; textRole:"label"; valueRole:"id"
+            model:[{id:"AUTO",label:"Follow Draft / Final mode"},{id:"TOPOLOGY",label:"Show topology"},{id:"FINAL",label:"Show final skin"},{id:"NONE",label:"Hide skin"}]
+            currentIndex:indexOfValue(App.skinPanel.state.display || "AUTO")
+            onActivated:App.runtime.run("workspace.update",{skin_display:currentValue})
+        }
+    UiCheck {
+        text: "Show drawing layer"
+        checked: !!App.skinPanel.state.showDrawingLayer
+        onClicked: App.runtime.run("workspace.update", {show_scp_guide:checked})
+    }
             UiCheck { text: "Transform handles"; checked: App.runtime.state.handles; onClicked: App.runtime.run("workspace.update",{handles:checked}) }
             UiCheck { text: "Attachment markers"; checked: App.runtime.state.anchors; onClicked: App.runtime.run("workspace.update",{anchors:checked}) }
             UiCheck { text: "Performance diagnostics"; checked: App.runtime.state.diagnostics; onClicked: App.runtime.run("workspace.update",{diagnostics:checked}) }
@@ -446,6 +517,7 @@ ApplicationWindow {
         projection: () => viewport.orthographic = !viewport.orthographic, xray: () => viewport.xray = !viewport.xray,
         cancel: () => {
             if (toolStrip.pending) { toolStrip.keepEditing(); return; }
+            if (viewport.splitTool.owner) { viewport.splitTool.stop(true); viewport.forceActiveFocus(); return }
             if (App.drawingTools.state.active) { App.drawingTools.cancel(); return; }
             App.viewport.cancelViewportTools()
             viewport.cancelTransform()

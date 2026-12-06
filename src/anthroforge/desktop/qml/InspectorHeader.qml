@@ -7,52 +7,54 @@ ColumnLayout {
     id: header
     objectName: "inspectorHeader"
     readonly property var selected: App.selection.selectedData
-    readonly property string category: selected.is_tissue ? "TISSUE" : selected.kind || (selected.is_control ? "CONTROL" : "SCP")
-    property string page: "Shape"
-    property bool guideActive: false
-    readonly property bool objectPage: page === "Shape" || page === "Inspect"
-    readonly property bool drawing: App.drawingTools.state.active
-    readonly property string heading: guideActive ? "Guide layers" : drawing ? "Tool settings"
-        : ({Shape:"Properties", Shortcuts:"Model controls", Inspect:"Selection details", Guide:"Guide layers", Skin:"Final skin"})[page]
-    property bool shortcuts: page === "Shortcuts"
-    onShortcutsChanged: if(shortcuts !== (page==="Shortcuts")) choose(shortcuts ? "Shortcuts" : "Shape")
-    onPageChanged: shortcuts=page==="Shortcuts"
-    onCategoryChanged: if(objectPage) page=rememberedObjectPage()
-    Component.onCompleted: page=rememberedObjectPage()
-    function rememberedObjectPage() { return selected.id && App.workbench.page(category) === "Inspect" ? "Inspect" : "Shape"; }
-    function choose(value) {
-        page = value;
-        if (objectPage) App.workbench.setPage(category, value);
+    readonly property bool writable: !!selected.id && !selected.readonly && !App.runtime.state.waiting
+    readonly property bool scp: !selected.is_control && !selected.is_construction && !selected.is_tissue
+    readonly property string category: selected.is_tissue ? "TISSUE" : selected.kind || "SCP"
+    signal inspectRequested()
+    signal deleteRequested(string entity)
+    signal imageRequested(string entity)
+    function focusInspect() { details.forceActiveFocus() }
+    function rename(target, name) {
+        const row = App.selection.objectRecord(target)
+        if (row.is_control) App.runtime.run("control.update", {control:target, name:name})
+        else App.selection.rename(target, name, row.is_construction || row.is_tissue ? "object" : "scp")
     }
-    Connections { target: App.shortcutPanel; function onRevealRequested() { header.choose("Shortcuts"); } }
-    Layout.fillWidth: true; spacing: 6
+    Layout.fillWidth: true; Layout.margins: Theme.inset; spacing: 3
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: Theme.inset; Layout.rightMargin: Theme.inset; Layout.topMargin: Theme.inset
-        Label { text: header.heading; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.fillWidth: true }
+        Label { text: "Properties"; Layout.fillWidth: true; font.weight: Font.DemiBold; color: Theme.muted }
+        UiButton { id: details; objectName: "inspectPage"; text: "Inspect"; flatStyle: true; onClicked: header.inspectRequested() }
         UiButton {
-            objectName: "shapePage"; text: "Back to Properties"; flatStyle: true
-            visible: header.page !== "Shape" && !header.drawing
-            onClicked: header.choose("Shape")
+            glyph: "more"; hint: "Actions for " + (header.selected.name || "selection"); flatStyle: true
+            onClicked: actions.popup()
+            UiMenu {
+                id: actions
+                UiMenuItem { text: "Rename"; enabled: header.writable; onTriggered: { nameEditor.forceActiveFocus(); nameEditor.selectAll() } }
+                UiMenuItem { text: "Duplicate"; visible: header.scp; enabled: header.writable; onTriggered: App.runtime.run("scp.duplicate", {entity:header.selected.id}) }
+                UiMenuItem { objectName: "addObjectImage"; text: "Add reference image…"; visible: header.selected.kind !== "IMAGE"; enabled: header.writable && !App.runtime.state.editing; onTriggered: header.imageRequested(header.selected.id) }
+                UiMenuItem { text: "Hide instance"; visible: !!header.selected.mirror_source; onTriggered: App.runtime.run("view.hide", {targets:[header.selected.id]}) }
+                UiMenuItem { text: "Isolate"; visible: !!header.selected.mirror_source; onTriggered: App.runtime.run("view.isolate", {targets:[header.selected.id]}) }
+                UiMenuItem { text: "Delete " + (header.selected.name || "object"); enabled: header.writable; onTriggered: header.deleteRequested(header.selected.id) }
+            }
         }
-        UiButton {
-            objectName: "inspectPage"; text: "Details"; flatStyle: true
-            visible: !!header.selected.id && header.page === "Shape" && !header.drawing
-            onClicked: header.choose("Inspect")
+    }
+    NameEdit {
+        id: nameEditor; objectName: header.selected.is_tissue ? "tissueName" : "entityName"
+        Layout.fillWidth: true; font.pixelSize: 17; font.weight: Font.DemiBold
+        Accessible.name: "Object name"; targetId: header.selected.id || ""; modelName: header.selected.name || ""
+        background: Rectangle {
+            color: nameEditor.activeFocus || nameEditor.hovered ? Theme.field : "transparent"
+            border.color: nameEditor.activeFocus ? Theme.focus : "transparent"; radius: Theme.radius
         }
+        leftPadding: nameEditor.activeFocus ? Theme.gap : 0
+        readOnly: !header.writable; onRenameRequested: (target, name) => header.rename(target, name)
     }
-    Rectangle {
-        Layout.fillWidth: true; Layout.preferredHeight: 1
-        Layout.leftMargin: Theme.inset; Layout.rightMargin: Theme.inset
-        color: Theme.divider
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            Layout.fillWidth: true; color: Theme.muted
+            text: DisplayNames.label(header.selected.primitive?.kind || header.category) + (header.selected.readonly ? " · Read-only" : "")
+        }
+        UiButton { objectName: "selectMirrorSource"; text: "Select source"; flatStyle: true; visible: !!header.selected.mirror_source; onClicked: App.selection.select(header.selected.mirror_source) }
     }
-    Label {
-        objectName:"inspectorObjectTitle"; visible:!!header.selected.id && header.objectPage && !header.drawing; text:header.selected.name || ""; color:Theme.text; font.pixelSize:18; font.weight:Font.DemiBold
-        Layout.fillWidth:true; wrapMode:Text.Wrap; maximumLineCount:2; elide:Text.ElideRight
-        Layout.leftMargin:Theme.inset; Layout.rightMargin:Theme.inset; Layout.topMargin:Theme.inset
-        HoverHandler { id:nameHover }
-        ToolTip.visible:nameHover.hovered && truncated; ToolTip.text:text; ToolTip.delay:500
-    }
-    Label { text:DisplayNames.label(header.category)+(header.selected.readonly ? " · Read-only" : ""); visible:!!header.selected.id && header.objectPage && !header.drawing; color:Theme.muted; Layout.fillWidth:true; Layout.leftMargin:Theme.inset; Layout.rightMargin:Theme.inset }
-    UiButton { objectName:"selectMirrorSource"; text:"Select source"; visible:!!header.selected.mirror_source && header.objectPage && !header.drawing; Layout.fillWidth:true; Layout.leftMargin:Theme.inset; Layout.rightMargin:Theme.inset; onClicked:App.selection.select(header.selected.mirror_source) }
 }

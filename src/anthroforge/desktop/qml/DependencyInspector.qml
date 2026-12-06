@@ -6,6 +6,7 @@ import QtQuick.Layouts
 UiSection {
     id: panel
     objectName: "dependencyInspector"; title: "Relationships & attachments"; expanded: false
+    readonly property alias blockers: lockSummary
     readonly property var detail: App.inspectionPanel.detail
     readonly property var attachment: detail.attachment || {}
     readonly property var binding: attachment.binding || {}
@@ -29,7 +30,7 @@ UiSection {
             RelatedObjects { objectName:"dependencyConsumers_"+modelData.output; rows:modelData.consumers }
         }
     }
-    Label { text: (panel.detail.topology_locks || []).length ? "Topology locked by" : "Topology is unlocked"; color: Theme.muted }
+    Label { id: lockSummary; text: (panel.detail.topology_locks || []).length ? "Topology locked by" : "Topology is unlocked"; color: Theme.muted }
     RelatedObjects { objectName:"topologyConsumers"; rows:panel.detail.topology_locks || [] }
     UiSection {
         title: "Attachment details"; expanded: false

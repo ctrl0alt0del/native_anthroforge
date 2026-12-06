@@ -9,6 +9,13 @@ UiScrollView {
     readonly property var tool: App.drawingTools.state
     property string lastGuideMode: ""
     contentWidth: availableWidth
+    function editContributor() {
+        guideSettings.expanded = true
+        contributor.expanded = true
+        Qt.callLater(() => {
+            contentItem.contentY = Math.max(0,Math.min(contributor.mapToItem(contentItem.contentItem,0,0).y,contentHeight-availableHeight))
+        })
+    }
     onToolChanged: {
         if (lastGuideMode && !tool.guide_active && visible) {
             const entry = lastGuideMode === "GUIDE_PAINT" ? paintAction : surfaceAction
@@ -24,7 +31,6 @@ UiScrollView {
     ColumnLayout {
         width: pane.availableWidth
         spacing: Theme.gap
-        Label { text: "Guiding Surface"; color: Theme.text; font.pixelSize: 16; font.bold: true }
         Label { text: "Draw and snap on"; color: Theme.text }
         UiCombo {
             id: drawingLayer
@@ -34,6 +40,21 @@ UiScrollView {
             model: layers.map(r => "Layer " + r.number + (r.number === 0 ? " · skeleton" : ""))
             currentIndex: layers.findIndex(r => r.id === pane.state.guides?.active)
             onActivated: index => App.runtime.run("guide.layer.select", {layer: layers[index].id})
+        }
+        Repeater {
+            model: drawingLayer.layers
+            RowLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
+                    text: "Layer " + modelData.number + " · " + modelData.state
+                        + (modelData.revision ? " · revision " + modelData.revision : "")
+                        + (modelData.reason ? "\n" + modelData.reason : "")
+                        + (modelData.warnings || []).map(w => "\nVolume overlap: " + w.names.join(", ")).join("")
+                }
+                UiButton { text: "Rebuild"; onClicked: App.runtime.run("guide.layer.build", {layer:modelData.id}) }
+            }
         }
         ColumnLayout {
             id: authoringActions
@@ -89,25 +110,10 @@ UiScrollView {
                 onClicked: App.drawingTools.begin("GUIDE_INTERIOR")
             }
         }
-        Repeater {
-            model: drawingLayer.layers
-            RowLayout {
-                required property var modelData
-                Layout.fillWidth: true
-                Label {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
-                    text: "Layer " + modelData.number + " · " + modelData.state
-                        + (modelData.revision ? " · revision " + modelData.revision : "")
-                        + (modelData.reason ? "\n" + modelData.reason : "")
-                        + (modelData.warnings || []).map(w => "\nVolume overlap: " + w.names.join(", ")).join("")
-                }
-                UiButton { text: "Rebuild"; onClicked: App.runtime.run("guide.layer.build", {layer:modelData.id}) }
-            }
-        }
         GuideLayerActions { visible: !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.layers[drawingLayer.currentIndex] || ({}) }
 
         UiSection {
-            title: "Guide settings"; stateKey: "guide/settings"; expanded: false
+            id: guideSettings; title: "Guide settings"; stateKey: "guide/settings"; expanded: false
             visible: !pane.tool.guide_active
             Label { text: pane.state.configuration_state || ""; color: Theme.muted }
             Repeater {
@@ -127,7 +133,7 @@ UiScrollView {
                 }
             }
             DraftSkinContributorSettings {
-                guidePanel: true
+                id: contributor; guidePanel: true
                 source: pane.state.contributor || ({})
                 densityParameter: source.scp ? (pane.state.parameters || []).find(p => p.key === "patch_remesh_density") : null
             }

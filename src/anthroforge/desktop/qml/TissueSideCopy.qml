@@ -3,8 +3,9 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-ColumnLayout {
+UiSection {
     id: panel
+    title: "Copy side settings"; expanded: false
     required property string target
     required property string part
     property bool multipleParts: false

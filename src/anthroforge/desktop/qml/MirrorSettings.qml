@@ -5,7 +5,7 @@ import QtQuick.Layouts
 
 UiSection {
     id: panel
-    title: "Mirror"
+    title: "Mirror"; expanded: false; stateKey: "properties/mirror"
     property var selected: App.selection.selectedData
     readonly property var settings: selected.mirror_settings || {}
     readonly property bool anatomical: !selected.is_construction && !selected.is_control
@@ -77,11 +77,5 @@ UiSection {
             Accessible.name: "Mirror plane shift"
             onEdited: number => panel.update({shift:number*App.runtime.state.unit_factor})
         }
-    }
-    UiCombo {
-        objectName: "mirrorDisplay"; Layout.fillWidth: true
-        model: ["Both sides", "Source only", "Mirror only"]
-        currentIndex: Math.max(0,["BOTH","SOURCE","MIRROR"].indexOf(App.runtime.state.mirror_display || "BOTH"))
-        onActivated: App.runtime.run("workspace.update",{mirror_display:["BOTH","SOURCE","MIRROR"][currentIndex]})
     }
 }

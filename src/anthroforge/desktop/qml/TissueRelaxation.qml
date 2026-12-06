@@ -25,9 +25,11 @@ UiSection {
         NumericSetting { propertyReference: ({target:panel.item.id,path:["relaxation","shape_retention"]}); label: "Shape retention"; value: panel.settings.shape_retention || 0; onEdited: value => panel.change("shape_retention",value) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["relaxation","volume_retention"]}); visible: panel.settings.mode === "STATIC_PBD"; label: "Volume retention"; value: panel.settings.volume_retention || 0; onEdited: value => panel.change("volume_retention",value) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["relaxation","slack"]}); visible: panel.settings.mode === "STATIC_PBD"; label: "Surface slack"; value: panel.settings.slack || 0; onEdited: value => panel.change("slack",value) }
+        UiSection { title: "Solver settings"; expanded: false
         NumericSetting { propertyReference: ({target:panel.item.id,path:["relaxation","iterations"]}); label: "Iterations"; decimals: 0; value: panel.settings.iterations || 24; onEdited: value => panel.change("iterations",Math.round(value)) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["relaxation","constraint_passes"]}); visible: panel.settings.mode === "STATIC_PBD"; label: "Constraint passes"; decimals: 0; value: panel.settings.constraint_passes || 2; onEdited: value => panel.change("constraint_passes",Math.round(value)) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["relaxation","tolerance"]}); visible: panel.settings.mode === "STATIC_PBD"; label: "Convergence tolerance"; decimals: 7; value: panel.settings.tolerance || 0.00001; onEdited: value => panel.change("tolerance",value) }
+        }
     }
     UiNotice {
         objectName: "tissueConvergence"

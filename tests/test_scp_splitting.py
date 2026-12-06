@@ -122,3 +122,31 @@ def test_split_keeps_a_geometric_child_attached_to_the_first_segment(session):
     assert item.result.status == "ready" and not session.scheduler.errors
     check_joint(session, result)
     assert session.document.entity(child).result.status == "ready"
+
+
+def test_knife_cut_between_points_roundtrips_in_one_edit(session, tmp_path):
+    target, curve = body(session)
+    before = session.history.cursor
+    args = dict(entity=target, curve=curve.id, segment=0, parameter=0.375)
+    result = session.command("scp.split_at", **args)
+    assert session.history.cursor == before + 1
+    assert len(result["entities"]) == 2 and len(result["controls"]) == 1
+    session.command("undo")
+    assert session.document.object(curve.id).points == curve.points
+    session.command("redo")
+    session.wait(5)
+    path = tmp_path / "knife.anthroforge"
+    session.command("save", path=str(path), blocked_policy="wait")
+    session.command("open", path=str(path))
+    check_joint(session, result)
+
+
+@pytest.mark.parametrize("segment,parameter", [(0, 0), (1, 1), (-1, 0.5), (0, 1.01)])
+def test_knife_invalid_cut_leaves_document_and_history_intact(session, segment, parameter):
+    target, curve = body(session)
+    before, cursor = session.document, session.history.cursor
+    with pytest.raises(ValueError):
+        session.command(
+            "scp.split_at", entity=target, curve=curve.id, segment=segment, parameter=parameter
+        )
+    assert session.document == before and session.history.cursor == cursor

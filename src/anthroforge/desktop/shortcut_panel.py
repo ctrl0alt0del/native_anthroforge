@@ -38,6 +38,7 @@ class ShortcutPanel(QObject):
         super().__init__(controller)
         self.controller = controller
         self.active, self.all, self.search = False, False, ""
+        self.affecting = False
         self.signature = None
         self.display_revision = 0
         self.model = RecordModel(self, FIELDS, "key")
@@ -69,7 +70,12 @@ class ShortcutPanel(QObject):
 
     @Slot(bool, bool, str)
     def configure(self, active, all_objects, search):
+        self.configureScope(active, all_objects, search, False)
+
+    @Slot(bool, bool, str, bool)
+    def configureScope(self, active, all_objects, search, affecting):
         self.active, self.all, self.search = active, all_objects, search
+        self.affecting = affecting
         if not active:
             self.editor.inspection.clear()
         self.signature = None
@@ -108,12 +114,23 @@ class ShortcutPanel(QObject):
 
         session = self.controller.session
         selected = "" if self.all else self.selected_owner()
-        values = shortcut_operations.listing(session, selected, self.search)
+        values = self.visible_values(session, selected)
         rows = [
             self.shortcut_row(v) if "reference" in v else driver_row(session, v) for v in values
         ]
         rows = [dict(row, statusText=badge(self, row["key"])) for row in rows]
-        self.model.synchronize_records(self.instance_rows(rows) if self.all or selected else [])
+        scoped = self.all or self.affecting or selected
+        self.model.synchronize_records(self.instance_rows(rows) if scoped else [])
+
+    def visible_values(self, session, selected):
+        from anthroforge.core.mirroring import source
+
+        if not self.affecting:
+            return shortcut_operations.listing(session, selected, self.search)
+        target = source(self.controller.selection)
+        values = shortcut_operations.listing(session, "", self.search)
+        definitions = {v.id: v for v in shortcut_operations.ordered(session.document)}
+        return [row for row in values if affects_selection(definitions[row["id"]], session, target)]
 
     def instance_rows(self, rows):
         if not self.all and self.controller.selection_view.selectedData.get("mirror_source"):
@@ -195,8 +212,9 @@ class ShortcutPanel(QObject):
             return
         session = self.controller.session
         value = property_operations.get(session, reference)
-        key = self.controller.run("driver.create_from_property",
-                                  dict(reference=reference, label=component_label(value)))
+        key = self.controller.run(
+            "driver.create_from_property", dict(reference=reference, label=component_label(value))
+        )
         if key:
             self.editor.select(key)
             self.revealRequested.emit()
@@ -356,6 +374,13 @@ def driver_row(session, value):
         kind="DRIVER",
         geometryText=driver_geometry(session.document, value["id"]),
     )
+
+
+def affects_selection(shortcut, session, target):
+    from anthroforge.application import shortcut_effects
+
+    ports = shortcut_effects.ports(session.document, shortcut) if target else ()
+    return any(port.owner == target for port in ports)
 
 
 def driver_geometry(document, key):

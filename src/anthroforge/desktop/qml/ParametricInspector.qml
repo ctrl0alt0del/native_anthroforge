@@ -12,7 +12,7 @@ UiSection {
     readonly property var resolutionReference: ({target:curve.id,path:["engine_settings","resolution"]})
     readonly property var resolutionState: visible ? App.shortcutPanel.propertyState(resolutionReference,App.shortcutPanel.propertyQueries.versions[resolutionReference.target] || 0) : ({})
     readonly property string samplingReason: visible ? App.authoring.samplingLockReason(curve.id || "",App.shortcutPanel.propertyQueries.versions[curve.id] || 0) : ""
-    title: "Parametric equations"
+    title: "Edit equations"; expanded: false; stateKey: "curve/equations"
     visible: curve.engine === "PARAMETRIC"
     UiNotice { active: panel.visible; text: panel.curve.result?.status === "failed" && !panel.curve.result?.asset ? "Invalid Parametric curve · straight-line placeholder only; consumers require an accepted path" : "" }
     function configure(changes) { App.runtime.run("curve.parametric.configure",{curve:curve.id,changes:changes}); }
@@ -46,26 +46,28 @@ UiSection {
         UiButton { objectName: "addParametricVariable"; text: "+ Variable"; onClicked: { let i=1; while(panel.variables.some(v=>v.name==="v"+i)) ++i; App.runtime.run("curve.parametric.variable.add",{curve:panel.curve.id,name:"v"+i}); } }
     }
     ListView {
-        objectName: "parametricVariables"; Layout.fillWidth: true; Layout.preferredHeight: Math.min(440,count*160)
+        objectName: "parametricVariables"; Layout.fillWidth: true; Layout.preferredHeight: Math.min(350,contentHeight)
         model: panel.variables; clip: true; spacing: 5; ScrollBar.vertical: ScrollBar {}
         delegate: ColumnLayout {
             required property var modelData
-            width: ListView.view.width; height: 155
+            width: ListView.view.width; height: implicitHeight
             RowLayout {
                 Layout.fillWidth: true
                 UiField { Layout.fillWidth: true; text: modelData.name; placeholderText: "Expression name"; onEditingFinished: panel.variable(modelData.id,{name:text}) }
                 UiButton { text: "×"; hint: "Remove variable"; onClicked: App.runtime.run("curve.parametric.variable.remove",{curve:panel.curve.id,variable:modelData.id}) }
             }
+            RowLayout {
+                Layout.fillWidth: true
+                UiQuantityField { id: variableValue; objectName: "parametricVariable"+modelData.id; propertyReference: ({target:panel.curve.id,path:["engine_settings","variables","@"+modelData.id,"value"]}); Layout.fillWidth: true; canonicalValue: App.shortcutPanel.propertyText(propertyReference,App.runtime.state.revision); numericType: modelData.numeric_type; dimension: modelData.dimension; onCanonicalEdited: value => panel.variable(modelData.id,{value:value}) }
+                Label { text: variableValue.unitLabel; color: Theme.muted; Layout.preferredWidth: 20 }
+            }
+            UiSection { title: "Variable definition"; expanded: false
             UiField { Layout.fillWidth: true; text: modelData.label || ""; placeholderText: "Display label (optional)"; onEditingFinished: panel.variable(modelData.id,{label:text}) }
             RowLayout {
                 Layout.fillWidth: true
                 UiCombo { enumLabels:true; objectName: "parametricVariableType"+modelData.id; model: ["REAL","INTEGER"]; currentIndex: model.indexOf(modelData.numeric_type); Layout.fillWidth: true; onActivated: { const changes={numeric_type:currentText}; if(currentText==="INTEGER" && modelData.numeric_type!=="INTEGER" && Number.isInteger(modelData.value)) changes.value=modelData.value; panel.variable(modelData.id,changes); } }
                 UiCombo { enumLabels:true; model: ["SCALAR","LENGTH","ANGLE"]; currentIndex: model.indexOf(modelData.dimension); Layout.fillWidth: true; onActivated: panel.variable(modelData.id,{dimension:currentText}) }
             }
-            RowLayout {
-                Layout.fillWidth: true
-                UiQuantityField { id: variableValue; objectName: "parametricVariable"+modelData.id; propertyReference: ({target:panel.curve.id,path:["engine_settings","variables","@"+modelData.id,"value"]}); Layout.fillWidth: true; canonicalValue: App.shortcutPanel.propertyText(propertyReference,App.runtime.state.revision); numericType: modelData.numeric_type; dimension: modelData.dimension; onCanonicalEdited: value => panel.variable(modelData.id,{value:value}) }
-                Label { text: variableValue.unitLabel; color: Theme.muted; Layout.preferredWidth: 20 }
             }
         }
     }

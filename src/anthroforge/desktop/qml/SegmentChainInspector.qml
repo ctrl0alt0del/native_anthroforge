@@ -20,12 +20,14 @@ UiSection {
         const args = {entity:item.id,index:segmentIndex}; args[key] = value;
         App.authoring.edit("chain.segment", args);
     }
-    NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","spread"]}); objectName:"chainSpread"; label:"Spread · degrees"; value:(panel.chain.spread || 0)*180/Math.PI; onEdited:value=>panel.configure("spread",value*Math.PI/180) }
-    UiCombo { Layout.fillWidth:true; model:["Adjacent bend pairs","Cumulative bends"]; currentIndex:panel.chain.bend_mode==="CUMULATIVE"?1:0; onActivated:panel.configure("bend_mode",currentIndex===1?"CUMULATIVE":"ADJACENT") }
     UiCombo { id:segmentChoice; objectName:"segmentChoice"; Layout.fillWidth:true; model:panel.segments.map((s,i)=>"Segment "+(i+1)) }
     NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","segments","#"+panel.segmentIndex,"length"]}); objectName:"segmentLength"; label:"Length"; length:true; minimum:0; value:panel.segment.length || 0; onEdited:value=>panel.setSegment("length",value) }
     NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","segments","#"+panel.segmentIndex,"radius"]}); objectName:"segmentRadius"; label:"Radius"; length:true; minimum:panel.segment.length>0?0.000001:0; value:panel.segment.radius ?? .05; onEdited:value=>panel.setSegment("radius",value) }
     NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","segments","#"+panel.segmentIndex,"bend"]}); objectName:"segmentBend"; label:"Bend · degrees"; value:(panel.segment.bend || 0)*180/Math.PI; onEdited:value=>panel.setSegment("bend",value*Math.PI/180) }
+    UiSection { title: "Chain settings"; expanded: false
+    NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","spread"]}); objectName:"chainSpread"; label:"Spread · degrees"; value:(panel.chain.spread || 0)*180/Math.PI; onEdited:value=>panel.configure("spread",value*Math.PI/180) }
+    UiCombo { Layout.fillWidth:true; model:["Adjacent bend pairs","Cumulative bends"]; currentIndex:panel.chain.bend_mode==="CUMULATIVE"?1:0; onActivated:panel.configure("bend_mode",currentIndex===1?"CUMULATIVE":"ADJACENT") }
+    }
     UiSection {
         title:"Construction settings"; expanded:false
         Label { text: "Topology is locked by child or surface attachments."; visible: panel.topologyLocked; color: Theme.accent; wrapMode: Text.Wrap; Layout.fillWidth: true }

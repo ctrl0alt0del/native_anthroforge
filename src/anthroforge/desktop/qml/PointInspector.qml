@@ -25,7 +25,7 @@ ColumnLayout {
     }
     UiSection {
         visible: !panel.anchor
-        title: "Anatomical attachment"
+        title: "Anatomical attachment"; expanded: false
         SurfaceSelector { id: surface; objectName: "pointAttachmentSurface" }
         UiButton {
             text: panel.item.binding ? "Rebind Point at cursor" : "Attach Point"

@@ -5,10 +5,11 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: panel
+    signal inspectRequested()
     readonly property var item: App.authoring.state
     readonly property var primitive: item.primitive || {}
     readonly property var curves: item.curves || []
-    readonly property var curve: curves[curveChoice.currentIndex] || {}
+    readonly property var curve: curves[curveChoice.currentIndex] || curves[0] || {}
     readonly property var use: (item.uses || []).find(u => u.curve === curve.id) || {}
     readonly property var points: curve.points || []
     readonly property var point: points[pointChoice.currentIndex] || {}
@@ -28,13 +29,36 @@ ColumnLayout {
         pointChoice.currentIndex=panel.curves[curveIndex].points.findIndex(p=>p.id===selected.point);
     }
     Connections { target: App.authoring; function onChanged() { panel.syncSelection(); } }
-    SegmentChainInspector { visible: panel.primitive.kind === "SEGMENT_CHAIN"; item: panel.item; topologyLocked: panel.topologyLocked }
     UiSection {
-        title: panel.item.standalone ? "Curve" : "Primitive"; stateKey:"primitive/main"
+        title: "Body piece"; visible: !!panel.piece.id
+        UiCombo {
+            visible: panel.curves.length > 1; Layout.fillWidth: true; model: panel.curves; textRole: "name"
+            currentIndex: curveChoice.currentIndex; onActivated: index => curveChoice.currentIndex = index
+        }
+        UiCombo { Accessible.name: "Body cross-section"; enumLabels:true; Layout.fillWidth: true; model: ["BOX","CYLINDER","CAPSULE"]; currentIndex: Math.max(0,model.indexOf(panel.piece.shape)); enabled: !panel.topologyLocked; onActivated: panel.pieceSetting("shape",currentText) }
+        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"width"]}); length: true; label: "Width"; value: panel.piece.width || .1; onEdited: value => panel.pieceSetting("width",value) }
+        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"depth"]}); length: true; label: "Depth"; value: panel.piece.depth || .1; onEdited: value => panel.pieceSetting("depth",value) }
+        UiCheck { text: "Fit entire curve"; checked: panel.piece.fit === undefined || panel.piece.fit; onClicked: panel.pieceSetting("fit",checked) }
+        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"length"]}); length: true; label: "Fixed length"; value: panel.piece.length || 1; enabled: !panel.piece.fit; onEdited: value => panel.pieceSetting("length",value) }
+        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"position"]}); length: true; label: "Position along curve"; value: panel.piece.position || 0; onEdited: value => panel.pieceSetting("position",value) }
+        UiButton { text: "Guide · " + (panel.curve.name || ""); glyph: "curve-points"; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(panel.curve.id) }
+        UiSection { title: "Base topology"; expanded: false
+        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"sides"]}); label: "Radial sides"; value: panel.piece.sides || 16; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.pieceSetting("sides",Math.round(value)) }
+        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"subdivision"]}); label:"Base subdivision"; value:panel.piece.subdivision || 0; decimals:0; minimum:0; maximum:5; enabled:!panel.topologyLocked; onEdited:value=>panel.pieceSetting("subdivision",Math.round(value)) }
+        }
+    }
+    UiButton { visible: panel.topologyLocked; text: "Topology locked · Show blockers"; onClicked: panel.inspectRequested(); flatStyle: true }
+    SegmentChainInspector { visible: panel.primitive.kind === "SEGMENT_CHAIN"; item: panel.item; topologyLocked: panel.topologyLocked }
+    UiCombo {
+        visible: panel.item.editing && panel.primitive.kind === "BODY"; Layout.fillWidth: true
+        Accessible.name: "Editable components"; model: ["Curve points", "Base vertices · Hook assignment"]
+        currentIndex: panel.item.category === "BASE" ? 1 : 0
+        onActivated: App.authoring.setCategory(currentIndex === 1 ? "BASE" : "CURVE")
+    }
+    UiSection {
+        title: panel.item.standalone ? "Curve settings" : "Construction quality"; expanded: false; stateKey:"primitive/quality"
         Label { visible: !panel.item.standalone; text: ({LOFT:"Ordered curve loft",BODY:"Curve-deformed body",SEGMENT_CHAIN:"Segment chain",IMPORTED:"Imported mesh"})[panel.primitive.kind] || ""; color: Theme.text }
-        UiButton { objectName: "editPrimitive"; visible: panel.item.component_editing !== false; text: panel.item.editing ? "Finish editing" : panel.item.standalone ? "Edit Curve" : "Edit Primitive"; checkable: true; checked: panel.item.editing || false; Layout.fillWidth: true; onClicked: App.authoring.setEditing(!panel.item.editing) }
         CurveEngine { objectName: "standaloneEngine"; visible: !!panel.item.standalone; curve: panel.curve; enabled: !panel.topologyLocked }
-        UiCombo { visible: panel.item.editing && panel.primitive.kind === "BODY"; Layout.fillWidth: true; model: ["Curve controls", "Base vertices В· Hook assignment"]; currentIndex: panel.item.category === "BASE" ? 1 : 0; onActivated: App.authoring.setCategory(currentIndex === 1 ? "BASE" : "CURVE") }
         Label { visible: panel.topologyLocked; text: "Topology locked by child or surface attachments"; color: Theme.accent; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","samples"]}); objectName: "primitiveSamples"; visible: !panel.item.standalone && ["BODY","LOFT"].includes(panel.primitive.kind); label: "Samples"; value: panel.primitive.samples || 32; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.primitiveSetting("samples",Math.round(value)) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","strips"]}); visible: panel.primitive.kind === "LOFT"; label: "Across each strip"; value: panel.primitive.strips || 1; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.primitiveSetting("strips",Math.round(value)) }
@@ -122,18 +146,7 @@ ColumnLayout {
             UiButton { text: "Remove point"; enabled: panel.points.length>(panel.curve.closed?3:2); onClicked: App.authoring.edit("point.remove",{entity:panel.item.id,curve:panel.curve.id,point:panel.point.id}) }
         }
     }
-    UiSection {
-        title: "Body piece"; visible: panel.item.editing && !!panel.piece.id
-        UiCombo { enumLabels:true; Layout.fillWidth: true; model: ["BOX","CYLINDER","CAPSULE"]; currentIndex: Math.max(0,model.indexOf(panel.piece.shape)); enabled: !panel.topologyLocked; onActivated: panel.pieceSetting("shape",currentText) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"width"]}); length: true; label: "Width"; value: panel.piece.width || .1; onEdited: value => panel.pieceSetting("width",value) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"depth"]}); length: true; label: "Depth"; value: panel.piece.depth || .1; onEdited: value => panel.pieceSetting("depth",value) }
-        UiCheck { text: "Fit entire curve"; checked: panel.piece.fit === undefined || panel.piece.fit; onClicked: panel.pieceSetting("fit",checked) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"length"]}); length: true; label: "Fixed length"; value: panel.piece.length || 1; enabled: !panel.piece.fit; onEdited: value => panel.pieceSetting("length",value) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"position"]}); length: true; label: "Position along curve"; value: panel.piece.position || 0; onEdited: value => panel.pieceSetting("position",value) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"sides"]}); label: "Radial sides"; value: panel.piece.sides || 16; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.pieceSetting("sides",Math.round(value)) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"subdivision"]}); label:"Base subdivision"; value:panel.piece.subdivision || 0; decimals:0; minimum:0; maximum:5; enabled:!panel.topologyLocked; onEdited:value=>panel.pieceSetting("subdivision",Math.round(value)) }
-    }
-    DeformerStack { visible: !panel.item.standalone; item: panel.item }
+    DeformerStack { pieceId: panel.piece.id || ""; visible: !panel.item.standalone; item: panel.item }
     ThicknessInspector { visible: !panel.item.standalone; item: panel.item; topologyLocked: panel.topologyLocked }
     UiSection {
         title: "Calculation"; stateKey: "primitive/calculation"; expanded: false

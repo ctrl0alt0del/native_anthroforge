@@ -5,21 +5,30 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: panel
+    signal inspectRequested()
     property var adapter: App.shortcutPanel
-    enabled: !App.selection.selectedData.mirror_source
+    enabled: panel.allObjects || !App.selection.selectedData.mirror_source
     property bool allObjects: false
+    property bool affecting: false
+    function chooseScope(scope) {
+        affecting = scope === "affected"
+        allObjects = scope === "project"
+        refresh()
+    }
     property bool choosing: false
     property bool editing: !!adapter.editing.details.id
     spacing: Theme.inset
-    function refresh() { adapter.configure(visible, allObjects, search.text); }
+    function refresh() { adapter.configureScope(visible, allObjects, search.text, affecting); }
     onVisibleChanged: refresh()
     onAllObjectsChanged: refresh()
     Component.onCompleted: refresh()
-    RowLayout {
-        Layout.fillWidth: true
-        UiButton { text: "For selection"; Layout.fillWidth: true; checked: !panel.allObjects; onClicked: panel.allObjects=false }
-        UiButton { text: "Whole project"; Layout.fillWidth: true; checked: panel.allObjects; onClicked: panel.allObjects=true }
+    UiCombo {
+        Layout.fillWidth: true; Accessible.name: "Model control scope"
+        model: ["Owned by selection", "Affecting selection", "Whole project"]
+        currentIndex: panel.allObjects ? 2 : panel.affecting ? 1 : 0
+        onActivated: index => panel.chooseScope(["owned", "affected", "project"][index])
     }
+    Label { text: panel.allObjects ? "Project controls" : (App.selection.selectedData.name || "Select an object"); color: Theme.muted; visible: !panel.editing && !panel.allObjects; Layout.fillWidth: true; elide: Text.ElideMiddle }
     UiField { id: search; visible: !panel.editing; Layout.fillWidth: true; placeholderText: "Search model controls"; onTextChanged: panel.refresh() }
     RowLayout {
         visible: !panel.editing; Layout.fillWidth: true
@@ -47,7 +56,7 @@ ColumnLayout {
     UiSection {
         visible: !panel.editing
         title: "Advanced controls"; stateKey: "shortcuts/advanced"; expanded: false
-        UiButton { text: "New driver"; Layout.fillWidth: true; onClicked: { panel.allObjects=true; panel.adapter.createDriver(); } }
+        UiButton { text: "New driver"; Layout.fillWidth: true; onClicked: { panel.chooseScope("project"); panel.adapter.createDriver(); } }
     }
     ListView {
         id: list; objectName: "shortcutList"; Layout.fillWidth: true; Layout.fillHeight: true
@@ -79,17 +88,17 @@ ColumnLayout {
                 }
                 Label { text: row.label; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.text }
                 UiButton { glyph: "more"; flatStyle: true; hint: "Shortcut options"; onClicked: options.open() }
-                UiButton { objectName: "shortcutStatus_"+row.key; text: row.statusText.startsWith("Failed") ? "!" : row.statusText ? (row.statusText==="Complete" ? "✓" : "◷") : "ⓘ"; hint: row.statusText || "Inspect shortcut"; flatStyle: true; Layout.preferredWidth: 30; onClicked: { panel.adapter.editing.select(row.key); panel.adapter.editing.inspectionView.activate(true); } }
+                UiButton { objectName: "shortcutStatus_"+row.key; text: row.statusText.startsWith("Failed") ? "!" : row.statusText ? (row.statusText==="Complete" ? "✓" : "◷") : "ⓘ"; hint: row.statusText || "Inspect shortcut"; flatStyle: true; Layout.preferredWidth: 30; onClicked: { panel.adapter.editing.select(row.key); panel.inspectRequested(); } }
                 UiMenu {
                     id: options
                     UiMenuItem { text: "Edit shortcut"; onTriggered: panel.adapter.editing.select(row.key) }
-                    UiMenuItem { text: "Inspect shortcut"; onTriggered: { panel.adapter.editing.select(row.key); panel.adapter.editing.inspectionView.activate(true); } }
+                    UiMenuItem { text: "Inspect shortcut"; onTriggered: { panel.adapter.editing.select(row.key); panel.inspectRequested(); } }
                     UiMenuItem { text: "Move up"; onTriggered: panel.adapter.move(row.key,-1) }
                     UiMenuItem { text: "Move down"; onTriggered: panel.adapter.move(row.key,1) }
                     UiMenuItem { text: "Hide from shortcuts"; onTriggered: panel.adapter.hide(row.key) }
                 }
             }
-            Label { visible: panel.allObjects; text: row.ownerLabel + (uniformValue.unitLabel ? " · "+uniformValue.unitLabel : ""); color: Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap; Layout.fillWidth: true }
+            Label { visible: panel.allObjects || panel.affecting; text: row.ownerLabel + (uniformValue.unitLabel ? " · "+uniformValue.unitLabel : ""); color: Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap; Layout.fillWidth: true }
             UiButton {
                 visible: row.kind === "PROPERTY" && row.reason.startsWith("Driven by")
                 text: App.shortcutPanel.propertyState(row.reference, App.shortcutPanel.propertyQueries.versions[row.reference.target] || 0).reason || row.reason
@@ -131,9 +140,9 @@ ColumnLayout {
             UiButton {
                 text: "Show project controls"; Layout.alignment: Qt.AlignHCenter
                 visible: !panel.allObjects && !search.text
-                onClicked: panel.allObjects = true
+                onClicked: panel.chooseScope("project")
             }
         }
     }
-    ShortcutEditor { visible: panel.editing; adapter: panel.adapter.editing; Layout.fillWidth: true; Layout.fillHeight: true }
+    ShortcutEditor { onInspectRequested: panel.inspectRequested(); visible: panel.editing; adapter: panel.adapter.editing; Layout.fillWidth: true; Layout.fillHeight: true }
 }

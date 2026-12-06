@@ -6,6 +6,7 @@ ScrollView {
     id: editor
     required property var adapter
     property var details: adapter.details
+    signal inspectRequested()
     property string purpose: ""
     property string inputFormula: ""
     property string targetFormula: ""
@@ -117,7 +118,7 @@ ScrollView {
         onClicked: fitting.initialize()
     }
     ShortcutPropertyValue { visible: editor.details.kind === "PROPERTY"; adapter: editor.adapter; details: editor.details; Layout.fillWidth: true }
-    ShortcutInspection { objectName: "shortcutInspection"; Layout.fillWidth: true; adapter: editor.adapter.inspectionView }
+    UiButton { text: "Inspect shortcut"; Layout.fillWidth: true; onClicked: editor.inspectRequested() }
     UiButton { visible: editor.details.kind === "DRIVER"; text: "Delete driver"; hint: "Remove this driver and its formulas; retain current target values"; onClicked: editor.adapter.removeDriver() }
     ColumnLayout {
         visible: !!editor.purpose; Layout.fillWidth: true

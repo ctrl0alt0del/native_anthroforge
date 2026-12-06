@@ -5,23 +5,18 @@ import QtQuick.Layouts
 
 UiScrollView {
     id: pane
+    signal reportRequested(string report)
     readonly property var state: App.skinPanel.state
     readonly property var readiness: App.skinPanel.readiness
     contentWidth: availableWidth
     function change(section,key,value) { const values={}; values[key]=value; App.runtime.run("skin.configure",{section:section,values:values}); }
     function editTopologyBudget() {
-        contentItem.contentY = Math.max(0, Math.min(topologySettings.y, contentHeight - availableHeight));
+        stageSettings.expanded = true
+        contentItem.contentY = Math.max(0, Math.min(topologySettings.mapToItem(contentItem.contentItem,0,0).y, contentHeight - availableHeight));
         topologySettings.focusCount();
     }
     ColumnLayout {
         width: pane.availableWidth; spacing: Theme.gap
-        Label { text: "Final Skin"; color: Theme.text; font.pixelSize:16; font.bold:true }
-        UiCheck {
-            objectName:"skinFinalMode"; text:"Update final skin"; Layout.fillWidth:true
-            checked:pane.state.update_mode === "FINAL"
-            hint:"Off: update Draft after anatomy edits. On: update the final pipeline."
-            onClicked:App.runtime.run("skin.update_mode",{mode:checked ? "FINAL" : "DRAFT"})
-        }
         Label {
             objectName:"skinConfigurationState"; Layout.fillWidth:true
             text:pane.state.configuration_state || ""; color:Theme.muted
@@ -37,16 +32,17 @@ UiScrollView {
         }
         UiButton {
             objectName:"skinRetry"; text:"Retry skin update"; Layout.fillWidth:true
-            enabled:!!pane.state.pipeline?.can_retry
+            visible:!!pane.state.pipeline?.can_retry; enabled:visible
             onClicked:App.runtime.run("skin.retry",{})
         }
-        UiButton { objectName:"skinBuild"; text:"Build Skin"; Layout.fillWidth:true; enabled:pane.readiness.build.available; hint:pane.readiness.build.reason; onClicked:App.runtime.run("skin.build",{}) }
+        UiButton { objectName:"skinBuild"; primary:true; text:"Build Skin"; Layout.fillWidth:true; enabled:pane.readiness.build.available; hint:pane.readiness.build.reason; onClicked:App.runtime.run("skin.build",{}) }
+        Label { text: "After anatomy edits, update"; color: Theme.muted }
         UiCombo {
-            objectName:"skinDisplay"; Layout.fillWidth:true; textRole:"label"; valueRole:"id"
-            model:[{id:"AUTO",label:"Follow Draft / Final mode"},{id:"TOPOLOGY",label:"Show topology"},{id:"FINAL",label:"Show final skin"},{id:"NONE",label:"Hide skin"}]
-            currentIndex:indexOfValue(pane.state.display || "AUTO")
-            onActivated:App.runtime.run("workspace.update",{skin_display:currentValue})
+            objectName: "skinFinalMode"; Layout.fillWidth: true
+            model: ["Draft skin","Final skin"]; currentIndex: pane.state.update_mode === "FINAL" ? 1 : 0
+            onActivated: index => App.runtime.run("skin.update_mode",{mode:index ? "FINAL" : "DRAFT"})
         }
+        UiSection { id: stageSettings; title: "Topology and stage settings"; expanded: false
         SkinTopologySettings { id:topologySettings; settings:pane.state.topology_settings; onEdited:(key,value)=>pane.change("topology_settings",key,value) }
         SkinTopologyContributorSettings {
             contributor:pane.state.contributor || ({})
@@ -65,8 +61,11 @@ UiScrollView {
             enabled:pane.readiness.update.available; hint:pane.readiness.update.reason
             onClicked:App.runtime.run("skin.evaluate",{})
         }
-        SkinFits { adapter: App.skinPanel.fits }
-        SkinReports { reports:pane.state.reports || ({}) }
+        }
+        UiSection { title: "Saved fits"; expanded: false
+            SkinFits { adapter: App.skinPanel.fits; onInspectRequested: pane.reportRequested("Fit") }
+        }
+        UiButton { text: "Inspect skin report"; Layout.fillWidth: true; onClicked: pane.reportRequested("Skin") }
         SkinExport { }
     }
 }

@@ -28,20 +28,22 @@ ColumnLayout {
     UiButton { objectName:"fiberRebindAll"; text:"Rebind all points"; hint:"Recapture current positions on their existing targets"; onClicked:App.runtime.run("construction.curve.rebind",{curve:panel.curve.id}) }
     UiButton { objectName:"fiberReviewPins"; text:"Review pin repairs"; onClicked:App.issuePanel.reviewPins(panel.curve.id) }
     UiCheck { objectName:"fiberSupportsAutomatic"; text:"Automatic supports"; checked:panel.policy.automatic; onClicked:panel.update({automatic:checked}); hint:"Extra surfaces that deform the Fiber; routing obstacles are configured separately" }
-    SurfaceSelector { id:choice; Layout.fillWidth:true }
-    RowLayout {
-        Layout.fillWidth:true
-        UiButton { text:"Include"; enabled:!!choice.current.ready; onClicked:panel.override("included") }
-        UiButton { text:"Exclude"; enabled:!!choice.current.ready; onClicked:panel.override("excluded") }
-    }
     ListView {
         Layout.fillWidth:true; Layout.preferredHeight:Math.min(contentHeight,180)
         clip:true; model:panel.rows; ScrollBar.vertical:ScrollBar {}
         delegate:RowLayout {
             required property var modelData
             width:ListView.view.width; spacing:Theme.gap
-            Label { Layout.fillWidth:true; text:modelData.mode+" · "+modelData.target+" · "+modelData.role; elide:Text.ElideMiddle; color:Theme.muted; ToolTip.visible:hovered.hovered; ToolTip.text:text; HoverHandler { id:hovered } }
+            Label { Layout.fillWidth:true; text:modelData.mode+" · "+(App.selection.objectRecord(modelData.target).name || modelData.target)+" · "+modelData.role; elide:Text.ElideMiddle; color:Theme.muted; ToolTip.visible:hovered.hovered; ToolTip.text:text; HoverHandler { id:hovered } }
             UiButton { text:"Remove"; onClicked:panel.remove(modelData) }
         }
+    }
+    UiSection { title: "Change support overrides"; expanded: false
+    SurfaceSelector { id:choice; Layout.fillWidth:true }
+    RowLayout {
+        Layout.fillWidth:true
+        UiButton { text:"Include"; enabled:!!choice.current.ready; onClicked:panel.override("included") }
+        UiButton { text:"Exclude"; enabled:!!choice.current.ready; onClicked:panel.override("excluded") }
+    }
     }
 }

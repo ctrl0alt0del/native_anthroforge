@@ -12,11 +12,6 @@ UiSection {
     title: "Constraints"; expanded: false
     hint: "Fixed cores are exact; feathered surroundings are soft. Structural shell backing remains exact."
     function change(key,value) { const changes={}; changes[key]=value; App.runtime.run("tissue.constraint.update",{target:item.id,constraint:focused,changes:changes}); }
-    RowLayout {
-        Layout.fillWidth: true
-        UiCombo { id: mask; objectName: "tissueRegionMask"; Layout.fillWidth: true; model: panel.masks }
-        UiButton { objectName: "tissueRegionAdd"; text: "Add"; enabled: !!mask.currentText; onClicked: panel.focused=App.runtime.run("tissue.constraint.add",{target:panel.item.id,mask:mask.currentText}) || "" }
-    }
     UiField { id: search; objectName: "tissueRegionSearch"; Layout.fillWidth: true; placeholderText: "Find a region…"; visible: (panel.item.constraints?.length || 0)>0 }
     ListView {
         id: regions; objectName: "tissueRegionList"; Layout.fillWidth: true
@@ -30,10 +25,17 @@ UiSection {
             onClicked: panel.focused=modelData.id
         }
     }
+    UiSection { title: "Add constraint"; expanded: false
+    RowLayout {
+        Layout.fillWidth: true
+        UiCombo { id: mask; objectName: "tissueRegionMask"; Layout.fillWidth: true; model: panel.masks }
+        UiButton { objectName: "tissueRegionAdd"; text: "Add"; enabled: !!mask.currentText; onClicked: panel.focused=App.runtime.run("tissue.constraint.add",{target:panel.item.id,mask:mask.currentText}) || "" }
+    }
+    }
     ColumnLayout {
         visible: !!panel.selected; Layout.fillWidth: true; spacing: Theme.gap
         UiCombo { enumLabels:true; objectName: "tissueRegionMode"; Layout.fillWidth: true; model: ["FIXED","SOFT"]; currentIndex: model.indexOf(panel.selected?.mode); onActivated: panel.change("mode",currentText) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["constraints","@"+(panel.selected?.id || ""),"strength"]}); label: "Soft strength"; value: panel.selected?.strength || 0; onEdited: value=>panel.change("strength",value) }
+        NumericSetting { propertyReference: ({target:panel.item.id,path:["constraints","@"+(panel.selected?.id || ""),"strength"]}); label: "Soft strength"; visible: panel.selected?.mode === "SOFT"; value: panel.selected?.strength || 0; onEdited: value=>panel.change("strength",value) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["constraints","@"+(panel.selected?.id || ""),"feather"]}); label: "Feather"; value: panel.selected?.feather || 0; onEdited: value=>panel.change("feather",value) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["constraints","@"+(panel.selected?.id || ""),"offset"]}); label: "Normal offset"; length: true; value: panel.selected?.offset || 0; onEdited: value=>panel.change("offset",value) }
         UiSection {

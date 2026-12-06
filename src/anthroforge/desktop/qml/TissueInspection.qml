@@ -12,18 +12,21 @@ UiSection {
     readonly property var selectedStage: (state.stages || []).find(s => s.stage === (state.stage || "final"))
     readonly property bool hasMesh: !!selectedStage && selectedStage.available && selectedStage.kind === "MESH" && !selectedStage.empty
     function change(stage,reference,mode) { tools.configure(stage,reference,mode); }
+    Label { text: "Stage"; color: Theme.muted }
     UiCombo {
         objectName: "tissueInspectStage"; Layout.fillWidth: true; textRole: "label"; model: panel.options
         currentIndex: Math.max(0,model.findIndex(s=>s.stage===panel.state.stage))
         hint: "Compare the base, inflated and stacked shapes. This changes only the view."
         onActivated: panel.change(model[currentIndex].stage,panel.state.reference,panel.state.mode)
     }
+    Label { text: "Compare with"; color: Theme.muted }
     UiCombo {
         objectName: "tissueInspectReference"; Layout.fillWidth: true; textRole: "label"; enabled: !!panel.state.stage
         model: [{stage:"",label:"No comparison"}].concat((panel.state.stages || []).filter(s=>s.available))
         currentIndex: Math.max(0,model.findIndex(s=>s.stage===panel.state.reference))
         onActivated: panel.change(panel.state.stage,model[currentIndex].stage,panel.state.mode)
     }
+    Label { text: "Display"; color: Theme.muted }
     UiCombo {
         objectName: "tissueInspectMode"; Layout.fillWidth: true; model: ["Overlay","Displacement"]
         enabled: !!panel.state.stage && !!panel.state.reference

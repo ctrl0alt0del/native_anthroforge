@@ -6,7 +6,7 @@ The 0.4.8 workbench organizes commands by task and shows the active tool's next 
 
 The workbench toolbar sits below **File**, **Edit**, **View**, and **Help**. It
 groups **Create**, **Surface tools**, **Inspect**, and **Model controls** above
-the viewport.
+the viewport. The guide to [Properties and contextual tools](workbench_properties.md) follows the pelvic pieces and shared shoulder Hook through the redesigned panels.
 
 | Work | Location |
 | --- | --- |
@@ -17,8 +17,8 @@ the viewport.
 | Move, rotate, or scale | Labeled tools above the viewport for eligible selections. The existing mouse-transform shortcuts open a gesture with Apply and Cancel. |
 | Camera views, saved cameras, grid, X-ray, and overlays | **View** and **View options** above the viewport |
 | Guide layers, boundary paint, and final skin | **Surface tools**. While painting, the active strip shows the drawing layer and next action. |
-| Object shaping, geometry findings, dependencies, and point explanations | **Properties** and its **Details** action. Surface ruler and measurements are under **Inspect**. |
-| Exposed properties and drivers | **Model controls**, with **For selection** and **Whole project**. A selection without controls links directly to project controls. **Advanced controls** contains driver creation. |
+| Object shaping, geometry findings, dependencies, and point explanations | **Properties** and its **Inspect** action below the viewport. Surface ruler and measurements are under **Inspect**. |
+| Exposed properties and drivers | **Model controls**, with **Owned by selection**, **Affecting selection** and **Whole project**. A selection without controls links directly to project controls. **Advanced controls** contains driver creation. |
 | Adding a group or grouping the root | **Object groups** menu in the Anatomy outliner |
 | Jobs, issues, or recent operation details | Bottom strip. **View** also opens Activity and Issues. |
 | Attachments, update policy, and recalculation | **Calculation** in the bottom strip |
@@ -41,18 +41,18 @@ editor** hides document navigation without changing the anatomical workspace.
 ## Context editors
 
 Tissues start with inflation and principal dimensions. Boundary/taper, control-point
-position and preview editing have their own disclosures. Existing smoothing, cropping,
+position and profile stations have their own disclosures. Preview opens Accept and Cancel under the viewport. Existing smoothing, cropping,
 relaxation, fields, constraints and stacking remain in Shape. **Source & settings**
-contains naming, classification, presets, source replacement, source editing and
+contains classification, presets, source replacement and
 independence. Preview/cancel remains available; it is not a prerequisite for direct edits.
 
-Curves start with their engine and editing controls. Fiber supports, pin workflows and
+Shared curves show their consumers and an action to build a body along the guide. Fiber supports, pin workflows and
 display radius remain available under **Fiber supports**. Source use, conversion and
 creation actions follow the primary editor. Ordinary construction transforms and
 parenting are grouped under **Transform & relationships**. Fibers retain their transform
 restriction. Hook/lattice transforms and following have a separate disclosure.
 
-SCPs start with primitive controls. Transform, Attachment, display/evaluation, duplication,
+SCPs open on Geometry, beside Transform and Bindings. Transform, Attachment, display/evaluation, duplication,
 deletion, deformers, replacement, splitting and mirroring retain their existing operations.
 Mirrors are read-only and offer **Select source** on every context page. Images retain
 assignment, dimensions, presentation, calibration and parenting controls. Surfaces retain

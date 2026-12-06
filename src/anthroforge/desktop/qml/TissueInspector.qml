@@ -5,6 +5,8 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: panel
+    readonly property alias previewEditor: inflationDraft
+    readonly property alias fieldEditor: fields
     readonly property var selected: App.selection.selectedData
     readonly property var item: selected.tissue_settings || ({})
     property string partId: "main"
@@ -21,12 +23,6 @@ ColumnLayout {
         Layout.fillWidth: true
         UiCombo { objectName: "tissuePart"; visible: model.length>1; Layout.fillWidth: true; textRole: "label"; model: (panel.item.parts || []).map((p,i)=>({id:p.id,label:i ? "Branch "+i : "Main"})); currentIndex: Math.max(0,model.findIndex(p=>p.id===panel.partId)); onActivated: panel.partId=model[currentIndex].id }
         UiCombo { objectName: "tissueSide"; visible: panel.item.both_sides || false; Layout.fillWidth: true; model: ["Side A","Side B"]; currentIndex: panel.side==="b" ? 1 : 0; onActivated: panel.side=currentIndex===1 ? "b" : "a" }
-    }
-    NameEdit {
-        objectName: "tissueName"; Layout.fillWidth: true; Accessible.name: "Tissue name"
-        targetId: panel.selected.is_tissue ? panel.selected.id : ""
-        modelName: panel.selected.name || ""
-        onRenameRequested: (target, name) => App.selection.rename(target, name, "object")
     }
     UiSection {
         title: "Inflation"; stateKey:"tissue/inflation"
@@ -55,7 +51,7 @@ ColumnLayout {
         UiCheck { objectName: "tissueBothSides"; visible: panel.muscleMode; text: "Two-sided envelope"; checked: panel.item.both_sides || false; onClicked: panel.configure("both_sides",checked) }
         TissueSideCopy { visible: panel.muscleMode && panel.item.both_sides; enabled: !inflationDraft.editing; target: panel.selected.id || ""; part: panel.part.id || "main"; multipleParts: (panel.item.parts || []).length>1 }
     }
-    UiSection { title:"Preview inflation edits"; stateKey:"tissue/preview"; expanded:false
+    ColumnLayout { Layout.fillWidth: true
         TissueInflationDraft { id: inflationDraft; target: panel.selected.id || ""; part: panel.part.id || "main"; side: panel.side; inflation: panel.part[panel.side]?.inflation || ({}) }
 
     }
@@ -67,7 +63,7 @@ ColumnLayout {
     TissueSmoothing { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"smoothing"]}); visible: panel.muscleMode; settings: panel.part[panel.side]?.smoothing || ({}); diagnostic: panel.item.diagnostics?.find(d=>d.stage==="rest" && d.part===panel.part.id && d.side===panel.side); onEdited: (key,value)=>{const changes={}; changes[key]=value; App.runtime.run("tissue.smoothing",{target:panel.selected.id,part:panel.part.id,side:panel.side,changes:changes});} }
     TissueRelaxation { item: panel.item; supported: !panel.muscleMode }
     TissueRegions { item: panel.item; masks: panel.selected.tissue_masks || [] }
-    TissueFields { item: panel.item }
+    TissueFields { id: fields; item: panel.item }
     UiSection {
         title: "Evaluation"; expanded:false; stateKey:"tissue/evaluation"
         NumericSetting { propertyReference: ({target:panel.selected.id,path:["resolution"]}); label: "Surface resolution"; decimals: 0; value: panel.item.resolution || 24; onEdited: value => panel.configure("resolution",Math.round(value)) }
@@ -78,6 +74,7 @@ ColumnLayout {
         text: panel.selected.geometryLabel || ""
         visible: !!text; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap
     }
+    UiButton { objectName: "editTissueSource"; text: "Edit source · " + (App.selection.objectRecord(panel.item.source || "").name || "construction"); glyph: "curve-points"; Layout.fillWidth: true; onClicked: App.construction.editConstruction(panel.item.source) }
     UiSection { title:"Source & settings"; stateKey:"tissue/source"; expanded:false
     UiButton { objectName:"retargetTissueSource"; text:"Change source…"; Layout.fillWidth:true; enabled:App.tissueRetarget.eligibility.start?.available || false; hint:App.tissueRetarget.eligibility.start?.reason || "Choose new attached construction and review affected settings."; onClicked:App.tissueRetarget.choose(panel.selected.id) }
     UiSection {
@@ -85,7 +82,7 @@ ColumnLayout {
         UiCombo { objectName:"tissueApplyPreset"; Layout.fillWidth:true; model:panel.selected.tissue_presets || []; textRole:"name"; valueRole:"id"; currentIndex:Math.max(0,model.findIndex(p=>p.id===panel.item.preset)); hint:"Start from a preset configuration. Resets inflation, relaxation and preset-owned constraints.
 Custom fields, regions and source stay unchanged."; onActivated:App.runtime.run("tissue.preset.apply",{target:panel.selected.id,preset:currentValue}) }
     }
-    UiButton { objectName: "editTissueSource"; text: "Edit construction"; glyph: "curve-points"; Layout.fillWidth: true; onClicked: App.construction.editConstruction(panel.item.source) }
+
     UiButton { objectName: "tissueMakeIndependent"; text: "Make source independent"; Layout.fillWidth: true; onClicked: App.runtime.run("consumer.make_independent",{entity:panel.selected.id}) }
     UiField {
         id: classification; objectName: "tissueClassification"; Layout.fillWidth: true

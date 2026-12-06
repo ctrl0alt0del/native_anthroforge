@@ -29,6 +29,10 @@ ColumnLayout {
         activated(surface);
         synchronize();
     }
+    Label {
+        visible: !!chooser.target; text: "Current · " + (chooser.rows.find(r=>r.id === chooser.target && r.role === chooser.role)?.name || chooser.target)
+        color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap
+    }
     UiField { id: search; Layout.fillWidth: true; placeholderText: "Search anatomical surfaces"; Accessible.name: "Search anatomical surfaces" }
     UiCombo {
         id: choice; objectName: "surfaceRoleChoice"; Layout.fillWidth: true

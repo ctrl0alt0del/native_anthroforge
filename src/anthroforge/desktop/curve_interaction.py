@@ -73,6 +73,24 @@ class CurveInteraction(QObject):
         self.preview = preview if 1e-4 < preview.get("parameter", 0) < 1 - 1e-4 else {}
         self.changed.emit()
 
+    @Slot("QVariantList", "QVariantList", result="QVariantMap")
+    def splitPreview(self, origin, direction):
+        if self.query and self.context == authoring_state.cache_key(self.editor):
+            return self.query.closest(origin, direction)
+        return {}
+
+    @Slot(str, str, int, float, result=bool)
+    def splitBody(self, entity, curve, segment, parameter):
+        controller = self.editor.controller
+        if entity != controller.selection or controller.selection_view.selectedData.get("readonly"):
+            return False
+        args = dict(entity=entity, curve=curve, segment=segment, parameter=parameter)
+        result = controller.run("scp.split_at", args)
+        if result:
+            self.editor.setEditing(False)
+            controller.selection_view.select(result["controls"][0])
+        return bool(result)
+
     @Slot(result=bool)
     def insert(self):
         if not self.preview or self.context != authoring_state.cache_key(self.editor):

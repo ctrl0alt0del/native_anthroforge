@@ -32,6 +32,7 @@ ColumnLayout {
         onScrubbingChanged: panel.scaleBasis=scrubbing ? App.runtime.run("tissue.profile.scaled",{profile:panel.profile,factor:1}) : null
         onEdited: value=>panel.scale(value)
     }
+    UiSection { title: "Profile stations"; expanded: false
     Repeater {
         model: 4
         ColumnLayout {
@@ -40,6 +41,7 @@ ColumnLayout {
             NumericSetting { propertyReference: panel.propertyRef("depths",index); label: "Station "+(index+1)+" · depth"; length: true; value: panel.profile.depths?.[index] || 0; onEdited: value=>panel.station("depths",index,value) }
             NumericSetting { propertyReference: panel.propertyRef("peaks",index); label: "Station "+(index+1)+" · peak"; value: panel.profile.peaks?.[index] ?? 0.5; onEdited: value=>panel.station("peaks",index,value) }
         }
+    }
     }
     NumericSetting { propertyReference: panel.propertyRef("roundness"); label: "Roundness"; value: panel.profile.roundness ?? 1; onEdited: value=>panel.change("roundness",value) }
     UiButton { objectName: "tissueProfileReset"; text: "Reset profile from amount"; Layout.fillWidth: true; onClicked: panel.resetRequested() }

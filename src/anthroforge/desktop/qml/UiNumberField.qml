@@ -95,6 +95,8 @@ UiField {
         onReleased: { if(moved) field.finishScrub(); else field.beginText(); }
         onCanceled: field.cancelEdit()
     }
+    Keys.onMenuPressed: event => { if (propertyReference?.target) { propertyMenu.popup(); event.accepted = true } }
+    Keys.onSpacePressed: event => { beginText(); event.accepted = true }
     ContextMenu.onRequested: position => { if (field.propertyReference?.target) propertyMenu.popup(position.x, position.y) }
     TapHandler { acceptedButtons: Qt.RightButton; enabled: !!field.propertyReference?.target; onTapped: propertyMenu.popup() }
     UiMenu {

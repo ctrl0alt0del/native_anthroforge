@@ -33,6 +33,7 @@ COMMANDS = (
     edit("scp.origin", operations.move_origin),
     edit("attachments.enable", operations.toggle_attachments, project_scope=True),
     edit("primitive.create", primitives.create),
+    edit("scp.split_at", scp_splitting.split_at),
     edit("scp.split", scp_splitting.split),
     edit("scp.mesh.replace.apply", mesh_replacement.apply),
     edit("primitive.update", primitives.update),

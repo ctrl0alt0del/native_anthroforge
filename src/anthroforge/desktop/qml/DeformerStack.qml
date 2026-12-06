@@ -5,24 +5,10 @@ import QtQuick.Layouts
 
 UiSection {
     id: panel
+    property string pieceId: ""
     property var item: ({})
-    title: "Deformers"; stateKey: "primitive/deformers"; expanded: false
+    title: "Deformers" + ((item.deformers || []).length ? " (" + item.deformers.length + ")" : ""); stateKey: "primitive/deformers"; expanded: false
     hint: item.stable_geometry_members === false ? "Edit cage points for local deformation of a Segment Chain." : "Select points in Edit Primitive to bind a Hook to a selection."
-    RowLayout {
-        UiButton { text: "Add Hook"; onClicked: App.authoring.addDeformer("HOOK"); Layout.fillWidth: true }
-        UiButton { text: "Add Lattice"; visible: !panel.item.is_control; onClicked: App.authoring.addDeformer("LATTICE"); Layout.fillWidth: true }
-    }
-    UiSection {
-        title: "Add Shrinkwrap"; expanded: false; visible: !panel.item.is_control
-        SurfaceSelector {
-            onActivated: surface => App.authoring.edit("shrinkwrap.add", {target:{owner:panel.item.id},surface:{target:surface.id,role:surface.role}})
-        }
-    }
-    RowLayout {
-        visible: !panel.item.is_control
-        UiButton { text:"Add Subdivision"; onClicked:App.authoring.edit("modifier.add",{entity:panel.item.id,kind:"SUBDIVISION"}) }
-        UiButton { text:"Add Displacement"; onClicked:App.authoring.edit("modifier.add",{entity:panel.item.id,kind:"DISPLACE"}) }
-    }
     Repeater {
         model: panel.item.deformers || []
         ColumnLayout {
@@ -44,7 +30,8 @@ UiSection {
                 UiCheck { text: bindingPanel.binding.kind; checked: bindingPanel.binding.enabled; onClicked: bindingPanel.set("enabled",checked) }
                 UiButton { visible:!!bindingPanel.binding.control || !!bindingPanel.binding.shrinkwrap; text: bindingPanel.controlName; flatStyle: true; Layout.fillWidth: true; onClicked: App.selection.select(bindingPanel.binding.shrinkwrap?.surface.target || bindingPanel.binding.control) }
             }
-            Label { text: bindingPanel.binding.target.stage + (bindingPanel.binding.target.component ? " · defining curve/piece" : ""); color: Theme.muted; font.pixelSize: 10 }
+            Label { text: ({BASE:"Base piece · before guide bend", GEOMETRY:"Generated geometry", CURVE:"Guide curve", LATTICE:"Cage points"})[bindingPanel.binding.target.stage] || bindingPanel.binding.target.stage; color: Theme.muted; font.pixelSize: 10 }
+            UiSection { title: "Binding settings"; expanded: false
             NumericSetting { propertyReference: ({target:panel.item.id,path:["deformers","@"+bindingPanel.binding.id,"strength"]}); visible:bindingPanel.binding.kind!=="SUBDIVISION"; label: "Strength"; value: bindingPanel.binding.strength; onEdited: value => bindingPanel.set("strength",value) }
             ShrinkwrapSettings { binding: bindingPanel.binding; visible: !!bindingPanel.binding.shrinkwrap }
             NumericSetting { propertyReference: ({target:panel.item.id,path:["deformers","@"+bindingPanel.binding.id,"subdivision"]}); visible:bindingPanel.binding.kind==="SUBDIVISION"; label:"Simple subdivision levels"; decimals:0; minimum:0; maximum:5; value:bindingPanel.binding.subdivision || 0; onEdited:value=>App.authoring.edit("modifier.update",{binding:bindingPanel.binding.id,levels:Math.round(value)}) }
@@ -72,12 +59,35 @@ UiSection {
                 UiNumberField { id: selectedWeight; value: 1; live: false; minimum: 0; maximum: 1; Accessible.name: "Selected weight"; Layout.fillWidth: true; onEdited: number=>value=number }
                 UiButton { text: "Set selected weight"; onClicked: App.authoring.weights(bindingPanel.binding.id,selectedWeight.value) }
             }
-            UiField { visible:bindingPanel.binding.kind!=="SUBDIVISION" && panel.item.stable_geometry_members !== false; Layout.fillWidth: true; placeholderText: "Influence weights, comma separated"; text: bindingPanel.binding.weights.join(", "); onEditingFinished: bindingPanel.set("weights",text.trim()?text.split(",").map(Number):[]) }
+            WeightValues { visible:bindingPanel.binding.kind!=="SUBDIVISION" && panel.item.stable_geometry_members !== false; values: bindingPanel.binding.weights || []; bulkLabel: "Influence weights, comma separated"; onEdited: weights => bindingPanel.set("weights",weights) }
             RowLayout {
                 UiButton { text: "Up"; onClicked: bindingPanel.reorder(-1) }
                 UiButton { text: "Down"; onClicked: bindingPanel.reorder(1) }
                 UiButton { text: "Remove binding"; Layout.fillWidth: true; onClicked: App.authoring.edit("deformer.remove",{binding:bindingPanel.binding.id}) }
             }
+            }
         }
+    }
+    UiSection {
+        title: "Add deformer or modifier…"; expanded: false
+        UiButton {
+            text: "Lattice on base piece"; visible: !!panel.pieceId; Layout.fillWidth: true
+            hint: "Shape this piece before the guide bends it"; onClicked: App.authoring.addBaseLattice(panel.pieceId)
+        }
+    RowLayout {
+        UiButton { text: "Add Hook"; onClicked: App.authoring.addDeformer("HOOK"); Layout.fillWidth: true }
+        UiButton { text: "Geometry lattice"; visible: !panel.item.is_control; onClicked: App.authoring.addDeformer("LATTICE"); Layout.fillWidth: true }
+    }
+    UiSection {
+        title: "Add Shrinkwrap"; expanded: false; visible: !panel.item.is_control
+        SurfaceSelector {
+            onActivated: surface => App.authoring.edit("shrinkwrap.add", {target:{owner:panel.item.id},surface:{target:surface.id,role:surface.role}})
+        }
+    }
+    RowLayout {
+        visible: !panel.item.is_control
+        UiButton { text:"Add Subdivision"; onClicked:App.authoring.edit("modifier.add",{entity:panel.item.id,kind:"SUBDIVISION"}) }
+        UiButton { text:"Add Displacement"; onClicked:App.authoring.edit("modifier.add",{entity:panel.item.id,kind:"DISPLACE"}) }
+    }
     }
 }

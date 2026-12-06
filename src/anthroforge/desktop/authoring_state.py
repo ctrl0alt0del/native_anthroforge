@@ -23,6 +23,7 @@ def data(editor):
     result = projected_item(item, control is not None)
     result["is_control"] = control is not None
     if control:
+        result["bindings"] = control_bindings(session.document, control.id)
         result["trs"] = session.engine.decompose(control.matrix)
     result["editing"] = editor.editing
     result["category"] = editor.category
@@ -89,6 +90,7 @@ def construction_data(entity, session):
 
     result = editing_capabilities(entity)
     result["topology_dependents"] = topology_locks(session.document, entity.id) if entity else []
+    result["split_reason"] = split_reason(session, entity)
     result["standalone"] = isinstance(entity, Curve)
     result["curves"] = editor_curves(entity)
     result["uses"] = uses(session, entity)
@@ -186,3 +188,41 @@ def read_only_selection(editor):
         (ref["part"] in READ_ONLY_PARTS or ref.get("readonly")) and component_key(ref) in chosen
         for ref, _, _ in editor.rows
     )
+
+
+def split_reason(session, entity):
+    from anthroforge.application.scp_splitting import require_splittable
+
+    definition = getattr(entity, "primitive", None)
+    if definition is None or definition.kind != "BODY":
+        return "Select a curve-deformed body."
+    try:
+        require_splittable(session, session.document.entity(entity.id), definition)
+    except ValueError as error:
+        return str(error)
+    return ""
+
+
+def control_bindings(document, key):
+    return [
+        dict(owner=item.id, name=item.name, role=binding_role(document, binding))
+        for item in (*document.entities, *document.controls)
+        for binding in item.deformers if binding.control == key
+    ]
+
+
+def binding_role(document, binding):
+    from anthroforge.application.membership import resolve
+
+    stage = binding.target.stage
+    if stage != "CURVE":
+        stages = {"BASE": "Base piece · before guide bend", "LATTICE": "Cage points"}
+        return stages.get(stage, "Generated geometry")
+    curve = document.object(binding.target.component)
+    resolved = resolve(binding, curve)
+    points = {index // 3 for index in resolved.indices}
+    if resolved.restrict and points == {0}:
+        return "Guide start"
+    if resolved.restrict and points == {len(curve.points) - 1}:
+        return "Guide end"
+    return "Guide points" if resolved.restrict else "Entire guide"

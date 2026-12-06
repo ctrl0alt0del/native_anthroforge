@@ -12,19 +12,26 @@ def selected_rows(editor):
     return [row for row in editor.rows if authoring_state.component_key(row[0]) in editor.selection]
 
 
-def add_deformer(editor, kind):
+def add_deformer(editor, kind, piece=""):
     controller = editor.controller
     if not controller.selection:
         return
     controller.run("begin", {})
     try:
         control = create_control(editor, kind)
-        bind_selection(editor, control, kind)
+        bind_created_control(editor, control, kind, piece)
         controller.run("commit", {})
         controller.selection_view.select(control)
     except Exception as error:
         controller.run("cancel", {})
         report_error(controller, error)
+
+
+def bind_created_control(editor, control, kind, piece):
+    if not piece:
+        return bind_selection(editor, control, kind)
+    target = dict(owner=editor.controller.selection, stage="BASE", component=piece)
+    editor.controller.session.command("deformer.add", control=control, target=target)
 
 
 def create_control(editor, kind):

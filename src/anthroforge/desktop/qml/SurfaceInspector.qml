@@ -8,8 +8,9 @@ ColumnLayout {
     readonly property var item: ["SURFACE","MEMBRANE"].includes(App.selection.selectedData.kind) ? App.authoring.state : ({})
     Layout.fillWidth: true; spacing: Theme.gap
     function setting(key,value) { const args={target:item.id}; args[key]=value; App.runtime.run("surface.update",args); }
+    SurfaceSources { item: panel.item }
     UiSection {
-        title: "Curve surface"
+        title: "Surface shape"
         Label { text: panel.item.kind === "PATCH" ? "Closed boundary patch" : panel.item.kind === "BRANCHED" ? "Branched open loft" : "Ordered curve loft"; color: Theme.muted }
         UiCheck { objectName: "surfaceExact"; text: "Preserve evaluated corners"; checked: panel.item.exact ?? true; onClicked: panel.setting("exact",checked) }
         UiCheck { objectName: "surfaceFlip"; text: "Flip normals"; checked: panel.item.flip || false; onClicked: panel.setting("flip",checked) }
@@ -20,6 +21,5 @@ ColumnLayout {
         NumericSetting { visible: panel.item.kind === "PATCH"; label: "Patch resolution"; value: panel.item.patch_resolution || 4; decimals: 0; onEdited: value => panel.setting("patch_resolution",Math.round(value)) }
         UiButton { objectName: "surfaceRealign"; text: "Realign"; hint: "Recalculate correspondence · Undo restores the previous alignment"; onClicked: App.runtime.run("surface.realign",{target:panel.item.id}) }
     }
-    SurfaceSources { item: panel.item }
     SurfaceBranches { item: panel.item }
 }

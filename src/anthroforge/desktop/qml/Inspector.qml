@@ -6,6 +6,7 @@ import QtQuick.Dialogs
 
 UiScrollView {
     id: inspector
+    readonly property alias tissue: tissue
     property var selected: App.selection.selectedData
     property string category: ""
     onCategoryChanged: if(contentItem) contentItem.contentY=0
@@ -14,8 +15,13 @@ UiScrollView {
     readonly property bool dialogVisible: colorDialog.visible || constructionInspector.dialogVisible
     signal pickAnchor(string mode)
     signal deleteRequested(string entity)
-    signal imageRequested(string parentId)
+    signal inspectRequested()
+    signal controlsRequested()
+    property string componentPage: "Geometry"
+    readonly property string selectedKey: selected.id || ""
+    onSelectedKeyChanged: { componentPage = "Geometry"; if (contentItem) contentItem.contentY = 0 }
     signal guideRequested()
+    signal contributorRequested()
     signal branchRequested()
     clip: true; contentWidth: availableWidth
     function setAttachment(key, value) {
@@ -43,52 +49,38 @@ UiScrollView {
                 }
             }
         }
-        RowLayout {
-            visible: !!inspector.selected.mirror_source; Layout.fillWidth: true
-            UiButton { text: "Hide instance"; Layout.fillWidth: true; onClicked: App.runtime.run("view.hide",{targets:[inspector.selected.id]}) }
-            UiButton { text: "Isolate"; Layout.fillWidth: true; onClicked: App.runtime.run("view.isolate",{targets:[inspector.selected.id]}) }
-            UiButton { text: "Show all"; Layout.fillWidth: true; onClicked: App.runtime.run("view.show_all",{}) }
-        }
         ColumnLayout {
             visible: !!inspector.selected.id && !inspector.selected.is_control && !inspector.selected.is_construction && !inspector.selected.is_tissue
             enabled: !inspector.selected.readonly && !App.runtime.state.waiting
             Layout.fillWidth: true; spacing: 10
             RowLayout {
-                Image { source: inspector.selected.asset ? "icons/mesh.svg" : "icons/folder.svg"; sourceSize: Qt.size(19,19) }
-                NameEdit {
-                    objectName: "entityName"; Layout.fillWidth: true
-                    Accessible.name: "Object name"
-                    targetId: inspector.selected.is_tissue || inspector.selected.is_construction || inspector.selected.is_control ? "" : inspector.selected.id || ""
-                    modelName: inspector.selected.name || ""
-                    onRenameRequested: (target, name) => App.selection.rename(target, name, "scp")
-                }
-            }
-            Label { text: (inspector.selected.parent ? "Child SCP" : "Document root") + (inspector.selected.primitive ? "  ·  " + DisplayNames.label(inspector.selected.primitive.kind) : "  ·  Empty group"); color: Theme.muted; font.pixelSize: 11; Layout.fillWidth:true; wrapMode:Text.Wrap }
-            RowLayout {
-                Layout.fillWidth: true
-                UiButton {
-                    text: "Transform values"; Layout.fillWidth: true
-                    onClicked: {
-                        scpTransform.expanded = true
-                        const top = scpTransform.mapToItem(inspector.contentItem.contentItem, 0, 0).y
-                        const limit = inspector.contentItem.contentHeight - inspector.contentItem.height
-                        inspector.contentItem.contentY = Math.max(0, Math.min(top, limit))
+                Layout.fillWidth: true; spacing: 2
+                Repeater {
+                    model: ["Geometry", "Transform", "Bindings"]
+                    UiButton {
+                        required property string modelData
+                        text: modelData; checked: inspector.componentPage === modelData
+                        Layout.fillWidth: true; flatStyle: true; onClicked: inspector.componentPage = modelData
                     }
                 }
-                UiButton {
-                    text: "Duplicate"; Layout.fillWidth: true; hint: "Create an independent copy"
-                    onClicked: App.runtime.run("scp.duplicate", {entity: inspector.selected.id})
-                }
             }
-            PrimitiveInspector { visible: !!inspector.selected.primitive }
+            Label { text: "Empty group"; visible: !inspector.selected.primitive && inspector.componentPage === "Geometry"; color: Theme.muted }
+            PrimitiveInspector { visible: !!inspector.selected.primitive && inspector.componentPage === "Geometry"; onInspectRequested: inspector.inspectRequested() }
+            UiButton { text: "Model controls affecting this object"; visible: inspector.componentPage === "Bindings"; flatStyle: true; onClicked: inspector.controlsRequested() }
+            UiButton {
+                visible: inspector.componentPage === "Bindings" && !!inspector.selected.parent
+                text: "Parent · " + (App.selection.objectRecord(inspector.selected.parent || "").name || ""); flatStyle: true
+                onClicked: App.selection.select(inspector.selected.parent)
+            }
             UiSection {
                 title: "Draft skin"; stateKey: "scp/draft-skin"; expanded: false
-                visible: !!App.skinPanel.state.contributor?.scp
-                DraftSkinContributorSettings { source: App.skinPanel.state.contributor || ({}) }
+                visible: inspector.componentPage === "Geometry" && !!App.skinPanel.state.contributor?.draft?.configurable && App.skinPanel.state.draft_settings?.backend === "AVBD"
+                Label { text: DisplayNames.label(App.skinPanel.state.contributor?.draft?.mode || "Inherited"); color: Theme.muted }
+                UiButton { text: "Edit guide contribution…"; onClicked: inspector.contributorRequested() }
             }
             UiSection {
                 id: scpTransform
-                title: "Transform values"; stateKey:"scp/transform"; expanded:false; objectName: "transformSection"
+                title: "World transform"; visible: inspector.componentPage === "Transform"; objectName: "transformSection"
                 Repeater {
                     model: ["Position · "+App.runtime.state.display_units, "Rotation · °", "Scale"]
                     delegate: ColumnLayout {
@@ -128,14 +120,15 @@ UiScrollView {
                 }
             }
             UiSection {
-                title: "Attachment"; stateKey:"scp/attachment"; expanded:false; visible: !!inspector.selected.parent
+                title: "Attachment"; stateKey:"scp/attachment"; expanded:true; visible: inspector.componentPage === "Bindings" && !!inspector.selected.parent
                 MirrorSharing { source: inspector.selected.id || ""; binding: "attachment" }
-                Label { text: "Parent object"; color: Theme.muted; font.pixelSize: 11 }
+                UiSection { title: "Change parent…"; expanded: false
                 UiCombo {
                     Layout.fillWidth: true; model: inspector.candidates; textRole: "name"; valueRole: "id"
-                    currentIndex: indexOfValue(inspector.attachment.parent_instance ? "mirror/"+inspector.attachment.parent_instance+"/"+inspector.selected.parent : inspector.selected.parent || "")
+                    currentIndex: model.findIndex(row => row.id === (inspector.attachment.parent_instance ? "mirror/"+inspector.attachment.parent_instance+"/"+inspector.selected.parent : inspector.selected.parent || ""))
                     hint: "Changing parent preserves the current world pose"
                     onActivated: App.runtime.run("scp.reparent",{entity:inspector.selected.id,parent:currentValue})
+                }
                 }
                 Label { text: "Parent anchor"; color: Theme.muted; font.pixelSize: 11 }
                 UiCombo {
@@ -171,7 +164,7 @@ UiScrollView {
                 }
             }
             UiSection {
-                title: "Display & evaluation"; expanded: false
+                title: "Display & evaluation"; expanded: false; visible: inspector.componentPage === "Geometry"
                 RowLayout {
                     Rectangle { implicitWidth: 24; implicitHeight: 24; radius: 4; color: inspector.selected.color || "#72b8ad"; border.color: Theme.border }
                     UiButton { text: "Object color…"; Layout.fillWidth: true; onClicked: { colorDialog.selectedColor = inspector.selected.color; colorDialog.open(); } }
@@ -183,19 +176,11 @@ UiScrollView {
                     onActivated: App.runtime.run("update_mode",{entity:inspector.selected.id,mode:["INHERIT","LIVE","ON_RELEASE","MANUAL"][currentIndex]})
                 }
             }
-            UiButton { text: "Delete"; hint: "Delete this SCP, preserving children"; onClicked: inspector.deleteRequested(inspector.selected.id) }
         }
         ControlInspector { onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_control; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
-        ConstructionInspector { id: constructionInspector; onBranchRequested: inspector.branchRequested(); onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
-        TissueInspector { visible: !!inspector.selected.is_tissue; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
+        ConstructionInspector { id: constructionInspector; onInspectRequested: inspector.inspectRequested(); onBranchRequested: inspector.branchRequested(); onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
+        TissueInspector { id: tissue; visible: !!inspector.selected.is_tissue; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         MirrorSettings { Layout.fillWidth: true }
-        UiButton {
-            objectName: "addObjectImage"; text: "Add reference image…"; glyph: "image"; Layout.fillWidth: true
-            visible: !!inspector.selected.id && inspector.selected.kind !== "IMAGE"
-            enabled: !inspector.selected.readonly && !App.runtime.state.waiting && !App.runtime.state.editing
-            hint: "Import an image parented to this object; align it to the current orthographic axis view"
-            onClicked: inspector.imageRequested(inspector.selected.id)
-        }
         UiNotice { text: inspector.selected.error || ""; error: true }
         Item { implicitHeight: 8 }
     }

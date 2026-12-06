@@ -18,7 +18,14 @@ from .presentation import include_created
 def split(session: Any, entity: str, points: list[str]) -> dict[str, list[str]]:
     item = session.editable(entity)
     definition = primitive_operations.definition(session, entity)
-    selected = validate(session, item, definition, points)
+    require_splittable(session, item, definition)
+    selected = split_indices(definition.curves[0], points)
+    return install_split(session, item, definition, selected)
+
+
+def install_split(
+    session: Any, item: Any, definition: ResolvedPrimitive, selected: list[int]
+) -> dict[str, list[str]]:
     source = definition.curves[0]
     segments = split_curves(session, source, selected)
     entities = install_segments(session, item, definition, segments)
@@ -37,9 +44,7 @@ def split_curves(session: Any, source: Any, selected: list[int]) -> list[Any]:
     ]
 
 
-def validate(
-    session: Any, item: Any, definition: ResolvedPrimitive, points: list[str]
-) -> list[int]:
+def require_splittable(session: Any, item: Any, definition: ResolvedPrimitive) -> None:
     if definition.kind != "BODY" or len(definition.curves) != 1 or len(definition.pieces) != 1:
         raise ValueError("Split requires a body with one guide and one body piece.")
     curve = definition.curves[0]
@@ -51,7 +56,27 @@ def validate(
         raise ValueError("Make the shared guide independent before splitting.")
     if not whole_guide(item, definition):
         raise ValueError("Split requires whole-guide fitting without a sampling range.")
-    return split_indices(curve, points)
+
+
+def split_at(
+    session: Any, entity: str, curve: str, segment: int, parameter: float
+) -> dict[str, list[str]]:
+    item = session.editable(entity)
+    definition = primitive_operations.definition(session, entity)
+    require_splittable(session, item, definition)
+    source, index = cut_location(session, definition.curves[0], curve, segment, parameter)
+    return install_split(session, item, replace(definition, curves=(source,)), [index])
+
+
+def cut_location(session: Any, source: Any, curve: str, segment: int, parameter: float) -> Any:
+    from anthroforge.native.curve_queries import split as subdivide
+
+    if source.id != curve or not 0 <= segment < len(source.points) - 1 or not 0 <= parameter <= 1:
+        raise ValueError("Choose a position on the current guide.")
+    if parameter <= 1e-4 or parameter >= 1 - 1e-4:
+        point = source.points[segment + int(parameter >= 0.5)]
+        return source, split_indices(source, [point.id])[0]
+    return subdivide(session.engine, source, segment, parameter), segment + 1
 
 
 def whole_guide(item: Any, definition: ResolvedPrimitive) -> bool:

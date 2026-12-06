@@ -58,6 +58,19 @@ def translated(session, shift):
     return replace(session.document, entities=(replace(source, matrix=matrix),))
 
 
+def test_publish_valid_endpoint_when_straight_interpolation_collapses(session, retained):
+    shell, definition = retained
+    points = shell.array(0) * [-1, -1, 1]
+    rotated = session.engine.create_mesh(points, shell.array(1), shell.array(2))
+    key = session.document.guiding_surface.layers[0].stage.asset
+    session.assets[key] = replace(session.assets[key], mesh=rotated)
+    result = guide_attachment_transport.evaluate(
+        session.engine, session.document, session.resources, NativeCancellation(session.engine), 0.01
+    )["scp_guide"]
+    np.testing.assert_allclose(result.mesh.array(0), shell.array(0), atol=1e-12)
+    assert result.attachment is definition
+
+
 @pytest.mark.parametrize("backend", ["cpu", "cuda"])
 def test_transport_keeps_indices_and_returns_without_drift(session, retained, monkeypatch, backend):
     monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", backend)

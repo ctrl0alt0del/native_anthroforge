@@ -67,7 +67,7 @@ class Facade:
                 raise ContactRejection(error.decode())
             raise ValueError(error.decode())
 
-    def replay(self, start: Any, target: Any, interiors: list[Any] | None = None) -> Any:
+    def replay(self, start: Any, target: Any) -> Any:
         same_bones = np.array_equal(start[self.guides:], target[self.guides:])
         epsilon = 32 * np.finfo(float).eps * max(1.0, np.max(np.abs(start)))
         if same_bones and np.max(np.abs(start[:self.guides] - target[:self.guides])) <= epsilon:
@@ -77,7 +77,5 @@ class Facade:
             fraction = k / MILESTONES
             trial = target.copy() if k == MILESTONES else start + fraction * (target - start)
             self.step(state, trial)
-            if interiors is not None and k < MILESTONES:
-                interiors.append(trial[:self.guides].copy())
             state = trial
         return state

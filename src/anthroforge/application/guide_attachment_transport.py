@@ -122,7 +122,6 @@ def result(request: Any, asset: Any, cancel: Any) -> ComputedStage:
     predicted = transported(request, asset, cancel)
     facade = guide_kinetic_facade.KineticFacade(request, asset, cancel)
     mesh, audit = guide_buried_sources.audited(request, facade.correct(predicted), asset)
-    facade.verify(mesh, previous)
     return published_result(request, asset, previous, mesh, audit, facade)
 
 
@@ -136,6 +135,7 @@ def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
         guide_frame=skin_evaluation.root_frame(request.document), attachment_audit=audit,
         contact_frame=facade.frame.tolist(),
     )
+    # Older readers pair this collider snapshot with the accepted guide and contact_frame.
     arrays["contact_latest"] = facade.current
     stage = request.document.guiding_surface.layers[0].stage
     return ComputedStage(mesh, skin_assets.create(arrays, metadata), attachment=asset,

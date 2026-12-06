@@ -49,7 +49,7 @@ ApplicationWindow {
     Connections { target: App.shortcutPanel; function onRevealRequested() { window.showInspector("Shortcuts") } }
     Connections { target: App.tissueInspection; function onFindingsRequested() { window.issuesOpen=true; window.activityOpen=false; } }
     Connections { target: App.spatialEvidence; function onFindingsRequested() { window.issuesOpen=true; window.activityOpen=false; } }
-    property string activeTool: "Select"
+    property string activeTool: "Move"
     readonly property var keyboardManager: keyboard
     readonly property bool typing: keyboard.typing
     readonly property bool modalOpen: skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || surfaceGrouping.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || importOptions.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
@@ -145,7 +145,7 @@ ApplicationWindow {
                             enabled: App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"
                             onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId}))
                         }
-                        UiMenuItem { text: "Split body along guide"; visible: App.authoring.state.primitive?.kind === "BODY"; enabled: viewport.splitTool.available; hint: App.authoring.state.split_reason || "Click anywhere along the guide"; onTriggered: window.runTool(() => viewport.splitTool.start()) }
+                        UiMenuItem { text: "Split body along guide"; visible: App.authoring.state.primitive?.kind === "BODY" || !!App.authoring.state.standalone; enabled: viewport.splitTool.canStart; hint: viewport.splitTool.blocker || "Click anywhere along the guide"; onTriggered: window.runTool(() => viewport.splitTool.startFromSelection()) }
                         UiMenuItem { text: "Delete selected"; shortcutHint: keyboard.shortcut("deleteSelection"); enabled: !!App.selection.selectedId && !App.selection.selectedData.readonly; onTriggered: deleteDialog.request(App.selection.selectedId) }
                         MenuSeparator {}
                         UiMenuItem { objectName: "preferencesMenu"; text: "Preferences…"; enabled: !window.modalOpen && !App.runtime.state.editing; onTriggered: preferencesDialog.open() }
@@ -199,7 +199,7 @@ ApplicationWindow {
                         title:"Create"
                         UiMenuItem { objectName: "createPrimitive"; text:"Add a primitive…"; onTriggered:window.runTool(() => createMenu.popup()) }
                         UiMenuItem { objectName: "addConstructionPoint"; text:"Add point at cursor"; onTriggered:window.runTool(() => App.construction.createPoint()) }
-                        UiMenuItem { objectName: "addCurveAtCursor"; text:"Add curve at cursor"; onTriggered:window.runTool(() => { viewport.revealGuideTools(); App.drawingTools.addCurve() }) }
+                        UiMenuItem { objectName: "addCurveAtCursor"; text:"Add curve at cursor"; onTriggered:window.runTool(() => App.drawingTools.addCurve()) }
                         UiMenuItem { objectName: "regularPointPlacement"; text:"Place curve points"; onTriggered:window.beginDrawing("POINTS") }
                         UiMenuItem { objectName: "branchedPointPlacement"; text:"Branch from curve"; enabled:App.runtime.state.object_count > 0; onTriggered:window.beginDrawing("BRANCH") }
                         UiMenuItem { objectName: "drawCurve"; text:"Draw freehand curve"; onTriggered:window.beginDrawing("DRAW") }
@@ -276,6 +276,7 @@ ApplicationWindow {
             SplitView.fillWidth: true; SplitView.minimumWidth: 300; spacing: 0
             ViewportHeader {
                 viewport:viewport; Layout.fillWidth:true
+                onTransformRequested: mode => window.chooseTransform(mode)
                 onManageRequested:workspaceManager.open()
                 onImageRequested:imageFile.request("",viewport.imageAlignmentAxis)
                 onOverlaysRequested:overlays.open()
@@ -320,7 +321,6 @@ ApplicationWindow {
                     onInspectRequested: { window.openEvidence("Selection"); evidence.showBlockers() }
                     onControlsRequested: { window.showInspector("Shortcuts"); shortcuts.chooseScope("affected") }
                     onBranchRequested: window.beginDrawing("BRANCH")
-                    onPickAnchor: mode => { viewport.anchorMode = mode; viewport.forceActiveFocus() }
                     onDeleteRequested: entity => deleteDialog.request(entity)
                 }
             }
@@ -350,7 +350,7 @@ ApplicationWindow {
         spacing: 0
         WorkbenchToolStrip {
             id: toolStrip; viewport: viewport; tissue: inspector.tissue; keyboard: window.keyboardManager
-            Layout.fillWidth: true; onTransformRequested: mode => window.chooseTransform(mode)
+            Layout.fillWidth: true
         }
         WorkbenchStatus { Layout.fillWidth: true; windowState: window; onDetailsRequested: messageDialog.open() }
     }
@@ -523,6 +523,7 @@ ApplicationWindow {
         cancel: () => {
             if (toolStrip.pending) { toolStrip.keepEditing(); return; }
             if (viewport.splitTool.owner) { viewport.splitTool.stop(true); viewport.forceActiveFocus(); return }
+            if (viewport.insertPointTool) { viewport.insertPointTool = false; viewport.forceActiveFocus(); return }
             if (App.drawingTools.state.active) { App.drawingTools.cancel(); return; }
             App.viewport.cancelViewportTools()
             viewport.cancelTransform()

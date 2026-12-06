@@ -9,6 +9,7 @@ Rectangle {
     signal manageRequested()
     signal imageRequested()
     signal overlaysRequested()
+    signal transformRequested(string mode)
     color: Theme.chrome; implicitHeight: layout.implicitHeight + 12
     Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.divider }
     GridLayout {
@@ -40,13 +41,32 @@ Rectangle {
                     UiMenuItem { objectName: "viewY"; text: "Front"; shortcutHint: header.viewport.keyboard.shortcut("viewY"); onTriggered: header.viewport.setView("Front") }
                     UiMenuItem { objectName: "viewZ"; text: "Top"; shortcutHint: header.viewport.keyboard.shortcut("viewZ"); onTriggered: header.viewport.setView("Top") }
                     UiMenuItem { objectName: "restoreView"; text: "Restore view"; enabled: header.viewport.canRestoreView; onTriggered: header.viewport.restoreView() }
-                    UiMenuItem { text: "Highlight selected guide"; checkable: true; checked: header.viewport.highlightGuide; onTriggered: header.viewport.highlightGuide = checked }
+                    UiMenuItem { objectName: "sceneCurves"; text: "Show scene curves"; checkable: true; checked: header.viewport.sceneCurves; onTriggered: header.viewport.toggleSceneCurves() }
                     UiMenuItem { text: "Reference grid"; checkable: true; checked: header.viewport.gridVisible; onTriggered: header.viewport.gridVisible = checked }
                     UiMenuItem { objectName: "xrayToggle"; text: "X-ray"; checkable: true; checked: header.viewport.xray; onTriggered: header.viewport.xray = checked }
                     UiMenuItem { text: "Named cameras"; onTriggered: header.viewport.openInspection("cameras") }
                     UiMenuItem { text: "Overlays…"; onTriggered: header.overlaysRequested() }
                 }
             }
+        }
+        RowLayout {
+            Layout.columnSpan: layout.columns
+            Layout.fillWidth: true; spacing: 5
+            visible: header.viewport.transformAvailable && !header.viewport.measuring
+            Repeater {
+                model: [{name:"Move", icon:"move", command:"grab"},
+                        {name:"Rotate", icon:"rotate", command:"turn"},
+                        {name:"Scale", icon:"scale", command:"resize"}]
+                UiButton {
+                    required property var modelData
+                    objectName: "tool" + modelData.name
+                    text: modelData.name; glyph: modelData.icon; flatStyle: true
+                    checked: header.viewport.toolMode === modelData.name
+                    hint: modelData.name + " gizmo · " + header.viewport.keyboard.shortcut(modelData.command) + " for mouse transform"
+                    onClicked: header.transformRequested(modelData.name)
+                }
+            }
+            Item { Layout.fillWidth: true }
         }
     }
 }

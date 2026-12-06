@@ -15,10 +15,14 @@ ColumnLayout {
     signal detailsRequested()
     Layout.fillWidth: true; spacing: Theme.inset
 
-    Label {
-        text: summary.body.piece.id ? "Dimensions" : summary.selected.is_tissue ? "Inflation" :
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            Layout.fillWidth: true; text: summary.body.piece.id ? "Dimensions" : summary.selected.is_tissue ? "Inflation" :
               summary.selected.is_control ? "Connected objects" : summary.editor.standalone ? "Curve" : "Selection"
-        color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold
+            color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold
+        }
+        UiButton { visible: !!summary.editor.standalone; text: "Frame curve"; glyph: "frame"; hint: "Frame selected curve · F"; flatStyle: true; onClicked: App.viewport.frameSelection() }
     }
     BodyDimensions {
         visible: !!summary.body.piece.id; enabled: summary.writable
@@ -40,16 +44,6 @@ ColumnLayout {
         visible: !!text; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted
         text: summary.editor.standalone ? DisplayNames.label(summary.body.curve.engine || "") + " · " +
               (summary.body.curve.points || []).length + " control points" : summary.description()
-    }
-    BodyFromGuide { selected: summary.selected; enabled: summary.writable }
-    UiButton {
-        visible: summary.selected.kind === "CURVE"; text: "Create fiber"; glyph: "fiber-add"
-        enabled: summary.writable; Layout.fillWidth: true
-        hint: summary.body.curve.engine === "GEODESIC" ? "Create a fiber from this surface guide" : "Attach curve endpoints to nearby anatomy to create a fiber"
-        onClicked: {
-            const action = summary.body.curve.engine === "GEODESIC" ? "fiber.create" : "construction.curve.attach"
-            App.construction.createConstruction(action, {curve: summary.selected.id})
-        }
     }
     NumericSetting {
         visible: !!summary.selected.is_tissue && !!summary.tissue.part.id; enabled: summary.writable

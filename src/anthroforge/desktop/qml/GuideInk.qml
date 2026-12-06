@@ -7,12 +7,11 @@ Canvas {
     objectName: "guideInk"
     required property var viewport
     required property bool editingCurve
-    readonly property var paths: App.viewport.guideInk
+    readonly property var guide: App.viewport.guideInk
     readonly property var camera: [viewport.cameraState, viewport.distance, width, height]
-    visible: !viewport.comparisonBefore
-    onPathsChanged: requestPaint()
+    visible: !viewport.comparisonBefore && !editingCurve && !!guide.points?.length
+    onGuideChanged: requestPaint()
     onCameraChanged: requestPaint()
-    onEditingCurveChanged: requestPaint()
     onVisibleChanged: if (visible) requestPaint()
 
     function line(ctx, points) {
@@ -36,36 +35,39 @@ Canvas {
         ctx.stroke()
     }
     function stroke(ctx, path) {
-        const points = path.points.map(p => viewport.pointInFront(p) ? viewport.projectPoint(...p) : null)
+        const points = screenPoints
         line(ctx, points)
         ctx.strokeStyle = Theme.canvas
-        ctx.lineWidth = path.focused ? 5.5 : 3.5
+        ctx.lineWidth = 5.5
         ctx.stroke()
-        ctx.strokeStyle = path.focused ? Theme.guideInk : Theme.curveColor
-        ctx.lineWidth = path.focused ? 3 : 1.8
+        ctx.strokeStyle = Theme.guideInk
+        ctx.lineWidth = 3
         ctx.stroke()
-        if (path.focused && points.length) {
+        if (points.length) {
             endpoint(ctx, points[0])
             if (!path.closed) endpoint(ctx, points[points.length - 1])
         }
     }
-    readonly property var firstGuide: paths.find(path => path.focused && path.points.length)
-    readonly property var captionPoint: {
-        const update = camera
-        if (!firstGuide || !viewport.pointInFront(firstGuide.points[0])) return null
-        return viewport.projectPoint(...firstGuide.points[0])
+    readonly property var screenPoints: {
+        const state = camera
+        return (guide.points || []).map(p => viewport.pointInFront(p) ? viewport.projectPoint(...p) : null)
+    }
+    readonly property var extent: {
+        const points = screenPoints.filter(p => p && p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height)
+        if (!points.length) return null
+        const xs = points.map(p => p.x), ys = points.map(p => p.y)
+        return {left: Math.min(...xs), right: Math.max(...xs), middle: (Math.min(...ys) + Math.max(...ys)) / 2}
     }
     Rectangle {
         id: caption
-        visible: !!ink.captionPoint && ink.viewport.highlightGuide && !ink.editingCurve && !ink.viewport.measuring &&
-                 ink.captionPoint.x > 0 && ink.captionPoint.x < ink.width && ink.captionPoint.y > 0 && ink.captionPoint.y < ink.height
-        x: ink.captionPoint ? Math.max(4, Math.min(ink.width - width - 4, ink.captionPoint.x + 9)) : 0
-        y: ink.captionPoint ? Math.max(4, Math.min(ink.height - height - 4, ink.captionPoint.y - height / 2)) : 0
+        visible: !!ink.extent && !ink.viewport.measuring
+        x: !ink.extent ? 0 : ink.extent.right + width + 12 <= ink.width ? ink.extent.right + 10 : Math.max(4, ink.extent.left - width - 10)
+        y: ink.extent ? Math.max(4, Math.min(ink.height - height - 4, ink.extent.middle - height / 2)) : 0
         width: Math.min(ink.width / 2, name.implicitWidth + 16); height: 23; radius: 4
         color: Theme.canvas; border.color: Theme.guideInk
         Label {
             id: name; anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
-            text: ink.firstGuide ? "Guide · " + ink.firstGuide.name : ""; color: Theme.guideInk; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
+            text: ink.guide.name ? (ink.guide.accepted ? "" : "Control points · ") + ink.guide.name : ""; color: Theme.guideInk; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
         }
     }
     onPaint: {
@@ -73,11 +75,6 @@ Canvas {
         ctx.clearRect(0, 0, width, height)
         ctx.lineCap = "round"
         ctx.lineJoin = "round"
-        for (const path of paths)
-            if (!(path.focused && editingCurve) && (!path.focused || viewport.highlightGuide)) stroke(ctx, path)
-    }
-    Connections {
-        target: ink.viewport
-        function onHighlightGuideChanged() { ink.requestPaint() }
+        if (guide.points?.length) stroke(ctx, guide)
     }
 }

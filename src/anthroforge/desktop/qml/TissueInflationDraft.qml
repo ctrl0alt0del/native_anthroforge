@@ -43,10 +43,6 @@ ColumnLayout {
         App.runtime.run("tissue.preview.accept",{token:preview.token});
         if(App.construction.tissuePreview.state==="idle") { draft=null; resolved={}; resetKind=""; }
     }
-    RowLayout {
-        Layout.fillWidth: true
-        UiButton { objectName: "tissuePreviewStart"; visible: !panel.editing; text: "Preview inflation edits"; Layout.fillWidth: true; onClicked: panel.start() }
-    }
     UiNotice { active: panel.visible && panel.editing; text: "Inflated rest preview · " + panel.preview.state }
     UiNotice { active: panel.visible && panel.editing; text: panel.preview.error || ""; error: true }
 }

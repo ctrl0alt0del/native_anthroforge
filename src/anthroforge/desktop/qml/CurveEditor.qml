@@ -8,7 +8,7 @@ Item {
     required property var handleOverlay
     readonly property var interaction: App.authoring.curveInteraction
     readonly property bool dragging: drag !== null
-    readonly property bool previewActive: visible && !App.runtime.state.hidden_categories.includes("curves") && !App.runtime.state.unpickable_categories.includes("curves") && keyboard.held("insertPoint") &&
+    readonly property bool previewActive: visible && !App.runtime.state.unpickable_categories.includes("curves") && (viewport.insertPointTool || keyboard.held("insertPoint")) &&
         !viewport.transforming && !viewport.navigating && viewport.pointerPosition.x >= 0
     property var pending: null
     property var drag: null
@@ -25,12 +25,22 @@ Item {
     }
     function press(mouse) {
         viewport.forceActiveFocus(); viewport.pointerPosition=Qt.point(mouse.x,mouse.y);
-        if(previewActive) { signature=""; refreshPreview(); interaction.insert(); signature=""; return; }
+        if(previewActive) { insertAtPointer(mouse); return }
         if(keyboard.matches("deeperSelection",mouse.modifiers)) { mouse.accepted=false; return; }
         const extend = keyboard.matches("extendSelection", mouse.modifiers)
         const hit = interaction.pressComponent(handleOverlay.hit(mouse.x, mouse.y), extend)
         if(!hit.key) { mouse.accepted=false; return; }
         pending={x:mouse.x,y:mouse.y,pivot:hit.position,extend:extend};
+    }
+    function insertAtPointer(mouse) {
+        signature = ""
+        refreshPreview()
+        const world = interaction.state.preview.position
+        if (!world || !viewport.pointInFront(world)) return
+        const screen = viewport.projectPoint(...world)
+        if (Math.hypot(screen.x - mouse.x, screen.y - mouse.y) > 10) return
+        if (interaction.insert()) viewport.insertPointTool = false
+        signature = ""
     }
     function move(mouse) {
         viewport.pointerPosition=Qt.point(mouse.x,mouse.y);
@@ -60,7 +70,7 @@ Item {
         drag={x:p.x,y:p.y,pivot:App.authoring.transformData.trs.slice(0,3),extend:drag.extend};
     }
     onPreviewActiveChanged: refreshPreview()
-    onVisibleChanged: { if(!visible) { finish(true); interaction.clearPreview(); } }
+    onVisibleChanged: { if(!visible) { viewport.insertPointTool = false; finish(true); interaction.clearPreview(); } }
     MouseArea {
         anchors.fill: parent; acceptedButtons: Qt.LeftButton; hoverEnabled: true
         cursorShape: editor.previewActive ? Qt.CrossCursor : editor.dragging ? Qt.SizeAllCursor : Qt.ArrowCursor
@@ -75,6 +85,7 @@ Item {
         onWheel: wheel => wheel.accepted=false
     }
     Timer { interval: 25; repeat: true; running: editor.previewActive; onTriggered: editor.refreshPreview() }
+    Connections { target: App.selection; function onSelectionChanged() { editor.viewport.insertPointTool = false } }
     Connections { target: keyboard; function onModifiersChanged() { editor.updateDrag(); } }
     Connections { target: App.authoring; function onGeometryChanged() { editor.signature=""; } }
 }

@@ -74,7 +74,6 @@ ColumnLayout {
         text: panel.selected.geometryLabel || ""
         visible: !!text; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap
     }
-    UiButton { objectName: "editTissueSource"; text: "Edit source · " + (App.selection.objectRecord(panel.item.source || "").name || "construction"); glyph: "curve-points"; Layout.fillWidth: true; onClicked: App.construction.editConstruction(panel.item.source) }
     UiSection { title:"Source & settings"; stateKey:"tissue/source"; expanded:false
     UiButton { objectName:"retargetTissueSource"; text:"Change source…"; Layout.fillWidth:true; enabled:App.tissueRetarget.eligibility.start?.available || false; hint:App.tissueRetarget.eligibility.start?.reason || "Choose new attached construction and review affected settings."; onClicked:App.tissueRetarget.choose(panel.selected.id) }
     UiSection {

@@ -5,7 +5,7 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from anthroforge.profiling.spans import measured
 
-from . import authoring_picking
+from . import authoring_picking, presentation
 from . import authoring_state as state
 from .property_projection import PropertyProjection
 
@@ -135,6 +135,8 @@ class Authoring(QObject):
 
     @Property(bool, notify=changed)
     def visible(self):
+        if presentation.curve_editing(self):
+            return True
         return bool(
             self.active
             and self.controller.selection_view.selectedData.get("visible")
@@ -305,7 +307,7 @@ class Authoring(QObject):
     def pick(self, origin, direction, radius, depth, select, extend, points=True):
         if (
             not self.visible
-            or not self.controller.selection_view.selectedData.get("pickable")
+            or not presentation.owner_pickable(self)
             or not len(self.rows)
         ):
             return False

@@ -90,7 +90,7 @@ def construction_data(entity, session):
 
     result = editing_capabilities(entity)
     result["topology_dependents"] = topology_locks(session.document, entity.id) if entity else []
-    result["split_reason"] = split_reason(session, entity)
+    result["split_target"], result["split_reason"] = split_context(session, entity)
     result["standalone"] = isinstance(entity, Curve)
     result["curves"] = editor_curves(entity)
     result["uses"] = uses(session, entity)
@@ -188,6 +188,21 @@ def read_only_selection(editor):
         (ref["part"] in READ_ONLY_PARTS or ref.get("readonly")) and component_key(ref) in chosen
         for ref, _, _ in editor.rows
     )
+
+
+def split_context(session, entity):
+    if not isinstance(entity, Curve):
+        return getattr(entity, "id", ""), split_reason(session, entity)
+    consumers = session.document.registry.consumers.get(entity.id, ())
+    entities = session.document.index.entities
+    bodies = [key for key in consumers if key in entities
+              and getattr(entities[key].primitive, "kind", None) == "BODY"]
+    if not bodies:
+        return "", "Split needs a body built from this guide."
+    if len(bodies) > 1:
+        return "", "Make the shared guide independent before splitting."
+    owner = for_editing(session, entities[bodies[0]])
+    return owner.id, split_reason(session, owner)
 
 
 def split_reason(session, entity):

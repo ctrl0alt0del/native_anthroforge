@@ -46,9 +46,9 @@ class ViewportView(QObject):
         if self.guide_ink.update(self.controller):
             self.guideInkChanged.emit()
 
-    @Property("QVariantList", notify=guideInkChanged)
+    @Property("QVariantMap", notify=guideInkChanged)
     def guideInk(self) -> Any:
-        return self.guide_ink.rows
+        return self.guide_ink.selection
 
     @Property(QObject, constant=True)
     def pathModel(self) -> Any:

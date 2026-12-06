@@ -21,12 +21,10 @@ ColumnLayout {
             UiButton { required property var modelData; text: modelData.name; glyph: "target"; hint: "Select " + modelData.name; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(modelData.id) }
         }
     }
-    BodyFromGuide { selected: panel.selected }
     PrimitiveInspector { onInspectRequested: panel.inspectRequested(); visible: panel.selected.kind === "CURVE" || panel.selected.kind === "FIBER" }
     ImageInspector { id: imageInspector; visible: panel.selected.kind === "IMAGE" }
     SurfaceInspector { visible: ["SURFACE","MEMBRANE"].includes(panel.selected.kind) }
     PointInspector { item: panel.selected; visible: ["POINT","ANCHOR"].includes(panel.selected.kind) }
-    FiberCreation { visible: panel.selected.kind==="CURVE"; curve: App.authoring.state.curves?.[0] || ({}) }
     UiSection { title: "Create tissue"; expanded: false; visible: App.selection.tissueAction.available || ["CURVE", "SURFACE", "POINT"].includes(panel.selected.kind)
     TissueCreate { selected: panel.selected; visible: App.selection.tissueAction.available || false }
     Label {

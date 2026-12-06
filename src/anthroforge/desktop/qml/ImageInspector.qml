@@ -16,14 +16,12 @@ ColumnLayout {
     }
     UiSection {
         title: "Reference image"
-        UiButton { objectName: "traceImage"; text: "Trace this image"; glyph: "curve-draw"; Layout.fillWidth: true; onClicked: App.drawingTools.traceImage(panel.selected.id) }
         NumericSetting { label: "Width"; length: true; value: panel.selected.dimensions?.[0] || 1; onEdited: value => App.runtime.run("image.size",{target:panel.selected.id,width:value}) }
         Label { text: "Height: "+((panel.selected.dimensions?.[1] || 1)/App.runtime.state.unit_factor).toFixed(4)+" "+App.runtime.state.display_units; color: Theme.muted }
         RowLayout {
             UiButton { text: "Replace…"; hint: "Replace this assignment, keeping its width and position"; onClicked: replaceFile.open() }
             UiButton { text: "Instance"; hint: "Independent placement using the same image asset"; onClicked: { const id=App.runtime.run("image.instance",{source:panel.selected.id}); if(id) App.selection.select(id); } }
         }
-        UiButton { objectName: "calibrateImage"; text: "Calibrate distance…"; Layout.fillWidth: true; enabled: !App.runtime.state.editing; onClicked: App.imageTools.start() }
         RowLayout {
             Label { text: "Face axis"; color: Theme.muted; Layout.fillWidth: true }
             Repeater { model: ["X","Y","Z"]; UiButton { required property string modelData; text: modelData; onClicked: App.runtime.run("image.align",{target:panel.selected.id,axis:modelData}) } }

@@ -14,7 +14,6 @@ UiScrollView {
     readonly property var attachment: selected.attachment || {}
     readonly property var candidates: App.selection.sceneChoices.parents
     readonly property bool dialogVisible: colorDialog.visible || constructionInspector.dialogVisible
-    signal pickAnchor(string mode)
     signal deleteRequested(string entity)
     signal inspectRequested()
     signal controlsRequested()
@@ -157,7 +156,6 @@ UiScrollView {
                 }
                 RowLayout {
                     enabled: childMode.currentIndex !== 2
-                    UiButton { text: "Pick anchor"; glyph: "target"; Layout.fillWidth: true; hint: "Click a face or vertex on this child in the viewport"; onClicked: inspector.pickAnchor(childMode.codes[childMode.currentIndex]) }
                     UiButton { text: "Clear"; hint: "Remove permanent face and vertex locks"; onClicked: App.runtime.run("scp.attachment",{entity:inspector.selected.id,face_lock:-1,vertex_lock:-1}) }
                 }
                 Label {

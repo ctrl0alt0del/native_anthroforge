@@ -61,8 +61,7 @@ class CurveInteraction(QObject):
     @Slot("QVariantList", "QVariantList")
     def updatePreview(self, origin, direction):
         editor = self.editor
-        data = editor.controller.selection_view.selectedData
-        eligible = self.query and editor.visible and data.get("pickable")
+        eligible = self.query and editor.visible and presentation.owner_pickable(editor)
         if not eligible or editor.controller.session.history.before is not None:
             return self.clearPreview()
         started = perf_counter()
@@ -115,7 +114,7 @@ class CurveInteraction(QObject):
     @Slot("QVariantList", "QVariantList", float, bool, result="QVariantMap")
     def pressPoint(self, origin, direction, radius, extend):
         editor = self.editor
-        if not editor.visible or not editor.controller.selection_view.selectedData.get("pickable"):
+        if not editor.visible or not presentation.owner_pickable(editor):
             return {}
         index = editor._point_index.pick(origin, direction, radius)
         ref = editor.rows[index][0] if 0 <= index < len(editor.rows) else {}
@@ -130,7 +129,7 @@ class CurveInteraction(QObject):
         row = editor._component_lookup.get(key)
         if not row or not row.get("curve") or not presentation.component(editor, row, True):
             return {}
-        if not editor.visible or not editor.controller.selection_view.selectedData.get("pickable"):
+        if not editor.visible or not presentation.owner_pickable(editor):
             return {}
         if not extend and key not in editor.selection:
             editor.selectComponent(key, False)

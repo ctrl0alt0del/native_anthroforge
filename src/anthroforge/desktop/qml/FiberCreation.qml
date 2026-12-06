@@ -8,6 +8,7 @@ ColumnLayout {
     objectName: "fiberCreation"
     required property var curve
     readonly property string sourceId: curve.id || ""
+    signal submitted()
     property var overrides: ({})
     readonly property var rows: (curve.points || []).map((p,i)=>({id:p.id,index:i,name:"Point "+(i+1),mandatory:!curve.closed && (i===0 || i===curve.points.length-1)}))
     Layout.fillWidth: true; spacing: Theme.gap
@@ -16,7 +17,7 @@ ColumnLayout {
     function update(row, changes) { const next=Object.assign({},overrides); next[row.id]=Object.assign({},binding(row),changes); overrides=next; }
     function createFiber() {
         const bindings=rows.filter(r=>binding(r).bound).map(r=>({point:r.id,target:binding(r).target,role:binding(r).role}));
-        App.construction.createConstruction("construction.curve.attach",{curve:sourceId,bindings:bindings});
+        if (App.construction.createConstruction("construction.curve.attach", {curve:sourceId, bindings:bindings})) submitted()
     }
     UiButton {
         objectName: "createGuideFiber"; text: "Create Fiber"; hint: "Create a Fiber from this geodesic curve"; Layout.fillWidth: true

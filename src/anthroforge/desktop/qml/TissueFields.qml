@@ -39,9 +39,7 @@ UiSection {
     ColumnLayout {
         Layout.fillWidth: true; visible: !!panel.chosen; spacing: Theme.gap
         TissuePaintingSettings { fieldName: panel.focused }
-        UiButton { objectName: "tissueFieldEdit"; visible: !panel.editing; text: "Edit field"; Layout.fillWidth: true; onClicked: App.authoring.editTissueField(panel.focused) }
         Label { visible: panel.editing; text: "Ctrl-click to extend selection. Blue = 0, gold = partial, red = 1."; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-        NumericSetting { objectName: "tissueFieldWeight"; label: panel.mixedWeights ? "Weight · mixed" : "Weight · 0–1"; mixed: panel.mixedWeights; value: panel.selectedWeight; enabled: panel.editing && panel.selection.length>0; onEdited: value=>App.authoring.assignTissueWeight(value) }
         UiButton { objectName: "tissueFieldRemove"; text: "Remove field"; glyph: "delete"; Layout.fillWidth: true; onClicked: App.runtime.run("tissue.field.remove",{target:panel.item.id,name:panel.focused}) }
     }
 }

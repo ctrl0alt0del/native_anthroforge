@@ -3,12 +3,15 @@
 from anthroforge.core.construction import Curve
 from anthroforge.native.components import PickIndex, transformed
 
+from .guide_ink import selected
+
 
 class BranchPlacement:
     def __init__(self, controller):
         self.controller, self.document = controller, None
         self.index, self.rows, self.source = None, [], {}
         self.camera, self.perspective = [], False
+        self.selection = ""
 
     def invalidate(self):
         self.document = None
@@ -18,7 +21,8 @@ class BranchPlacement:
         self.index, self.rows, self.document = None, [], None
 
     def closest(self, ray, normal):
-        if self.document is not self.controller.session.document:
+        same_target = self.selection == self.controller.selection
+        if self.document is not self.controller.session.document or not same_target:
             self.rebuild()
         origin = self.camera if self.perspective and self.camera else ray[:3]
         index = self.index.closest(origin, ray[3:6], normal, self.perspective)
@@ -31,8 +35,23 @@ class BranchPlacement:
             if row["id"] not in seen and row["pickable"] and row["visible"]:
                 self.rows.extend(control_points(controller, row))
                 seen.add(row["id"])
+        self.selection = controller.selection
+        if self.selection not in seen:
+            self.rows.extend(selected_root_points(controller))
         self.index = PickIndex(controller.session.engine, [point for _, point in self.rows])
         self.document = controller.session.document
+
+
+def selected_root_points(controller):
+    key = controller.selection
+    row = controller.construction.records.get(key)
+    workspace = controller.session.workspace
+    locked = key in workspace.unpickable or "curves" in workspace.unpickable_categories
+    if not row or row["readonly"] or locked:
+        return []
+    if not selected(controller):
+        return []
+    return control_points(controller, dict(row, geometry_asset=row["asset"]))
 
 
 def control_points(controller, row):

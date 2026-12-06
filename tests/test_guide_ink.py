@@ -1,16 +1,35 @@
 from tests.test_tissue_interaction import controller as controller
 
 
-def test_selected_body_keeps_its_guide_when_scene_curves_are_off(controller):
+def hidden_scene(controller):
     session = controller.session
     body = session.command("primitive.create", kind="BODY")
     session.wait()
     session.command("workspace.update", hidden_categories=["curves"])
     controller.refresh()
-    controller.selection_view.select(body)
+    return body, session.document.entity(body).primitive.curves[0].curve
+
+
+def test_only_selected_curve_shows_through_hidden_scene(controller):
+    body, curve = hidden_scene(controller)
+    controller.selection_view.select(curve)
     ink = controller.viewport_view.guideInk
-    assert len(ink) == 1 and ink[0]["focused"] and len(ink[0]["points"]) >= 2
-    assert session.workspace.hidden_categories == ("curves",)
-    guide = session.document.entity(body).primitive.curves[0].curve
-    controller.run("view.hide", {"targets": [guide]})
+    assert len(ink["points"]) >= 2 and ink["accepted"]
+    assert ink["name"] == controller.session.document.object(curve).name
+    controller.selection_view.select(body)
     assert not controller.viewport_view.guideInk
+    assert controller.session.workspace.hidden_categories == ("curves",)
+
+
+def test_hidden_scene_curve_can_enter_and_leave_component_edit(controller):
+    _, curve = hidden_scene(controller)
+    controller.selection_view.select(curve)
+    before = controller.session.document
+    editor = controller.authoring
+    editor.setEditing(True)
+    point = next(row for row in editor.componentRows if row["part"] == "position")
+    assert editor.visible and editor.visualLayers["curves"]
+    assert editor.curveInteraction.pressComponent(point["key"], False)["key"] == point["key"]
+    editor.setEditing(False)
+    assert controller.session.document is before
+    assert controller.viewport_view.guideInk["points"]

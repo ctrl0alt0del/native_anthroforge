@@ -7,6 +7,8 @@ MouseArea {
     objectName: "splitKnife"
     required property var viewport
     property string owner: ""
+    property string sourceSelection: ""
+    property bool sourceEditing: false
     property string receipt: ""
     property int receiptRevision: -1
     property string guide: ""
@@ -20,6 +22,20 @@ MouseArea {
     readonly property string reason: App.authoring.state.split_reason || ""
     readonly property bool available: !reason && !!selection && !App.selection.selectedData.readonly &&
         !!App.selection.selectedData.pickable && !App.runtime.state.waiting && !App.runtime.state.unpickable_categories.includes("curves")
+    readonly property string targetBody: App.authoring.state.split_target || ""
+    readonly property var targetRow: { const selected = App.selection.selectedId, revision = App.runtime.state.revision; return App.selection.objectRecord(targetBody) }
+    readonly property string blocker: reason || (!targetRow.pickable || targetRow.readonly ? "Select an editable, pickable body." :
+        App.runtime.state.unpickable_categories.includes("curves") ? "Unlock curve picking in Workspace to split this guide." : "")
+    readonly property bool canStart: !!targetBody && !blocker && !App.runtime.state.waiting && !App.selection.selectedData.readonly
+    function startFromSelection() {
+        if (!canStart) return
+        if (targetBody !== selection) {
+            sourceSelection = selection
+            sourceEditing = App.authoring.state.editing
+            App.selection.select(targetBody)
+        }
+        start()
+    }
     onSelectionChanged: if (owner && owner !== selection) stop(false)
     onAvailableChanged: if (!available && owner) stop(true)
     visible: !!owner
@@ -27,7 +43,6 @@ MouseArea {
     acceptedButtons: Qt.LeftButton; hoverEnabled: true; cursorShape: Qt.CrossCursor
     function start() {
         if (!available || owner) return
-        viewport.revealGuideTools()
         const curve = App.authoring.state.curves[0]
         wasEditing = App.authoring.state.editing
         category = App.authoring.state.category
@@ -38,10 +53,12 @@ MouseArea {
     }
     function stop(restore) {
         const same = owner && owner === selection
-        owner = ""; hit = ({}); mark = Qt.point(-1,-1)
+        const source = sourceSelection
+        sourceSelection = ""; owner = ""; hit = ({}); mark = Qt.point(-1,-1)
         if (restore && same) {
             if (!wasEditing) App.authoring.setEditing(false)
             if (category !== App.authoring.state.category) App.authoring.setCategory(category)
+            if (source) { App.selection.select(source); if (sourceEditing) App.authoring.setEditing(true) }
         }
     }
     function findHit(x,y) {

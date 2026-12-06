@@ -11,7 +11,7 @@ Item {
     property var drag: null
     property string signature: ""
     readonly property bool dragging: drag !== null
-    visible: viewport.toolMode !== "Select" && !App.shortcutComparison.before && !viewport.measuring && App.runtime.state.handles && viewport.transformAvailable && !viewport.insertionPreview && !viewport.modalTransforming
+    visible: !App.shortcutComparison.before && !viewport.measuring && App.runtime.state.handles && viewport.transformAvailable && !viewport.insertionPreview && !viewport.modalTransforming
     function refresh() {
         if (!visible) return;
         const selected=viewport.selected, q=selected.quaternion || null;

@@ -4,15 +4,15 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 UiButton {
-    id: action
+    id: bodyFromGuide
     required property var selected
-    text: "Create body from this guide…"; visible: selected.kind === "CURVE"; Layout.fillWidth: true
-    onClicked: shapes.popup()
+    text: "Create body…"; visible: selected.kind === "CURVE"; hint: "Build a primitive using this guide"
+    onClicked: shapes.open()
     UiMenu {
-        id: shapes
+        id: shapes; y: -height - Theme.gap
         Repeater {
             model: ["Box", "Cylinder", "Capsule"]
-            UiMenuItem { required property string modelData; text: modelData; onTriggered: App.authoring.createBodyFromGuide(action.selected.id,modelData.toUpperCase()) }
+            UiMenuItem { required property string modelData; text: modelData; onTriggered: App.authoring.createBodyFromGuide(bodyFromGuide.selected.id,modelData.toUpperCase()) }
         }
     }
 }

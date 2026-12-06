@@ -23,8 +23,8 @@ Button {
     ToolTip.delay: 500
     contentItem: Item {
         // Layout rounds child widths to pixels; reserve the full text advance first.
-        implicitWidth: (icon.visible ? 16 : 0) + (label.visible ? Math.ceil(label.implicitWidth) : 0) + (icon.visible && label.visible ? 6 : 0)
-        implicitHeight: Math.max(icon.visible ? 16 : 0, label.visible ? label.implicitHeight : 0)
+        implicitWidth: (icon.visible ? icon.sourceSize.width : 0) + (label.visible ? Math.ceil(label.implicitWidth) : 0) + (icon.visible && label.visible ? 6 : 0)
+        implicitHeight: Math.max(icon.visible ? icon.sourceSize.height : 0, label.visible ? label.implicitHeight : 0)
         RowLayout {
             width: Math.min(parent.width, parent.implicitWidth); height: parent.height
             x: control.alignLeft ? 0 : (parent.width - width) / 2
@@ -33,13 +33,13 @@ Button {
                 id: icon
                 visible: !!control.glyph
                 source: control.glyph ? "icons/" + control.glyph + ".svg" : ""
-                sourceSize: Qt.size(16,16)
-                Layout.preferredWidth: 16; Layout.preferredHeight: 16
+                sourceSize: control.display === AbstractButton.IconOnly ? Qt.size(20,20) : Qt.size(16,16)
+                Layout.preferredWidth: sourceSize.width; Layout.preferredHeight: sourceSize.height
                 opacity: control.enabled ? 1 : .35
             }
             Text {
                 id: label
-                visible: !!control.text; text: control.text; font: control.font
+                visible: control.display !== AbstractButton.IconOnly && !!control.text; text: control.text; font: control.font
                 color: !control.enabled ? Theme.muted : control.primary ? Theme.accentInk
                     : control.checked ? Theme.accent : Theme.text
                 horizontalAlignment: control.alignLeft ? Text.AlignLeft : Text.AlignHCenter

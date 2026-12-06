@@ -16,14 +16,11 @@ RowLayout {
     readonly property bool writable: !!selected.id && !selected.readonly && !App.runtime.state.waiting
     readonly property string anchor: selected.attachment?.child_mode || "FACE_CENTER"
     readonly property var fields: strip.tissue.item.fields || []
-    spacing: Theme.gap
+    readonly property bool hasActions: strip.hasTools || body || curve || !!selected.is_tissue || selected.kind === "IMAGE" ||
+        (!!selected.parent && !!selected.attachment && anchor !== "OBJECT_ORIGIN") || strip.splitComplete
+    spacing: 3
 
-    Label {
-        text: context.selected.name || "Select an object to see its tools"
-        color: context.selected.id ? Theme.text : Theme.muted; font.pixelSize: 15; font.weight: Font.DemiBold
-        Layout.maximumWidth: 230; elide: Text.ElideRight; Layout.rightMargin: 8
-    }
-    UiButton {
+    ToolIcon {
         objectName: "editPrimitive"; visible: context.strip.hasTools
         text: context.editor.standalone ? "Edit curve" : context.editor.kind === "LATTICE" ? "Edit cage points" :
               context.editor.curves?.length ? "Edit guide" : "Edit vertices"
@@ -31,14 +28,15 @@ RowLayout {
         onClicked: context.strip.editSelection()
     }
     SplitAction { knife: context.viewport.splitTool; visible: context.body || context.curve; enabled: context.writable }
-    UiButton {
+    ToolIcon {
         objectName: "branchSelection"; visible: context.curve; text: "Branch"; glyph: "curve-branch"
         enabled: context.writable; onClicked: context.strip.beginDrawing("BRANCH")
     }
+    ToolDivider { visible: context.curve }
     BodyFromGuide { selected: context.selected; enabled: context.writable }
-    UiButton {
+    ToolIcon {
         visible: context.curve && (context.geodesic || !context.guide.bindings)
-        text: context.geodesic ? "Create fiber" : "Attach curve…"; glyph: "fiber-add"; enabled: context.writable
+        text: context.geodesic ? "Create fiber" : "Attach curve…"; glyph: context.geodesic ? "fiber-add" : "chain"; enabled: context.writable
         onClicked: context.geodesic ? App.construction.createConstruction("fiber.create", {curve: context.selected.id}) : attachment.open()
         Popup {
             id: attachment; width: 320; height: Math.min(context.viewport.height, fiberForm.implicitHeight + 2 * padding)
@@ -51,22 +49,22 @@ RowLayout {
             Connections { target: App.selection; function onSelectionChanged() { attachment.close() } }
         }
     }
-    UiButton {
+    ToolIcon {
         visible: !!context.selected.parent && !!context.selected.attachment && context.anchor !== "OBJECT_ORIGIN"
         enabled: context.writable; text: "Pick anchor"; glyph: "target"
         onClicked: { context.viewport.anchorMode = context.anchor; context.viewport.forceActiveFocus() }
     }
-    UiButton {
+    ToolIcon {
         visible: !!context.selected.is_tissue; enabled: context.writable
-        objectName: "tissuePreviewStart"; text: "Preview inflation"; onClicked: context.strip.tissue.previewEditor.start()
+        objectName: "tissuePreviewStart"; glyph: "inflate"; text: "Preview inflation"; onClicked: context.strip.tissue.previewEditor.start()
     }
-    UiButton {
+    ToolIcon {
         objectName: "editTissueSource"; visible: !!context.selected.is_tissue && !!context.strip.tissue.item.source
         text: "Edit source"; glyph: "curve-points"; enabled: context.writable
         onClicked: App.construction.editConstruction(context.strip.tissue.item.source)
     }
-    UiButton {
-        visible: !!context.selected.is_tissue && context.fields.length > 0; text: "Edit weights…"; enabled: context.writable
+    ToolIcon {
+        visible: !!context.selected.is_tissue && context.fields.length > 0; text: "Edit weights…"; glyph: "weights"; enabled: context.writable
         onClicked: editFields.open()
         UiMenu {
             id: editFields; y: -height - Theme.gap
@@ -80,8 +78,8 @@ RowLayout {
             }
         }
     }
-    UiButton {
-        visible: !!context.selected.is_tissue && context.fields.length > 0; text: "Paint weights…"; enabled: context.writable
+    ToolIcon {
+        visible: !!context.selected.is_tissue && context.fields.length > 0; text: "Paint weights…"; glyph: "brush"; enabled: context.writable
         onClicked: fieldMenu.open()
         UiMenu {
             id: fieldMenu; y: -height - Theme.gap
@@ -94,26 +92,19 @@ RowLayout {
             }
         }
     }
-    UiButton {
+    ToolIcon {
         visible: context.selected.kind === "IMAGE"; objectName: "traceImage"; text: "Trace image"; glyph: "curve-draw"
         enabled: context.writable; onClicked: App.drawingTools.traceImage(context.selected.id)
     }
-    UiButton {
-        visible: context.selected.kind === "IMAGE"; objectName: "calibrateImage"; text: "Calibrate distance…"
+    ToolIcon {
+        visible: context.selected.kind === "IMAGE"; objectName: "calibrateImage"; text: "Calibrate distance…"; glyph: "ruler"
         enabled: context.writable && !App.runtime.state.editing; onClicked: App.imageTools.start()
     }
-    Repeater {
-        model: context.editor.kind === "HOOK" || context.strip.splitComplete ? (context.editor.bindings || []).slice(0, 2) : []
-        UiButton {
-            required property var modelData
-            text: modelData.name; glyph: "target"; hint: "Select connected object"
-            onClicked: App.selection.select(modelData.owner)
-        }
-    }
-    UiButton {
-        visible: context.strip.splitComplete; text: "Undo split"
+    ToolIcon {
+        visible: context.strip.splitComplete; text: "Undo split"; glyph: "undo"
         onClicked: { context.viewport.splitTool.receipt = ""; App.runtime.run("undo", {}) }
     }
+    Label { visible: context.strip.splitComplete; text: "Ends connected by a Hook"; color: Theme.text }
     Label { visible: context.strip.created && !context.strip.splitComplete; text: "Curve created"; color: Theme.muted }
     Item { Layout.fillWidth: true }
 }

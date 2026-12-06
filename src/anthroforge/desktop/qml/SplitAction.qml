@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Controls
 
-UiButton {
+ToolIcon {
     id: button
     required property var knife
-    objectName: "startSplitTool"; text: "Split"; primary: knife.canStart
+    objectName: "startSplitTool"; text: "Split"; glyph: "knife"
     hint: knife.blocker || "Cut the body at any interior position on its guide"
     onClicked: knife.canStart ? knife.startFromSelection() : explanation.open()
     Popup {

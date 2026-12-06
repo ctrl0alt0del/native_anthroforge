@@ -7,6 +7,7 @@ Rectangle {
     id: strip
     objectName: "activeToolStrip"
     required property var tissue
+    required property bool showSelectionTools
     required property var keyboard
     required property var viewport
     readonly property var editor: App.authoring.state
@@ -41,8 +42,11 @@ Rectangle {
     property bool created: false
     readonly property bool sideBySide: !pending && (!mode || width >= 640)
     readonly property bool activeMode: !!mode || !!pending
-    color: Theme.header; border.color: pending ? Theme.accent : Theme.border
-    radius: 0; implicitHeight: Math.max(58, (activeMode ? layout.implicitHeight : selectionTools.implicitHeight) + 2 * Theme.inset)
+    readonly property bool pointEditing: mode === "EDIT" && !pending
+    visible: activeMode || (showSelectionTools && selectionTools.hasActions)
+    color: Theme.chrome
+    Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: strip.pending ? Theme.accent : Theme.divider }
+    implicitHeight: (pointEditing ? editRow.implicitHeight : activeMode ? layout.implicitHeight : selectionTools.implicitHeight) + 2 * Theme.gap
 
     function editSelection() {
         if (editor.curves?.length) App.authoring.setCategory("CURVE")
@@ -121,7 +125,7 @@ Rectangle {
         if (mode === "CURSOR") return "Click a surface to place the 3D cursor.";
         if (mode === "RULER") return ruler.start.entity ? "Pick the second surface point." : "Pick the first surface point or choose Done.";
         if (mode === "TRANSFORM") return viewport.transformPrompt;
-        if (mode === "EDIT") return editor.kind === "LATTICE" ? "Select or drag cage points." : editor.category === "BASE" ? "Select base vertices for a Hook." : "Select or drag a control point.";
+        if (mode === "EDIT") return editor.kind === "LATTICE" ? "Select or drag cage points." : editor.category === "BASE" ? "Select base vertices for a Hook." : App.authoring.selectedComponent.point ? "Drag the selected point to move it." : "Select or drag a control point.";
         if (mode === "GUIDE_PAINT" || mode === "GUIDE_INTERIOR") return viewport.guidePrompt;
         return "";
     }
@@ -136,8 +140,35 @@ Rectangle {
         anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: 18; anchors.rightMargin: 18
     }
+    RowLayout {
+        id: editRow; visible: strip.pointEditing
+        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset; spacing: 4
+        CurvePointTools {
+            viewport: strip.viewport; visible: strip.editor.category === "CURVE" && !!strip.editor.curves?.length
+        }
+        ToolDivider { visible: strip.editor.category === "CURVE" && !!strip.editor.curves?.length }
+        SplitAction {
+            objectName: "editSplitTool"; knife: strip.viewport.splitTool
+            visible: strip.editor.primitive?.kind === "BODY" || App.selection.selectedData.kind === "CURVE"
+        }
+        ToolIcon {
+            visible: strip.editor.primitive?.kind === "BODY"
+            text: strip.editor.category === "BASE" ? "Edit guide points" : "Edit base vertices"
+            glyph: strip.editor.category === "BASE" ? "curve-points" : "mesh"
+            onClicked: App.authoring.setCategory(strip.editor.category === "BASE" ? "CURVE" : "BASE")
+        }
+        Label {
+            Layout.fillWidth: true; Layout.leftMargin: Theme.inset; color: Theme.muted; elide: Text.ElideRight
+            text: strip.gestureInstruction()
+        }
+        ToolIcon {
+            text: "Finish editing"; objectName: "finishComponentEdit"; glyph: "done"
+            onClicked: App.authoring.setEditing(false)
+        }
+    }
     GridLayout {
-        id: layout; visible: strip.activeMode
+        id: layout; visible: strip.activeMode && !strip.pointEditing
         anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
         anchors.margins: Theme.gap; anchors.leftMargin: Theme.inset; anchors.rightMargin: 18
         columns: strip.sideBySide ? 2 : 1; rowSpacing: Theme.gap; columnSpacing: Theme.inset
@@ -163,55 +194,47 @@ Rectangle {
                 width: 185; label: "Distance"; length: true; live: false; value: strip.calibrationDistance
                 onEdited: value => strip.calibrationDistance = value
             }
-            UiButton { visible: strip.mode === "CALIBRATE"; text: "Calibrate"; primary: true; enabled: App.imageTools.state.points.length === 2 && strip.calibrationDistance > 0; onClicked: App.imageTools.accept(strip.calibrationDistance) }
-            UiButton { visible: strip.mode === "CALIBRATE"; text: "Cancel"; onClicked: App.imageTools.cancel() }
-            UiButton {
-                visible: strip.mode === "EDIT" && strip.editor.primitive?.kind === "BODY"
-                text: strip.editor.category === "BASE" ? "Edit guide points" : "Edit base vertices"
-                onClicked: App.authoring.setCategory(strip.editor.category === "BASE" ? "CURVE" : "BASE")
-            }
-            CurvePointTools { viewport: strip.viewport; visible: strip.mode === "EDIT" && strip.editor.category === "CURVE" && !!strip.editor.curves?.length }
-            SplitAction { objectName: "editSplitTool"; knife: strip.viewport.splitTool; visible: strip.mode === "EDIT" && (strip.editor.primitive?.kind === "BODY" || !!strip.editor.standalone) }
-            UiButton { text: "Cancel"; visible: strip.mode === "INSERT"; onClicked: { strip.viewport.insertPointTool = false; strip.viewport.forceActiveFocus() } }
-            UiButton {
+            ToolIcon { visible: strip.mode === "CALIBRATE"; text: "Calibrate"; enabled: App.imageTools.state.points.length === 2 && strip.calibrationDistance > 0; glyph: "ruler"; onClicked: App.imageTools.accept(strip.calibrationDistance) }
+            ToolIcon { visible: strip.mode === "CALIBRATE"; text: "Cancel"; glyph: "close"; onClicked: App.imageTools.cancel() }
+            ToolIcon { text: "Cancel"; visible: strip.mode === "INSERT"; glyph: "close"; onClicked: { strip.viewport.insertPointTool = false; strip.viewport.forceActiveFocus() } }
+            ToolIcon {
                 text: "Options…"; visible: !strip.pending && (["DRAW","POINTS","BRANCH","CURSOR","SPLIT","WEIGHTS","LAYER_MOVE"].includes(strip.mode))
-                onClicked: { options.open(); options.forceActiveFocus() }
+                glyph: "sliders"; onClicked: { options.open(); options.forceActiveFocus() }
             }
-            UiButton { visible: strip.mode === "SPLIT"; text: "Cancel"; onClicked: { strip.viewport.splitTool.stop(true); strip.viewport.forceActiveFocus() } }
-            UiButton { visible: strip.mode === "ANCHOR"; text: "Cancel"; onClicked: { strip.viewport.anchorMode = ""; strip.viewport.forceActiveFocus() } }
-            UiButton { objectName: "tissuePreviewAccept"; visible: strip.mode === "INFLATION"; text: "Accept"; primary: true; enabled: strip.tissue.previewEditor.preview.state === "ready"; onClicked: strip.tissue.previewEditor.accept() }
-            UiButton { objectName: "tissuePreviewCancel"; visible: strip.mode === "INFLATION"; text: "Cancel"; onClicked: strip.tissue.previewEditor.cancel() }
+            ToolIcon { visible: strip.mode === "SPLIT"; text: "Cancel"; glyph: "close"; onClicked: { strip.viewport.splitTool.stop(true); strip.viewport.forceActiveFocus() } }
+            ToolIcon { visible: strip.mode === "ANCHOR"; text: "Cancel"; glyph: "close"; onClicked: { strip.viewport.anchorMode = ""; strip.viewport.forceActiveFocus() } }
+            ToolIcon { objectName: "tissuePreviewAccept"; visible: strip.mode === "INFLATION"; text: "Accept"; enabled: strip.tissue.previewEditor.preview.state === "ready"; glyph: "done"; onClicked: strip.tissue.previewEditor.accept() }
+            ToolIcon { objectName: "tissuePreviewCancel"; visible: strip.mode === "INFLATION"; text: "Cancel"; glyph: "close"; onClicked: strip.tissue.previewEditor.cancel() }
             NumericSetting {
-                objectName: "tissueFieldWeight"; width: 198; visible: strip.mode === "FIELD"; label: "Point weight"
+                objectName: "tissueFieldWeight"; width: 198; visible: strip.mode === "FIELD" && strip.tissue.fieldEditor.selection.length > 0; label: "Point weight"
                 mixed: strip.tissue.fieldEditor.mixedWeights; value: strip.tissue.fieldEditor.selectedWeight
                 minimum: 0; maximum: 1; enabled: strip.tissue.fieldEditor.selection.length > 0
                 onEdited: value => App.authoring.assignTissueWeight(value)
             }
-            UiButton { visible: strip.mode === "FIELD"; text: "Select all"; onClicked: App.authoring.selectAllComponents(true) }
-            UiButton { visible: strip.mode === "FIELD"; text: "Clear"; onClicked: App.authoring.selectAllComponents(false) }
-            UiButton { visible: strip.mode === "FIELD"; text: "Finish editing"; onClicked: App.authoring.setEditing(false) }
-            UiButton { visible: strip.mode === "PLACEMENT"; text: "Done"; onClicked: App.placementInspection.toggle() }
-            UiButton { visible: strip.mode === "TISSUE_POINT"; text: "Done"; onClicked: App.tissueInspection.explain() }
-            UiButton { visible: strip.mode === "LAYER_MOVE"; text: "Place"; enabled: ["awaiting_place","placement_failed","review"].includes(strip.move.phase); onClicked: App.runtime.run("guide.move.place",{corrections:options.corrections}) }
-            UiButton { visible: strip.mode === "LAYER_MOVE" && strip.move.phase === "review"; text: "Confirm placement"; primary: true; onClicked: App.runtime.run("guide.move.commit",{}) }
-            UiButton { visible: strip.mode === "LAYER_MOVE"; text: "Cancel move"; onClicked: App.runtime.run("guide.move.cancel",{}) }
-            UiButton { visible: strip.mode === "WEIGHTS"; text: "Finish painting"; onClicked: App.tissuePainting.cancel() }
+            ToolIcon { visible: strip.mode === "FIELD"; text: "Select all"; glyph: "grid"; onClicked: App.authoring.selectAllComponents(true) }
+            ToolIcon { visible: strip.mode === "FIELD" && strip.tissue.fieldEditor.selection.length > 0; text: "Clear"; glyph: "close"; onClicked: App.authoring.selectAllComponents(false) }
+            ToolIcon { visible: strip.mode === "FIELD"; text: "Finish editing"; glyph: "done"; onClicked: App.authoring.setEditing(false) }
+            ToolIcon { visible: strip.mode === "PLACEMENT"; text: "Done"; glyph: "done"; onClicked: App.placementInspection.toggle() }
+            ToolIcon { visible: strip.mode === "TISSUE_POINT"; text: "Done"; glyph: "done"; onClicked: App.tissueInspection.explain() }
+            ToolIcon { visible: strip.mode === "LAYER_MOVE"; text: "Place"; enabled: ["awaiting_place","placement_failed","review"].includes(strip.move.phase); glyph: "target"; onClicked: App.runtime.run("guide.move.place",{corrections:options.corrections}) }
+            ToolIcon { visible: strip.mode === "LAYER_MOVE" && strip.move.phase === "review"; text: "Confirm placement"; glyph: "done"; onClicked: App.runtime.run("guide.move.commit",{}) }
+            ToolIcon { visible: strip.mode === "LAYER_MOVE"; text: "Cancel move"; glyph: "close"; onClicked: App.runtime.run("guide.move.cancel",{}) }
+            ToolIcon { visible: strip.mode === "WEIGHTS"; text: "Finish painting"; glyph: "done"; onClicked: App.tissuePainting.cancel() }
             UiButton { visible: !!strip.pending; objectName: "finishAndSwitch"; text: "Finish and switch"; enabled: strip.canFinish; onClicked: strip.resolveSwitch(true) }
             UiButton { visible: !!strip.pending; objectName: "discardAndSwitch"; text: "Discard and switch"; onClicked: strip.resolveSwitch(false) }
             UiButton { visible: !!strip.pending; objectName: "keepEditingDraft"; text: "Keep editing"; primary: true; onClicked: strip.keepEditing() }
-            UiButton { visible: !strip.pending && strip.placing && strip.drawing.count > 0; objectName: "removeLastDraftPoint"; text: "Remove last point"; flatStyle: true; onClicked: strip.tool.removeLast() }
-            UiButton { visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","GUIDE_INTERIOR","TRANSFORM"].includes(strip.mode); text: "Cancel"; flatStyle: true; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
-            UiButton { visible: !strip.pending && strip.placing; objectName: "finishCurveDraft"; text: "Finish curve"; primary: true; enabled: strip.canFinish; onClicked: strip.tool.finish() }
-            UiButton {
+            ToolIcon { visible: !strip.pending && strip.placing && strip.drawing.count > 0; objectName: "removeLastDraftPoint"; text: "Remove last point"; flatStyle: true; glyph: "point-remove"; onClicked: strip.tool.removeLast() }
+            ToolIcon { visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","GUIDE_INTERIOR","TRANSFORM"].includes(strip.mode); text: "Cancel"; flatStyle: true; glyph: "close"; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
+            ToolIcon { visible: !strip.pending && strip.placing; objectName: "finishCurveDraft"; text: "Finish curve"; enabled: strip.canFinish; glyph: "done"; onClicked: strip.tool.finish() }
+            ToolIcon {
                 visible: !strip.pending && strip.painting && !strip.drawing.choosing_interior
                 text: strip.canFinish || strip.drawing.guide_pending ? "Create tissue" : "Pick interior"; primary: true
                 enabled: !App.runtime.state.waiting && (strip.canFinish || (strip.drawing.boundary_ready && !strip.drawing.guide_pending))
-                onClicked: strip.canFinish ? strip.tool.finish() : strip.tool.pickGuideInterior()
+                glyph: "patch"; onClicked: strip.canFinish ? strip.tool.finish() : strip.tool.pickGuideInterior()
             }
-            UiButton { visible: !strip.pending && strip.mode === "DRAW"; text: "Done"; primary: true; onClicked: strip.tool.cancel() }
-            UiButton { visible: strip.mode === "RULER"; text: "Done"; primary: true; onClicked: App.inspectionTools.cancel() }
-            UiButton { visible: strip.mode === "EDIT"; text: "Finish editing"; objectName: "finishComponentEdit"; primary: true; onClicked: App.authoring.setEditing(false) }
-            UiButton { visible: strip.mode === "TRANSFORM" && strip.viewport.modalTransforming; text: "Apply"; primary: true; onClicked: strip.viewport.confirmTransform() }
+            ToolIcon { visible: !strip.pending && strip.mode === "DRAW"; text: "Done"; glyph: "done"; onClicked: strip.tool.cancel() }
+            ToolIcon { visible: strip.mode === "RULER"; text: "Done"; glyph: "done"; onClicked: App.inspectionTools.cancel() }
+            ToolIcon { visible: strip.mode === "TRANSFORM" && strip.viewport.modalTransforming; text: "Apply"; glyph: "done"; onClicked: strip.viewport.confirmTransform() }
         }
     }
     ToolOptions {

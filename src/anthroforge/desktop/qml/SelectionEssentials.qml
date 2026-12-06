@@ -12,17 +12,12 @@ ColumnLayout {
     readonly property var guides: editor.curves || []
     readonly property var links: selected.is_control ? editor.bindings || [] : selected.users || []
     readonly property bool writable: !selected.readonly && !App.runtime.state.waiting
-    signal detailsRequested()
     Layout.fillWidth: true; spacing: Theme.inset
 
-    RowLayout {
-        Layout.fillWidth: true
-        Label {
-            Layout.fillWidth: true; text: summary.body.piece.id ? "Dimensions" : summary.selected.is_tissue ? "Inflation" :
-              summary.selected.is_control ? "Connected objects" : summary.editor.standalone ? "Curve" : "Selection"
-            color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold
-        }
-        UiButton { visible: !!summary.editor.standalone; text: "Frame curve"; glyph: "frame"; hint: "Frame selected curve · F"; flatStyle: true; onClicked: App.viewport.frameSelection() }
+    Label {
+        visible: !!summary.body.piece.id || !!summary.selected.is_tissue
+        text: summary.body.piece.id ? "Dimensions" : "Inflation"
+        color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold
     }
     BodyDimensions {
         visible: !!summary.body.piece.id; enabled: summary.writable
@@ -34,16 +29,9 @@ ColumnLayout {
         currentIndex: summary.body.guideIndex
         onActivated: index => summary.body.guideIndex = index
     }
-    UiButton {
-        visible: !!summary.body.curve.id && !summary.editor.standalone
-        Layout.fillWidth: true; alignLeft: true; glyph: "curve-points"
-        text: "Guide · " + (summary.body.curve.name || "Select guide")
-        hint: "Select the guide curve"; onClicked: App.selection.select(summary.body.curve.id)
-    }
     Label {
         visible: !!text; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted
-        text: summary.editor.standalone ? DisplayNames.label(summary.body.curve.engine || "") + " · " +
-              (summary.body.curve.points || []).length + " control points" : summary.description()
+        text: summary.editor.standalone ? "" : summary.description()
     }
     NumericSetting {
         visible: !!summary.selected.is_tissue && !!summary.tissue.part.id; enabled: summary.writable
@@ -51,20 +39,9 @@ ColumnLayout {
         length: true; label: summary.tissue.muscleMode ? "Depth" : "Amount"
         value: summary.tissue.inflation.amount || 0; onEdited: value => summary.tissue.inflate("amount", value)
     }
-    Label { visible: !summary.selected.is_control && summary.links.length > 0; text: "Used by"; color: Theme.text; font.weight: Font.DemiBold }
-    Repeater {
-        model: summary.links.slice(0, 3)
-        UiButton {
-            required property var modelData
-            Layout.fillWidth: true; alignLeft: true; glyph: "target"
-            text: modelData.name; onClicked: App.selection.select(modelData.owner || modelData.id)
-        }
-    }
-    Label { visible: summary.links.length > 3; text: (summary.links.length - 3) + " more in All properties"; color: Theme.muted }
-    Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.divider }
-    UiButton {
-        objectName: "allProperties"; text: "All properties"; glyph: "more"; alignLeft: true
-        Layout.fillWidth: true; onClicked: summary.detailsRequested()
+    SelectionConnections {
+        selected: summary.selected; links: summary.links
+        guide: summary.editor.standalone ? ({}) : summary.body.curve
     }
     function description() {
         if (selected.is_tissue) return DisplayNames.label(tissue.inflation.mode || "") + (tissue.item.both_sides ? " · Side " + tissue.side.toUpperCase() : "")

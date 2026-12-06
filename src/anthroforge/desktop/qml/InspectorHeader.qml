@@ -10,6 +10,12 @@ ColumnLayout {
     readonly property bool writable: !!selected.id && !selected.readonly && !App.runtime.state.waiting
     readonly property bool scp: !selected.is_control && !selected.is_construction && !selected.is_tissue
     readonly property string category: selected.is_tissue ? "TISSUE" : selected.kind || "SCP"
+    readonly property var guide: App.authoring.state.standalone ? App.authoring.state.curves?.[0] : null
+    function subtitle() {
+        const kind = DisplayNames.label(selected.primitive?.kind || category)
+        const geometry = guide ? DisplayNames.label(guide.engine) + " " + kind.toLowerCase() + " · " + (guide.points?.length || 0) + " points" : kind
+        return geometry + (selected.readonly ? " · Read-only" : "")
+    }
     signal inspectRequested()
     signal deleteRequested(string entity)
     signal imageRequested(string entity)
@@ -53,7 +59,11 @@ ColumnLayout {
         Layout.fillWidth: true
         Label {
             Layout.fillWidth: true; color: Theme.muted
-            text: DisplayNames.label(header.selected.primitive?.kind || header.category) + (header.selected.readonly ? " · Read-only" : "")
+            text: header.subtitle(); wrapMode: Text.WordWrap
+        }
+        ToolIcon {
+            visible: !!header.guide; text: "Frame curve"; glyph: "frame"; flatStyle: true
+            hint: "Frame selected curve · F"; onClicked: App.viewport.frameSelection()
         }
         UiButton { objectName: "selectMirrorSource"; text: "Select source"; flatStyle: true; visible: !!header.selected.mirror_source; onClicked: App.selection.select(header.selected.mirror_source) }
     }

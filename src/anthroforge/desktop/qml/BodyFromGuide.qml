@@ -3,10 +3,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-UiButton {
+ToolIcon {
     id: bodyFromGuide
     required property var selected
-    text: "Create body…"; visible: selected.kind === "CURVE"; hint: "Build a primitive using this guide"
+    objectName: "bodyFromGuide"; glyph: "mesh"; text: "Create body…"; visible: selected.kind === "CURVE"; hint: "Build a primitive using this guide"
     onClicked: shapes.open()
     UiMenu {
         id: shapes; y: -height - Theme.gap

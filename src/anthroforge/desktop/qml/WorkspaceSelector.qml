@@ -8,5 +8,5 @@ UiCombo {
     // Model replacement can reset ComboBox's index after bindings have evaluated.
     onModelChanged: Qt.callLater(synchronize)
     function synchronize() { currentIndex=Qt.binding(()=>App.runtime.state.workspace); }
-    onActivated: { App.runtime.run("App.selection.select",{index:currentIndex}); synchronize(); }
+    onActivated: { App.runtime.run("workspace.select",{index:currentIndex}); synchronize(); }
 }

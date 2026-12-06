@@ -18,6 +18,7 @@ UiScrollView {
     signal inspectRequested()
     signal controlsRequested()
     property bool detailed: false
+    onComponentPageChanged: if (contentItem) contentItem.contentY = 0
     onDetailedChanged: if (contentItem) contentItem.contentY = 0
     property string componentPage: "Geometry"
     readonly property string selectedKey: selected.id || ""
@@ -42,15 +43,10 @@ UiScrollView {
         SelectionEssentials {
             visible: !!inspector.selected.id && !inspector.detailed
             selected: inspector.selected; body: bodyInspector; tissue: tissue
-            onDetailsRequested: inspector.detailed = true
-        }
-        UiButton {
-            visible: !!inspector.selected.id && inspector.detailed; text: "Back to essentials"; objectName: "showEssentials"
-            flatStyle: true; onClicked: inspector.detailed = false
         }
         Label { visible: !!inspector.selected.readonly; text: inspector.selected.mirror_source ? "Mirrored instance · read-only" : "Outside this workspace · read-only"; color: Theme.accent; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         UiSection {
-            title: "Mirrored attachments"; visible: inspector.detailed && !!inspector.selected.mirror_source
+            title: "Mirrored attachments"; visible: inspector.detailed && ["Bindings","Source & settings"].includes(inspector.componentPage) && !!inspector.selected.mirror_source
             Repeater {
                 model: inspector.selected.mirror_source ? App.mirrors.mirrorBindings(inspector.selected.id) : []
                 UiDetail {
@@ -64,17 +60,6 @@ UiScrollView {
             visible: inspector.detailed && !!inspector.selected.id && !inspector.selected.is_control && !inspector.selected.is_construction && !inspector.selected.is_tissue
             enabled: !inspector.selected.readonly && !App.runtime.state.waiting
             Layout.fillWidth: true; spacing: 10
-            RowLayout {
-                Layout.fillWidth: true; spacing: 2
-                Repeater {
-                    model: ["Geometry", "Transform", "Bindings"]
-                    UiButton {
-                        required property string modelData
-                        text: modelData; checked: inspector.componentPage === modelData
-                        Layout.fillWidth: true; flatStyle: true; onClicked: inspector.componentPage = modelData
-                    }
-                }
-            }
             Label { text: "Empty group"; visible: !inspector.selected.primitive && inspector.componentPage === "Geometry"; color: Theme.muted }
             PrimitiveInspector { id: bodyInspector; visible: !!inspector.selected.primitive && inspector.componentPage === "Geometry"; onInspectRequested: inspector.inspectRequested() }
             UiButton { text: "Model controls affecting this object"; visible: inspector.componentPage === "Bindings"; flatStyle: true; onClicked: inspector.controlsRequested() }
@@ -187,10 +172,10 @@ UiScrollView {
                 }
             }
         }
-        ControlInspector { onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_control; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
-        ConstructionInspector { id: constructionInspector; onInspectRequested: inspector.inspectRequested(); onBranchRequested: inspector.branchRequested(); onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
-        TissueInspector { id: tissue; visible: inspector.detailed && !!inspector.selected.is_tissue; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
-        ColumnLayout { visible: inspector.detailed; Layout.fillWidth: true; MirrorSettings { Layout.fillWidth: true } }
+        ControlInspector { page: inspector.componentPage; onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_control; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
+        ConstructionInspector { page: inspector.componentPage; id: constructionInspector; onInspectRequested: inspector.inspectRequested(); onBranchRequested: inspector.branchRequested(); onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
+        TissueInspector { page: inspector.componentPage; id: tissue; visible: inspector.detailed && !!inspector.selected.is_tissue; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
+        ColumnLayout { visible: inspector.detailed && ["Bindings","Source & settings"].includes(inspector.componentPage); Layout.fillWidth: true; MirrorSettings { Layout.fillWidth: true } }
         UiNotice { text: inspector.selected.error || ""; error: true }
         Item { implicitHeight: 8 }
     }

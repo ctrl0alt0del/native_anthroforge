@@ -7,7 +7,7 @@ from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
 from shiboken6 import delete
-from ui_acceptance import click, find, menu_item, show_properties
+from ui_acceptance import click, find, show_properties
 
 from anthroforge.desktop.app import create_engine
 from anthroforge.desktop.controller import Controller
@@ -331,10 +331,10 @@ def exercise(controller, window):
     rename_previous(controller, window, upper)
     curve_controls(controller, window)
     viewport = camera(window)
-    menu_item(window, "Surface tools", "menuItemGuide layers")
+    click(window, "openGuideLayers")
     cancel_checks(controller, window)
     left = create_tissue(controller, window, viewport, -112, "Pectoral Left")
-    menu_item(window, "Surface tools", "menuItemGuide layers")
+    click(window, "openGuideLayers")
     right = create_tissue(controller, window, viewport, 112, "Pectoral Right")
     proportions(controller, window, upper, left, right)
     geodesic_fiber(controller, window, left)

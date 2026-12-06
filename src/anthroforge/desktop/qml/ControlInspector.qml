@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: panel
+    required property string page
     signal deleteRequested(string entity)
     readonly property var item: App.authoring.state
     readonly property var scps: App.selection.treeRows.filter(row=>!row.is_control)
@@ -13,7 +14,7 @@ ColumnLayout {
     Layout.fillWidth: true; spacing: 10
     function set(key,value) { App.authoring.setting("control.update",key,value); }
     UiSection {
-        title: panel.item.kind === "HOOK" ? "Connected objects" : "Deforms"
+        visible: panel.page === "Bindings"; title: panel.item.kind === "HOOK" ? "Connected objects" : "Deforms"
         Label { visible: !(panel.item.bindings || []).length; text: "No bindings yet"; color: Theme.muted }
         Repeater {
             model: panel.item.bindings || []
@@ -26,7 +27,7 @@ ColumnLayout {
         }
     }
     UiSection {
-        title: "Cage resolution"; visible: panel.item.kind === "LATTICE"
+        title: "Cage resolution"; visible: panel.page === "Geometry" && panel.item.kind === "LATTICE"
         ColumnLayout {
             Layout.fillWidth: true
             RowLayout {
@@ -60,15 +61,15 @@ ColumnLayout {
         }
     }
     UiSection {
-        title: "Cage points and weights"; expanded: false; visible: panel.item.kind === "LATTICE"
+        title: "Cage points and weights"; expanded: false; visible: panel.page === "Geometry" && panel.item.kind === "LATTICE"
         hint: "Select cage points in the viewport. Ctrl-click extends selection."
         UiCheck { text: "Outside points only"; checked: panel.item.outside || false; onClicked: panel.set("outside",checked) }
         NumericSetting { live: false; label: "Select point index"; value: panel.reference.index || 0; decimals: 0; onEdited: value => { const row=App.authoring.componentRows.find(r=>r.index===Math.round(value)); if(row) App.authoring.selectComponent(row.key,false); } }
         VectorSetting { propertyReference: ({target:panel.item.id,path:["points","#"+panel.reference.index]}); label: "Selected point · cage coordinates"; values: panel.reference.local || [0,0,0]; enabled: panel.reference.index !== undefined; onEdited: values => App.authoring.edit("lattice.point",{control:panel.item.id,index:panel.reference.index,position:values}) }
         WeightValues {  values: panel.item.weights || []; bulkLabel: "Cage weights, comma separated"; onEdited: weights => panel.set("weights",weights) }
     }
-    DeformerStack { item: panel.item; visible: panel.item.kind === "LATTICE" }
-    UiSection { title: "Local transform"; expanded: panel.item.kind === "HOOK"
+    DeformerStack { item: panel.item; visible: panel.page === "Geometry" && panel.item.kind === "LATTICE" }
+    UiSection { title: "Local transform"; visible: panel.page === "Transform"; expanded: panel.item.kind === "HOOK"
         Repeater {
             model: ["Position", "Rotation · °", "Scale"]
             VectorSetting { propertyReference: ({target:panel.item.id,path:["transform",["position","rotation","scale"][index]]}); required property int index; required property string modelData; label: modelData; length: index === 0; values: (panel.item.trs || [0,0,0,0,0,0,1,1,1]).slice(index*3,index*3+3)
@@ -77,19 +78,19 @@ ColumnLayout {
     }
     UiSection {
         title: "All affected objects"; expanded: false
-        visible: (App.selection.selectedData.affected || []).length > 0
+        visible: panel.page === "Bindings" && (App.selection.selectedData.affected || []).length > 0
         Repeater {
             model: App.selection.treeRows.filter(row => (App.selection.selectedData.affected || []).includes(row.id))
             UiButton { required property var modelData; text: modelData.name; Layout.fillWidth: true; alignLeft: true; flatStyle: true; onClicked: App.selection.select(modelData.id) }
         }
     }
     UiSection {
-        title: "Following"; expanded: false
+        title: "Following"; visible: panel.page === "Bindings"; expanded: false
         Label { text: "Follows"; color: Theme.muted }
         UiCombo { objectName: "controlParent"; Layout.fillWidth: true; model: panel.parents; textRole: "name"; valueRole: "id"; currentIndex: indexOfValue(panel.item.follow || ""); onActivated: App.authoring.edit("control.follow",{control:panel.item.id,entity:currentValue}) }
     }
     UiSection {
-        title: "Add binding…"; expanded: false
+        title: "Add binding…"; visible: panel.page === "Bindings"; expanded: false
         UiCombo { id: bindTarget; model: panel.scps; currentIndex: -1; displayText: currentIndex < 0 ? "Choose an SCP…" : currentText; textRole: "name"; valueRole: "id"; Layout.fillWidth: true }
         UiButton { text: "Bind to this SCP"; Layout.fillWidth: true; enabled: !!bindTarget.currentValue; onClicked: App.authoring.edit("deformer.add",{control:panel.item.id,target:{owner:bindTarget.currentValue}}) }
     }

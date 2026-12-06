@@ -59,7 +59,7 @@ ApplicationWindow {
     function inspectScene(): string { return viewport.inspectScene(); }
     function showInspector(page) {
         if (page === "Inspect") { openEvidence("Selection"); return }
-        if (page === "Shape") { evidenceOpen = false; taskPage = ""; return }
+        if (page === "Shape") { evidenceOpen = false; taskPage = ""; browsingObjects = App.workbench.focusEditor; return }
         taskPage = page
         browsingObjects = false
     }
@@ -192,11 +192,22 @@ ApplicationWindow {
             }
             contentItem: RowLayout {
                 spacing: Theme.gap
-                UiMenuBar {
-                    workbench: true
-                    primaryMenu: "Create"
+                Repeater {
+                    model: [{name:"Objects", page:"Shape", key:"openObjects"}, {name:"Guide layers", page:"Guide", key:"openGuideLayers"},
+                            {name:"Final skin", page:"Skin", key:"openFinalSkin"}, {name:"Model controls", page:"Shortcuts", key:"openModelControls"}]
+                    UiButton {
+                        required property var modelData
+                        objectName: modelData.key; text: modelData.name; flatStyle: true
+                        checked: window.showingTask ? window.taskPage === modelData.page : modelData.page === "Shape"
+                        onClicked: if (!checked || !navigationPane.visible) window.runTool(() => window.showInspector(modelData.page))
+                    }
+                }
+                ToolDivider {}
+                ToolIcon {
+                    objectName: "menuBarCreate"; text: "Create"; glyph: "plus"
+                    onClicked: createChoices.open()
                     UiMenu {
-                        title:"Create"
+                        id: createChoices; title: "Create"; y: parent.height
                         UiMenuItem { objectName: "createPrimitive"; text:"Add a primitive…"; onTriggered:window.runTool(() => createMenu.popup()) }
                         UiMenuItem { objectName: "addConstructionPoint"; text:"Add point at cursor"; onTriggered:window.runTool(() => App.construction.createPoint()) }
                         UiMenuItem { objectName: "addCurveAtCursor"; text:"Add curve at cursor"; onTriggered:window.runTool(() => App.drawingTools.addCurve()) }
@@ -214,23 +225,14 @@ ApplicationWindow {
                         UiMenuItem { objectName: "createTissueToolbar"; action:tissueAction; detail:App.selection.tissueAction.reason || "" }
                         UiMenuItem { text:"Reference image…"; onTriggered:imageFile.request("",viewport.imageAlignmentAxis) }
                     }
-                    UiMenu {
-                        title: "Surface tools"
-                        UiMenuItem { text: "Guide layers"; onTriggered: window.runTool(() => window.showInspector("Guide")) }
-                        UiMenuItem { text: "Final skin"; onTriggered: window.runTool(() => window.showInspector("Skin")) }
-                    }
-                    UiMenu {
-                        title: "Inspect"
-                        UiMenuItem { text: "Ruler"; onTriggered: viewport.rulerRequested() }
-                        UiMenuItem { text: "Measurements"; onTriggered: viewport.openInspection("measurements") }
-                        UiMenuItem { objectName: "placeCursor"; text: "Place 3D cursor"; onTriggered: window.beginDrawing("CURSOR") }
-                        UiMenuItem { text: "Selection details"; enabled: !!App.selection.selectedId; onTriggered: window.runTool(() => window.showInspector("Inspect")) }
-                    }
                 }
-                Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 18; color: Theme.divider }
-                UiButton {
-                    text: "Model controls"; objectName: "openModelControls"; flatStyle: true
-                    onClicked: window.runTool(() => window.showInspector("Shortcuts"))
+                ToolDivider {}
+                ToolIcon { objectName: "rulerTool"; text: "Ruler"; glyph: "ruler"; onClicked: viewport.rulerRequested() }
+                ToolIcon { text: "Measurements"; glyph: "measurements"; onClicked: viewport.openInspection("measurements") }
+                ToolIcon { objectName: "placeCursor"; text: "Place 3D cursor"; glyph: "cursor"; onClicked: window.beginDrawing("CURSOR") }
+                ToolIcon {
+                    text: "Selection details"; glyph: "inspect"; enabled: !!App.selection.selectedId
+                    onClicked: window.runTool(() => window.showInspector("Inspect"))
                 }
                 Item { Layout.fillWidth: true }
             }
@@ -241,20 +243,15 @@ ApplicationWindow {
         onResizingChanged: if(!resizing && !window.showingTask && navigationPane.visible && inspectorPane.visible) App.workbench.savePanes(navigationPane.width,inspectorPane.width)
         handle: Rectangle { implicitWidth: 4; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : Theme.background }
         Rectangle {
-            id:navigationPane; visible:!App.workbench.focusEditor || !!window.taskPage
+            id:navigationPane; visible:!App.workbench.focusEditor || !!window.taskPage || window.browsingObjects
             SplitView.preferredWidth: window.showingTask ? 315 : App.workbench.paneWidth("navigation",210); SplitView.minimumWidth: window.showingTask ? 285 : 195; SplitView.maximumWidth: Math.max(315, Math.min(460, window.width * 0.30))
             color: Theme.panel
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: Theme.inset; spacing: Theme.gap
-                RowLayout {
-                    visible: !!window.taskPage; Layout.fillWidth: true
-                    UiButton { text: "Objects"; checked: window.browsingObjects; flatStyle: true; onClicked: window.browsingObjects = true }
-                    UiButton {
-                        Layout.fillWidth: true; flatStyle: true; checked: window.showingTask
-                        text: ({Shortcuts:"Model controls", Guide:"Guide layers", Skin:"Final skin"})[window.taskPage] || ""
-                        onClicked: window.browsingObjects = false
-                    }
-                    UiButton { glyph: "close"; hint: "Close task pane"; flatStyle: true; onClicked: { window.taskPage = ""; viewport.forceActiveFocus() } }
+                ToolIcon {
+                    visible: App.workbench.focusEditor; Layout.alignment: Qt.AlignRight
+                    text: "Close navigation"; glyph: "close"
+                    onClicked: { window.taskPage = ""; window.browsingObjects = false; viewport.forceActiveFocus() }
                 }
                 Shortcuts { id: shortcuts; onInspectRequested: window.openEvidence("Shortcut")
                     objectName: "shortcutPanel"; visible: window.showingTask && window.taskPage === "Shortcuts"; Layout.fillWidth: true; Layout.fillHeight: true }
@@ -306,13 +303,20 @@ ApplicationWindow {
             color: Theme.panel
             ColumnLayout {
                 anchors.fill: parent; spacing: 0
-                InspectorHeader {
-                    id: inspectorHeader
-                    onInspectRequested: window.evidenceOpen && evidence.report === "Selection" ? window.closeEvidence() : window.openEvidence("Selection")
-                    onCategoryChanged: if (evidence && !window.taskPage && evidence.report === "Selection") window.evidenceOpen = !!selected.id && App.workbench.page(category) === "Inspect"
-                    onDeleteRequested: entity => deleteDialog.request(entity)
-                    onImageRequested: entity => imageFile.request(entity,viewport.imageAlignmentAxis)
+                Rectangle {
+                    Layout.fillWidth: true; implicitHeight: inspectorHeader.implicitHeight + 2 * Theme.inset
+                    color: Theme.header
+                    InspectorHeader {
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset
+                        id: inspectorHeader
+                        onInspectRequested: window.evidenceOpen && evidence.report === "Selection" ? window.closeEvidence() : window.openEvidence("Selection")
+                        onCategoryChanged: if (evidence && !window.taskPage && evidence.report === "Selection") window.evidenceOpen = !!selected.id && App.workbench.page(category) === "Inspect"
+                        onDeleteRequested: entity => deleteDialog.request(entity)
+                        onImageRequested: entity => imageFile.request(entity,viewport.imageAlignmentAxis)
+                    }
                 }
+                InspectorNavigation { inspector: inspector }
                 Inspector {
                     id: inspector; objectName: "inspector"; category: inspectorHeader.category
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset
@@ -349,7 +353,7 @@ ApplicationWindow {
     footer: ColumnLayout {
         spacing: 0
         WorkbenchToolStrip {
-            id: toolStrip; viewport: viewport; tissue: inspector.tissue; keyboard: window.keyboardManager
+            id: toolStrip; showSelectionTools: !window.showingTask; viewport: viewport; tissue: inspector.tissue; keyboard: window.keyboardManager
             Layout.fillWidth: true
         }
         WorkbenchStatus { Layout.fillWidth: true; windowState: window; onDetailsRequested: messageDialog.open() }

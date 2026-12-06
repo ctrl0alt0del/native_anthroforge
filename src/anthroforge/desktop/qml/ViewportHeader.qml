@@ -21,19 +21,19 @@ Rectangle {
                 Layout.fillWidth: true; Layout.minimumWidth: 110
                 Layout.preferredWidth: 220; Layout.maximumWidth: 290
             }
-            UiButton { objectName:"manageWorkspace"; glyph:"more"; flatStyle:true; hint:"Manage workspaces"; enabled:!App.runtime.state.waiting && !App.runtime.state.editing; onClicked:header.manageRequested() }
-            UiButton { objectName:"focusSelection"; glyph:"target"; flatStyle:true; hint:"Focus selected anatomy and descendants"; enabled:!!App.selection.selectedId && !App.selection.selectedData.is_construction && !App.selection.selectedData.is_control && !App.runtime.state.waiting; onClicked:App.selection.focusSelection() }
+            ToolIcon { objectName:"manageWorkspace"; glyph:"more"; flatStyle:true; hint:"Manage workspaces"; enabled:!App.runtime.state.waiting && !App.runtime.state.editing; onClicked:header.manageRequested() }
+            ToolIcon { objectName:"focusSelection"; glyph:"target"; flatStyle:true; hint:"Focus selected anatomy and descendants"; enabled:!!App.selection.selectedId && !App.selection.selectedData.is_construction && !App.selection.selectedData.is_control && !App.runtime.state.waiting; onClicked:App.selection.focusSelection() }
             Item { Layout.fillWidth: true }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 4
             Item { Layout.fillWidth: true; visible: layout.columns > 1 }
-            UiButton { objectName:"addWorldImage"; glyph:"image"; flatStyle:true; hint:"Add a world reference image"+(header.viewport.imageAlignmentAxis ? " · "+header.viewport.imageAlignmentAxis+" alignment" : ""); enabled:!App.runtime.state.waiting && !App.runtime.state.editing; onClicked:header.imageRequested() }
-            UiButton { text:header.viewport.orthographic ? "Orthographic" : "Perspective"; flatStyle:true; hint:"Switch projection · 5"; onClicked:header.viewport.orthographic=!header.viewport.orthographic }
-            UiButton { glyph:"frame"; flatStyle:true; hint:"Frame selected · F"; onClicked:App.viewport.frameSelection() }
+            ToolIcon { objectName:"addWorldImage"; glyph:"image"; flatStyle:true; hint:"Add a world reference image"+(header.viewport.imageAlignmentAxis ? " · "+header.viewport.imageAlignmentAxis+" alignment" : ""); enabled:!App.runtime.state.waiting && !App.runtime.state.editing; onClicked:header.imageRequested() }
+            ToolIcon { glyph:"projection"; text:header.viewport.orthographic ? "Orthographic" : "Perspective"; flatStyle:true; hint:"Switch projection · 5"; onClicked:header.viewport.orthographic=!header.viewport.orthographic }
+            ToolIcon { glyph:"frame"; flatStyle:true; hint:"Frame selected · F"; onClicked:App.viewport.frameSelection() }
             Item { Layout.fillWidth:true; visible: layout.columns === 1 }
-            UiButton {
-                objectName: "viewOptions"; text: "View options"; flatStyle: true
+            ToolIcon {
+                glyph: "sliders"; objectName: "viewOptions"; text: "View options"; flatStyle: true
                 onClicked: viewOptions.open()
                 UiMenu {
                     id: viewOptions
@@ -57,7 +57,7 @@ Rectangle {
                 model: [{name:"Move", icon:"move", command:"grab"},
                         {name:"Rotate", icon:"rotate", command:"turn"},
                         {name:"Scale", icon:"scale", command:"resize"}]
-                UiButton {
+                ToolIcon {
                     required property var modelData
                     objectName: "tool" + modelData.name
                     text: modelData.name; glyph: modelData.icon; flatStyle: true

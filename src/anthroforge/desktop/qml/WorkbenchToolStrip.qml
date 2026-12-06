@@ -41,6 +41,7 @@ Rectangle {
     property var pending: null
     property bool created: false
     readonly property bool sideBySide: !pending && (!mode || width >= 640)
+    readonly property bool stageSwitchAvailable: !pending && (!mode || drawing.active || ["EDIT","INSERT","SPLIT","RULER"].includes(mode))
     readonly property bool activeMode: !!mode || !!pending
     readonly property bool pointEditing: mode === "EDIT" && !pending
     visible: activeMode || (showSelectionTools && selectionTools.hasActions)
@@ -68,6 +69,15 @@ Rectangle {
         }
         if (drawing.active) tool.cancel();
         action();
+    }
+    function requestStage(action) {
+        if (!stageSwitchAvailable) return
+        request(() => {
+            viewport.insertPointTool = false
+            if (editor.editing) App.authoring.setEditing(false)
+            if (ruler.active) App.inspectionTools.cancel()
+            action()
+        })
     }
     function resolveSwitch(finishFirst) {
         if (!pending) return;

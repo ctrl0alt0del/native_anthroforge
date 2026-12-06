@@ -214,7 +214,13 @@ ApplicationWindow {
             }
             contentItem: RowLayout {
                 spacing: Theme.gap
-                StageSelector { activeStage: window.stage; onChosen: stage => window.runTool(() => window.switchStage(stage)) }
+                StageSelector {
+                    activeStage: window.stage; canSwitch: toolStrip.stageSwitchAvailable
+                    onChosen: stage => {
+                        if (stage !== window.stage) toolStrip.requestStage(() => window.switchStage(stage))
+                        else if (!navigationPane.visible) window.switchStage(stage)
+                    }
+                }
                 ToolDivider {}
                 ToolIcon {
                     objectName: "menuBarCreate"; visible: window.stage !== "Skin"; text: "Create"; glyph: "plus"

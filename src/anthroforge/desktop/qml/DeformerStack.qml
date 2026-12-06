@@ -47,7 +47,8 @@ ColumnLayout {
                 UiMenuItem { text: "Displacement"; visible: !panel.item.is_control; onTriggered: App.authoring.edit("modifier.add",{entity:panel.item.id,kind:"DISPLACE"}) }
             }
             Popup {
-                id: surfacePopup; y: parent.height; padding: Theme.inset; width: Math.min(320,panel.width); focus: true
+                id: surfacePopup; x: parent.width - width; y: parent.height; margins: Theme.gap
+                padding: Theme.inset; width: Math.min(320,panel.width); focus: true
                 background: Rectangle { color: Theme.panel; border.color: Theme.border; radius: Theme.radius }
                 contentItem: SurfaceSelector {
                     onActivated: surface => {

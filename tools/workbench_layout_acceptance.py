@@ -69,7 +69,10 @@ def check_point_row(window, panel):
     press(window, "insertCurvePoint")
     assert find(window, "viewport").property("insertPointTool")
     QTest.keyClick(window, Qt.Key_Escape)
-    press(window, "finishComponentEdit")
+    press(window, "openFinalSkin")
+    assert not panel.isVisible()
+    press(window, "stageSCP")
+    assert "Edit curve" in commands(panel)
 
 
 def check_surface_navigation(window):
@@ -93,10 +96,26 @@ def modifier_action(window, owner, action):
     press(window, "menuItem" + action)
 
 
+def check_surface_picker(window):
+    window.resize(1050, 680)
+    QTest.qWait(100)
+    modifier_action(window, "addModifier", "Shrinkwrap…")
+    choices = descendants(window.contentItem())
+    picker = next(i for i in choices if i.isVisible() and i.objectName() == "surfaceRoleChoice")
+    start = picker.mapToScene(QPointF(0, 0))
+    end = picker.mapToScene(QPointF(picker.width(), picker.height()))
+    assert start.x() >= 0 and start.y() >= 0
+    assert end.x() <= window.width() and end.y() <= window.height()
+    QTest.keyClick(window, Qt.Key_Escape)
+    QTest.qWait(100)
+    window.resize(1440, 900)
+
+
 def check_modifiers(controller, window, bone):
     controller.selection_view.select(bone)
     QTest.qWait(140)
     modifier_action(window, "allProperties", "Deformers")
+    check_surface_picker(window)
     modifier_action(window, "addModifier", "Subdivision")
     modifier_action(window, "addModifier", "Displacement")
     entries = controller.session.document.entity(bone).deformers

@@ -45,6 +45,19 @@ Item {
         function shortcut(command) { return ""; }
     }
     readonly property bool comparisonBefore: App.shortcutComparison.before
+    property bool highlightGuide: true
+    readonly property bool sceneCurves: !App.runtime.state.hidden_categories.includes("curves")
+    function revealGuideTools() {
+        const hidden = App.runtime.state.hidden_categories
+        const show = hidden.filter(k => !["curves", "points", "handles"].includes(k))
+        if (show.length !== hidden.length || !App.runtime.state.handles)
+            App.runtime.run("workspace.update", {hidden_categories: show, handles: true})
+    }
+    function toggleSceneCurves() {
+        const hidden = App.runtime.state.hidden_categories.filter(k => k !== "curves")
+        if (sceneCurves) hidden.push("curves")
+        App.runtime.run("workspace.update", {hidden_categories: hidden})
+    }
     property bool gridVisible: true
     property bool xray: false
     property string viewName: "User view"
@@ -426,6 +439,7 @@ Item {
         }
         onDoubleClicked: { if(!viewport.measuring) App.viewport.frameSelection(); }
     }
+    GuideInk { anchors.fill: parent; viewport: viewport; editingCurve: curveEditor.visible }
     TransformGizmo { id: gizmo; objectName: "transformGizmo"; anchors.fill: parent; viewport: viewport; enabled: !viewport.measuring && !viewport.comparisonBefore }
     CurveEditOverlay { id: curveHandles; anchors.fill: parent; viewport: viewport; visible: curveEditor.visible }
     CurveEditor { id: curveEditor; objectName: "curveEditor"; anchors.fill: parent; viewport: viewport; handleOverlay: curveHandles; keyboard: viewport.keyboard; enabled: !viewport.measuring && !viewport.comparisonBefore }
@@ -443,6 +457,14 @@ Item {
     Connections {
         target: App.inspectionTools
         function onBookmarkRequested(values, orthographic, name) { viewport.applyBookmark(values,orthographic,name); }
+    }
+    UiButton {
+        objectName: "sceneCurves"; anchors.top: parent.top; anchors.left: parent.left; anchors.margins: Theme.inset; z: 5
+        text: viewport.sceneCurves ? "Scene curves on" : "Show scene curves"; glyph: "curve-points"
+        checked: viewport.sceneCurves; visible: App.runtime.state.object_count > 0
+        enabled: !App.runtime.state.waiting && !viewport.comparisonBefore
+        hint: viewport.sceneCurves ? "Hide scene curves" : "Show curves through the model"
+        onClicked: viewport.toggleSceneCurves()
     }
     Canvas {
         id: anchorMarkers; anchors.fill: parent

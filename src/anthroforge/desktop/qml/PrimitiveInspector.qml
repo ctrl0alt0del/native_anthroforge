@@ -9,6 +9,7 @@ ColumnLayout {
     readonly property var item: App.authoring.state
     readonly property var primitive: item.primitive || {}
     readonly property var curves: item.curves || []
+    property alias guideIndex: curveChoice.currentIndex
     readonly property var curve: curves[curveChoice.currentIndex] || curves[0] || {}
     readonly property var use: (item.uses || []).find(u => u.curve === curve.id) || {}
     readonly property var points: curve.points || []
@@ -37,8 +38,7 @@ ColumnLayout {
             currentIndex: curveChoice.currentIndex; onActivated: index => curveChoice.currentIndex = index
         }
         UiCombo { Accessible.name: "Body cross-section"; enumLabels:true; Layout.fillWidth: true; model: ["BOX","CYLINDER","CAPSULE"]; currentIndex: Math.max(0,model.indexOf(panel.piece.shape)); enabled: !panel.topologyLocked; onActivated: panel.pieceSetting("shape",currentText) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"width"]}); length: true; label: "Width"; value: panel.piece.width || .1; onEdited: value => panel.pieceSetting("width",value) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"depth"]}); length: true; label: "Depth"; value: panel.piece.depth || .1; onEdited: value => panel.pieceSetting("depth",value) }
+        BodyDimensions { editorPanel: panel }
         UiCheck { text: "Fit entire curve"; checked: panel.piece.fit === undefined || panel.piece.fit; onClicked: panel.pieceSetting("fit",checked) }
         NumericSetting { id: lengthField; propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"length"]}); length: true; label: "Fixed length"; value: panel.piece.length || 1; enabled: !panel.piece.fit; onEdited: value => panel.pieceSetting("length",value) }
         NumericSetting { id: positionField; propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"position"]}); length: true; label: "Position along curve"; value: panel.piece.position || 0; onEdited: value => panel.pieceSetting("position",value) }

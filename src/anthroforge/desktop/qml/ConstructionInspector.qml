@@ -21,17 +21,7 @@ ColumnLayout {
             UiButton { required property var modelData; text: modelData.name; glyph: "target"; hint: "Select " + modelData.name; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(modelData.id) }
         }
     }
-    UiButton {
-        text: "Create body from this guide…"; visible: panel.selected.kind === "CURVE"; Layout.fillWidth: true
-        onClicked: shapes.popup()
-        UiMenu {
-            id: shapes
-            Repeater {
-                model: ["Box", "Cylinder", "Capsule"]
-                UiMenuItem { required property string modelData; text: modelData; onTriggered: App.authoring.createBodyFromGuide(panel.selected.id,modelData.toUpperCase()) }
-            }
-        }
-    }
+    BodyFromGuide { selected: panel.selected }
     PrimitiveInspector { onInspectRequested: panel.inspectRequested(); visible: panel.selected.kind === "CURVE" || panel.selected.kind === "FIBER" }
     ImageInspector { id: imageInspector; visible: panel.selected.kind === "IMAGE" }
     SurfaceInspector { visible: ["SURFACE","MEMBRANE"].includes(panel.selected.kind) }

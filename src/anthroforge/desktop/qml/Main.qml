@@ -49,7 +49,7 @@ ApplicationWindow {
     Connections { target: App.shortcutPanel; function onRevealRequested() { window.showInspector("Shortcuts") } }
     Connections { target: App.tissueInspection; function onFindingsRequested() { window.issuesOpen=true; window.activityOpen=false; } }
     Connections { target: App.spatialEvidence; function onFindingsRequested() { window.issuesOpen=true; window.activityOpen=false; } }
-    property string activeTool: "Move"
+    property string activeTool: "Select"
     readonly property var keyboardManager: keyboard
     readonly property bool typing: keyboard.typing
     readonly property bool modalOpen: skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || surfaceGrouping.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || importOptions.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
@@ -64,7 +64,7 @@ ApplicationWindow {
         browsingObjects = false
     }
     function runTool(action) { toolStrip.request(action); }
-    function beginDrawing(mode) { runTool(() => App.drawingTools.begin(mode)); }
+    function beginDrawing(mode) { toolStrip.beginDrawing(mode) }
     function startTransform(mode) {
         runTool(() => {
             if (App.drawingTools.state.active) App.drawingTools.cancel()
@@ -199,7 +199,7 @@ ApplicationWindow {
                         title:"Create"
                         UiMenuItem { objectName: "createPrimitive"; text:"Add a primitive…"; onTriggered:window.runTool(() => createMenu.popup()) }
                         UiMenuItem { objectName: "addConstructionPoint"; text:"Add point at cursor"; onTriggered:window.runTool(() => App.construction.createPoint()) }
-                        UiMenuItem { objectName: "addCurveAtCursor"; text:"Add curve at cursor"; onTriggered:window.runTool(() => App.drawingTools.addCurve()) }
+                        UiMenuItem { objectName: "addCurveAtCursor"; text:"Add curve at cursor"; onTriggered:window.runTool(() => { viewport.revealGuideTools(); App.drawingTools.addCurve() }) }
                         UiMenuItem { objectName: "regularPointPlacement"; text:"Place curve points"; onTriggered:window.beginDrawing("POINTS") }
                         UiMenuItem { objectName: "branchedPointPlacement"; text:"Branch from curve"; enabled:App.runtime.state.object_count > 0; onTriggered:window.beginDrawing("BRANCH") }
                         UiMenuItem { objectName: "drawCurve"; text:"Draw freehand curve"; onTriggered:window.beginDrawing("DRAW") }
@@ -279,7 +279,6 @@ ApplicationWindow {
                 onManageRequested:workspaceManager.open()
                 onImageRequested:imageFile.request("",viewport.imageAlignmentAxis)
                 onOverlaysRequested:overlays.open()
-                onTransformRequested: mode => window.chooseTransform(mode)
             }
             Item {
                 Layout.fillWidth: true; Layout.fillHeight: true
@@ -292,7 +291,6 @@ ApplicationWindow {
                     onRulerRequested: window.runTool(() => viewport.openInspection("ruler"))
                 }
             }
-            WorkbenchToolStrip { id: toolStrip; viewport: viewport; tissue: inspector.tissue; keyboard: window.keyboardManager; Layout.fillWidth: true }
             Rectangle { Layout.fillWidth: true; implicitHeight: Math.min(160,window.drawerHeight); visible: window.activityOpen; color: Theme.panel; Activity { anchors.fill: parent; anchors.margins: 10 } }
             Rectangle { Layout.fillWidth: true; implicitHeight: window.drawerHeight; visible: window.issuesOpen; color: Theme.panel; Issues { anchors.fill: parent; anchors.margins: 10 } }
             EvidenceDrawer {
@@ -348,9 +346,16 @@ ApplicationWindow {
         onClosing:function(event) { event.accepted=false; App.reconstructionPanel.setOpen(false); }
         Loader { anchors.fill:parent; anchors.margins:Theme.inset; active:reconstructionWindow.visible; sourceComponent:reconstructionContent }
     }
-    footer: WorkbenchStatus { windowState:window; onDetailsRequested:messageDialog.open() }
+    footer: ColumnLayout {
+        spacing: 0
+        WorkbenchToolStrip {
+            id: toolStrip; viewport: viewport; tissue: inspector.tissue; keyboard: window.keyboardManager
+            Layout.fillWidth: true; onTransformRequested: mode => window.chooseTransform(mode)
+        }
+        WorkbenchStatus { Layout.fillWidth: true; windowState: window; onDetailsRequested: messageDialog.open() }
+    }
     UiNotice { text: App.runtime.state.message || "" }
-    ToastOverlay {}
+    ToastOverlay { bottomInset: window.footer.height }
     UiMenu {
         id: createMenu
         UiMenuItem { text: "Box"; onTriggered: App.authoring.create("BODY","BOX") }

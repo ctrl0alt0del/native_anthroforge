@@ -25,6 +25,7 @@ QtObject {
     readonly property color selection: "#44372f"
     readonly property color success: "#8bc6a3"
     readonly property color danger: "#ef9393"
+    readonly property color guideInk: "#70e8e1"
     readonly property color curveColor: "#c595f2"
     readonly property color curveHoverColor: "#e9d2ff"
     readonly property color curvePointColor: "#ffd166"

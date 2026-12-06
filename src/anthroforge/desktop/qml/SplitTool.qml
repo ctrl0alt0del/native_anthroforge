@@ -19,8 +19,7 @@ MouseArea {
     readonly property string selection: App.selection.selectedId
     readonly property string reason: App.authoring.state.split_reason || ""
     readonly property bool available: !reason && !!selection && !App.selection.selectedData.readonly &&
-        !!App.selection.selectedData.pickable && App.runtime.state.handles && !App.runtime.state.waiting &&
-        !App.runtime.state.hidden_categories.includes("curves") && !App.runtime.state.unpickable_categories.includes("curves")
+        !!App.selection.selectedData.pickable && !App.runtime.state.waiting && !App.runtime.state.unpickable_categories.includes("curves")
     onSelectionChanged: if (owner && owner !== selection) stop(false)
     onAvailableChanged: if (!available && owner) stop(true)
     visible: !!owner
@@ -28,6 +27,7 @@ MouseArea {
     acceptedButtons: Qt.LeftButton; hoverEnabled: true; cursorShape: Qt.CrossCursor
     function start() {
         if (!available || owner) return
+        viewport.revealGuideTools()
         const curve = App.authoring.state.curves[0]
         wasEditing = App.authoring.state.editing
         category = App.authoring.state.category

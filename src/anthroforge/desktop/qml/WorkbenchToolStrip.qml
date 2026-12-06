@@ -25,8 +25,8 @@ Rectangle {
         if (viewport.splitTool.owner) return "SPLIT"
         if (viewport.anchorMode) return "ANCHOR"
         if (App.tissuePainting.state.active) return "WEIGHTS"
-        if (tissue.visible && tissue.previewEditor.editing) return "INFLATION"
-        if (tissue.visible && tissue.fieldEditor.editing) return "FIELD"
+        if (App.selection.selectedData.is_tissue && tissue.previewEditor.editing) return "INFLATION"
+        if (App.selection.selectedData.is_tissue && tissue.fieldEditor.editing) return "FIELD"
         if (App.placementInspection.state.active) return "PLACEMENT"
         if (App.tissueInspection.state.active) return "TISSUE_POINT"
         if (ruler.active) return "RULER"
@@ -34,13 +34,29 @@ Rectangle {
         return editor.editing ? "EDIT" : ""
     }
     readonly property bool splitComplete: !!viewport.splitTool.receipt && viewport.splitTool.receipt === App.selection.selectedId && viewport.splitTool.receiptRevision === App.runtime.state.revision
+    signal transformRequested(string mode)
     property var pending: null
     property bool created: false
     readonly property bool sideBySide: !pending && (!mode || width >= 640)
-    visible: !!mode || created || hasTools || splitComplete
-    color: Theme.panel; border.color: pending ? Theme.accent : Theme.border
-    radius: 0; implicitHeight: layout.implicitHeight + 2 * Theme.gap
+    readonly property bool activeMode: !!mode || !!pending
+    color: Theme.header; border.color: pending ? Theme.accent : Theme.border
+    radius: 0; implicitHeight: Math.max(58, (activeMode ? layout.implicitHeight : modeling.implicitHeight) + 2 * Theme.inset)
 
+    function editSelection() {
+        if (editor.curves?.length) {
+            viewport.revealGuideTools()
+            App.authoring.setCategory("CURVE")
+        }
+        App.authoring.setEditing(true)
+        viewport.forceActiveFocus()
+    }
+    function beginDrawing(mode) {
+        request(() => {
+            if (["DRAW", "POINTS", "BRANCH"].includes(mode)) viewport.revealGuideTools()
+            tool.begin(mode)
+            viewport.forceActiveFocus()
+        })
+    }
     function request(action) {
         if (pending) return;
         if (viewport.splitTool.owner) viewport.splitTool.stop(true);
@@ -75,7 +91,7 @@ Rectangle {
         return gestureTitle()
     }
     function gestureTitle() {
-        if (mode === "EDIT") return App.authoring.state.standalone ? "Edit curve" : "Edit primitive";
+        if (mode === "EDIT") return editor.kind === "LATTICE" ? "Edit cage points" : editor.category === "BASE" ? "Edit base vertices" : "Edit guide points";
         if (mode === "TRANSFORM") return viewport.transformGesture;
         return ({POINTS:"Place curve points", BRANCH:"Branch from curve", DRAW:"Draw freehand curve",
                  CURSOR:"Place 3D cursor", GUIDE_PAINT:"Paint muscle boundary", GUIDE_INTERIOR:"Pick surface interior",
@@ -115,10 +131,22 @@ Rectangle {
         function onCurveCreated() { strip.created = true; receiptTimer.restart(); }
     }
     Timer { id: receiptTimer; interval: 3400; onTriggered: strip.created = false }
+    ModelingTools {
+        id: modeling; strip: strip; visible: !strip.activeMode
+        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: 18; anchors.rightMargin: strip.rightInset
+    }
+    readonly property int rightInset: transforms.visible ? transforms.width + 30 : 18
+    TransformTools {
+        id: transforms; viewport: strip.viewport
+        anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
+        visible: (!strip.mode || strip.mode === "EDIT") && strip.viewport.transformAvailable && !strip.viewport.measuring
+        onChosen: mode => strip.transformRequested(mode)
+    }
     GridLayout {
-        id: layout
-        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-        anchors.margins: Theme.gap; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset
+        id: layout; visible: strip.activeMode
+        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+        anchors.margins: Theme.gap; anchors.leftMargin: Theme.inset; anchors.rightMargin: strip.rightInset
         columns: strip.sideBySide ? 2 : 1; rowSpacing: Theme.gap; columnSpacing: Theme.inset
         ColumnLayout {
             Layout.fillWidth: true; spacing: 2
@@ -137,18 +165,7 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
             spacing: 5
             visible: !!strip.mode || strip.hasTools || strip.splitComplete
-            UiButton { visible: !strip.mode && strip.splitComplete; text: "Undo split"; onClicked: { strip.viewport.splitTool.receipt = ""; App.runtime.run("undo",{}) } }
-            UiButton {
-                visible: !strip.mode && strip.hasTools; objectName: "editPrimitive"
-                text: strip.editor.standalone ? "Edit curve" : strip.editor.kind === "LATTICE" ? "Edit cage points" : "Edit primitive"
-                onClicked: { App.authoring.setEditing(true); strip.viewport.forceActiveFocus() }
-            }
-            UiButton {
-                objectName: "startSplitTool"; text: "Split"; visible: ["","EDIT"].includes(strip.mode) && strip.editor.primitive?.kind === "BODY"
-                enabled: strip.viewport.splitTool.available; hint: strip.editor.split_reason || "Cut the guide at any interior position"
-                onClicked: strip.viewport.splitTool.start()
-            }
-            UiButton { visible: !strip.mode && strip.editor.standalone && App.selection.selectedData.kind === "CURVE"; text: "Branch"; onClicked: strip.request(() => strip.tool.begin("BRANCH")) }
+            UiButton { visible: strip.mode === "EDIT" && strip.editor.primitive?.kind === "BODY"; text: "Split"; enabled: strip.viewport.splitTool.available; onClicked: strip.viewport.splitTool.start() }
             UiButton {
                 text: "Options…"; visible: !strip.pending && (["DRAW","POINTS","BRANCH","CURSOR","SPLIT","WEIGHTS","LAYER_MOVE"].includes(strip.mode))
                 onClicked: { options.open(); options.forceActiveFocus() }
@@ -180,7 +197,7 @@ Rectangle {
             }
             UiButton { visible: !strip.pending && strip.mode === "DRAW"; text: "Done"; primary: true; onClicked: strip.tool.cancel() }
             UiButton { visible: strip.mode === "RULER"; text: "Done"; primary: true; onClicked: App.inspectionTools.cancel() }
-            UiButton { visible: strip.mode === "EDIT"; text: "Finish editing"; onClicked: App.authoring.setEditing(false) }
+            UiButton { visible: strip.mode === "EDIT"; text: "Finish editing"; objectName: "finishComponentEdit"; primary: true; onClicked: App.authoring.setEditing(false) }
             UiButton { visible: strip.mode === "TRANSFORM" && strip.viewport.modalTransforming; text: "Apply"; primary: true; onClicked: strip.viewport.confirmTransform() }
         }
     }

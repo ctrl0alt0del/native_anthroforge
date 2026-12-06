@@ -9,6 +9,7 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 from anthroforge.native import scene
 
 from .. import controller_actions as actions
+from ..guide_ink import GuideInk
 
 if TYPE_CHECKING:
     from ..controller import Controller
@@ -16,13 +17,16 @@ if TYPE_CHECKING:
 
 class ViewportView(QObject):
     changed = Signal()
+    guideInkChanged = Signal()
     frameRequested = Signal(list)
     cameraRequested = Signal(list, bool)
 
     def __init__(self, controller: Controller) -> None:
         super().__init__(controller)
         self.controller = controller
+        self.guide_ink = GuideInk()
         controller.changed.connect(self.changed)
+        controller.changed.connect(self.refresh_guides)
         controller.frameRequested.connect(self.frameRequested)
         controller.cameraRequested.connect(self.cameraRequested)
 
@@ -37,6 +41,14 @@ class ViewportView(QObject):
     @Property(QObject, constant=True)
     def meshModel(self) -> Any:
         return self.controller.render_model
+
+    def refresh_guides(self):
+        if self.guide_ink.update(self.controller):
+            self.guideInkChanged.emit()
+
+    @Property("QVariantList", notify=guideInkChanged)
+    def guideInk(self) -> Any:
+        return self.guide_ink.rows
 
     @Property(QObject, constant=True)
     def pathModel(self) -> Any:

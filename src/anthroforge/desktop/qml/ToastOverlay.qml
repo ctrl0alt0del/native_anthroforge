@@ -5,6 +5,8 @@ Rectangle {
     objectName: "transientNotice"
     parent: Overlay.overlay
     anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 24
+    property real bottomInset: 0
+    anchors.bottomMargin: bottomInset + Theme.inset
     width: Math.min(420,parent.width-48)
     height: message.implicitHeight+24
     visible: ToastBus.showing

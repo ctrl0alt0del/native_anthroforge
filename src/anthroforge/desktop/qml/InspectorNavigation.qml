@@ -9,6 +9,21 @@ Rectangle {
     required property var inspector
     readonly property var selected: inspector.selected
     readonly property var pages: topics()
+    readonly property string currentTopic: !inspector.selectedKey ? ""
+        : pages.includes(inspector.requestedTopic) ? inspector.requestedTopic : defaultTopic()
+    function defaultTopic() {
+        if (selected.is_tissue) return "Shape"
+        if (selected.is_control) return selected.kind === "LATTICE" ? "Cage resolution" : "Bindings"
+        if (selected.is_construction) {
+            if (pages.includes("Fiber supports")) return "Fiber supports"
+            if (pages.includes("Curve settings")) return "Curve settings"
+            if (pages.includes(inspector.constructionTopic)) return inspector.constructionTopic
+        }
+        if (pages.includes("Body fit")) return "Body fit"
+        if (pages.includes("Segment chain")) return "Segment chain"
+        if (pages.includes("Sampling")) return "Sampling"
+        return "Transform"
+    }
     function topics() {
         if (selected.is_tissue) return ["Shape", "Weights & regions", "Evaluation", "Source & settings"]
         if (selected.is_control) return selected.kind === "LATTICE" ? ["Cage resolution", "Cage weights", "Deformers", "Transform", "Bindings"] : ["Bindings", "Transform"]
@@ -43,7 +58,7 @@ Rectangle {
         Label { visible: !nav.inspector.detailed; text: "Properties"; color: Theme.muted; font.weight: Font.DemiBold }
         UiButton {
             id: topicsButton; objectName: "allProperties"; Layout.fillWidth: true
-            text: nav.inspector.detailed ? nav.inspector.componentPage : "Choose a topic"; glyph: "chevron-down"
+            text: nav.currentTopic; glyph: "chevron-down"
             Accessible.name: "Property topic · " + text
             onClicked: menu.open()
             UiMenu {
@@ -53,7 +68,7 @@ Rectangle {
                     UiMenuItem {
                         id: topic
                         required property var modelData
-                        text: modelData.name; checked: nav.inspector.detailed && nav.inspector.componentPage === text
+                        text: modelData.name; checked: nav.currentTopic === text
                         topPadding: modelData.heading ? 28 : 5
                         implicitHeight: modelData.heading ? 54 : 29
                         Rectangle {
@@ -62,7 +77,7 @@ Rectangle {
                             Label { anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter
                                 text: topic.modelData.heading; color: Theme.muted; font.pixelSize: 11; font.weight: Font.DemiBold }
                         }
-                        onTriggered: { nav.inspector.componentPage = text; nav.inspector.detailed = true }
+                        onTriggered: { nav.inspector.requestedTopic = text; nav.inspector.collapsed = false }
                     }
                 }
             }
@@ -74,7 +89,7 @@ Rectangle {
         }
         ToolIcon {
             visible: nav.inspector.detailed; objectName: "showEssentials"; text: "Close property editor"; glyph: "close"
-            onClicked: nav.inspector.detailed = false
+            onClicked: nav.inspector.collapsed = true
         }
     }
 }

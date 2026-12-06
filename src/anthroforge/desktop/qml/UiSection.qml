@@ -14,7 +14,7 @@ ColumnLayout {
     Component.onCompleted: { if(stateKey) expanded=App.workbench.expanded(stateKey,expanded); restored=true; }
     onExpandedChanged: if(restored && stateKey) App.workbench.setExpanded(stateKey,expanded)
     default property alias contents: body.data
-    spacing: Theme.gap
+    spacing: Theme.compactGap
     Layout.fillWidth: true
     data: [
     Rectangle { visible: !section.inlineContent; Layout.fillWidth: true; implicitHeight: 1; color: Theme.divider },
@@ -32,6 +32,6 @@ ColumnLayout {
         Item { visible: section.inlineContent; Layout.fillWidth: true }
         UiHelp { visible: !!section.hint; explanation: section.hint }
     },
-    ColumnLayout { id: body; visible: section.inlineContent || section.expanded; Layout.fillWidth: true; spacing: Theme.gap; Layout.bottomMargin: Theme.gap }
+    ColumnLayout { id: body; visible: section.inlineContent || section.expanded; Layout.fillWidth: true; spacing: Theme.gap; Layout.bottomMargin: section.inlineContent ? 0 : Theme.gap }
     ]
 }

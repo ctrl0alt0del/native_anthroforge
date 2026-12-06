@@ -4,22 +4,20 @@ The 0.4.8 workbench organizes commands by task and shows the active tool's next 
 
 ## Where to find things
 
-The workbench toolbar sits below **File**, **Edit**, **View**, and **Help**. It
-groups **Create**, **Surface tools**, **Inspect**, and **Model controls** above
-the viewport. The guide to [Properties and contextual tools](workbench_properties.md) follows the pelvic pieces and shared shoulder Hook through the redesigned panels.
+Choose **Skeleton · SCP**, **Tissue · VCP** or **Final skin** below the menu bar. The tree stays visible when a stage tool opens beneath it. The [properties guide](workbench_properties.md) follows the pelvic pieces and shared shoulder Hook through the panels.
 
 | Work | Location |
 | --- | --- |
 | Start a blank project | **Add a primitive**, **Open project**, and **Import mesh** in the viewport |
 | New/open/save, recent projects, recovery, import, and inspection export | **File** and the existing shortcuts |
 | Primitives, curves, points, surfaces, tissue, and images | **Create**. Ordered curve loft is under **Add a primitive → Build from curves**. |
-| Create or attach a Fiber | Select a curve and use **Properties**. Geodesic curves show **Create Fiber**. The existing **Edit** command is also available. |
-| Move, rotate, or scale | Labeled tools above the viewport for eligible selections. The existing mouse-transform shortcuts open a gesture with Apply and Cancel. |
+| Create or attach a Fiber | Select a curve and use the bottom tool row. Geodesic curves offer **Create fiber**. The existing **Edit** command is also available. |
+| Move, rotate, or scale | Move, Rotate and Scale icons above the viewport for eligible selections. The existing mouse-transform shortcuts open a gesture with Apply and Cancel. |
 | Camera views, saved cameras, grid, X-ray, and overlays | **View** and **View options** above the viewport |
-| Guide layers, boundary paint, and final skin | **Surface tools**. While painting, the active strip shows the drawing layer and next action. |
-| Object shaping, geometry findings, dependencies, and point explanations | **Properties** and its **Inspect** action below the viewport. Surface ruler and measurements are under **Inspect**. |
+| Guide layers, boundary paint, and final skin | Open **Guide surface** beneath the stage tree or choose the **Final skin** stage. While painting, the active strip shows the drawing layer and next action. |
+| Object shaping, geometry findings, dependencies, and point explanations | Use the right-hand property editor for shaping and **Selection details** in the workbench toolbar for inspection. The toolbar also contains the surface ruler. |
 | Exposed properties and drivers | **Model controls**, with **Owned by selection**, **Affecting selection** and **Whole project**. A selection without controls links directly to project controls. **Advanced controls** contains driver creation. |
-| Adding a group or grouping the root | **Object groups** menu in the Anatomy outliner |
+| Adding a group or grouping the root | Skeleton tree options beside its search field |
 | Jobs, issues, or recent operation details | Bottom strip. **View** also opens Activity and Issues. |
 | Attachments, update policy, and recalculation | **Calculation** in the bottom strip |
 | Profiling, recording status, reveal report, and viewport timings | **View → Diagnostics**. The recording shortcut and Help actions remain available. |
@@ -30,13 +28,9 @@ Every plain viewport click adds one point. Use **Finish curve** or Enter to comm
 
 When switching tools with an unfinished point draft or painted boundary, choose **Finish and switch**, **Discard and switch**, or **Keep editing**. Finish is available when the draft is valid. A completed ruler measurement stays visible after **Done**.
 
-Both navigation views offer search. Anatomy row actions appear on hover or selection,
-leaving more room for inactive object names. Clipped names expose their full text on hover.
+Search the tree by name or construction type. Hover or select a row to reveal its actions. Hover over a clipped name to read it in full.
 
-The inspector remembers Properties or Details for each object category. Pane widths, Focus editor
-and named disclosure sections persist locally, beside the preferences file in
-`workbench.ini`. They do not change the project or create Undo entries. **View → Focus
-editor** hides document navigation without changing the anatomical workspace.
+Overview identifies the selection above its property editor. Each new selection opens a relevant topic. Switching topics or closing the editor applies to the current selection. Pane widths, Focus editor and named disclosure sections persist locally in `workbench.ini`. **View → Focus editor** hides document navigation.
 
 ## Context editors
 
@@ -52,7 +46,7 @@ creation actions follow the primary editor. Ordinary construction transforms and
 parenting are grouped under **Transform & relationships**. Fibers retain their transform
 restriction. Hook/lattice transforms and following have a separate disclosure.
 
-SCPs open on Geometry, beside Transform and Bindings. Transform, Attachment, display/evaluation, duplication,
+Body SCPs open on **Body fit**, segment chains on **Segment chain**, and groups and imported meshes on **Transform**. Transform, Attachment, display/evaluation, duplication,
 deletion, deformers, replacement, splitting and mirroring retain their existing operations.
 Mirrors are read-only and offer **Select source** on every context page. Images retain
 assignment, dimensions, presentation, calibration and parenting controls. Surfaces retain
@@ -83,4 +77,4 @@ the application does not create a control for every related object at once.
 
 Final validation results and physical-interaction limits are recorded in the
 [task evidence](tasks/ui-workbench.md). The [reviewed design](ui_overhaul_design.md)
-remains the rationale; its HTML concept is illustrative, not the runtime application.
+records the original design. The [UI philosophy](ui_philosophy.md) guides new changes, and the [0.4.8 comparison](workbench_parity_048.md) traces earlier controls to their current locations.

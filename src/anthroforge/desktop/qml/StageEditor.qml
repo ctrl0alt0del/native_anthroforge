@@ -24,10 +24,11 @@ Pane {
     contentItem: ColumnLayout {
         spacing: 0
         Pane {
-            Layout.fillWidth: true; padding: 4
+            Layout.fillWidth: true; padding: Theme.compactGap
             background: Rectangle { radius: Theme.radius + 2; color: Theme.header }
-            contentItem: RowLayout {
-                spacing: 2
+            contentItem: GridLayout {
+                columns: editor.expanded && editor.width < modes.implicitWidth + 96 ? 1 : 2
+                columnSpacing: Theme.compactGap; rowSpacing: Theme.compactGap
                 UiButton {
                     visible: !!editor.stateKey; objectName: editor.title + "Toggle"
                     text: editor.expanded ? modes.current : editor.title
@@ -42,7 +43,8 @@ Pane {
                 }
                 EditorModes {
                     id: modes; objectName: editor.modesName; choices: editor.choices
-                    visible: editor.expanded; showName: false
+                    visible: editor.expanded; showName: false; compact: editor.width < 220
+                    Layout.alignment: Qt.AlignLeft
                 }
             }
         }

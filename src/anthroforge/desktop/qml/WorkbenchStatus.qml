@@ -10,7 +10,7 @@ Rectangle {
     color: Theme.chrome; implicitHeight: 35
     Rectangle { width: parent.width; height: 1; color: Theme.divider }
     RowLayout {
-        anchors.fill:parent; anchors.leftMargin:8; anchors.rightMargin:8; spacing:6
+        anchors.fill:parent; anchors.leftMargin:Theme.inset; anchors.rightMargin:Theme.inset; spacing:Theme.compactGap
         UiButton { objectName:"activityToggle"; text:"Activity"+(bar.windowState.activeJobCount ? " ("+bar.windowState.activeJobCount+")" : ""); flatStyle:true; checked:bar.windowState.activityOpen; onClicked:{ bar.windowState.activityOpen=!bar.windowState.activityOpen; if(bar.windowState.activityOpen) bar.windowState.issuesOpen=false; } }
         UiButton { objectName:"issuesToggle"; text:"Issues ("+(App.issuePanel.state.count || 0)+")"; flatStyle:true; visible:(App.issuePanel.state.count || 0)>0 || bar.windowState.issuesOpen; checked:bar.windowState.issuesOpen; hint:App.issuePanel.state.summary || "Review issues and suggested repairs"; onClicked:{ bar.windowState.issuesOpen=!bar.windowState.issuesOpen; if(bar.windowState.issuesOpen) bar.windowState.activityOpen=false; } }
         UiButton {

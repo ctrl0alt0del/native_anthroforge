@@ -66,7 +66,6 @@ ApplicationWindow {
         navigationDismissed = false
         if (stage === next) { browsingObjects = App.workbench.focusEditor && !taskPage; return }
         if (next === "VCP" && !tissuePage) tissuePage = App.selection.treeRows.some(row => row.is_tissue) ? "Shape" : "Guide"
-        inspector.detailed = false
         stage = next
         browsingObjects = App.workbench.focusEditor && !taskPage
     }
@@ -206,7 +205,7 @@ ApplicationWindow {
             Accessible.name: "Workbench tools"
             Layout.fillWidth: true
             leftPadding: Theme.inset; rightPadding: Theme.inset
-            topPadding: 5; bottomPadding: 5
+            topPadding: Theme.compactGap; bottomPadding: Theme.compactGap
             background: Rectangle {
                 color: Theme.panel
                 Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.divider }
@@ -258,11 +257,15 @@ ApplicationWindow {
     }
     SplitView {
         id: panels; anchors.fill: parent; orientation: Qt.Horizontal
-        onResizingChanged: if(!resizing && !window.showingTask && navigationPane.visible && inspectorPane.visible) App.workbench.savePanes(navigationPane.width,inspectorPane.width)
+        onResizingChanged: if (!resizing) {
+            const left = navigationPane.visible ? navigationPane.width : App.workbench.paneWidth("navigation", 290)
+            const right = inspectorPane.visible ? inspectorPane.width : App.workbench.paneWidth("inspector", 330)
+            App.workbench.savePanes(left, right)
+        }
         handle: Rectangle { implicitWidth: 4; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : Theme.background }
         Rectangle {
-            id:navigationPane; visible:!App.workbench.focusEditor || (!window.navigationDismissed && (!!window.taskPage || window.browsingObjects))
-            SplitView.preferredWidth: window.showingTask ? 315 : App.workbench.paneWidth("navigation",210); SplitView.minimumWidth: window.showingTask ? 285 : 195; SplitView.maximumWidth: Math.max(315, Math.min(460, window.width * 0.30))
+            id:navigationPane; objectName: "navigationPane"; visible:!App.workbench.focusEditor || (!window.navigationDismissed && (!!window.taskPage || window.browsingObjects))
+            SplitView.preferredWidth: App.workbench.paneWidth("navigation", 290); SplitView.minimumWidth: 195; SplitView.maximumWidth: Math.max(315, Math.min(460, window.width * 0.30))
             color: Theme.panel
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: Theme.inset; spacing: Theme.gap
@@ -327,7 +330,7 @@ ApplicationWindow {
         }
         Rectangle {
             id:inspectorPane
-            readonly property bool compactOverview: inspector.detailed && !!inspector.body.piece.id && height < 620 && overview.implicitHeight > height * .24
+            readonly property bool compactOverview: inspector.detailed && !!inspector.body.piece.id && height < 620
             property bool overviewExpanded: false
             onCompactOverviewChanged: overviewExpanded = false
             visible: window.stage !== "Skin" && !!App.selection.selectedId
@@ -351,10 +354,11 @@ ApplicationWindow {
                     }
                 }
                 UiScrollView {
-                    id: overviewScroll; objectName: "pinnedOverview"; visible: overview.implicitHeight > 0 && (!inspectorPane.compactOverview || inspectorPane.overviewExpanded)
+                    id: overviewScroll; objectName: "pinnedOverview"; visible: !inspectorPane.compactOverview || inspectorPane.overviewExpanded
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(overview.implicitHeight + 2 * Theme.inset, inspectorPane.height * 0.37)
-                    leftPadding: Theme.inset; topPadding: Theme.inset; bottomPadding: Theme.inset
+                    Layout.minimumHeight: 0
+                    Layout.preferredHeight: overview.implicitHeight ? Math.min(overview.implicitHeight + 2 * Theme.inset, inspectorPane.height * 0.37) : 0
+                    paneInset: Theme.inset; topPadding: Theme.inset; bottomPadding: Theme.inset
                     contentHeight: overview.implicitHeight
                     Connections { target: App.selection; function onSelectionChanged() { overviewScroll.contentItem.contentY = 0 } }
                     SelectionEssentials {
@@ -363,10 +367,11 @@ ApplicationWindow {
                         selected: inspector.selected; body: inspector.body; tissue: inspector.tissue
                     }
                 }
-                InspectorNavigation { inspector: inspector; tissueStage: window.stage === "VCP" }
+                InspectorNavigation { id: propertyNav; inspector: inspector; tissueStage: window.stage === "VCP" }
                 Inspector {
-                    id: inspector; objectName: "inspector"; category: inspectorHeader.category
-                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: Theme.inset
+                    id: inspector; objectName: "inspector"; category: inspectorHeader.category; componentPage: propertyNav.currentTopic
+                    Layout.fillWidth: true; Layout.fillHeight: true; paneInset: Theme.inset
+                    topPadding: Theme.gap; bottomPadding: Theme.inset
                     onGuideRequested: { window.switchStage("VCP"); window.showInspector("Guide") }
                     onContributorRequested: { window.showInspector("Guide"); guideLayers.editContributor() }
                     onInspectRequested: { window.openEvidence("Selection"); evidence.showBlockers() }

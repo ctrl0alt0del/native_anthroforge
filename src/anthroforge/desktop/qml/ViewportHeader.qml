@@ -10,13 +10,13 @@ Rectangle {
     signal imageRequested()
     signal overlaysRequested()
     signal transformRequested(string mode)
-    color: Theme.chrome; implicitHeight: layout.implicitHeight + 12
+    color: Theme.chrome; implicitHeight: layout.implicitHeight + 2 * Theme.compactGap
     Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.divider }
     GridLayout {
-        id: layout; anchors.fill: parent; anchors.margins: 6; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset
-        columns: header.width < 500 ? 1 : 2; columnSpacing:Theme.gap; rowSpacing:3
+        id: layout; anchors.fill: parent; anchors.margins: Theme.compactGap; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset
+        columns: header.width < 500 ? 1 : 2; columnSpacing:Theme.gap; rowSpacing:Theme.compactGap
         RowLayout {
-            Layout.fillWidth:true; spacing:4
+            Layout.fillWidth:true; spacing:Theme.compactGap
             WorkspaceSelector {
                 Layout.fillWidth: true; Layout.minimumWidth: 110
                 Layout.preferredWidth: 220; Layout.maximumWidth: 290
@@ -26,7 +26,7 @@ Rectangle {
             Item { Layout.fillWidth: true }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 4
+            Layout.fillWidth: true; spacing: Theme.compactGap
             Item { Layout.fillWidth: true; visible: layout.columns > 1 }
             ToolIcon { objectName:"addWorldImage"; glyph:"image"; flatStyle:true; hint:"Add a world reference image"+(header.viewport.imageAlignmentAxis ? " · "+header.viewport.imageAlignmentAxis+" alignment" : ""); enabled:!App.runtime.state.waiting && !App.runtime.state.editing; onClicked:header.imageRequested() }
             ToolIcon { glyph:"projection"; text:header.viewport.orthographic ? "Orthographic" : "Perspective"; flatStyle:true; hint:"Switch projection · 5"; onClicked:header.viewport.orthographic=!header.viewport.orthographic }
@@ -51,7 +51,7 @@ Rectangle {
         }
         RowLayout {
             Layout.columnSpan: layout.columns
-            Layout.fillWidth: true; spacing: 5
+            Layout.fillWidth: true; spacing: Theme.compactGap
             visible: header.viewport.transformAvailable && !header.viewport.measuring
             Repeater {
                 model: [{name:"Move", icon:"move", command:"grab"},

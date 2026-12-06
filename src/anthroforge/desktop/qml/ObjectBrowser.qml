@@ -19,7 +19,7 @@ ColumnLayout {
     readonly property var anatomy: App.selection.treeRows.filter(r => allAnatomy || stage === "Skin" || !!r.is_tissue === (stage === "VCP"))
     readonly property var roots: Tree.tree(anatomy, App.selection.sceneChoices.browserObjects || [])
     readonly property var rows: Tree.flatten(roots, expanded, search.text.trim().toLowerCase(), 0, [])
-    spacing: 4
+    spacing: Theme.compactGap
     onSelectedChanged: Qt.callLater(revealSelection)
     onStageChanged: { allAnatomy = false; branch = "" }
     function revealSelection() {
@@ -73,6 +73,7 @@ ColumnLayout {
         }
     }
     UiField {
+        Layout.bottomMargin: Theme.compactGap
         id: search; objectName: "outlinerSearch"; Layout.fillWidth: true
         placeholderText: "Find an object…"; Accessible.name: "Search hierarchy"
         text: browser.queries[browser.stage] || ""; onTextEdited: browser.setQuery(text); onAccepted: hierarchy.forceActiveFocus()

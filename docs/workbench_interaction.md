@@ -1,6 +1,8 @@
 # Workbench interaction rules
 
-The stage tree stays above its resizable tools panel. Expand an SCP or VCP to see **Bound Objects** first, followed by its anatomical children. A shared guide appears beneath each owner. Selecting any copy edits the same object. Search reveals matching branches with their parents. Loose construction lives under **Unbound objects**. The layer and slider icons below the tree open Guide and Model controls.
+Use the [UI philosophy](ui_philosophy.md) when adding or relocating a control.
+
+The stage tree stays above its resizable tools panel. Expand an SCP or VCP to see **Bound Objects** first, followed by its anatomical children. A shared guide appears beneath each owner. Selecting any copy edits the same object. Search finds names and construction types and reveals their parent branches. Loose construction lives under **Unbound objects**. The layer and slider icons below the tree open Guide and Model controls at the current sidebar width.
 
 The viewport workspace menu opens on mirror display and visibility presets. Its eye opens per-category visibility and picking. Open Members to choose which objects are editable. Settings holds its name and display units.
 

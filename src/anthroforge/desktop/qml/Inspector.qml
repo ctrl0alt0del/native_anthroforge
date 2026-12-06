@@ -20,12 +20,14 @@ UiScrollView {
     signal deleteRequested(string entity)
     signal inspectRequested()
     signal controlsRequested()
-    property bool detailed: false
+    property bool collapsed: false
+    property string requestedTopic: ""
+    readonly property bool detailed: !!selectedKey && !!componentPage && !collapsed
     onComponentPageChanged: if (contentItem) contentItem.contentY = 0
     onDetailedChanged: if (contentItem) contentItem.contentY = 0
-    property string componentPage: "Geometry"
+    required property string componentPage
     readonly property string selectedKey: selected.id || ""
-    onSelectedKeyChanged: { detailed = false; componentPage = "Geometry"; if (contentItem) contentItem.contentY = 0 }
+    onSelectedKeyChanged: { requestedTopic = ""; collapsed = false; if (contentItem) contentItem.contentY = 0 }
     signal guideRequested()
     signal contributorRequested()
     signal branchRequested()
@@ -36,7 +38,7 @@ UiScrollView {
         App.runtime.run("scp.attachment",options);
     }
     ColumnLayout {
-        width: inspector.availableWidth; spacing: 12
+        width: inspector.availableWidth; spacing: Theme.sectionGap
         ColumnLayout {
             visible: !inspector.selected.id; Layout.fillWidth: true; Layout.topMargin: 45; spacing: 12
             Image { source: "icons/target.svg"; sourceSize: Qt.size(28,28); opacity: .4; Layout.alignment: Qt.AlignHCenter }
@@ -64,7 +66,7 @@ UiScrollView {
         ColumnLayout {
             visible: inspector.detailed && !!inspector.selected.id && !inspector.selected.is_control && !inspector.selected.is_construction && !inspector.selected.is_tissue
             enabled: !inspector.selected.readonly && !App.runtime.state.waiting
-            Layout.fillWidth: true; spacing: 10
+            Layout.fillWidth: true; spacing: Theme.gap
             UiButton { text: "Model controls affecting this object"; visible: inspector.componentPage === "Bindings"; flatStyle: true; onClicked: inspector.controlsRequested() }
             UiButton {
                 visible: inspector.componentPage === "Bindings" && !!inspector.selected.parent

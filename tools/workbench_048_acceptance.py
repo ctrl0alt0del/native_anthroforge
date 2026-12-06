@@ -341,6 +341,14 @@ def exercise(controller, window):
     proportions(controller, window, upper, left, right)
     geodesic_fiber(controller, window, left)
     verify_stage_lists(controller, window)
+    verify_tissue_default(controller, window, left)
+
+
+def verify_tissue_default(controller, window, tissue):
+    controller.selection_view.select(tissue)
+    QTest.qWait(120)
+    assert find(window, "allProperties").property("text") == "Shape"
+    assert find(window, "tissueInflationAmount").isVisible()
 
 
 def verify_stage_lists(controller, window):

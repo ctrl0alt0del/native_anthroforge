@@ -148,7 +148,7 @@ Rectangle {
     SelectionTools {
         id: selectionTools; strip: strip; visible: !strip.activeMode
         anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: 18; anchors.rightMargin: 18
+        anchors.leftMargin: 18; anchors.rightMargin: Theme.inset
     }
     RowLayout {
         id: editRow; visible: strip.pointEditing
@@ -197,7 +197,7 @@ Rectangle {
             Layout.preferredWidth: strip.sideBySide ? Math.floor(layout.width * 0.62) : layout.width
             Layout.maximumWidth: strip.sideBySide ? Math.floor(layout.width * 0.64) : layout.width
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-            spacing: 5
+            spacing: Theme.compactGap
             visible: !!strip.mode || strip.hasTools || strip.splitComplete
             NumericSetting {
                 visible: strip.mode === "CALIBRATE" && App.imageTools.state.points.length === 2

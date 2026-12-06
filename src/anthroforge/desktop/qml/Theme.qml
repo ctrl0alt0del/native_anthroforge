@@ -2,7 +2,9 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    readonly property int compactGap: 4
     readonly property int gap: 8
+    readonly property int sectionGap: 16
     readonly property int inset: 12
     readonly property int controlHeight: 30
     readonly property int radius: 5

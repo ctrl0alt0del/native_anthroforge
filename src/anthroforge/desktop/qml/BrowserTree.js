@@ -44,7 +44,8 @@ function expanded(row, overrides) {
 }
 
 function matches(row, query) {
-    return row.name.toLowerCase().includes(query) || row.children.some(c => matches(c, query))
+    const text = row.role === "object" ? row.name + " " + row.kind : row.name
+    return text.toLowerCase().includes(query) || row.children.some(c => matches(c, query))
 }
 
 function flatten(rows, state, query, depth, result) {

@@ -39,6 +39,8 @@ def body_and_guide(controller):
 
 
 def check_properties(window):
+    assert find(window, "allProperties").property("text") == "Curve settings"
+    assert find(window, "inspector").property("detailed")
     press(window, "allProperties")
     press(window, "menuItemTransform")
     assert find(window, "allProperties").property("text") == "Transform"
@@ -90,10 +92,18 @@ def check_guide_regions(window):
 
 def check_surface_navigation(window):
     QTest.qWait(150)
+    rail = find(window, "navigationPane")
+    width = rail.width()
+    press(window, "openModelControls")
+    assert rail.width() == width
     press(window, "openGuideLayers")
-    assert find(window, "hierarchy").isVisible()
+    assert rail.width() == width and find(window, "hierarchy").isVisible()
     check_guide_regions(window)
     assert not find(window, "guidePaintAction").isVisible()
+    check_stage_routes(window)
+
+
+def check_stage_routes(window):
     press(window, "stageVCP")
     press(window, "openGuideLayers")
     assert find(window, "guidePaintAction").isVisible()
@@ -187,7 +197,23 @@ def check_shell(controller, window, bone):
     assert controller.session.document.entity(bone).thickness is None
 
 
-def check_body_editors(controller, window, bone):
+def check_kind_search(controller, window, guide):
+    controller.selection_view.rename(guide, "Reference path", "object")
+    search = find(window, "outlinerSearch")
+    search.setProperty("text", "CuRvE")
+    QTest.qWait(90)
+    rows = find(window, "hierarchy").property("model")
+    if hasattr(rows, "toVariant"):
+        rows = rows.toVariant()
+    assert any(row["node"]["id"] == guide for row in rows)
+    search.setProperty("text", "")
+
+
+def check_body_editors(controller, window, bone, guide):
+    check_kind_search(controller, window, guide)
+    controller.selection_view.select(bone)
+    QTest.qWait(90)
+    assert find(window, "allProperties").property("text") == "Body fit"
     check_modifiers(controller, window, bone)
     check_shell(controller, window, bone)
 
@@ -196,7 +222,7 @@ def scenario(controller, window):
     check_surface_navigation(window)
     panel = find(window, "activeToolStrip")
     bone, guide = body_and_guide(controller)
-    check_body_editors(controller, window, bone)
+    check_body_editors(controller, window, bone, guide)
     controller.run("workspace.update", {"hidden_categories": ["curves"]})
     controller.selection_view.select(guide)
     QTest.qWait(150)

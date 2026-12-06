@@ -12,7 +12,7 @@ UiScrollView {
     contentWidth: availableWidth
     function editContributor() {
         guideSettings.expanded = true
-        guideMode.choice = "Contributor"
+        guideSettings.choice = "Contributor"
         contributor.expanded = true
         Qt.callLater(() => {
             contentItem.contentY = Math.max(0,Math.min(contributor.mapToItem(contentItem.contentItem,0,0).y,contentHeight-availableHeight))
@@ -32,32 +32,15 @@ UiScrollView {
     }
     ColumnLayout {
         width: pane.availableWidth
-        spacing: Theme.gap
-        UiCheck { objectName: "previewGuideSurface"; text: "Preview guide surface"; checked: !!pane.state.showDrawingLayer; onClicked: App.runtime.run("workspace.update", {show_scp_guide:checked}) }
-        Label { text: pane.tissueStage ? "Draw and snap on" : "Guide layer"; color: Theme.text }
-        UiCombo {
-            id: drawingLayer
-            objectName: "drawingGuideLayer"
-            Layout.fillWidth: true
-            readonly property var layers: pane.state.guides?.layers || []
-            model: layers.map(r => "Layer " + r.number + (r.number === 0 ? " · skeleton" : ""))
-            currentIndex: layers.findIndex(r => r.id === pane.state.guides?.active)
-            onActivated: index => App.runtime.run("guide.layer.select", {layer: layers[index].id})
-        }
-        Repeater {
-            model: drawingLayer.layers
-            RowLayout {
-                required property var modelData
-                Layout.fillWidth: true
-                Label {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
-                    text: "Layer " + modelData.number + " · " + modelData.state
-                        + (modelData.revision ? " · revision " + modelData.revision : "")
-                        + (modelData.reason ? "\n" + modelData.reason : "")
-                        + (modelData.warnings || []).map(w => "\nVolume overlap: " + w.names.join(", ")).join("")
-                }
-                UiButton { text: "Rebuild"; onClicked: App.runtime.run("guide.layer.build", {layer:modelData.id}) }
-            }
+        spacing: Theme.gap * 2
+        GuideLayersSurface {
+            id: drawingLayer; objectName: "drawingGuideLayer"
+            layers: pane.state.guides?.layers || []; activeLayer: pane.state.guides?.active || ""
+            emptySkeleton: App.selection.treeRows.length === 0
+            preview: !!pane.state.showDrawingLayer; tissueStage: pane.tissueStage
+            onChoose: layerId => App.runtime.run("guide.layer.select", {layer:layerId})
+            onRebuild: layerId => App.runtime.run("guide.layer.build", {layer:layerId})
+            onTogglePreview: App.runtime.run("workspace.update", {show_scp_guide:!preview})
         }
         ColumnLayout {
             id: authoringActions; visible: pane.tissueStage || pane.tool.guide_active
@@ -65,7 +48,7 @@ UiScrollView {
             readonly property bool painting: pane.tool.mode === "GUIDE_PAINT"
             readonly property var preview: pane.tool.guide || ({})
             readonly property bool pending: pane.tool.guide_pending || false
-            readonly property bool guideReady: !!drawingLayer.layers[drawingLayer.currentIndex]?.current
+            readonly property bool guideReady: !!drawingLayer.selected.current
 
             RowLayout {
                 Layout.fillWidth: true
@@ -113,35 +96,36 @@ UiScrollView {
                 onClicked: App.drawingTools.begin("GUIDE_INTERIOR")
             }
         }
-        GuideLayerActions { visible: pane.tissueStage && !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.layers[drawingLayer.currentIndex] || ({}) }
+        GuideLayerActions { visible: pane.tissueStage && !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.selected }
 
-        UiSection {
-            id: guideSettings; title: "Guide settings"; stateKey: "guide/settings"; expanded: false
+        StageEditor {
+            id: guideSettings; title: "Guide settings"; stateKey: "guide/settings"; modesName: "guideMode"
             visible: !pane.tool.guide_active
-            Label { text: pane.state.configuration_state || ""; color: Theme.muted }
-            EditorModes {
-                id: guideMode; objectName: "guideMode"
-                choices: [{name:"Mesh",icon:"mesh"},{name:"Solver",icon:"sliders"},{name:"Contributor",icon:"target"}]
-                readonly property var solverKeys: ["bending_multiplier","material_length_ratio","stop_motion"]
-            }
+            choices: [{name:"Mesh",icon:"mesh"},{name:"Solver",icon:"sliders"},{name:"Contributor",icon:"target"}]
+            readonly property var solverKeys: ["bending_multiplier","material_length_ratio","stop_motion"]
+            readonly property var labels: ({bending_multiplier:"Bending multiplier", material_length_ratio:"Edge rest length ratio", stop_motion:"Motion threshold"})
             Repeater {
-                model: (pane.state.parameters || []).filter(p => guideMode.current !== "Contributor" && (guideMode.solverKeys.includes(p.key) === (guideMode.current === "Solver")))
+                model: (pane.state.parameters || []).filter(p => guideSettings.current !== "Contributor" && (guideSettings.solverKeys.includes(p.key) === (guideSettings.current === "Solver")))
                 NumericSetting {
                     required property var modelData
                     objectName: modelData.object_name
-                    label: modelData.label
+                    label: guideSettings.labels[modelData.key] || modelData.label
                     value: modelData.value
                     minimum: modelData.minimum
                     maximum: modelData.maximum ?? Infinity
                     step: modelData.step
                     decimals: modelData.decimals
-                    hint: modelData.hint
+                    hint: modelData.label + " · " + modelData.hint
                     live: false
                     onEdited: value => pane.configure(modelData.key, decimals ? value : Math.round(value))
                 }
             }
+            Label {
+                visible: !!text && guideSettings.current !== "Contributor"; Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: pane.state.configuration_state || ""; color: Theme.muted; font.pixelSize: 11
+            }
             ColumnLayout {
-                visible: guideMode.current === "Contributor"; Layout.fillWidth: true
+                visible: guideSettings.current === "Contributor"; Layout.fillWidth: true
                 Label { visible: contributor.visible; text: contributor.source.name || ""; color: Theme.text }
                 DraftSkinContributorSettings {
                     id: contributor; guidePanel: true; inlineContent: true
@@ -150,7 +134,7 @@ UiScrollView {
                 }
             }
             Label {
-                visible: guideMode.current === "Contributor" && !pane.state.contributor?.scp
+                visible: guideSettings.current === "Contributor" && !pane.state.contributor?.scp
                 text: "Select an SCP to edit its guide settings."
                 color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
             }

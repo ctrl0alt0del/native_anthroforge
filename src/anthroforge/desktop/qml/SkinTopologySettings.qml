@@ -16,19 +16,25 @@ ColumnLayout {
         onActivated:editor.edited("backend",currentValue)
     }
     NumericSetting { id:quadCount; objectName:"skinQuadCount"; label:"Document target quads"; minimum:1000; maximum:500000; decimals:0; value:editor.settings?.target_quads || 8100; onEdited:value=>editor.edited("target_quads",value) }
-    Label { text:"Refinement"; color:Theme.muted }
-    UiCombo {
-        objectName:"skinRefinement"; Layout.fillWidth:true; enumLabels:true; model:["NONE","MUSCLE_PROXIMITY"]
-        currentIndex:model.indexOf(editor.settings?.refinement)
-        hint:"Add mesh detail near muscles."
-        onActivated:editor.edited("refinement",currentText)
+    RowLayout {
+        Layout.fillWidth: true; spacing: Theme.gap
+        Label { text:"Refinement"; color:Theme.muted; Layout.preferredWidth: 72 }
+        UiCombo {
+            objectName:"skinRefinement"; Layout.fillWidth:true; enumLabels:true; model:["NONE","MUSCLE_PROXIMITY"]
+            currentIndex:model.indexOf(editor.settings?.refinement)
+            hint:"Add mesh detail near muscles."
+            onActivated:editor.edited("refinement",currentText)
+        }
     }
-    Label { text:"Symmetry"; color:Theme.muted }
-    UiCombo {
-        objectName:"skinSymmetry"; Layout.fillWidth:true; enumLabels:true; model:["NONE","X","Y","Z","CUSTOM"]
-        currentIndex:model.indexOf(editor.settings?.symmetry)
-        hint:"Symmetry plane for quad topology."
-        onActivated:editor.edited("symmetry",currentText)
+    RowLayout {
+        Layout.fillWidth: true; spacing: Theme.gap
+        Label { text:"Symmetry"; color:Theme.muted; Layout.preferredWidth: 72 }
+        UiCombo {
+            objectName:"skinSymmetry"; Layout.fillWidth:true; enumLabels:true; model:["NONE","X","Y","Z","CUSTOM"]
+            currentIndex:model.indexOf(editor.settings?.symmetry)
+            hint:"Symmetry plane for quad topology."
+            onActivated:editor.edited("symmetry",currentText)
+        }
     }
     Repeater {
         model: editor.settings?.symmetry === "CUSTOM" ? ["plane_origin","plane_normal"] : []

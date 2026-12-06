@@ -20,18 +20,15 @@ ColumnLayout {
     function inflate(key,value) { inflationDraft.edit(key,value); }
     function connector(width,fullness) { App.runtime.run("tissue.connector",{target:selected.id,part:part.id,width:width,fullness:fullness}); }
     onItemChanged: if(!item.both_sides) side="a"
-    ColumnLayout {
-        Layout.fillWidth: true; visible: panel.page === "Shape"
+    StageEditor {
+        id: shapeMode; title: "Shape"; modesName: "tissueShapeMode"; visible: panel.page === "Shape"
+        choices: [{name:"Inflation",icon:"inflate"}]
+            .concat(panel.muscleMode || panel.selected.tissue_domain !== "POINT" || panel.part.id !== "main" ? [{name:"Envelope",icon:"shell"}] : [],
+                    panel.muscleMode ? [{name:"Smoothing",icon:"falloff"}] : [{name:"Relaxation",icon:"projection"}])
         RowLayout {
             Layout.fillWidth: true
             UiCombo { objectName: "tissuePart"; visible: model.length>1; Layout.fillWidth: true; textRole: "label"; model: (panel.item.parts || []).map((p,i)=>({id:p.id,label:i ? "Branch "+i : "Main"})); currentIndex: Math.max(0,model.findIndex(p=>p.id===panel.partId)); onActivated: panel.partId=model[currentIndex].id }
             UiCombo { objectName: "tissueSide"; visible: panel.item.both_sides || false; Layout.fillWidth: true; model: ["Side A","Side B"]; currentIndex: panel.side==="b" ? 1 : 0; onActivated: panel.side=currentIndex===1 ? "b" : "a" }
-        }
-        EditorModes {
-            id: shapeMode; objectName: "tissueShapeMode"
-            choices: [{name:"Inflation",icon:"inflate"}]
-                .concat(panel.muscleMode || panel.selected.tissue_domain !== "POINT" || panel.part.id !== "main" ? [{name:"Envelope",icon:"shell"}] : [],
-                        panel.muscleMode ? [{name:"Smoothing",icon:"falloff"}] : [{name:"Relaxation",icon:"projection"}])
         }
         ColumnLayout {
             visible: shapeMode.current === "Inflation"; Layout.fillWidth: true

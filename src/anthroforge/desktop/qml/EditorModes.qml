@@ -5,9 +5,10 @@ import QtQuick.Layouts
 RowLayout {
     id: rail
     required property var choices
+    property bool showName: true
     property string choice: ""
     readonly property string current: choices.some(c => c.name === choice) ? choice : choices[0]?.name || ""
-    Layout.fillWidth: true; spacing: 3
+    Layout.fillWidth: showName; spacing: 3
     Repeater {
         model: rail.choices
         ToolIcon {
@@ -21,7 +22,7 @@ RowLayout {
         }
     }
     Label {
-        Layout.fillWidth: true; Layout.minimumWidth: 0; text: rail.current
+        visible: rail.showName; Layout.fillWidth: true; Layout.minimumWidth: 0; text: rail.current
         horizontalAlignment: Text.AlignRight; color: Theme.muted; elide: Text.ElideRight
     }
 }

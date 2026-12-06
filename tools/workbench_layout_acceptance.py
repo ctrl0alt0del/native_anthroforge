@@ -75,10 +75,23 @@ def check_point_row(window, panel):
     assert "Edit curve" in commands(panel)
 
 
+def check_guide_regions(window):
+    assert find(window, "drawingGuideLayer").isVisible()
+    root = find(window, "guideLayer_root")
+    assert root.isVisible()
+    if not find(window, "guideModeSolver").isVisible():
+        press(window, "Guide settingsToggle")
+    press(window, "guideModeSolver")
+    assert find(window, "guideBendingMultiplierValue").isVisible()
+    assert not any(i.isVisible() and i.objectName() == "skinRootVerticesValue" for i in descendants(window.contentItem()))
+    press(window, "Guide settingsToggle")
+    assert root.isVisible() and not find(window, "guideBendingMultiplierValue").isVisible()
+
+
 def check_surface_navigation(window):
     QTest.qWait(150)
     press(window, "openGuideLayers")
-    assert find(window, "drawingGuideLayer").isVisible()
+    check_guide_regions(window)
     assert not find(window, "guidePaintAction").isVisible()
     press(window, "stageVCP")
     press(window, "openGuideLayers")

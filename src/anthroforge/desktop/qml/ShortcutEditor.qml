@@ -12,9 +12,11 @@ ScrollView {
     property string targetFormula: ""
     property var pendingLink: ({})
     property string targetError: ""
+    property string selectedFormula: ""
     property string editingKey: ""
     onDetailsChanged: if ((details.id || "") !== editingKey) {
         editingKey = details.id || ""
+        selectedFormula = ""
         purpose = ""
         targetError = ""
     }
@@ -176,30 +178,40 @@ ScrollView {
             required property bool active
             required property string status
             required property string error
+            readonly property bool editing: editor.selectedFormula === formulaKey
             width: ListView.view.width; spacing: 4
             RowLayout {
                 Layout.fillWidth: true
-                UiCheck { checked: formula.active; onClicked: editor.adapter.updateFormula(formula.formulaKey,{enabled:checked}) }
-                Label {
-                    text: formula.label; color: Theme.text; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pixelSize: 11
-                    TapHandler { onTapped: { editor.targetFormula = formula.formulaKey; editor.openPicker("TARGET") } }
-                    HoverHandler { id: targetHover }
-                    ToolTip.visible: targetHover.hovered; ToolTip.text: "Choose a different target property"
+                UiCheck { Accessible.name: "Enable formula for " + formula.label; checked: formula.active; onClicked: editor.adapter.updateFormula(formula.formulaKey,{enabled:checked}) }
+                UiButton {
+                    text: formula.label; hint: "Edit formula for " + formula.label; checked: formula.editing
+                    flatStyle: true; alignLeft: true; Layout.fillWidth: true
+                    onClicked: editor.selectedFormula = formula.editing ? "" : formula.formulaKey
                 }
-                UiButton { text: "×"; hint: "Remove formula; keep current value"; onClicked: editor.adapter.removeFormula(formula.formulaKey) }
+                UiButton { visible: formula.editing; text: "×"; hint: "Remove formula; keep current value"; onClicked: editor.adapter.removeFormula(formula.formulaKey) }
+            }
+            UiButton {
+                visible: formula.editing; text: "Change target…"; flatStyle: true
+                onClicked: { editor.targetFormula = formula.formulaKey; editor.openPicker("TARGET") }
+            }
+            Label {
+                visible: formula.status === "failed" || formula.status === "pending"
+                text: formula.error || formula.status; color: formula.status === "failed" ? Theme.danger : Theme.muted
+                Layout.fillWidth: true; wrapMode: Text.Wrap
             }
             RowLayout {
-                Layout.fillWidth: true
+                visible: formula.editing; Layout.fillWidth: true
                 UiField { Layout.fillWidth: true; text: formula.expression; placeholderText: "value * 2"; onEditingFinished: editor.adapter.updateFormula(formula.formulaKey,{expression:text}) }
                 UiButton { text: formula.status === "failed" ? "!" : formula.status === "pending" ? "◷" : "✓"; hint: formula.error || formula.status; flatStyle: true; Layout.preferredWidth: 30 }
             }
             RowLayout {
                 Layout.fillWidth: true
+                visible: formula.editing
                 Label { text: "value = this driver's input"; color: Theme.muted; font.pixelSize: 10; Layout.fillWidth: true; wrapMode: Text.Wrap }
                 UiButton { text: "+ Input"; onClicked: { editor.inputFormula = formula.formulaKey; editor.openPicker("INPUT") } }
             }
             ListView {
-                visible: count>0; Layout.fillWidth: true; Layout.preferredHeight: Math.min(120,count*30)
+                visible: formula.editing && count>0; Layout.fillWidth: true; Layout.preferredHeight: Math.min(120,count*30)
                 model: formula.inputs; clip: true; ScrollBar.vertical: ScrollBar {}
                 delegate: RowLayout {
                     required property var modelData

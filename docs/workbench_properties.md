@@ -4,7 +4,7 @@ Select an object in the viewport or the object browser. Its name at the top of P
 
 | To change or inspect | Where to go |
 | --- | --- |
-| A body piece | Select the body and open Geometry. Width, Depth, Fit entire curve, Fixed length, Position along curve and the source guide are together. Bodies with several guides have a piece chooser. |
+| A body piece | Select the body and open Geometry. Width, Depth, Fit entire curve, Fixed length, Position along curve and the source guide are together. Hover or edit a partial piece’s length or position to highlight its span on the guide. Bodies with several guides have a piece chooser. |
 | A transform or an attachment | On an SCP, open Transform or Bindings. Follow the linked parent or expand Change parent to replace it. Pick anchor starts a viewport gesture. The exact anchor, rotation, recapture and origin controls are in the attachment editor. |
 | The pelvic pieces | Select `pubis_arc` to see its consumers. Create body from this guide uses the existing primitive operation. Open the piece’s Deformers, then Add deformer or modifier and Lattice on base piece to shape the mesh before the bend. Geometry lattice acts on the generated mesh. |
 | A shared Hook or cage | Select the control to see its named bindings and stages. Follow a linked name to visit the target. A lattice shows its U, V and W point counts and interpolation together. Add binding opens the SCP picker. |
@@ -17,4 +17,4 @@ Select an object in the viewport or the object browser. Its name at the top of P
 
 ## Precision editors
 
-Base and cage membership, vertex weights, custom Hook falloff and radius-profile bulk values remain available in their editors. Source replacement, making a curve independent, attachment recapture, mirror dependency review, fitting and pending export retain their existing review or command paths.
+Custom Hook falloff shows the native evaluated curve, point coordinates and handle types. A segment chain shows paired position and radius-scale values. Muscle section profiles show four numbered stations with depth and peak. Exact weights, member indices and bulk profile input remain available. Drag a deformer by its grip or use Up and Down in Binding settings to reorder it within the same target and stage. Source replacement, making a curve independent, attachment recapture, mirror dependency review, fitting and pending export retain their existing review or command paths.

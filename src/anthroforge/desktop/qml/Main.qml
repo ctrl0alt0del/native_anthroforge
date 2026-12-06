@@ -284,7 +284,7 @@ ApplicationWindow {
             Item {
                 Layout.fillWidth: true; Layout.fillHeight: true
                 Viewport {
-                    id: viewport; objectName: "viewport"; anchors.fill: parent
+                    id: viewport; objectName: "viewport"; anchors.fill: parent; highlightedPiece: inspector.highlightedPiece
                     toolMode: window.activeTool; keyboard: keyboard; toolSwitchPending: !!toolStrip.pending
                     onImportRequested: importAction.trigger()
                     onOpenRequested: openAction.trigger()

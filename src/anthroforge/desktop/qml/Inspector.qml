@@ -6,6 +6,7 @@ import QtQuick.Dialogs
 
 UiScrollView {
     id: inspector
+    readonly property alias highlightedPiece: bodyInspector.highlightedPiece
     readonly property alias tissue: tissue
     property var selected: App.selection.selectedData
     property string category: ""
@@ -65,7 +66,7 @@ UiScrollView {
                 }
             }
             Label { text: "Empty group"; visible: !inspector.selected.primitive && inspector.componentPage === "Geometry"; color: Theme.muted }
-            PrimitiveInspector { visible: !!inspector.selected.primitive && inspector.componentPage === "Geometry"; onInspectRequested: inspector.inspectRequested() }
+            PrimitiveInspector { id: bodyInspector; visible: !!inspector.selected.primitive && inspector.componentPage === "Geometry"; onInspectRequested: inspector.inspectRequested() }
             UiButton { text: "Model controls affecting this object"; visible: inspector.componentPage === "Bindings"; flatStyle: true; onClicked: inspector.controlsRequested() }
             UiButton {
                 visible: inspector.componentPage === "Bindings" && !!inspector.selected.parent

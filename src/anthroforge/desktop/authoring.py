@@ -46,6 +46,29 @@ class Authoring(QObject):
 
         return sampling_reason(self.controller.session.document, target) if target else ""
 
+    @Slot(str, str, result="QVariantList")
+    def bodyGuideSpan(self, owner, piece):
+        from .body_guide_span import world_points
+
+        if owner != self.controller.selection:
+            return []
+        try:
+            return world_points(self.controller.session, owner, piece)
+        except ValueError:
+            # A newly created or invalid guide has no accepted path to highlight.
+            return []
+
+    @Slot(str, str, result="QVariantList")
+    def falloffSamples(self, owner, binding_id):
+        from anthroforge.native.falloff import table
+
+        session = self.controller.session
+        target = session.document.registry.records.get(owner)
+        binding = next((b for b in getattr(target, "deformers", ()) if b.id == binding_id), None)
+        if not binding or binding.falloff != "CURVE":
+            return []
+        return table(session.engine, binding).tolist()
+
     @Property(QObject, constant=True)
     def curveInteraction(self):
         return self.interaction

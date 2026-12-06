@@ -23,7 +23,6 @@ ColumnLayout {
         const next=App.runtime.run("tissue.profile.scaled",{profile:basis,factor:value/maximum});
         if(next) edited(next);
     }
-    UiCombo { enumLabels:true; objectName: "tissueProfileDirection"; Layout.fillWidth: true; model: ["LOCAL","SMOOTH","SECTION"]; currentIndex: Math.max(0,model.indexOf(panel.profile.direction)); onActivated: panel.change("direction",currentText) }
     NumericSetting {
         objectName: "tissueProfileDepth"; label: "Overall depth"; length: true
         minimum: 0; maximum: 10; value: panel.depth; live: !panel.previewing
@@ -32,17 +31,47 @@ ColumnLayout {
         onScrubbingChanged: panel.scaleBasis=scrubbing ? App.runtime.run("tissue.profile.scaled",{profile:panel.profile,factor:1}) : null
         onEdited: value=>panel.scale(value)
     }
-    UiSection { title: "Profile stations"; expanded: false
-    Repeater {
-        model: 4
-        ColumnLayout {
-            required property int index
-            Layout.fillWidth: true; spacing: Theme.gap
-            NumericSetting { propertyReference: panel.propertyRef("depths",index); label: "Station "+(index+1)+" · depth"; length: true; value: panel.profile.depths?.[index] || 0; onEdited: value=>panel.station("depths",index,value) }
-            NumericSetting { propertyReference: panel.propertyRef("peaks",index); label: "Station "+(index+1)+" · peak"; value: panel.profile.peaks?.[index] ?? 0.5; onEdited: value=>panel.station("peaks",index,value) }
+    UiSection {
+        title: "Profile stations"; expanded: false
+        ProfilePlot {
+            readonly property var points: (panel.profile.depths || []).reduce((all, d, i) => all.concat([i, d]), [])
+            samples: points; knots: points; Accessible.name: "Depth at the four profile stations"
+        }
+        GridLayout {
+            columns: 3; Layout.fillWidth: true
+            Label { text: "Station"; color: Theme.muted }
+            Label { text: "Depth · " + App.runtime.state.display_units; color: Theme.muted; Layout.fillWidth: true }
+            Label { text: "Peak"; color: Theme.muted; Layout.fillWidth: true }
+            Repeater {
+                model: 4
+                RowLayout {
+                    id: row
+                    required property int index
+                    Layout.columnSpan: 3; Layout.fillWidth: true
+                    Label { text: row.index + 1; Layout.preferredWidth: 40; color: Theme.text }
+                    UiNumberField {
+                        readonly property real unitFactor: App.runtime.state.unit_factor
+                        propertyReference: panel.propertyRef("depths",row.index)
+                        Accessible.name: "Station " + (row.index+1) + " depth"
+                        objectName: "numericStation " + (row.index+1) + " · depth"
+                        Layout.fillWidth: true; Layout.preferredWidth: 70
+                        value: (panel.profile.depths?.[row.index] || 0) / unitFactor
+                        minimum: 0; maximum: 10 / unitFactor
+                        onEdited: value => panel.station("depths",row.index,value * unitFactor)
+                    }
+                    UiNumberField {
+                        propertyReference: panel.propertyRef("peaks",row.index)
+                        Accessible.name: "Station " + (row.index+1) + " peak"
+                        objectName: "numericStation " + (row.index+1) + " · peak"
+                        Layout.fillWidth: true; Layout.preferredWidth: 70
+                        value: panel.profile.peaks?.[row.index] ?? 0.5; minimum: 0.1; maximum: 0.9
+                        onEdited: value => panel.station("peaks",row.index,value)
+                    }
+                }
+            }
         }
     }
-    }
+    UiCombo { enumLabels:true; objectName: "tissueProfileDirection"; Layout.fillWidth: true; model: ["LOCAL","SMOOTH","SECTION"]; currentIndex: Math.max(0,model.indexOf(panel.profile.direction)); onActivated: panel.change("direction",currentText) }
     NumericSetting { propertyReference: panel.propertyRef("roundness"); label: "Roundness"; value: panel.profile.roundness ?? 1; onEdited: value=>panel.change("roundness",value) }
     UiButton { objectName: "tissueProfileReset"; text: "Reset profile from amount"; Layout.fillWidth: true; onClicked: panel.resetRequested() }
 }

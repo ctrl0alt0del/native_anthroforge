@@ -14,6 +14,7 @@ ColumnLayout {
     readonly property var points: curve.points || []
     readonly property var point: points[pointChoice.currentIndex] || {}
     readonly property var piece: (primitive.pieces || []).find(p => p.curve === curve.id) || {}
+    readonly property var highlightedPiece: visible && (lengthField.interacting || positionField.interacting) ? piece : ({})
     readonly property bool topologyLocked: (item.topology_dependents || []).length > 0
     Layout.fillWidth: true; spacing: 8
     function primitiveSetting(key,value) { App.authoring.setting("primitive.update",key,value); }
@@ -39,8 +40,8 @@ ColumnLayout {
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"width"]}); length: true; label: "Width"; value: panel.piece.width || .1; onEdited: value => panel.pieceSetting("width",value) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"depth"]}); length: true; label: "Depth"; value: panel.piece.depth || .1; onEdited: value => panel.pieceSetting("depth",value) }
         UiCheck { text: "Fit entire curve"; checked: panel.piece.fit === undefined || panel.piece.fit; onClicked: panel.pieceSetting("fit",checked) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"length"]}); length: true; label: "Fixed length"; value: panel.piece.length || 1; enabled: !panel.piece.fit; onEdited: value => panel.pieceSetting("length",value) }
-        NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"position"]}); length: true; label: "Position along curve"; value: panel.piece.position || 0; onEdited: value => panel.pieceSetting("position",value) }
+        NumericSetting { id: lengthField; propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"length"]}); length: true; label: "Fixed length"; value: panel.piece.length || 1; enabled: !panel.piece.fit; onEdited: value => panel.pieceSetting("length",value) }
+        NumericSetting { id: positionField; propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"position"]}); length: true; label: "Position along curve"; value: panel.piece.position || 0; onEdited: value => panel.pieceSetting("position",value) }
         UiButton { text: "Guide · " + (panel.curve.name || ""); glyph: "curve-points"; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(panel.curve.id) }
         UiSection { title: "Base topology"; expanded: false
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","pieces","@"+panel.piece.id,"sides"]}); label: "Radial sides"; value: panel.piece.sides || 16; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.pieceSetting("sides",Math.round(value)) }

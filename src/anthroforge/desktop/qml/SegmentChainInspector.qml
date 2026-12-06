@@ -36,6 +36,10 @@ UiSection {
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","chain","segments","#"+panel.segmentIndex,"sides"]}); label:"Radial sides"; decimals:0; minimum:3; maximum:128; enabled:!panel.topologyLocked; value:panel.segment.sides || 12; onEdited:value=>panel.setSegment("sides",Math.round(value)) }
         UiCheck { text:"Unite overlapping segments"; enabled:!panel.topologyLocked; checked:panel.chain.unite || false; onClicked:panel.configure("unite",checked) }
         Label { text:"Radius profile · position, scale"; color:Theme.muted }
-        UiField { Layout.fillWidth:true; text:(panel.chain.profile || []).join(", "); onEditingFinished:panel.configure("profile",text.split(",").map(Number)) }
+        ProfilePairs {
+            values: panel.chain.profile || []; firstLabel: "Position"; secondLabel: "Scale"
+            onEdited: values => panel.configure("profile",values)
+        }
+        UiField { Layout.fillWidth:true; Accessible.name: "Bulk radius profile pairs"; text:(panel.chain.profile || []).join(", "); onEditingFinished:panel.configure("profile",text.split(",").map(Number)) }
     }
 }

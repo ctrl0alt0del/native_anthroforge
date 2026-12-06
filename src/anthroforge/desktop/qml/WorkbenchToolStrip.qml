@@ -88,12 +88,17 @@ Rectangle {
         if (mode === "LAYER_MOVE") return move.error || ({rebuilding:"Building the destination layer.",awaiting_place:"Ready to place the tissue.",placing:"Evaluating placement.",review:"Review the placement in the viewport."})[move.phase] || move.phase
         if (["PLACEMENT","TISSUE_POINT"].includes(mode)) return "Click the surface to inspect a point."
         if (mode === "ANCHOR") return "Pick a " + (viewport.anchorMode === "FACE_CENTER" ? "face" : "vertex") + " on the child."
-        if (mode === "WEIGHTS") return "Drag to paint. Release to commit a stroke."
+        if (mode === "WEIGHTS") return brushSummary()
         if (pending) return "Choose what to do before switching tools.";
         if (placing && canFinish) return "Add another point or finish the curve.";
         if (placing && drawing.count) return "Click to place another point.";
         if (placing) return mode === "BRANCH" ? "Click a curve control point to start the branch." : "Click to place the first point.";
         return gestureInstruction()
+    }
+    function brushSummary() {
+        const brush = App.tissuePainting.state
+        if (brush.pending) return "Finishing stroke…"
+        return "Weight " + brush.weight + " · " + brush.radius + " px" + (brush.through ? " · Paint through" : "")
     }
     function gestureInstruction() {
         if (mode === "DRAW") return created ? "Curve created. Draw another or choose Done." : "Drag on the canvas. Release to create a curve.";

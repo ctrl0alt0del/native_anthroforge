@@ -17,6 +17,7 @@ RowLayout {
     property real minimum: -Infinity
     property real maximum: Infinity
     readonly property real unitFactor: length ? App.runtime.state.unit_factor : 1
+    readonly property bool interacting: field.hovered || field.activeFocus || field.scrubbing
     readonly property bool scrubbing: field.scrubbing
     signal edited(real value)
     function focusValue() { field.forceActiveFocus(); field.selectAll() }

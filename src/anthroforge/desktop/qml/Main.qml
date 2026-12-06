@@ -353,6 +353,7 @@ ApplicationWindow {
                     Connections { target: App.selection; function onSelectionChanged() { overviewScroll.contentItem.contentY = 0 } }
                     SelectionEssentials {
                         id: overview; width: overviewScroll.availableWidth
+                        editingTissueShape: inspector.detailed && inspector.componentPage === "Shape" && !!inspector.selected.is_tissue
                         selected: inspector.selected; body: inspector.body; tissue: inspector.tissue
                     }
                 }

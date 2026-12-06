@@ -26,7 +26,7 @@ ColumnLayout {
             .concat(panel.muscleMode || panel.selected.tissue_domain !== "POINT" || panel.part.id !== "main" ? [{name:"Envelope",icon:"shell"}] : [],
                     panel.muscleMode ? [{name:"Smoothing",icon:"falloff"}] : [{name:"Relaxation",icon:"projection"}])
         RowLayout {
-            Layout.fillWidth: true
+            Layout.fillWidth: true; visible: (panel.item.parts || []).length > 1 || !!panel.item.both_sides
             UiCombo { objectName: "tissuePart"; visible: model.length>1; Layout.fillWidth: true; textRole: "label"; model: (panel.item.parts || []).map((p,i)=>({id:p.id,label:i ? "Branch "+i : "Main"})); currentIndex: Math.max(0,model.findIndex(p=>p.id===panel.partId)); onActivated: panel.partId=model[currentIndex].id }
             UiCombo { objectName: "tissueSide"; visible: panel.item.both_sides || false; Layout.fillWidth: true; model: ["Side A","Side B"]; currentIndex: panel.side==="b" ? 1 : 0; onActivated: panel.side=currentIndex===1 ? "b" : "a" }
         }

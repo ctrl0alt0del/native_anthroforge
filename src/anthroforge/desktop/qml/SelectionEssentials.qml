@@ -7,6 +7,7 @@ ColumnLayout {
     id: summary
     required property var selected
     required property var body
+    property bool editingTissueShape: false
     required property var tissue
     readonly property var editor: App.authoring.state
     readonly property var guides: editor.curves || []
@@ -15,7 +16,7 @@ ColumnLayout {
     Layout.fillWidth: true; spacing: Theme.inset
 
     Label {
-        visible: !!summary.body.piece.id || !!summary.selected.is_tissue
+        visible: !!summary.body.piece.id || (!!summary.selected.is_tissue && !summary.editingTissueShape)
         text: summary.body.piece.id ? "Dimensions" : "Inflation"
         color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold
     }
@@ -31,7 +32,7 @@ ColumnLayout {
     }
     Label {
         visible: !!text; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted
-        text: summary.editor.standalone ? "" : summary.description()
+        text: summary.editor.standalone || summary.editingTissueShape ? "" : summary.description()
     }
     NumericSetting {
         objectName: "tissueInflationAmount"

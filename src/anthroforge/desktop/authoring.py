@@ -249,6 +249,12 @@ class Authoring(QObject):
 
         create(self, kind, shape)
 
+    @Slot(str, str)
+    def createBodyFromGuide(self, guide, shape):
+        from .construction_creation import create
+
+        create(self, "BODY", shape, guide)
+
     def create_arguments(self, kind, shape):
         args = dict(
             kind=kind,

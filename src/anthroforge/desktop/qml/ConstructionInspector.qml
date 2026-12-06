@@ -28,7 +28,7 @@ ColumnLayout {
             id: shapes
             Repeater {
                 model: ["Box", "Cylinder", "Capsule"]
-                UiMenuItem { required property string modelData; text: modelData; onTriggered: App.authoring.create("BODY",modelData.toUpperCase()) }
+                UiMenuItem { required property string modelData; text: modelData; onTriggered: App.authoring.createBodyFromGuide(panel.selected.id,modelData.toUpperCase()) }
             }
         }
     }

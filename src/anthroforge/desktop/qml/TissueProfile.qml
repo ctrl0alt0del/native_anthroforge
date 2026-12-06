@@ -14,10 +14,14 @@ ColumnLayout {
     signal edited(var profile)
     signal resetRequested()
     Layout.fillWidth: true; spacing: Theme.gap
-    function change(key,value) { const next=Object.assign({},profile); next[key]=value; edited(next); }
+    function profileValues() {
+        return {depths: Array.from(profile.depths), peaks: Array.from(profile.peaks),
+                roundness: profile.roundness, direction: profile.direction, initialized: profile.initialized}
+    }
+    function change(key,value) { const next=profileValues(); next[key]=value; edited(next); }
     function station(key,index,value) { const values=Array.from(profile[key]); values[index]=value; change(key,values); }
     function scale(value) {
-        const basis=scaleBasis || profile;
+        const basis=scaleBasis || profileValues();
         const maximum=Math.max(...basis.depths);
         if(maximum<=0) return;
         const next=App.runtime.run("tissue.profile.scaled",{profile:basis,factor:value/maximum});
@@ -28,7 +32,7 @@ ColumnLayout {
         minimum: 0; maximum: 10; value: panel.depth; live: !panel.previewing
         enabled: panel.depth>0 || panel.scaleBasis!==null
         hint: "Scale all four station depths proportionally. For an all-zero profile, set a station depth or reset first."
-        onScrubbingChanged: panel.scaleBasis=scrubbing ? App.runtime.run("tissue.profile.scaled",{profile:panel.profile,factor:1}) : null
+        onScrubbingChanged: panel.scaleBasis=scrubbing ? App.runtime.run("tissue.profile.scaled",{profile:panel.profileValues(),factor:1}) : null
         onEdited: value=>panel.scale(value)
     }
     UiSection {

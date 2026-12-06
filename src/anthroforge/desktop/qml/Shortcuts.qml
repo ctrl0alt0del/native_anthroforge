@@ -7,7 +7,7 @@ ColumnLayout {
     id: panel
     signal inspectRequested()
     property var adapter: App.shortcutPanel
-    enabled: panel.allObjects || !App.selection.selectedData.mirror_source
+    readonly property bool writableScope: allObjects || !App.selection.selectedData.mirror_source
     property bool allObjects: false
     property bool affecting: false
     function chooseScope(scope) {
@@ -33,12 +33,13 @@ ColumnLayout {
     RowLayout {
         visible: !panel.editing; Layout.fillWidth: true
         UiButton {
+            enabled: panel.writableScope
             text: panel.choosing ? "Close list" : "Add property…"; Layout.fillWidth: true
             onClicked: { panel.choosing=!panel.choosing; if(panel.choosing) panel.adapter.discover(""); }
         }
     }
     ColumnLayout {
-        visible: panel.choosing && !panel.editing; Layout.fillWidth: true; spacing: 4
+        enabled: panel.writableScope; visible: panel.choosing && !panel.editing; Layout.fillWidth: true; spacing: 4
         UiField { Layout.fillWidth: true; placeholderText: "Find a numerical property"; onTextChanged: panel.adapter.discover(text) }
         ListView {
             Layout.fillWidth: true; Layout.preferredHeight: 210; clip: true
@@ -54,12 +55,13 @@ ColumnLayout {
         }
     }
     UiSection {
+        enabled: panel.writableScope
         visible: !panel.editing
         title: "Advanced controls"; stateKey: "shortcuts/advanced"; expanded: false
         UiButton { text: "New driver"; Layout.fillWidth: true; onClicked: { panel.chooseScope("project"); panel.adapter.createDriver(); } }
     }
     ListView {
-        id: list; objectName: "shortcutList"; Layout.fillWidth: true; Layout.fillHeight: true
+        id: list; enabled: panel.writableScope; objectName: "shortcutList"; Layout.fillWidth: true; Layout.fillHeight: true
         property string dropKey: ""
         property bool dropAfter: false
         visible: !panel.editing
@@ -144,5 +146,5 @@ ColumnLayout {
             }
         }
     }
-    ShortcutEditor { onInspectRequested: panel.inspectRequested(); visible: panel.editing; adapter: panel.adapter.editing; Layout.fillWidth: true; Layout.fillHeight: true }
+    ShortcutEditor { enabled: panel.writableScope; onInspectRequested: panel.inspectRequested(); visible: panel.editing; adapter: panel.adapter.editing; Layout.fillWidth: true; Layout.fillHeight: true }
 }

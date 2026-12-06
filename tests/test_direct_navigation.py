@@ -32,3 +32,15 @@ def test_select_hook_members_enters_correct_editor_without_authored_edits(contro
     assert controller.selection == owner and editor.editing
     assert editor.category == stage and len(editor.selection) == 1
     assert controller.session.document == before and controller.session.history.cursor == cursor
+
+
+def test_body_from_inspected_guide_uses_only_that_curve(controller):
+    guides = [controller.run("curve.create", {"name": name}) for name in ("Left", "Right")]
+    settle(controller)
+    controller.selection_view.selectObjects(guides)
+    inspected = controller.selection
+    controller.authoring.createBodyFromGuide(inspected, "BOX")
+    settle(controller)
+    body = controller.session.document.entity(controller.selection)
+    assert [piece.curve for piece in body.primitive.pieces] == [inspected]
+    assert body.primitive.pieces[0].shape == "BOX"

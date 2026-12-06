@@ -48,9 +48,13 @@ def surface_action(controller):
         return dict(enabled=False, hint=str(error))
 
 
-def create(editor, kind, shape):
+def create(editor, kind, shape, guide=None):
     controller, args = editor.controller, editor.create_arguments(kind, shape)
     curves = selected_curves(controller) if kind in ("BODY", "LOFT") else []
+    if guide is not None:
+        if guide != controller.selection or guide not in curves:
+            return
+        curves = [guide]
     operation = "primitive.from_curves" if curves else "primitive.create"
     if curves:
         args["curves"] = curves

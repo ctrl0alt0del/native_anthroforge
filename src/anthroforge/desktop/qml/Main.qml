@@ -27,8 +27,6 @@ ApplicationWindow {
     property string stage: "SCP"
     property string skeletonPage: "Shape"
     property string tissuePage: ""
-    property int skeletonTab: 0
-    property int tissueTab: 0
     readonly property string stagePage: stage === "Skin" ? "Skin" : stage === "VCP" ? tissuePage : skeletonPage
     readonly property string taskPage: stagePage === "Shape" ? "" : stagePage
     property bool navigationDismissed: false
@@ -67,13 +65,14 @@ ApplicationWindow {
     function switchStage(next) {
         navigationDismissed = false
         if (stage === next) { browsingObjects = App.workbench.focusEditor && !taskPage; return }
-        if (stage === "SCP") skeletonTab = objects.currentIndex
-        if (stage === "VCP") tissueTab = objects.currentIndex
         if (next === "VCP" && !tissuePage) tissuePage = App.selection.treeRows.some(row => row.is_tissue) ? "Shape" : "Guide"
         inspector.detailed = false
         stage = next
         browsingObjects = App.workbench.focusEditor && !taskPage
-        if (next !== "Skin") objects.currentIndex = next === "SCP" ? skeletonTab : tissueTab
+    }
+    function chooseTray(page) {
+        if (stage === "Skin") { browsingObjects = page === "Shape"; return }
+        showInspector(page)
     }
     function showInspector(page) {
         if (page === "Inspect") { openEvidence("Selection"); return }
@@ -272,17 +271,24 @@ ApplicationWindow {
                     text: "Close navigation"; glyph: "close"
                     onClicked: { window.navigationDismissed = true; window.browsingObjects = false; viewport.forceActiveFocus() }
                 }
-                StageAreas {
-                    visible: window.stage !== "Skin"; page: window.stagePage
-                    onChosen: page => window.runTool(() => window.showInspector(page))
-                }
-                Shortcuts { id: shortcuts; onInspectRequested: window.openEvidence("Shortcut")
-                    objectName: "shortcutPanel"; visible: window.showingTask && window.taskPage === "Shortcuts"; Layout.fillWidth: true; Layout.fillHeight: true }
-                GuidingSurfacePane { id: guideLayers; tissueStage: window.stage === "VCP"; objectName: "guidingSurfacePane"; visible: window.showingTask && window.taskPage === "Guide"; Layout.fillWidth: true; Layout.fillHeight: true }
-                SkinPane { objectName: "skinPane"; visible: window.showingTask && window.taskPage === "Skin"; Layout.fillWidth: true; Layout.fillHeight: true; onReportRequested: report => window.openEvidence(report) }
-                ObjectBrowser {
-                    id: objects; tissueStage: window.stage === "VCP"; visible: !window.showingTask; Layout.fillWidth: true; Layout.fillHeight: true; keyboard: window.keyboardManager
-                onImportRequested: importAction.trigger(); onDeleteRequested: entity => deleteDialog.request(entity)
+                SplitView {
+                    id: navigator; orientation: Qt.Vertical; Layout.fillWidth: true; Layout.fillHeight: true
+                    handle: Rectangle { implicitHeight: 7; color: SplitHandle.hovered || SplitHandle.pressed ? Theme.hover : Theme.panel }
+                    ObjectBrowser {
+                        id: objects; stage: window.stage; keyboard: window.keyboardManager
+                        SplitView.fillHeight: true; SplitView.minimumHeight: 110
+                        onImportRequested: importAction.trigger(); onDeleteRequested: entity => deleteDialog.request(entity)
+                    }
+                    ColumnLayout {
+                        spacing: Theme.gap
+                        SplitView.preferredHeight: Math.round(navigator.height * 0.56)
+                        SplitView.minimumHeight: window.showingTask ? 115 : tray.implicitHeight
+                        SplitView.maximumHeight: window.showingTask ? Math.max(115, navigator.height - 120) : tray.implicitHeight
+                        StageAreas { id: tray; page: window.showingTask ? window.taskPage : ""; stage: window.stage; onChosen: page => window.runTool(() => window.chooseTray(page)) }
+                        Shortcuts { id: shortcuts; objectName: "shortcutPanel"; visible: window.showingTask && window.taskPage === "Shortcuts"; Layout.fillWidth: true; Layout.fillHeight: true; onInspectRequested: window.openEvidence("Shortcut") }
+                        GuidingSurfacePane { id: guideLayers; tissueStage: window.stage === "VCP"; objectName: "guidingSurfacePane"; visible: window.showingTask && window.taskPage === "Guide"; Layout.fillWidth: true; Layout.fillHeight: true }
+                        SkinPane { objectName: "skinPane"; visible: window.showingTask && window.taskPage === "Skin"; Layout.fillWidth: true; Layout.fillHeight: true; onReportRequested: report => window.openEvidence(report) }
+                    }
                 }
             }
         }
@@ -394,7 +400,7 @@ ApplicationWindow {
     footer: ColumnLayout {
         spacing: 0
         WorkbenchToolStrip {
-            id: toolStrip; showSelectionTools: !window.showingTask; viewport: viewport; tissue: inspector.tissue; keyboard: window.keyboardManager
+            id: toolStrip; showSelectionTools: window.stage !== "Skin" && !window.guideToolActive; viewport: viewport; tissue: inspector.tissue; keyboard: window.keyboardManager
             Layout.fillWidth: true
         }
         WorkbenchStatus { Layout.fillWidth: true; windowState: window; onDetailsRequested: messageDialog.open() }

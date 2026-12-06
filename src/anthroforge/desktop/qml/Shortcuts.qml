@@ -23,26 +23,26 @@ ColumnLayout {
     onAllObjectsChanged: refresh()
     Component.onCompleted: refresh()
     UiCombo {
-        Layout.fillWidth: true; Accessible.name: "Model control scope"
+        visible: !panel.choosing || panel.editing; Layout.fillWidth: true; Accessible.name: "Model control scope"
         model: ["Owned by selection", "Affecting selection", "Whole project"]
         currentIndex: panel.allObjects ? 2 : panel.affecting ? 1 : 0
         onActivated: index => panel.chooseScope(["owned", "affected", "project"][index])
     }
-    Label { text: panel.allObjects ? "Project controls" : (App.selection.selectedData.name || "Select an object"); color: Theme.muted; visible: !panel.editing && !panel.allObjects; Layout.fillWidth: true; elide: Text.ElideMiddle }
-    UiField { id: search; visible: !panel.editing; Layout.fillWidth: true; placeholderText: "Search model controls"; onTextChanged: panel.refresh() }
+    Label { text: panel.allObjects ? "Project controls" : (App.selection.selectedData.name || "Select an object"); color: Theme.muted; visible: !panel.choosing && !panel.editing && !panel.allObjects; Layout.fillWidth: true; elide: Text.ElideMiddle }
+    UiField { id: search; visible: !panel.choosing && !panel.editing; Layout.fillWidth: true; placeholderText: "Search model controls"; onTextChanged: panel.refresh() }
     RowLayout {
         visible: !panel.editing; Layout.fillWidth: true
         UiButton {
             enabled: panel.writableScope
-            text: panel.choosing ? "Close list" : "Add property…"; Layout.fillWidth: true
+            text: panel.choosing ? "Back to model controls" : "Add property…"; Layout.fillWidth: true
             onClicked: { panel.choosing=!panel.choosing; if(panel.choosing) panel.adapter.discover(""); }
         }
     }
     ColumnLayout {
-        enabled: panel.writableScope; visible: panel.choosing && !panel.editing; Layout.fillWidth: true; spacing: 4
+        enabled: panel.writableScope; visible: panel.choosing && !panel.editing; Layout.fillHeight: true; Layout.fillWidth: true; spacing: 4
         UiField { Layout.fillWidth: true; placeholderText: "Find a numerical property"; onTextChanged: panel.adapter.discover(text) }
         ListView {
-            Layout.fillWidth: true; Layout.preferredHeight: 210; clip: true
+            Layout.fillWidth: true; Layout.fillHeight: true; clip: true
             model: panel.adapter.properties
             ScrollBar.vertical: ScrollBar {}
             delegate: UiCheck {
@@ -56,7 +56,7 @@ ColumnLayout {
     }
     UiSection {
         enabled: panel.writableScope
-        visible: !panel.editing
+        visible: !panel.editing && !panel.choosing
         title: "Advanced controls"; stateKey: "shortcuts/advanced"; expanded: false
         UiButton { text: "New driver"; Layout.fillWidth: true; onClicked: { panel.chooseScope("project"); panel.adapter.createDriver(); } }
     }
@@ -64,7 +64,7 @@ ColumnLayout {
         id: list; enabled: panel.writableScope; objectName: "shortcutList"; Layout.fillWidth: true; Layout.fillHeight: true
         property string dropKey: ""
         property bool dropAfter: false
-        visible: !panel.editing
+        visible: !panel.editing && !panel.choosing
         clip: true; spacing: 12; model: panel.adapter.rows
         ScrollBar.vertical: ScrollBar {}
         delegate: ColumnLayout {

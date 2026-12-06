@@ -117,47 +117,57 @@ UiScrollView {
                     }
                 }
             }
-            UiSection {
-                title: "Attachment"; stateKey:"scp/attachment"; expanded:true; visible: inspector.componentPage === "Bindings" && !!inspector.selected.parent
-                MirrorSharing { source: inspector.selected.id || ""; binding: "attachment" }
-                UiSection { title: "Change parent…"; expanded: false
-                UiCombo {
-                    Layout.fillWidth: true; model: inspector.candidates; textRole: "name"; valueRole: "id"
-                    currentIndex: model.findIndex(row => row.id === (inspector.attachment.parent_instance ? "mirror/"+inspector.attachment.parent_instance+"/"+inspector.selected.parent : inspector.selected.parent || ""))
-                    hint: "Changing parent preserves the current world pose"
-                    onActivated: App.runtime.run("scp.reparent",{entity:inspector.selected.id,parent:currentValue})
+            StageEditor {
+                id: attachmentEditor; title: "Attachment"; modesName: "attachmentMode"
+                choices: [{name:"Anchors",icon:"target"},{name:"Follow rotation",icon:"rotate"},{name:"Parent",icon:"chain"}]
+                visible: inspector.componentPage === "Bindings" && !!inspector.selected.parent
+                ColumnLayout {
+                    Layout.fillWidth: true; visible: attachmentEditor.current === "Parent"
+                    MirrorSharing { source: inspector.selected.id || ""; binding: "attachment" }
+                    Label { text: "Parent object"; color: Theme.muted }
+                    UiCombo {
+                        Layout.fillWidth: true; model: inspector.candidates; textRole: "name"; valueRole: "id"
+                        currentIndex: model.findIndex(row => row.id === (inspector.attachment.parent_instance ? "mirror/"+inspector.attachment.parent_instance+"/"+inspector.selected.parent : inspector.selected.parent || ""))
+                        hint: "Changing parent preserves the current world pose"
+                        onActivated: App.runtime.run("scp.reparent",{entity:inspector.selected.id,parent:currentValue})
+                    }
                 }
+                ColumnLayout {
+                    Layout.fillWidth: true; visible: attachmentEditor.current === "Anchors"
+                    Label { text: "Parent anchor"; color: Theme.muted; font.pixelSize: 11 }
+                    UiCombo {
+                        Layout.fillWidth: true; model: ["Nearest surface", "Object origin"]
+                        currentIndex: Math.max(0,["SURFACE_NEAREST","OBJECT_ORIGIN"].indexOf(inspector.attachment.parent_mode))
+                        onActivated: inspector.setAttachment("parent_mode",["SURFACE_NEAREST","OBJECT_ORIGIN"][currentIndex])
+                    }
+                    Label { text: "Child anchor"; color: Theme.muted; font.pixelSize: 11 }
+                    UiCombo {
+                        id: childMode; Layout.fillWidth: true; model: ["Face center", "Nearest vertex", "Object origin"]
+                        property var codes: ["FACE_CENTER","VERTEX_NEAREST","OBJECT_ORIGIN"]
+                        currentIndex: Math.max(0,codes.indexOf(inspector.attachment.child_mode))
+                        onActivated: inspector.setAttachment("child_mode",codes[currentIndex])
+                    }
+                    RowLayout {
+                        enabled: childMode.currentIndex !== 2
+                        UiButton { text: "Clear"; hint: "Remove permanent face and vertex locks"; onClicked: App.runtime.run("scp.attachment",{entity:inspector.selected.id,face_lock:-1,vertex_lock:-1}) }
+                    }
+                    Label {
+                        text: inspector.attachment.face_lock >= 0 ? "Locked to face " + inspector.attachment.face_lock : inspector.attachment.vertex_lock >= 0 ? "Locked to vertex " + inspector.attachment.vertex_lock : "Anchor chosen automatically"
+                        color: Theme.muted; font.pixelSize: 11
+                    }
                 }
-                Label { text: "Parent anchor"; color: Theme.muted; font.pixelSize: 11 }
-                UiCombo {
-                    Layout.fillWidth: true; model: ["Nearest surface", "Object origin"]
-                    currentIndex: Math.max(0,["SURFACE_NEAREST","OBJECT_ORIGIN"].indexOf(inspector.attachment.parent_mode))
-                    onActivated: inspector.setAttachment("parent_mode",["SURFACE_NEAREST","OBJECT_ORIGIN"][currentIndex])
-                }
-                Label { text: "Child anchor"; color: Theme.muted; font.pixelSize: 11 }
-                UiCombo {
-                    id: childMode; Layout.fillWidth: true; model: ["Face center", "Nearest vertex", "Object origin"]
-                    property var codes: ["FACE_CENTER","VERTEX_NEAREST","OBJECT_ORIGIN"]
-                    currentIndex: Math.max(0,codes.indexOf(inspector.attachment.child_mode))
-                    onActivated: inspector.setAttachment("child_mode",codes[currentIndex])
-                }
-                RowLayout {
-                    enabled: childMode.currentIndex !== 2
-                    UiButton { text: "Clear"; hint: "Remove permanent face and vertex locks"; onClicked: App.runtime.run("scp.attachment",{entity:inspector.selected.id,face_lock:-1,vertex_lock:-1}) }
-                }
-                Label {
-                    text: inspector.attachment.face_lock >= 0 ? "Locked to face " + inspector.attachment.face_lock : inspector.attachment.vertex_lock >= 0 ? "Locked to vertex " + inspector.attachment.vertex_lock : "Anchor chosen automatically"
-                    color: Theme.muted; font.pixelSize: 11
-                }
-                UiCheck { text: "Follow parent rotation"; checked: inspector.attachment.follow_rotation || false; onClicked: inspector.setAttachment("follow_rotation",checked) }
-                UiCombo {
-                    Layout.fillWidth: true; model: ["Automatic rotation", "Stable surface", "Deformation flow"]
-                    currentIndex: Math.max(0,["AUTO","STABLE_SURFACE","DEFORMATION_FLOW"].indexOf(inspector.attachment.strategy))
-                    onActivated: inspector.setAttachment("strategy",["AUTO","STABLE_SURFACE","DEFORMATION_FLOW"][currentIndex])
-                }
-                RowLayout {
-                    UiButton { text: "Recapture"; Layout.fillWidth: true; hint: "Rebuild the attachment from the current pose"; onClicked: App.runtime.run("scp.recapture",{entity:inspector.selected.id}) }
-                    UiButton { text: "Origin to anchor"; hint: "Move the origin while preserving mesh position"; onClicked: App.runtime.run("scp.origin",{entity:inspector.selected.id}) }
+                ColumnLayout {
+                    Layout.fillWidth: true; visible: attachmentEditor.current === "Follow rotation"
+                    UiCheck { text: "Follow parent rotation"; checked: inspector.attachment.follow_rotation || false; onClicked: inspector.setAttachment("follow_rotation",checked) }
+                    UiCombo {
+                        Layout.fillWidth: true; model: ["Automatic rotation", "Stable surface", "Deformation flow"]
+                        currentIndex: Math.max(0,["AUTO","STABLE_SURFACE","DEFORMATION_FLOW"].indexOf(inspector.attachment.strategy))
+                        onActivated: inspector.setAttachment("strategy",["AUTO","STABLE_SURFACE","DEFORMATION_FLOW"][currentIndex])
+                    }
+                    RowLayout {
+                        UiButton { text: "Recapture"; Layout.fillWidth: true; hint: "Rebuild the attachment from the current pose"; onClicked: App.runtime.run("scp.recapture",{entity:inspector.selected.id}) }
+                        UiButton { text: "Origin to anchor"; hint: "Move the origin while preserving mesh position"; onClicked: App.runtime.run("scp.origin",{entity:inspector.selected.id}) }
+                    }
                 }
             }
             ColumnLayout {

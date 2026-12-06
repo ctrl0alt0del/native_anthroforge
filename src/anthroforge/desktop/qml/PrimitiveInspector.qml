@@ -100,10 +100,12 @@ ColumnLayout {
             onClicked: { App.authoring.setCategory("CURVE"); App.authoring.setEditing(true) }
         }
     }
-    ColumnLayout {
+    StageEditor {
+        id: guideEditor; title: "Guide & points"; modesName: "pointSettings"
+        choices: [{name:"Point",icon:"curve-points"}, {name:"Point shape",icon:"sliders"}, {name:"Curve",icon:"curve-draw"}].concat(panel.item.standalone ? [] : [{name:"Guide use",icon:"chain"}])
         Layout.fillWidth: true; visible: panel.page === "Guide & points" && panel.item.editing && panel.curves.length > 0
         ColumnLayout {
-            visible: !panel.item.standalone; Layout.fillWidth: true
+            visible: guideEditor.current === "Guide use"; Layout.fillWidth: true
             UiCombo { Layout.fillWidth: true; model: ["Shape and transform","Shape only"]; currentIndex: panel.use.mode === "SHAPE_ONLY" ? 1 : 0; hint: "Switching preserves current placement"; onActivated: App.runtime.run("primitive.curve_mode",{entity:panel.item.id,curve:panel.curve.id,mode:currentIndex===1?"SHAPE_ONLY":"SHAPE_AND_TRANSFORM"}) }
             UiCheck { text: "Reverse direction"; checked: panel.use.reverse || false; onClicked: App.runtime.run("primitive.curve_reverse",{entity:panel.item.id,curve:panel.curve.id,enabled:checked}) }
             UiCheck { objectName:"curveSampleOverride"; text:"Override sample count"; enabled:!panel.topologyLocked; checked:panel.use.samples!==null && panel.use.samples!==undefined; onClicked:App.runtime.run("consumer.sampling",{entity:panel.item.id,curve:panel.curve.id,samples:checked ? panel.primitive.samples : null}) }
@@ -115,52 +117,65 @@ ColumnLayout {
             }
         }
         RowLayout {
-            visible: !panel.item.standalone
+            visible: guideEditor.current === "Guide use"
             UiButton { text: "Add"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.add",{entity:panel.item.id}) }
             UiButton { text: "Copy"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.add",{entity:panel.item.id,source:panel.curve.id}) }
             UiButton { text: "Remove"; enabled: !panel.topologyLocked; onClicked: App.authoring.edit("curve.remove",{entity:panel.item.id,curve:panel.curve.id}) }
         }
         RowLayout {
-            visible: !panel.item.standalone
+            visible: guideEditor.current === "Guide use"
             Repeater {
                 model: [-1,1]
                 UiButton { required property int modelData; text: modelData<0 ? "Earlier" : "Later"; enabled: !panel.topologyLocked && panel.guideIndex+modelData>=0 && panel.guideIndex+modelData<panel.curves.length
                     onClicked: { const ids=panel.curves.map(c=>c.id), i=panel.guideIndex, j=i+modelData; [ids[i],ids[j]]=[ids[j],ids[i]]; App.authoring.edit("curve.order",{entity:panel.item.id,curves:ids}); panel.guideIndex=j; } }
             }
         }
-        UiCheck { text: "Closed curve"; checked: panel.curve.closed || false; enabled: !panel.topologyLocked; onClicked: panel.curveSetting("closed",checked) }
-        NumericSetting { propertyReference: ({target:panel.curve.id,path:["engine_settings","resolution"]}); visible: panel.curve.engine === "BEZIER"; label: "Curve evaluation resolution"; value: panel.curve.resolution || 24; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.curveSetting("resolution",Math.round(value)) }
-        CurveEngine { objectName: "primitiveEngine"; visible: !panel.item.standalone; curve: panel.curve; enabled: !panel.topologyLocked }
-        RoutingSettings { curve: panel.curve; topologyLocked: panel.topologyLocked }
-        ParametricInspector { curve: panel.curve; visible: !panel.item.standalone && panel.curve.engine === "PARAMETRIC" }
-        UiCheck { visible: panel.primitive.kind === "LOFT"; text: "Override sampling range"; checked: panel.curve.start !== null && panel.curve.start !== undefined; onClicked: { panel.curveSetting("start",checked?0:null); panel.curveSetting("span",checked?1:null); } }
-        NumericSetting { propertyReference: ({target:panel.curve.id,path:["start"]}); visible: panel.primitive.kind === "LOFT" && panel.curve.start !== null; label: "Curve start"; value: panel.curve.start || 0; onEdited: value => panel.curveSetting("start",value) }
-        NumericSetting { propertyReference: ({target:panel.curve.id,path:["span"]}); visible: panel.primitive.kind === "LOFT" && panel.curve.span !== null; label: "Curve span"; value: panel.curve.span || 1; onEdited: value => panel.curveSetting("span",value) }
-        Label { text: "Control point"; color: Theme.muted }
-        FiberBinding { curve: panel.curve; point: panel.point }
-        CurveJunction { curve: panel.curve; point: panel.point }
-        UiButton { objectName:"splitSCP"; text:"Split into connected SCPs"; visible:panel.primitive.kind === "BODY"; enabled:!!App.authoring.selectedComponent.point; hint:"Split at selected interior guide points; keep children on the first segment and join neighboring ends with shared Hooks."; onClicked:App.authoring.splitSCP() }
-        UiCombo { id: pointChoice; objectName: "pointChoice"; Layout.fillWidth: true; model: panel.points.map((p,i)=>"Point "+(i+1)); onActivated: { const rows=App.authoring.componentRows.filter(r=>r.point===panel.point.id && r.part==="position"); if(rows.length) App.authoring.selectComponent(rows[0].key,false); } }
-        VectorSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"position"]}); enabled: panel.curve.engine !== "PARAMETRIC"; length: true; label: "Point position"; values: panel.point.position || [0,0,0]; onEdited: values => panel.pointSetting("position",values) }
-        Repeater {
-            model: ["left","right"]
-            ColumnLayout {
-                required property string modelData
-                visible: panel.curve.engine === "BEZIER"
-                Layout.fillWidth: true
-                UiCombo { enumLabels:true; Layout.fillWidth: true; model: ["AUTO","ALIGNED","FREE","VECTOR"]; currentIndex: Math.max(0,model.indexOf(panel.point[modelData+"_mode"])); onActivated: panel.pointSetting(modelData+"_mode",currentText) }
-                VectorSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,modelData]}); length: true; label: modelData === "left" ? "Left handle" : "Right handle"; values: panel.point[modelData] || [0,0,0]; enabled: panel.point[modelData+"_mode"] === "FREE" || panel.point[modelData+"_mode"] === "ALIGNED"; onEdited: values => panel.pointSetting(modelData,values) }
+        ColumnLayout {
+            Layout.fillWidth: true; visible: guideEditor.current === "Curve"
+            UiCheck { text: "Closed curve"; checked: panel.curve.closed || false; enabled: !panel.topologyLocked; onClicked: panel.curveSetting("closed",checked) }
+            NumericSetting { propertyReference: ({target:panel.curve.id,path:["engine_settings","resolution"]}); visible: panel.curve.engine === "BEZIER"; label: "Curve evaluation resolution"; value: panel.curve.resolution || 24; decimals: 0; enabled: !panel.topologyLocked; onEdited: value => panel.curveSetting("resolution",Math.round(value)) }
+            CurveEngine { objectName: "primitiveEngine"; visible: !panel.item.standalone; curve: panel.curve; enabled: !panel.topologyLocked }
+            RoutingSettings { curve: panel.curve; topologyLocked: panel.topologyLocked }
+            ParametricInspector { curve: panel.curve; visible: !panel.item.standalone && panel.curve.engine === "PARAMETRIC" }
+            UiCheck { visible: panel.primitive.kind === "LOFT"; text: "Override sampling range"; checked: panel.curve.start !== null && panel.curve.start !== undefined; onClicked: { panel.curveSetting("start",checked?0:null); panel.curveSetting("span",checked?1:null); } }
+            NumericSetting { propertyReference: ({target:panel.curve.id,path:["start"]}); visible: panel.primitive.kind === "LOFT" && panel.curve.start !== null; label: "Curve start"; value: panel.curve.start || 0; onEdited: value => panel.curveSetting("start",value) }
+            NumericSetting { propertyReference: ({target:panel.curve.id,path:["span"]}); visible: panel.primitive.kind === "LOFT" && panel.curve.span !== null; label: "Curve span"; value: panel.curve.span || 1; onEdited: value => panel.curveSetting("span",value) }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true; visible: guideEditor.current === "Point"
+            Label { text: "Control point"; color: Theme.muted }
+            FiberBinding { curve: panel.curve; point: panel.point }
+            CurveJunction { curve: panel.curve; point: panel.point }
+            UiButton { objectName:"splitSCP"; text:"Split into connected SCPs"; visible:panel.primitive.kind === "BODY"; enabled:!!App.authoring.selectedComponent.point; hint:"Split at selected interior guide points; keep children on the first segment and join neighboring ends with shared Hooks."; onClicked:App.authoring.splitSCP() }
+            UiCombo { id: pointChoice; objectName: "pointChoice"; Layout.fillWidth: true; model: panel.points.map((p,i)=>"Point "+(i+1)); onActivated: { const rows=App.authoring.componentRows.filter(r=>r.point===panel.point.id && r.part==="position"); if(rows.length) App.authoring.selectComponent(rows[0].key,false); } }
+            VectorSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"position"]}); enabled: panel.curve.engine !== "PARAMETRIC"; length: true; label: "Point position"; values: panel.point.position || [0,0,0]; onEdited: values => panel.pointSetting("position",values) }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true; visible: guideEditor.current === "Point shape"
+            Repeater {
+                model: ["left","right"]
+                ColumnLayout {
+                    required property string modelData
+                    visible: panel.curve.engine === "BEZIER"
+                    Layout.fillWidth: true
+                    UiCombo { enumLabels:true; Layout.fillWidth: true; model: ["AUTO","ALIGNED","FREE","VECTOR"]; currentIndex: Math.max(0,model.indexOf(panel.point[modelData+"_mode"])); onActivated: panel.pointSetting(modelData+"_mode",currentText) }
+                    VectorSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,modelData]}); length: true; label: modelData === "left" ? "Left handle" : "Right handle"; values: panel.point[modelData] || [0,0,0]; enabled: panel.point[modelData+"_mode"] === "FREE" || panel.point[modelData+"_mode"] === "ALIGNED"; onEdited: values => panel.pointSetting(modelData,values) }
+                }
+            }
+            NumericSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"radius"]}); label: "Radius"; value: panel.point.radius === undefined ? 1 : panel.point.radius; onEdited: value => panel.pointSetting("radius",value) }
+            NumericSetting { visible: App.selection.selectedData.kind === "FIBER"; label: "Guide clearance"; length: true; value: panel.point.clearance || 0; onEdited: value => panel.pointSetting("clearance",value) }
+            NumericSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"tilt"]}); label: "Tilt · radians"; value: panel.point.tilt || 0; onEdited: value => panel.pointSetting("tilt",value) }
+            UiCheck { objectName: "pointProtectedCrease"; text: "Protect crease"; checked: panel.point.protected_crease || false; hint: "Retain this structural point in surfaces built from this curve"; onClicked: panel.pointSetting("protected_crease",checked) }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true; visible: guideEditor.current === "Point"
+            RowLayout {
+                enabled: panel.curve.engine !== "PARAMETRIC"
+                UiButton { text: "Insert point"; onClicked: { const p=(panel.point.position || [0,0,0]).slice(); p[0]+=.1; App.authoring.edit("point.insert",{entity:panel.item.id,curve:panel.curve.id,index:pointChoice.currentIndex+1,point:{position:p}}); } }
+                UiButton { text: "Remove point"; enabled: panel.points.length>(panel.curve.closed?3:2); onClicked: App.authoring.edit("point.remove",{entity:panel.item.id,curve:panel.curve.id,point:panel.point.id}) }
             }
         }
-        NumericSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"radius"]}); label: "Radius"; value: panel.point.radius === undefined ? 1 : panel.point.radius; onEdited: value => panel.pointSetting("radius",value) }
-        NumericSetting { visible: App.selection.selectedData.kind === "FIBER"; label: "Guide clearance"; length: true; value: panel.point.clearance || 0; onEdited: value => panel.pointSetting("clearance",value) }
-        NumericSetting { propertyReference: ({target:panel.curve.id,path:["points","@"+panel.point.id,"tilt"]}); label: "Tilt · radians"; value: panel.point.tilt || 0; onEdited: value => panel.pointSetting("tilt",value) }
-        UiCheck { objectName: "pointProtectedCrease"; text: "Protect crease"; checked: panel.point.protected_crease || false; hint: "Retain this structural point in surfaces built from this curve"; onClicked: panel.pointSetting("protected_crease",checked) }
-        RowLayout {
-            enabled: panel.curve.engine !== "PARAMETRIC"
-            UiButton { text: "Insert point"; onClicked: { const p=(panel.point.position || [0,0,0]).slice(); p[0]+=.1; App.authoring.edit("point.insert",{entity:panel.item.id,curve:panel.curve.id,index:pointChoice.currentIndex+1,point:{position:p}}); } }
-            UiButton { text: "Remove point"; enabled: panel.points.length>(panel.curve.closed?3:2); onClicked: App.authoring.edit("point.remove",{entity:panel.item.id,curve:panel.curve.id,point:panel.point.id}) }
-        }
+
     }
     DeformerStack { pieceId: panel.piece.id || ""; visible: panel.page === "Deformers"; item: panel.item }
     ThicknessInspector { visible: panel.page === "Thickness"; item: panel.item; topologyLocked: panel.topologyLocked }

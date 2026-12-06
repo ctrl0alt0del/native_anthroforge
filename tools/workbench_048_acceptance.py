@@ -346,11 +346,15 @@ def exercise(controller, window):
 def verify_stage_lists(controller, window):
     rows = controller.selection_view.treeRows
     tissues = sum(bool(row.get("is_tissue")) for row in rows)
+    references = {row["id"]: row["owners"] for row in controller.scene_projection.browser_objects}
+    for tissue in (row for row in rows if row.get("is_tissue")):
+        source = controller.session.document.object(tissue["id"]).source
+        assert tissue["id"] in references[source]
     for stage, expected in (("stageSCP", len(rows) - tissues), ("stageVCP", tissues)):
         click(window, stage)
-        click(window, "openObjects")
-        click(window, "anatomyTab")
-        assert find(window, "hierarchy").property("count") == expected
+        browser = find(window, "objectBrowser")
+        assert browser.isVisible() and find(window, "hierarchy").isVisible()
+        assert len(browser.property("anatomy").toVariant()) == expected
 
 
 def geodesic_fiber(controller, window, tissue):
@@ -363,7 +367,6 @@ def geodesic_fiber(controller, window, tissue):
     controller.selection_view.select(curve)
     QTest.qWait(120)
     assert controller.selection_view.tissueAction.get("route") == "FIBER"
-    click(window, "openObjects")
     click(window, "createFiberFromGuide")
     settle(controller)
     assert controller.selection_view.selectedData.get("kind") == "FIBER"

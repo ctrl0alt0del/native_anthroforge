@@ -1,5 +1,9 @@
 # Workbench interaction rules
 
+The stage tree stays above its resizable tools panel. Expand an SCP or VCP to see **Bound Objects** first, followed by its anatomical children. A shared guide appears beneath each owner. Selecting any copy edits the same object. Search reveals matching branches with their parents. Loose construction lives under **Unbound objects**. The layer and slider icons below the tree open Guide and Model controls.
+
+The viewport workspace menu opens on mirror display and visibility presets. Its eye opens per-category visibility and picking. Open Members to choose which objects are editable. Settings holds its name and display units.
+
 A person shaping a skeleton should be able to select a bone, see what they selected, and try an edit without knowing what an SCP owns.
 
 | When the user asks… | The interface should… |

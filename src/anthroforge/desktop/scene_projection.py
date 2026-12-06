@@ -6,7 +6,7 @@ from anthroforge.application.transform_policy import object_reason
 from anthroforge.core.entities import descendants
 from anthroforge.core.results import Port, geometry_asset
 
-from . import mirror_scene, scene_state, surface_scene, tissue_projection
+from . import browser_tree, mirror_scene, scene_state, surface_scene, tissue_projection
 from .construction_changes import ConstructionChanges, relationships_changed
 from .property_projection import PropertyProjection
 from .workspace_projection import scene_key
@@ -80,7 +80,8 @@ class SceneProjection:
         self.journal = None
         self.records, self.keys, self.order = {}, {}, []
         self.view, self.selected = PropertyProjection(controller), PropertyProjection(controller)
-        self.view.synchronize(dict(rows=[], parents=[]))
+        self.browser_objects = []
+        self.view.synchronize(dict(rows=[], parents=[], browserObjects=self.browser_objects))
         self.selection = ()
         self._parent_key, self._parents = None, []
         self.construction_changes = ConstructionChanges()
@@ -96,7 +97,7 @@ class SceneProjection:
         self.prune_records()
         self.synchronize_objects(changes, full)
         self.remember(session)
-        self.publish_records()
+        self.publish_records(browser_tree.changed(changes, full))
         mirror_scene.synchronize(self)
         self.synchronize_selection()
 
@@ -139,10 +140,15 @@ class SceneProjection:
         self.cursor = session.changes.serial
         self.workspace = session.workspace
 
-    def publish_records(self):
+    def publish_records(self, update_browser=False):
         rows = [self.records[key] for key in self.order]
         anatomy = anatomy_rows(self.controller.session.document, self.records)
-        self.view.synchronize(dict(rows=anatomy, parents=self.parents()))
+        if update_browser:
+            document = self.controller.session.document
+            records = self.controller.construction.records
+            self.browser_objects = browser_tree.references(document, records)
+        fields = dict(rows=anatomy, parents=self.parents(), browserObjects=self.browser_objects)
+        self.view.synchronize(fields)
         self.controller.rows = rows
 
     def prune_records(self):

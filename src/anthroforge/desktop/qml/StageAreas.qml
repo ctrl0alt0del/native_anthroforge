@@ -2,26 +2,23 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-RowLayout {
+Pane {
     id: areas
     required property string page
+    required property string stage
     signal chosen(string page)
-    spacing: 2; Layout.fillWidth: true
-    Repeater {
-        model: [{page:"Shape", name:"Objects", id:"openObjects"}, {page:"Guide", name:"Guide", id:"openGuideLayers"},
-                {page:"Shortcuts", name:"Controls", id:"openModelControls"}]
-        UiButton {
-            required property var modelData
-            objectName: modelData.id; text: modelData.name
-            checked: areas.page === modelData.page; flatStyle: true
-            Layout.fillWidth: true
-            hint: ({Shape:"Browse anatomy and construction", Guide:"Guide surface and layers", Shortcuts:"Model controls and shortcuts"})[modelData.page]
-            background: Rectangle {
-                color: parent.hovered || parent.visualFocus ? Theme.hover : "transparent"
-                radius: Theme.radius; border.color: parent.visualFocus ? Theme.focus : "transparent"
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.muted; visible: areas.page === modelData.page }
-            }
-            onClicked: if (areas.page !== modelData.page) areas.chosen(modelData.page)
+    Layout.fillWidth: true; padding: 4
+    background: Rectangle { color: Theme.header; radius: Theme.radius }
+    contentItem: RowLayout {
+        spacing: 2
+        Label {
+            text: ({"Guide":"Guide surface","Shortcuts":"Model controls","Skin":"Final skin"})[areas.page] || (areas.stage === "Skin" ? "Skin settings" : "Guide & controls")
+            Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.leftMargin: 5; elide: Text.ElideRight
+            color: Theme.text; font.weight: Font.DemiBold
         }
+        ToolIcon { visible: areas.stage !== "Skin"; objectName: "openGuideLayers"; text: "Guide surface"; glyph: "guide-layers"; checked: areas.page === "Guide"; onClicked: areas.chosen("Guide") }
+        ToolIcon { visible: areas.stage !== "Skin"; objectName: "openModelControls"; text: "Model controls"; glyph: "sliders"; checked: areas.page === "Shortcuts"; onClicked: areas.chosen("Shortcuts") }
+        ToolIcon { visible: areas.stage === "Skin" && !areas.page; text: "Open final skin"; glyph: "shell"; onClicked: areas.chosen("Skin") }
+        ToolIcon { visible: !!areas.page; objectName: "openObjects"; text: "Close stage tools"; glyph: "close"; onClicked: areas.chosen("Shape") }
     }
 }

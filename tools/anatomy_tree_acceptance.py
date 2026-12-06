@@ -49,7 +49,7 @@ def visible(window):
     rows = find(window, "hierarchy").property("model")
     if hasattr(rows, "toVariant"):
         rows = rows.toVariant()
-    return [row["id"] for row in rows]
+    return [row["node"]["id"] for row in rows if row["node"]["role"] == "owner"]
 
 
 def toggle(window, key):
@@ -62,6 +62,8 @@ def toggle(window, key):
 
 
 def expanded(window):
+    toggle(window, "upper")
+    toggle(window, "leg")
     assert visible(window) == ORDER
     toggle(window, "arm")
     assert window.grabWindow().save(str(OUTPUT / "collapsed.png"))
@@ -88,7 +90,7 @@ def search(window):
     field = find(window, "outlinerSearch")
     field.setProperty("text", "hand")
     QTest.qWait(80)
-    assert visible(window) == ["hand"]
+    assert visible(window) == ["root", "arm", "upper", "hand"]
     field.setProperty("text", "")
     QTest.qWait(80)
     assert visible(window) == ["root", "arm", "leg", "foot"]

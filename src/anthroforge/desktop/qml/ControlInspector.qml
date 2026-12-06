@@ -14,19 +14,6 @@ ColumnLayout {
     Layout.fillWidth: true; spacing: 10
     function set(key,value) { App.authoring.setting("control.update",key,value); }
     UiSection {
-        visible: panel.page === "Bindings"; title: panel.item.kind === "HOOK" ? "Connected objects" : "Deforms"
-        Label { visible: !(panel.item.bindings || []).length; text: "No bindings yet"; color: Theme.muted }
-        Repeater {
-            model: panel.item.bindings || []
-            ColumnLayout {
-                required property var modelData
-                Layout.fillWidth: true; spacing: 0
-                UiButton { text: modelData.name; glyph: "target"; hint: "Select " + modelData.name; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(modelData.owner) }
-                Label { text: modelData.role; Layout.leftMargin: 8; color: Theme.muted; font.pixelSize: 11 }
-            }
-        }
-    }
-    UiSection {
         inlineContent: true; title: "Cage resolution"; visible: panel.page === "Cage resolution" && panel.item.kind === "LATTICE"
         ColumnLayout {
             Layout.fillWidth: true
@@ -76,22 +63,39 @@ ColumnLayout {
                 onEdited: values => { const trs=(panel.item.trs || [0,0,0,0,0,0,1,1,1]).slice(); for(let i=0;i<3;i++) trs[index*3+i]=values[i]; App.authoring.edit("control.transform",{control:panel.item.id,values:trs}); } }
         }
     }
-    UiSection {
-        title: "All affected objects"; expanded: false
-        visible: panel.page === "Bindings" && (App.selection.selectedData.affected || []).length > 0
-        Repeater {
-            model: App.selection.treeRows.filter(row => (App.selection.selectedData.affected || []).includes(row.id))
-            UiButton { required property var modelData; text: modelData.name; Layout.fillWidth: true; alignLeft: true; flatStyle: true; onClicked: App.selection.select(modelData.id) }
+    StageEditor {
+        id: bindingEditor; visible: panel.page === "Bindings"; title: "Bindings"; modesName: "controlBindingMode"
+        choices: [{name:"Connections",icon:"chain"}, {name:"Following",icon:"target"}, {name:"Add binding",icon:"plus"}]
+        UiSection {
+            inlineContent: true; visible: bindingEditor.current === "Connections"; title: panel.item.kind === "HOOK" ? "Connected objects" : "Deforms"
+            Label { visible: !(panel.item.bindings || []).length; text: "No bindings yet"; color: Theme.muted }
+            Repeater {
+                model: panel.item.bindings || []
+                ColumnLayout {
+                    required property var modelData
+                    Layout.fillWidth: true; spacing: 0
+                    UiButton { text: modelData.name; glyph: "target"; hint: "Select " + modelData.name; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(modelData.owner) }
+                    Label { text: modelData.role; Layout.leftMargin: 8; color: Theme.muted; font.pixelSize: 11 }
+                }
+            }
         }
-    }
-    UiSection {
-        title: "Following"; visible: panel.page === "Bindings"; expanded: false
-        Label { text: "Follows"; color: Theme.muted }
-        UiCombo { objectName: "controlParent"; Layout.fillWidth: true; model: panel.parents; textRole: "name"; valueRole: "id"; currentIndex: indexOfValue(panel.item.follow || ""); onActivated: App.authoring.edit("control.follow",{control:panel.item.id,entity:currentValue}) }
-    }
-    UiSection {
-        title: "Add binding…"; visible: panel.page === "Bindings"; expanded: false
-        UiCombo { id: bindTarget; model: panel.scps; currentIndex: -1; displayText: currentIndex < 0 ? "Choose an SCP…" : currentText; textRole: "name"; valueRole: "id"; Layout.fillWidth: true }
-        UiButton { text: "Bind to this SCP"; Layout.fillWidth: true; enabled: !!bindTarget.currentValue; onClicked: App.authoring.edit("deformer.add",{control:panel.item.id,target:{owner:bindTarget.currentValue}}) }
+        UiSection {
+            title: "All affected objects"; expanded: false
+            visible: bindingEditor.current === "Connections" && (App.selection.selectedData.affected || []).length > 0
+            Repeater {
+                model: App.selection.treeRows.filter(row => (App.selection.selectedData.affected || []).includes(row.id))
+                UiButton { required property var modelData; text: modelData.name; Layout.fillWidth: true; alignLeft: true; flatStyle: true; onClicked: App.selection.select(modelData.id) }
+            }
+        }
+        UiSection {
+            title: "Following"; inlineContent: true; visible: bindingEditor.current === "Following"
+            Label { text: "Follows"; color: Theme.muted }
+            UiCombo { objectName: "controlParent"; Layout.fillWidth: true; model: panel.parents; textRole: "name"; valueRole: "id"; currentIndex: indexOfValue(panel.item.follow || ""); onActivated: App.authoring.edit("control.follow",{control:panel.item.id,entity:currentValue}) }
+        }
+        UiSection {
+            title: "Add binding"; inlineContent: true; visible: bindingEditor.current === "Add binding"
+            UiCombo { id: bindTarget; model: panel.scps; currentIndex: -1; displayText: currentIndex < 0 ? "Choose an SCP…" : currentText; textRole: "name"; valueRole: "id"; Layout.fillWidth: true }
+            UiButton { text: "Bind to this SCP"; Layout.fillWidth: true; enabled: !!bindTarget.currentValue; onClicked: App.authoring.edit("deformer.add",{control:panel.item.id,target:{owner:bindTarget.currentValue}}) }
+        }
     }
 }

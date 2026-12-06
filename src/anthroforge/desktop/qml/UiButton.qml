@@ -6,6 +6,7 @@ Button {
     id: control
     property string glyph: ""
     property string hint: ""
+    property int glyphSize: display === AbstractButton.IconOnly ? 20 : 16
     property bool primary: false
     property bool flatStyle: false
     property bool alignLeft: false
@@ -33,7 +34,7 @@ Button {
                 id: icon
                 visible: !!control.glyph
                 source: control.glyph ? "icons/" + control.glyph + ".svg" : ""
-                sourceSize: control.display === AbstractButton.IconOnly ? Qt.size(20,20) : Qt.size(16,16)
+                sourceSize: Qt.size(control.glyphSize,control.glyphSize)
                 Layout.preferredWidth: sourceSize.width; Layout.preferredHeight: sourceSize.height
                 opacity: control.enabled ? 1 : .35
             }

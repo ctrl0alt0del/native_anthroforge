@@ -23,6 +23,19 @@ Rectangle {
         }
         return result.concat(["Transform", "Bindings"])
     }
+    function category(topic) {
+        if (["Transform","Bindings","Fiber supports","Source & settings"].includes(topic)) return "Placement & links"
+        if (["Calculation","Guide surface","Display & evaluation","Evaluation","Create tissue"].includes(topic)) return "Surface & evaluation"
+        return "Shape"
+    }
+    function groupedTopics() {
+        const entries = []
+        for (const group of ["Shape","Placement & links","Surface & evaluation"]) {
+            const items = pages.filter(topic => category(topic) === group)
+            items.forEach((name, i) => entries.push({name:name, heading:i === 0 ? group : ""}))
+        }
+        return entries
+    }
     Layout.fillWidth: true; implicitHeight: 43; color: Theme.chrome
     Rectangle { width: parent.width; height: 1; color: Theme.border }
     RowLayout {
@@ -36,11 +49,20 @@ Rectangle {
             UiMenu {
                 id: menu; y: topicsButton.height; margins: Theme.gap
                 Repeater {
-                    model: nav.pages
+                    model: nav.groupedTopics()
                     UiMenuItem {
-                        required property string modelData
-                        text: modelData; checked: nav.inspector.detailed && nav.inspector.componentPage === text
-                        onTriggered: { nav.inspector.componentPage = modelData; nav.inspector.detailed = true }
+                        id: topic
+                        required property var modelData
+                        text: modelData.name; checked: nav.inspector.detailed && nav.inspector.componentPage === text
+                        topPadding: modelData.heading ? 28 : 5
+                        implicitHeight: modelData.heading ? 54 : 29
+                        Rectangle {
+                            visible: !!topic.modelData.heading; width: parent.width; height: 21; y: 0
+                            radius: 3; color: Theme.header
+                            Label { anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter
+                                text: topic.modelData.heading; color: Theme.muted; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        }
+                        onTriggered: { nav.inspector.componentPage = text; nav.inspector.detailed = true }
                     }
                 }
             }

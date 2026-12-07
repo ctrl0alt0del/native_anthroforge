@@ -1,7 +1,8 @@
 """Shape-stage operations of the graph SCP editor (specification §6): control values, local and
 FK rotation, the FK root and the surface settings.
 
-A gesture previews through preview() while it runs and commits once through set_controls(). On a
+A gesture previews through preview() while it runs and commits once through set_controls();
+moved(), turned(), scaled() and reset() give the values of the window's gestures. On a
 mirrored graph every change writes each twin with the reflected value (§5.3), and an FK turn at a
 midline control keeps only its turn about the plane normal.
 """
@@ -18,15 +19,16 @@ from . import graph_mirroring as mirroring
 from . import graph_scp as scp
 from . import graph_shape
 from .graph_editor import EditorState, Session, bound, working_mesh
+from .rotation_vectors import compose
 
 
 def preview(state: EditorState, controls: Any) -> NDArray[Any]:
     """The deformed surface for control values, without a new step."""
-    return _binding(state).deform(_symmetric(state, controls))
+    return _binding(state).deform(symmetric(state, controls))
 
 
 def set_controls(state: EditorState, controls: Any) -> EditorState:
-    values = _symmetric(state, controls)
+    values = symmetric(state, controls)
     document = replace(state.document, shape=replace(_shape(state), controls=values))
     return replace(state, document=document, shaped=_binding(state).deform(values))
 
@@ -47,6 +49,38 @@ def fk_rotate(state: EditorState, control: int, rotation: Any) -> NDArray[Any]:
         raise ValueError("FK rotation is unavailable inside a loop of the graph.")
     turn = _midline_turn(state, control, np.asarray(rotation, float))
     return bone_skin.fk_rotate(built, _shape(state).controls, control, turn, fk_root(state))
+
+
+def moved(state: EditorState, control: int, delta: Any) -> NDArray[Any]:
+    """Control values with control displaced by a world vector, for preview or set_controls."""
+    values = _values(state, control)
+    values[control, 0:3] += np.asarray(delta, float)
+    return values
+
+
+def turned(state: EditorState, control: int, turn: Any) -> NDArray[Any]:
+    """Control values after a world rotation vector at control, local or FK by the rotation mode."""
+    if _shape(state).rotation == scp.FK:
+        return fk_rotate(state, control, turn)
+    values = _values(state, control)
+    values[control, 3:6] = compose(turn, values[control, 3:6])
+    return values
+
+
+def scaled(state: EditorState, control: int, factors: Any) -> NDArray[Any]:
+    """Control values with the uniform, width and thickness scales of control multiplied."""
+    values = _values(state, control)
+    values[control, 6:9] *= np.asarray(factors, float)
+    return values
+
+
+def reset(state: EditorState, control: int | None = None) -> NDArray[Any]:
+    """Control values with one control, or all of them, back at rest."""
+    if control is None:
+        return bone_skin.rest_controls(len(_shape(state).controls))
+    values = _values(state, control)
+    values[control] = bone_skin.REST_CONTROL
+    return values
 
 
 def set_rotation_mode(state: EditorState, mode: str) -> EditorState:
@@ -78,7 +112,9 @@ def set_surface(
     return bound(replace(state, document=replace(state.document, shape=shape)))
 
 
-def _symmetric(state: EditorState, controls: Any) -> NDArray[Any]:
+def symmetric(state: EditorState, controls: Any) -> NDArray[Any]:
+    """Control values as set_controls stores them: on a mirrored graph each changed control's
+    twin gets the reflected value and midline controls stay on the plane."""
     before = _shape(state).controls
     values = np.array(controls, float)
     if values.shape != before.shape:
@@ -98,6 +134,13 @@ def _midline_turn(state: EditorState, control: int, rotation: NDArray[Any]) -> N
     normal = np.asarray(mirror.plane.normal, float)
     result: NDArray[Any] = np.dot(rotation, normal) * normal
     return result
+
+
+def _values(state: EditorState, control: int) -> NDArray[Any]:
+    values = np.array(_shape(state).controls, float)
+    if not 0 <= control < len(values):
+        raise ValueError("No such control in the graph.")
+    return values
 
 
 def _shape(state: EditorState) -> scp.ShapeState:

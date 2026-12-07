@@ -123,6 +123,27 @@ def mirror_residual(preparation: Preparation, plane: Plane) -> Residual:
     return bone_mirror.residual(_working(preparation), plane)
 
 
+def placed_mirror(vertices: Any, triangles: Any, point: Any, normal: Any, side: int) -> Mirror:
+    """A plane the user placed, stored as a fitted one is (§4.2): a unit normal with its largest
+    component positive, the side flipped with it, and the area centroid projected onto it."""
+    n = np.asarray(normal, float)
+    n = n / np.linalg.norm(n)
+    sign = 1 if n[int(np.argmax(np.abs(n)))] >= 0 else -1
+    n, centroid = n * sign, _area_centroid(np.asarray(vertices, float), np.asarray(triangles))
+    on_plane = centroid - np.dot(centroid - np.asarray(point, float), n) * n
+    plane = Plane(tuple(on_plane.tolist()), tuple(n.tolist()))
+    return Mirror(plane, side * sign)
+
+
+def _area_centroid(vertices: NDArray[Any], triangles: NDArray[Any]) -> NDArray[Any]:
+    corners = vertices[triangles]
+    areas = np.linalg.norm(
+        np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1
+    )
+    result: NDArray[Any] = (corners.mean(axis=1) * areas[:, None]).sum(axis=0) / areas.sum()
+    return result
+
+
 def mirror_half(preparation: Preparation, mirror: Mirror) -> tuple[Mesh, Report]:
     """The working mesh rebuilt from its source side (§4.3); MCS needs report.closed_manifold."""
     return bone_mirror.half(_working(preparation), mirror.plane, mirror.side)

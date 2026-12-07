@@ -27,6 +27,7 @@ from .neighborhood_tools import NeighborhoodTools
 from .numeric_edits import NumericEdits
 from .placement_inspection_tools import PlacementInspectionTools
 from .reconstruction_compare_panel import ReconstructionComparePanel
+from .graph_editor_panel import GraphEditorPanel
 from .reconstruction_panel import ReconstructionPanel
 from .route_inspection_tools import RouteInspectionTools
 from .routing_choices import RoutingChoices
@@ -104,6 +105,7 @@ class Controller(QObject):
         self.variant_panel = VariantPanel(self)
         self.reconstruction_panel = ReconstructionPanel(self)
         self.reconstruction_compare = ReconstructionComparePanel(self)
+        self.graph_editor = GraphEditorPanel(self)
 
     def initialize_tissue_tools(self):
         self.spatial_evidence = SpatialEvidenceTools(self)
@@ -347,6 +349,7 @@ class Controller(QObject):
 
     def close(self):
         self.timer.stop()
+        self.graph_editor.close()
         self.numeric_edits.cancel()
         if hasattr(self, "feedback"):
             self.feedback.close()

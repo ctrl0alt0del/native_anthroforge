@@ -1,0 +1,198 @@
+import AnthroForge.Desktop 1.0
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Dialogs
+
+// The SCP graph editor (specification §2, §9): a non-modal top-level window in the same
+// application. Stages run Preparation → Graph → Shape; the stage pane sits left of one viewport.
+ApplicationWindow {
+    id: editor
+    readonly property var service: App.graphEditor
+    readonly property var editorState: service.state
+    readonly property bool idle: !editorState.busy
+    property var afterLeave: null
+    title: "SCP graph editor" + (editorState.fileName ? " — " + editorState.fileName : editorState.active ? " — Unsaved bone" : "") + (editorState.dirty ? " *" : "")
+    width: 1280; height: 820; minimumWidth: 960; minimumHeight: 620
+    visible: service.opened
+    color: Theme.background
+    font.family: "Segoe UI"; font.pixelSize: 12
+    palette.window: Theme.panel; palette.windowText: Theme.text; palette.text: Theme.text
+    palette.buttonText: Theme.text; palette.button: Theme.header; palette.base: Theme.field
+    palette.highlight: Theme.selection; palette.highlightedText: Theme.text
+    palette.toolTipBase: Theme.header; palette.toolTipText: Theme.text; palette.placeholderText: Theme.muted
+    palette.disabled.windowText: Theme.muted; palette.disabled.buttonText: Theme.muted
+
+    function leave(next) {
+        if (editorState.dirty) { afterLeave = next; unsavedDialog.open(); }
+        else next();
+    }
+    function save(next) {
+        if (editorState.fileName) { if (service.save() && next) next(); }
+        else { afterLeave = next; saveDialog.open(); }
+    }
+    function closeEditor() { service.closeFile(); service.setOpen(false); }
+    onClosing: close => { close.accepted = false; viewport.cancelDrag(); leave(closeEditor); }
+
+    Action { id: newAction; text: "New from mesh…"; shortcut: "Ctrl+N"; enabled: editor.idle; onTriggered: editor.leave(() => meshDialog.open()) }
+    Action { id: openAction; text: "Open…"; shortcut: "Ctrl+O"; enabled: editor.idle; onTriggered: editor.leave(() => openDialog.open()) }
+    Action { id: saveAction; text: "Save"; shortcut: "Ctrl+S"; enabled: editor.idle && editorState.active; onTriggered: editor.save(null) }
+    Action { id: saveAsAction; text: "Save as…"; shortcut: "Ctrl+Shift+S"; enabled: editor.idle && editorState.active; onTriggered: { editor.afterLeave = null; saveDialog.open(); } }
+    Action { id: undoAction; text: "Undo"; shortcut: "Ctrl+Z"; enabled: editor.idle && !!editorState.canUndo && !viewport.dragging; onTriggered: editor.service.undo() }
+    Action { id: redoAction; text: "Redo"; shortcut: "Ctrl+Shift+Z"; enabled: editor.idle && !!editorState.canRedo && !viewport.dragging; onTriggered: editor.service.redo() }
+    Shortcut { sequence: "Ctrl+Y"; enabled: redoAction.enabled; onActivated: editor.service.redo() }
+
+    menuBar: Rectangle {
+        implicitHeight: 44; color: Theme.chrome
+        Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.divider }
+        RowLayout {
+            anchors.fill: parent; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset; spacing: Theme.gap
+            UiMenuBar {
+                UiMenu {
+                    title: "File"
+                    UiMenuItem { action: newAction; shortcutHint: "Ctrl+N" }
+                    UiMenuItem { action: openAction; shortcutHint: "Ctrl+O" }
+                    MenuSeparator {}
+                    UiMenuItem { action: saveAction; shortcutHint: "Ctrl+S" }
+                    UiMenuItem { action: saveAsAction; shortcutHint: "Ctrl+Shift+S" }
+                    MenuSeparator {}
+                    UiMenuItem { text: "Close window"; onTriggered: editor.close() }
+                }
+                UiMenu {
+                    title: "Edit"
+                    UiMenuItem { action: undoAction; shortcutHint: "Ctrl+Z" }
+                    UiMenuItem { action: redoAction; shortcutHint: "Ctrl+Shift+Z" }
+                }
+                UiMenu {
+                    title: "View"
+                    UiMenuItem { text: "Frame bone"; shortcutHint: "F"; onTriggered: viewport.frame() }
+                    UiMenuItem { text: "X-ray"; checkable: true; checked: viewport.xray; onTriggered: viewport.xray = checked }
+                    UiMenuItem { text: "Graph"; checkable: true; checked: viewport.showGraph; onTriggered: viewport.showGraph = checked }
+                }
+            }
+            Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 20; color: Theme.divider }
+            GraphEditorStages { stages: editorState.stages || ({}); stage: editorState.stage || "Preparation"; enabled: editor.idle && !viewport.dragging; onChosen: name => editor.service.setStage(name) }
+            Item { Layout.fillWidth: true }
+            UiButton { icon.source: "icons/undo.svg"; display: AbstractButton.IconOnly; hint: "Undo (Ctrl+Z)"; flatStyle: true; enabled: undoAction.enabled; onClicked: undoAction.trigger() }
+            UiButton { icon.source: "icons/redo.svg"; display: AbstractButton.IconOnly; hint: "Redo (Ctrl+Shift+Z)"; flatStyle: true; enabled: redoAction.enabled; onClicked: redoAction.trigger() }
+        }
+    }
+
+    RowLayout {
+        anchors.fill: parent; spacing: 0
+        Rectangle {
+            Layout.preferredWidth: 330; Layout.fillHeight: true; color: Theme.panel
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: Theme.inset; spacing: Theme.gap
+                visible: editorState.active
+                Label { text: editorState.stage || ""; font.pixelSize: 15; font.weight: Font.DemiBold; color: Theme.text }
+                UiScrollView {
+                    id: paneScroll; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                    contentWidth: availableWidth
+                    Loader {
+                        width: paneScroll.availableWidth
+                        source: editorState.active ? "GraphEditor" + (editorState.stage || "Preparation") + ".qml" : ""
+                    }
+                }
+            }
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: Theme.inset; spacing: Theme.gap
+                visible: !editorState.active
+                Label { text: "Start"; font.pixelSize: 15; font.weight: Font.DemiBold; color: Theme.text }
+                UiButton { text: "New from mesh…"; primary: true; Layout.fillWidth: true; enabled: editor.idle; onClicked: newAction.trigger() }
+                UiButton { text: "Open graph SCP…"; Layout.fillWidth: true; enabled: editor.idle; onClicked: openAction.trigger() }
+                Item { Layout.fillHeight: true }
+            }
+            Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.divider }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
+            GraphEditorToolbar { Layout.fillWidth: true; viewport: viewport }
+            GraphEditorViewport { id: viewport; Layout.fillWidth: true; Layout.fillHeight: true; focus: true }
+        }
+    }
+
+    footer: Rectangle {
+        implicitHeight: 30; color: Theme.chrome
+        Rectangle { width: parent.width; height: 1; color: Theme.divider }
+        RowLayout {
+            anchors.fill: parent; anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset; spacing: Theme.gap
+            BusyIndicator { visible: !editor.idle; running: visible; Layout.preferredWidth: 18; Layout.preferredHeight: 18 }
+            Label {
+                Layout.fillWidth: true; elide: Text.ElideRight
+                text: !editor.idle ? editor.busyText(editorState.busyLabel) + "…" : editorState.error || editor.statusText()
+                color: editorState.error && editor.idle ? Theme.danger : Theme.muted
+            }
+        }
+    }
+    function busyText(label) {
+        return ({"New from mesh": "Importing and preparing the bone", "Open": "Opening the graph SCP", "extract": "Extracting the graph (MCS)",
+                 "target": "Preparing the working mesh", "identity": "Preparing the bone", "fitMirror": "Fitting the mirror plane",
+                 "mirrorHalf": "Building mirror half", "graphMirroring": "Building the mirrored graph", "surface": "Rebuilding the surface"})[label] || "Working";
+    }
+    function statusText() {
+        if (!editorState.active) return "No bone open";
+        const p = editorState.preparation || {}, g = editorState.graph || {};
+        const parts = [p.faces ? p.faces.toLocaleString(Qt.locale(), "f", 0) + " working faces" : "Not prepared"];
+        if (g.available) parts.push(g.branches + " branches", g.controls + " controls" + (g.mirrored ? ", mirrored" : ""));
+        return parts.join(" · ");
+    }
+
+    FileDialog { id: meshDialog; title: "New graph SCP from mesh"; nameFilters: ["Mesh files (*.obj *.stl *.ply)"]; onAccepted: { importOptions.file = selectedFile.toString(); importUnits.currentIndex = 0; importOptions.open(); } }
+    FileDialog { id: openDialog; title: "Open graph SCP"; nameFilters: ["Graph SCP (*.afgraph)"]; onAccepted: editor.service.openFile(selectedFile.toString()) }
+    FileDialog {
+        id: saveDialog; title: "Save graph SCP"; fileMode: FileDialog.SaveFile; defaultSuffix: "afgraph"; nameFilters: ["Graph SCP (*.afgraph)"]
+        onAccepted: { if (editor.service.saveAs(selectedFile.toString()) && editor.afterLeave) { const next = editor.afterLeave; editor.afterLeave = null; next(); } }
+        onRejected: editor.afterLeave = null
+    }
+    UiDialog {
+        id: importOptions; title: "New from mesh"; modal: true; anchors.centerIn: parent; width: 420
+        property string file: ""
+        ColumnLayout {
+            anchors.fill: parent; spacing: Theme.gap
+            Label { text: importOptions.file; Layout.fillWidth: true; elide: Text.ElideMiddle; color: Theme.muted }
+            Label { text: "Source units (required)"; color: Theme.text }
+            UiCombo { id: importUnits; Layout.fillWidth: true; model: ["Choose source units…", "Metres", "Centimetres", "Millimetres"] }
+            UiCheck { id: importYUp; text: "Convert Y-up source to Z-up" }
+            Label { text: "One bone per file. Named objects or groups identify it; otherwise the largest connected piece."; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; font.pixelSize: 11 }
+            RowLayout {
+                Layout.topMargin: Theme.gap; spacing: Theme.gap
+                Item { Layout.fillWidth: true }
+                UiButton { text: "Cancel"; onClicked: importOptions.close() }
+                UiButton {
+                    text: "Prepare bone"; primary: true; enabled: importUnits.currentIndex > 0
+                    onClicked: { editor.service.newFromMesh(importOptions.file, [0, 1, .01, .001][importUnits.currentIndex], importYUp.checked); importOptions.close(); }
+                }
+            }
+        }
+    }
+    UiDialog {
+        id: unsavedDialog; title: "Save changes to this bone?"; modal: true; anchors.centerIn: parent; width: 420; closePolicy: Popup.CloseOnEscape
+        Label { width: parent.width; wrapMode: Text.Wrap; color: Theme.muted; text: "Your changes to " + (editorState.fileName || "the unsaved bone") + " are lost if you don't save them." }
+        footer: RowLayout {
+            spacing: Theme.gap
+            Item { Layout.fillWidth: true }
+            UiButton { text: "Cancel"; onClicked: { editor.afterLeave = null; unsavedDialog.close(); } }
+            UiButton { text: "Discard"; onClicked: { unsavedDialog.close(); const next = editor.afterLeave; editor.afterLeave = null; editor.service.closeFile(); if (next) next(); } }
+            UiButton { text: "Save"; primary: true; onClicked: { unsavedDialog.close(); const next = editor.afterLeave; editor.afterLeave = null; editor.save(next); } }
+            Item { implicitWidth: Theme.sectionGap - Theme.gap }
+        }
+    }
+    UiDialog {
+        id: resetDialog; title: "Reset later work?"; modal: true; anchors.centerIn: parent; width: 420; closePolicy: Popup.NoAutoClose
+        visible: !!editorState.pending
+        Label { width: parent.width; wrapMode: Text.Wrap; color: Theme.muted; text: editor.resetText(editorState.pending?.resets || []) }
+        footer: RowLayout {
+            spacing: Theme.gap
+            Item { Layout.fillWidth: true }
+            UiButton { text: "Cancel"; onClicked: editor.service.cancelPending() }
+            UiButton { text: "Reset and apply"; primary: true; onClicked: editor.service.confirm() }
+            Item { implicitWidth: Theme.sectionGap - Theme.gap }
+        }
+    }
+    function resetText(resets) {
+        const names = resets.map(name => ({"graph": "the graph and its shape", "shape edits": "the shape edits", "FK root": "the chosen FK root", "moved rest points": "the moved rest points"})[name] || name);
+        const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
+        return "This change resets " + list + " to their defaults. Undo brings them back.";
+    }
+}

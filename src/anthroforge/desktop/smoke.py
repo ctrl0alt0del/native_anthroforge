@@ -77,6 +77,7 @@ def show_panel(window, controller, panel):
         "recovery": lambda: start(controller),
         "preferences": lambda: show(window, controller),
         "reconstruction": lambda: controller.reconstruction_panel.setOpen(True),
+        "graph-editor": lambda: controller.graph_editor.setOpen(True),
     }
     if panel in actions:
         actions[panel]()

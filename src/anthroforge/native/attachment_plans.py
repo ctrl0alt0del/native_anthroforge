@@ -14,7 +14,7 @@ _lock = RLock()
 
 
 def identity(data: Any) -> Any:
-    sources = tuple((s.key, s.pose, len(s.vertices), s.domain) for s in data.sources)
+    sources = tuple((s.key, s.pose, len(s.vertices), s.normals is not None, s.domain) for s in data.sources)
     consumers = tuple(consumer_identity(r) for r in data.consumers)
     sums = tuple(attachment_sums.identity(r) for r in data.sums)
     return tuple(data.poses), sources, consumers, sums

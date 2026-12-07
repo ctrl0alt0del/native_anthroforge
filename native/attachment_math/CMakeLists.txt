@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.25)
-project(AnthroForgeAttachments VERSION 0.4.7 LANGUAGES CXX)
+project(AnthroForgeAttachments VERSION 0.4.9 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 add_library(af_attachment_cpu SHARED cpu.cpp)
 option(AF_ATTACHMENT_CUDA "Build the CUDA attachment executor" OFF)
 if(AF_ATTACHMENT_CUDA)
     enable_language(CUDA)
-    add_library(af_attachment_cuda SHARED cuda.cu)
+    add_library(af_attachment_cuda SHARED cuda.cu harmonic_bump.cu)
     set_target_properties(af_attachment_cuda PROPERTIES
         CUDA_STANDARD 17 CUDA_ARCHITECTURES 89 CUDA_RUNTIME_LIBRARY Static)
     target_compile_options(af_attachment_cuda PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)

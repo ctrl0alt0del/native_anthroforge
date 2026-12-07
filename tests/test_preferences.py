@@ -116,8 +116,7 @@ def test_in_memory_preferences_do_not_touch_user_settings(tmp_path):
 
 def test_preference_file_contains_only_settings(session):
     result = session.command("preferences.set", routing_backend="PIQP")
-    data = json.loads(Path(result["path"]).read_text())
-    assert data == {
+    assert json.loads(Path(result["path"]).read_text()) == {
         "schema": 1,
         "values": {
             "routing_backend": "PIQP",
@@ -126,6 +125,7 @@ def test_preference_file_contains_only_settings(session):
             "autosave_enabled": True,
             "autosave_minutes": 5,
             "skin_tissue_surface": "FINISHED",
+            "guide_update": "KINETIC",
             "scp_minimum_thickness": 0.01,
         },
     }

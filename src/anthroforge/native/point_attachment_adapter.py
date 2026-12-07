@@ -4,7 +4,7 @@ from typing import Any
 
 import numpy as np
 
-from anthroforge.core.attachment_graph import Gathered, OffsetTransport, PointSum, point_response
+from anthroforge.core.attachment_graph import FrameRule, Gathered, OffsetTransport, PointSum, point_response
 from anthroforge.core.entities import IDENTITY
 
 
@@ -28,7 +28,7 @@ def poses(keys: Any, positions: Any) -> dict[str, Any]:
 
 
 def consumers(sources: Any, targets: Any, inputs: Any, bindings: Any,
-              offset_transport: OffsetTransport) -> tuple[Any, ...]:
+              offset_transport: OffsetTransport, rule: FrameRule) -> tuple[Any, ...]:
     if np.asarray(bindings).shape != (len(inputs), 28):
         raise ValueError("Point attachment bindings must match its frames.")
     result = []
@@ -37,7 +37,7 @@ def consumers(sources: Any, targets: Any, inputs: Any, bindings: Any,
         if len(selected):
             outputs = tuple(inputs[j] for j in selected)
             consumer = point_response("resolve:" + source.key, outputs, source,
-                                      bindings[selected], offset_transport)
+                                      bindings[selected], offset_transport, rule)
             result.append(consumer)
     return tuple(result)
 
@@ -57,11 +57,12 @@ def output_keys(count: int) -> tuple[str, ...]:
 
 
 def gather(frames: Any, sources: Any, arrays: Any,
-           offset_transport: OffsetTransport = OffsetTransport.RIGID) -> Gathered:
+           offset_transport: OffsetTransport = OffsetTransport.RIGID,
+           rule: FrameRule = FrameRule.EDGE) -> Gathered:
     ids, targets = layout(arrays, len(sources))
     inputs = tuple("support:" + str(i) for i in range(len(ids)))
     outputs = output_keys(len(arrays["vertices"]))
-    nodes = consumers(sources, targets, inputs, arrays["bindings"], offset_transport)
+    nodes = consumers(sources, targets, inputs, arrays["bindings"], offset_transport, rule)
     total = summed(arrays, ids, inputs, outputs)
     matrices = frames | poses(outputs, arrays["vertices"]) | poses(inputs, arrays["references"])
     return Gathered(matrices, sources, nodes, sums=(total,))

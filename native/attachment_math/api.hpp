@@ -13,4 +13,4 @@
 #define AF_VALUES slots, vertices, sources, pairs, pins, reductions, waves, terms, matrices, \
     coordinates, surfaces, transforms, pair_rows, records, pin_rows, pin_records, groups, \
     rest, offsets, inputs, contributions, status
-AF_ENTRY int af_attachment_abi() { return 5; }
+AF_ENTRY int af_attachment_abi() { return 6; }

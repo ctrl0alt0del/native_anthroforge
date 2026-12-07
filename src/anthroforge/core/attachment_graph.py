@@ -18,6 +18,7 @@ class FrameRule(IntEnum):
     FLOW = 2
     EDGE = 3
     EDGE_FLOW = 4
+    SMOOTH_EDGE = 5
 
 
 class OffsetTransport(IntEnum):
@@ -33,6 +34,7 @@ class Source:
     before: Any
     after: Any
     domain: str = ""
+    normals: Any = None
 
 
 @dataclass(frozen=True)
@@ -70,9 +72,10 @@ class Gathered:
 
 
 def point_response(key: str, outputs: tuple[str, ...], source: Source, records: Any,
-                   offset_transport: OffsetTransport = OffsetTransport.RIGID) -> Consumer:
+                   offset_transport: OffsetTransport = OffsetTransport.RIGID,
+                   rule: FrameRule = FrameRule.EDGE) -> Consumer:
     return Consumer(
-        key, outputs, source.key, records, Response.POINT, FrameRule.EDGE,
+        key, outputs, source.key, records, Response.POINT, rule,
         domain=source.domain, offset_transport=offset_transport
     )
 

@@ -26,13 +26,14 @@ def evaluate(context: Any, port: Any) -> None:
 
 
 def compute(context: Any, document: Any, name: str, policy: Any) -> Any:
-    from anthroforge.core.preferences import DEFAULT_SCP_THICKNESS
+    from anthroforge.core.preferences import Preferences
     from . import guide_attachment_transport
 
+    options = context.preferences or Preferences()
     if name == "scp_guide" and guide_attachment_transport.operation(document, context.resources) == "transport":
         return guide_attachment_transport.evaluate(context.engine, document, context.resources,
-                                                   context.cancel, DEFAULT_SCP_THICKNESS)
-    return policy.compute(context.engine, document, context.resources, context.cancel)
+                                                   context.cancel, options.scp_minimum_thickness, options.guide_update)
+    return policy.compute(context.engine, document, context.resources, context.cancel, options)
 
 
 def retain(context: Any, outputs: Any, stages: Any, config: Any) -> None:

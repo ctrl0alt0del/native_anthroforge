@@ -23,6 +23,7 @@ class DraftRequest:
     scene: Scene
     skeletal: bool = False
     minimum_thickness: float = DEFAULT_SCP_THICKNESS
+    guide_update: str = "KINETIC"
 
 
 @dataclass(frozen=True)

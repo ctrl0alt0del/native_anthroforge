@@ -16,7 +16,11 @@ from .bridge import library_path
 
 
 def source_buffers(data: Gathered) -> tuple[Any, Any]:
-    meshes = [array(s.vertices, 3) for s in data.sources]
+    for source in data.sources:
+        if source.normals is not None and np.shape(source.normals) != np.shape(source.vertices):
+            raise ValueError("Smooth frame requires one normal per surface vertex.")
+    meshes = [array(block, 3) for s in data.sources for block in (s.vertices, s.normals)
+              if block is not None]
     vertices = np.concatenate(meshes) if meshes else array([], 3)
     transforms = [(*np.asarray(s.before).flat, *np.asarray(s.after).flat) for s in data.sources]
     return vertices, array(transforms, 32)
@@ -44,7 +48,7 @@ def path(backend: str) -> Path:
 def library(backend: str) -> Any:
     native = c.CDLL(str(path(backend)))
     native.af_attachment_abi.restype = c.c_int
-    if native.af_attachment_abi() != 5:
+    if native.af_attachment_abi() != 6:
         raise ValueError("Unsupported attachment numerical ABI.")
     native.af_attachment_execute.argtypes = [c.c_int] * 8 + [c.c_void_p] * 14
     native.af_attachment_execute.restype = c.c_int

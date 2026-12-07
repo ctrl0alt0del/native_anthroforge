@@ -35,6 +35,17 @@ UiDialog {
             onClicked:App.systemIntegration.setupAssociation()
         }
         Label { text: "COMPUTATION"; color: Theme.muted; font.pixelSize: 11 }
+        RowLayout {
+            Layout.fillWidth: true
+            Label { text: "Skeletal guide updates"; color: Theme.text; Layout.fillWidth: true }
+            UiCombo {
+                objectName: "guideUpdateMethod"; Layout.preferredWidth: 240
+                model: ["Kinetic Facade", "Harmonic tracing (experimental)"]
+                currentIndex: App.preferences.state.guide_update === "HARMONIC" ? 1 : 0
+                onActivated: App.preferences.setGuideUpdate(currentIndex === 1 ? "HARMONIC" : "KINETIC")
+                hint: "Applies to the next skeletal guide update. The first harmonic update captures bone influences."
+            }
+        }
         NumericSetting {
             objectName: "scpMinimumThickness"
             label: "Minimum SCP enclosure thickness"

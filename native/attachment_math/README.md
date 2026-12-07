@@ -1,6 +1,6 @@
 # Shared attachment numerical runtime
 
-ABI 5 compiles gathered descriptors into indexed tables for surfaces, frame pairs,
+ABI 6 adds interpolated surface normals to the smooth-edge frame rule. The compiler packs indexed tables for surfaces, frame pairs,
 pins, reductions and dependency waves. Each pair carries a source, seed pose or
 identity, destination slot, frame rule and orientation-follow flag. Each reduction
 has a destination, a rest point and a range of input slots with fixed references

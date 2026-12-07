@@ -16,7 +16,11 @@ class Preferences:
     skin_tissue_surface: str = "FINISHED"
     scp_minimum_thickness: float = DEFAULT_SCP_THICKNESS
 
+    guide_update: str = "KINETIC"
+
     def __post_init__(self) -> None:
+        if self.guide_update not in ("KINETIC", "HARMONIC"):
+            raise ValueError("Guide update must be KINETIC or HARMONIC.")
         value = self.scp_minimum_thickness
         if type(value) not in (int, float) or not isfinite(value) or value <= 0:
             raise ValueError("Minimum SCP enclosure thickness must be a finite positive length.")

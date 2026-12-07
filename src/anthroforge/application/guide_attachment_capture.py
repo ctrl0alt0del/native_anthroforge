@@ -108,7 +108,11 @@ def capture(request: Any, mesh: Any, payload: Any) -> Any:
     arrays = {name: mesh.array(i) for i, name in enumerate(names)}
     arrays.update(records(request, mesh, payload, rows))
     arrays.update(guide_contact_surfaces.Surfaces.capture(request).arrays())
-    return skin_assets.create(arrays, metadata(request, rows))
+    asset = skin_assets.create(arrays, metadata(request, rows))
+    if request.guide_update == "HARMONIC":
+        from .harmonic_guide import captured
+        return captured(request, asset)
+    return asset
 
 
 def metadata(request: Any, rows: Any) -> dict[str, Any]:

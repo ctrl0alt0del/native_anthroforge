@@ -105,7 +105,11 @@ def binding_arrays(asset: Any) -> Any:
 
 
 def transported(request: Any, asset: Any, cancel: Any) -> Any:
-    graph, motion = gather(request, asset)
+    return resolved(request, asset, cancel, gather(request, asset))
+
+
+def resolved(request: Any, asset: Any, cancel: Any, gathered: Any) -> Any:
+    graph, motion = gathered
     keys = point_attachment_adapter.output_keys(len(asset.arrays["vertices"]))
     matrices, status = attachment_executor.outputs(graph, keys, cancel)
     if status.any():
@@ -119,9 +123,16 @@ def transported(request: Any, asset: Any, cancel: Any) -> Any:
 def result(request: Any, asset: Any, cancel: Any) -> ComputedStage:
     previous = request.resources.skin[request.document.guiding_surface.layers[0].stage.data]
     asset = guide_capture_upgrade.upgraded(request, asset, previous)
-    predicted = transported(request, asset, cancel)
-    facade = guide_kinetic_facade.KineticFacade(request, asset, cancel)
-    mesh, audit = guide_buried_sources.audited(request, facade.correct(predicted), asset)
+    if request.guide_update == "HARMONIC":
+        from .harmonic_guide import HarmonicUpdate, captured
+
+        asset = captured(request, asset)
+        facade = HarmonicUpdate(request, asset, cancel)
+        mesh, audit = facade.audited(resolved(request, asset, cancel, facade.gather()))
+    else:
+        predicted = transported(request, asset, cancel)
+        facade = guide_kinetic_facade.KineticFacade(request, asset, cancel)
+        mesh, audit = guide_buried_sources.audited(request, facade.correct(predicted), asset)
     return published_result(request, asset, previous, mesh, audit, facade)
 
 
@@ -142,13 +153,14 @@ def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
                          construction_generation=stage.construction_generation or stage.attachment or stage.asset)
 
 
-def evaluate(engine: Any, document: Any, resources: Any, cancel: Any, minimum: float) -> Any:
+def evaluate(engine: Any, document: Any, resources: Any, cancel: Any, minimum: float,
+             guide_update: str = "KINETIC") -> Any:
     asset = definition(document, resources)
     capture = guiding_surface.capture(engine, document, resources, cancel.handle)
     scene = skin_evaluation.prepare_scene(engine, capture.geometry, cancel.handle)
     try:
         request = DraftRequest(
-            engine, document, resources, cancel.handle, capture, scene, True, minimum
+            engine, document, resources, cancel.handle, capture, scene, True, minimum, guide_update
         )
         return {"scp_guide": result(request, asset, cancel)}
     finally:

@@ -31,20 +31,22 @@ def pair_flags(row: Consumer, follow: bool) -> int:
     return int(follow) | (int(policy) << 1)
 
 
+def validate_triangles(records: Any, count: int) -> None:
+    indices = records[:, :3]
+    if np.any(indices < 0) or np.any(indices >= count) or np.any(indices != np.floor(indices)):
+        raise ValueError("Attachment indices left their captured domain.")
+    if not np.allclose(records[:, 3:6].sum(axis=1), 1, atol=1e-12, rtol=0):
+        raise ValueError("Invalid attachment barycentric weights.")
+
+
 def validated_records(row: Any, source: Any) -> Any:
+    if row.rule == FrameRule.SMOOTH_EDGE and source.normals is None:
+        raise ValueError("Smooth frame requires one normal per surface vertex.")
     records = array(row.records, 28)
     if len(records) != len(row.outputs):
         raise ValueError("Attachment binding count does not match output rows.")
     if row.rule and row.response != Response.PIN:
-        indices = records[:, :3]
-        if (
-            np.any(indices < 0)
-            or np.any(indices >= len(source.vertices))
-            or np.any(indices != np.floor(indices))
-        ):
-            raise ValueError("Attachment indices left their captured domain.")
-        if not np.allclose(records[:, 3:6].sum(axis=1), 1, atol=1e-12, rtol=0):
-            raise ValueError("Invalid attachment barycentric weights.")
+        validate_triangles(records, len(source.vertices))
     return records
 
 
@@ -141,7 +143,7 @@ def surface_table(data: Gathered, slots: dict[str, int]) -> Any:
     for source in data.sources:
         count = len(source.vertices)
         rows.append((slots[source.pose], start, count))
-        start += count
+        start += count * (2 if source.normals is not None else 1)
     return array(rows, 3, np.int32)
 
 

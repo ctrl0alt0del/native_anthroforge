@@ -28,6 +28,10 @@ class PreferenceControls(QObject):
         self.set_preference(fiber_propagation=value)
 
     @Slot(str)
+    def setGuideUpdate(self, value):
+        self.set_preference(guide_update=value)
+
+    @Slot(str)
     def setSkinTissueSurface(self, value):
         self.set_preference(skin_tissue_surface=value)
 

@@ -14,6 +14,7 @@ from attachment_bundle import copy_notices as attachment_notices
 from attachment_bundle import copy_runtime as copy_attachments
 from avbd_bundle import stage as stage_avbd
 from boolean_dependencies import copy_notices
+from harmonic_bundle import install as install_harmonic
 from release_paths import staging_path
 from tetrahedral_bundle import copy_runtime as copy_tetrahedral
 
@@ -113,6 +114,7 @@ def finish():
         raise RuntimeError("Deployment did not produce AnthroForge.exe.")
     copy_runtime(DIST / "anthroforge/_runtime")
     copy_avbd_adapter()
+    install_harmonic(ROOT, DIST / "anthroforge/harmonic_runtime")
     shutil.copytree(
         ROOT / "src/anthroforge/desktop/qml", DIST / "anthroforge/desktop/qml", dirs_exist_ok=True
     )

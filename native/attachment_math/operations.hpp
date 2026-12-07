@@ -68,6 +68,21 @@ AF_MATH bool source_world(const Data& d, int source, double* owner, double* worl
     product(owner, transforms + 16, world);
     return true;
 }
+AF_MATH Basis smooth_axes(const Data& d, int source, const double* rec,
+                          const double* world, const Vector* abc, Vector face) {
+    const int* row = d.sources + 3 * source;
+    const double* values = d.vertices + 3 * (row[1] + row[2]);
+    Vector raw[3];
+    for (int i = 0; i < 3; ++i) raw[i] = read(values + 3 * int(rec[i]));
+    const Vector n = weighted(raw, rec + 3);
+    Vector x = column(world, 0), y = column(world, 1), z = column(world, 2);
+    Vector mapped = add(add(mul(cross(y,z),n.x),mul(cross(z,x),n.y)),mul(cross(x,y),n.z));
+    Vector direction = norm(mapped) > 1e-8 ? mapped : face;
+    Vector normal = mul(direction, 1 / norm(direction));
+    Vector t = project(sub(abc[1], abc[0]), normal);
+    if (norm(t) <= 1e-10) t = project(sub(abc[2], abc[0]), normal);
+    return basis(mul(t, 1 / norm(t)), normal);
+}
 AF_MATH bool surface_support(const Data& d, const int* op, const double* record,
                              const double* world, const double* r, Support& out) {
     Vector abc[3];
@@ -75,7 +90,8 @@ AF_MATH bool surface_support(const Data& d, const int* op, const double* record,
     const Vector normal = cross(sub(abc[1], abc[0]), sub(abc[2], abc[0]));
     if (norm(normal) <= 1e-12) return false;
     out.position = weighted(abc, record + 3);
-    out.axes = basis(tangent(d, op, record, world, r, abc), normal);
+    out.axes = op[3] == 5 ? smooth_axes(d, op[1], record, world, abc, normal)
+                          : basis(tangent(d, op, record, world, r, abc), normal);
     return true;
 }
 AF_MATH bool affine_target(const Data& d, const int* op, const double* record,

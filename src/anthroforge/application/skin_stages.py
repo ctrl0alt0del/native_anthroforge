@@ -20,7 +20,8 @@ def skeletal(engine: Any, document: Any, resources: Any, cancel: Any, options: A
     from anthroforge.core.preferences import Preferences
 
     result = skin_evaluation.evaluate(engine, document, resources, cancel.handle, skeletal=True,
-                                      minimum_thickness=(options or Preferences()).scp_minimum_thickness)
+                                      minimum_thickness=(options or Preferences()).scp_minimum_thickness,
+                                      guide_update=(options or Preferences()).guide_update)
     return {"scp_guide": result}
 
 

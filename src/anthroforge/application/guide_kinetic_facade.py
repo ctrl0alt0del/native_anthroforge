@@ -29,7 +29,7 @@ def stabilized(solver: kinetic.Facade, reference: Any, state: Any) -> Any:
     return snapped
 
 
-class KineticFacade:
+class GuideEndpoint:
     def __init__(self, request: Any, asset: Any, cancel: Any) -> None:
         self.request, self.asset, self.cancel = request, asset, cancel
         self.reference = surfaces.Surfaces.retained(asset.arrays)
@@ -39,6 +39,8 @@ class KineticFacade:
         self.inverse = np.linalg.inv(self.frame)
         self.current = motion.apply(self.inverse, current.points)
 
+
+class KineticFacade(GuideEndpoint):
     def correct(self, mesh: Any) -> Any:
         sections = surfaces.unique_parts(self.reference, (self.reference.points, self.current))
         ids, faces = surfaces.geometry(mesh.array(3), mesh.counts[0], sections)

@@ -578,7 +578,7 @@ structure).
   - damaged keys, wrong shapes, another mesh and a wrong twin count are refused
   - the native contract test restores the capsule and refuses a damaged key and a smaller mesh
 
-**13. Graph SCP file: done, not committed** (specification §8).
+**13. Graph SCP file: committed in `d20916e2`** (specification §8).
 - `src/anthroforge/application/graph_scp.py`: the document by stage (`Identity` with
   `Placement`, `Inputs` with the embedded source, `PreparationState` with the working mesh MCS
   ran on, `GraphState` with raw graph, rules, built arrays and twins, `ShapeState` with control
@@ -599,6 +599,57 @@ structure).
   - On the seven reference bones (threshold 2, 9,000-face working mesh, 1,500-face rest
     surface): files take 0.24–0.96 MB for sources of 0.3–2.2 MB. Save takes 23–57 ms, load
     10–14 ms, and restore plus skinning bind 1.5–2.2 ms.
+
+**14. Shared editor operations and undo: done, not committed** (specification §3, §5–7).
+- `graph_editor.py`:
+  - `Session`: the engine and the imported embedded source.
+  - `EditorState`: the document plus its derived native results (preparation, prepared graph,
+    built graph, binding, shaped surface).
+  - `History`: push, undo, redo, a 200-step limit, and `refine` to add cached results to the
+    current step without a new one.
+  - `start` (New from mesh), `open_file` (restores the built graph and recomputes only the
+    skinning), `save`.
+- `graph_editor_preparation.py`: `reprepare` (bone, repair, working resolution), `fit_mirror`,
+  `mirror_residual`, `set_mirror`, `set_mirror_half` (refused when the result is not closed) and
+  `extract`, plus `resets`, which names what a graph-invalidating change would discard.
+- `graph_editor_graph.py`: `set_threshold`, `delete_branch`, `restore_branch` with
+  `pruned_branches`, `merge_branch`, `move_rest` and `set_graph_mirroring`. Every change rebuilds
+  and resets shape edits; the rest surface stays. On a mirrored graph the rules and rest moves
+  hold both twins.
+- `graph_editor_shape.py`: `preview` and `set_controls` (symmetrized on a mirrored graph),
+  `fk_rotate` (refused inside loops; a midline control keeps only its turn about the normal),
+  `fk_root`, `set_fk_root`, `set_rotation_mode` and `set_surface` (edits stay).
+- **Decisions:**
+  - Operations are pure functions from state to state with owned inputs, so the window can run
+    MCS on a worker and push the result.
+  - A plane change resets the graph only when the graph depends on the plane: with mirror half
+    on, or with a mirrored graph.
+  - Turning graph mirroring on or off keeps restore, delete and merge rules on remaining nodes,
+    closed under twins, and drops moved rest points; `mirroring_resets` names them.
+  - Delete applies to end branches, merge to branches between two junctions. Restore pins the
+    end node of a pruned or deleted end branch.
+- **Evidence (2026-12-08):**
+  - `tests/test_graph_editor.py`, 10 tests on the asymmetric test bone, covers:
+    - New from mesh, and extraction defaults
+    - undo returning the identical cached state
+    - delete, restore and merge
+    - graph and preparation resets, with the names of what they discard
+    - mirror half re-extraction
+    - mirrored rest moves and shape edits staying exactly symmetric
+    - FK root, rotation mode and surface settings
+    - save, reopen and save again giving identical bytes, with mirroring kept for further
+      editing
+  - Timing on the seven reference bones (Release native build, editor operations end to end):
+
+    | Operation | Measured | Budget (§10) |
+    | --- | --- | --- |
+    | New from mesh | 30–271 ms | – |
+    | Plane fit | 100–296 ms | – |
+    | MCS | 0.95–1.6 s | 2 s |
+    | Detail change, including rebind and deform | 1.8–4.0 ms | 50 ms |
+    | Turning on graph mirroring | 2.2–2.8 ms | – |
+    | Shape update, 1,500-face surface | 0.09–0.14 ms | 16 ms |
+    | Surface rebuild at 3,000 faces | 28–37 ms | – |
 
 ### Prototype, which is the reference implementation
 
@@ -957,8 +1008,8 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    next in order):
    - (mirror plane, mirror half and graph mirroring are done)
    - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - (rest surface, built-graph restore and the graph SCP file are done)
-   - shared application operations and editor-local undo
+   - (rest surface, built-graph restore, the graph SCP file and the shared operations with undo
+     are done)
    - the editor window (after the design review)
    - the test-inventory fetch script (specification §10); downloading needs the user's approval
 3. **Milestone 2, graph SCPs in the workspace:**

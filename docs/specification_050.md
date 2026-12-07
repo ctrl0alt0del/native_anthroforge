@@ -291,7 +291,7 @@ Format details (2026-12-08):
   shortest exact floats, so save, open and save again gives an identical file.
 - Saving writes a temporary file beside the target and replaces it only once complete. Opening
   refuses a later major version, a source that does not match its hash, and missing members.
-- The position defaults to the working mesh's bounding-box centre.
+- The position defaults to the bounding-box centre of the bone as first prepared.
 
 Later milestones, not 0.5.0:
 - milestone 2: importing a file whose parent id is unmatched (wait in a queue for the parent,

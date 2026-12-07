@@ -16,11 +16,32 @@ from .mesh import INT64, D, GeometryEngine, U, doubles, pointer
 from .skeleton import RawGraph
 
 VP = c.c_void_p
-ARRAYS = (
-    "branch_keys branch_kind branch_length branch_importance sample_offsets samples arc tangents "
-    "path_offsets paths path_arc key_nodes key_points key_degree control_points control_kind "
-    "control_owner control_offsets control_arc control_ids vertex_nodes"
-).split()
+# Built-graph arrays in AfBoneGraphArrays order: name, rows (a size letter, "+" for one more row),
+# columns (0 for a vector) and kind (integer or float).
+_LAYOUT = (
+    ("branch_keys", "b", 2, "i"),
+    ("branch_kind", "b", 0, "i"),
+    ("branch_length", "b", 0, "f"),
+    ("branch_importance", "b", 2, "f"),
+    ("sample_offsets", "b+", 0, "i"),
+    ("samples", "s", 3, "f"),
+    ("arc", "s", 0, "f"),
+    ("tangents", "s", 3, "f"),
+    ("path_offsets", "b+", 0, "i"),
+    ("paths", "p", 0, "i"),
+    ("path_arc", "p", 0, "f"),
+    ("key_nodes", "k", 0, "i"),
+    ("key_points", "k", 3, "f"),
+    ("key_degree", "k", 0, "i"),
+    ("control_points", "c", 3, "f"),
+    ("control_kind", "c", 0, "i"),
+    ("control_owner", "c", 0, "i"),
+    ("control_offsets", "b+", 0, "i"),
+    ("control_arc", "e", 0, "f"),
+    ("control_ids", "e", 0, "i"),
+    ("vertex_nodes", "v", 0, "i"),
+)
+ARRAYS = [name for name, *_ in _LAYOUT]
 
 
 class _Rules(c.Structure):
@@ -109,6 +130,11 @@ class BuiltGraph:
 
 
 def configure(engine: GeometryEngine) -> None:
+    _configure_preparation(engine)
+    _configure_built(engine)
+
+
+def _configure_preparation(engine: GeometryEngine) -> None:
     engine.bind("af_bone_graph_default_rules", [c.POINTER(_Rules)], None)
     engine.bind("af_bone_graph_prepare", [c.POINTER(_Input)], U)
     engine.bind("af_bone_graph_vertex_nodes", [U, INT64])
@@ -119,6 +145,9 @@ def configure(engine: GeometryEngine) -> None:
     engine.bind("af_bone_graph_build", [U, c.c_double, c.POINTER(_Rules)], U)
     rest_move = [U, c.c_double, c.POINTER(_Rules), c.c_int64, D, INT64, D]
     engine.bind("af_bone_graph_rest_move", rest_move)
+
+
+def _configure_built(engine: GeometryEngine) -> None:
     engine.bind("af_bone_graph_sizes", [U, INT64])
     engine.bind("af_bone_graph_copy", [U, c.POINTER(_Arrays)])
     restore = [c.POINTER(_Arrays), INT64, INT64, c.POINTER(_Input)]
@@ -261,31 +290,14 @@ def _native_rules(rules: Rules) -> tuple[_Rules, list[NDArray[Any]]]:
 
 
 def _shapes(sizes: Iterable[int]) -> dict[str, tuple[tuple[int, ...], type]]:
-    b, k, n, s, p, e, v = sizes
-    i, f = np.int64, np.float64
-    return {
-        "branch_keys": ((b, 2), i),
-        "branch_kind": ((b,), i),
-        "branch_length": ((b,), f),
-        "branch_importance": ((b, 2), f),
-        "sample_offsets": ((b + 1,), i),
-        "samples": ((s, 3), f),
-        "arc": ((s,), f),
-        "tangents": ((s, 3), f),
-        "path_offsets": ((b + 1,), i),
-        "paths": ((p,), i),
-        "path_arc": ((p,), f),
-        "key_nodes": ((k,), i),
-        "key_points": ((k, 3), f),
-        "key_degree": ((k,), i),
-        "control_points": ((n, 3), f),
-        "control_kind": ((n,), i),
-        "control_owner": ((n,), i),
-        "control_offsets": ((b + 1,), i),
-        "control_arc": ((e,), f),
-        "control_ids": ((e,), i),
-        "vertex_nodes": ((v,), i),
-    }
+    """Shape and type of every array, from the sizes B, K, C, S, P, E, V."""
+    counts = dict(zip("bkcspev", sizes, strict=True))
+    kinds: dict[str, type] = {"i": np.int64, "f": np.float64}
+    shapes: dict[str, tuple[tuple[int, ...], type]] = {}
+    for name, rows, columns, kind in _LAYOUT:
+        count = counts[rows[0]] + rows.count("+")
+        shapes[name] = ((count, columns) if columns else (count,), kinds[kind])
+    return shapes
 
 
 def _copy(engine: GeometryEngine, handle: int) -> dict[str, NDArray[Any]]:

@@ -34,15 +34,11 @@ def document(engine, tmp_path_factory):
     _stl(path, vertices[triangles])
     source = prep.import_source(engine, path, prep.ImportSettings())
     preparation = prep.prepare(source, prep.default_identity(source), target=3000)
-    inputs = _inputs(path, source, preparation)
-    working = scp.working(preparation.working.array(0), preparation.working.array(3))
-    prepared_state = scp.PreparationState(
-        prep.DEFAULT_REPAIR, preparation.report, 3000, preparation.reduction, working,
-        prep.Mirror(PLANE, SOURCE),
-    )  # fmt: skip
+    inputs, prepared_state = _inputs(path, source, preparation), _preparation(preparation)
+    working = prepared_state.working
     graph_state, built = _graph(engine, working)
     shape = _shape(preparation.working, built)
-    identity = scp.new_identity(inputs, working)
+    identity = scp.new_identity(inputs, working.vertices)
     return scp.GraphScp(identity, inputs, prepared_state, graph_state, shape)
 
 
@@ -109,6 +105,14 @@ def test_a_failed_save_keeps_the_previous_file(document, tmp_path):
     with pytest.raises(ValueError):
         codec.save(path, broken)
     assert path.read_bytes() == before and [item.name for item in tmp_path.iterdir()] == [path.name]
+
+
+def _preparation(preparation):
+    working = scp.working(preparation.working.array(0), preparation.working.array(3))
+    mirror, report = prep.Mirror(PLANE, SOURCE), preparation.report
+    return scp.PreparationState(
+        prep.DEFAULT_REPAIR, report, 3000, preparation.reduction, working, mirror
+    )
 
 
 def _inputs(path, source, preparation):

@@ -101,9 +101,10 @@ def content_hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def new_identity(inputs: Inputs, working: Working) -> Identity:
-    """A new permanent id placed at the working mesh's bounding-box centre."""
-    low, high = working.vertices.min(axis=0), working.vertices.max(axis=0)
+def new_identity(inputs: Inputs, vertices: Any) -> Identity:
+    """A new permanent id placed at the bounding-box centre of the bone's vertices."""
+    points = np.asarray(vertices, np.float64).reshape(-1, 3)
+    low, high = points.min(axis=0), points.max(axis=0)
     centre = tuple(float(value) for value in (low + high) / 2)
     placement = Placement((centre[0], centre[1], centre[2]), inputs.sha256)
     return Identity(str(uuid.uuid4()), placement)

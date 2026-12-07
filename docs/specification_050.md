@@ -99,6 +99,16 @@ Each bone has at most one mirror plane. Mirror half (§4.3) and graph mirroring 
 
 - **Free plane.** Start from an automatic fit (reflection plus rigid alignment). The user moves
   and tilts it with a gizmo. Show the mirror residual live and an overlay of the reflected mesh.
+  - **Fit** (after Combès et al., CVPR 2008), on the working mesh:
+    1. Start from the three principal planes through the area centroid.
+    2. Reflect the vertices, match each to the nearest surface point, and improve the plane by
+       a Gauss-Newton step on point-to-plane distances, ignoring the worst 10% of matches.
+    3. Stop when the residual has not improved for three steps.
+    4. Keep the plane with the lowest residual.
+  - **Residual:** the area-weighted RMS distance from the reflected vertices to the surface,
+    overall and for each side of the plane.
+  - The stored normal has its largest component positive, and the stored point is the
+    projection of the area centroid.
 - **Stored explicitly** in bone-local coordinates (point and normal), never re-fitted on open.
 - **Source side.** The user chooses which side is authoritative. The default is the side with
   the lower residual.

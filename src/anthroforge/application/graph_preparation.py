@@ -1,6 +1,6 @@
-"""Preparation stage of the graph SCP editor (specification §4.1): import a mesh file, identify
-the bone by named object, group or connected piece, repair it with a report and reduce it to the
-working resolution. The imported source mesh is kept unmodified."""
+"""Preparation stage of the graph SCP editor (specification §4.1–4.2): import a mesh file,
+identify the bone by named object, group or connected piece, repair it with a report, reduce it
+to the working resolution and fit its mirror plane. The imported source mesh is kept unmodified."""
 
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -9,8 +9,9 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from anthroforge.native import bone_mesh
+from anthroforge.native import bone_mesh, bone_mirror
 from anthroforge.native.bone_mesh import DEFAULT_REPAIR, WORKING_FACES, RepairSettings, Report
+from anthroforge.native.bone_mirror import Plane, Residual
 from anthroforge.native.mesh import GeometryEngine, Mesh
 
 WHOLE_FILE = ""  # Source kind when the file names no objects or groups.
@@ -67,6 +68,14 @@ class Preparation:
         return self.reduction is not None and self.reduction.closed_manifold
 
 
+@dataclass(frozen=True)
+class Mirror:
+    """The bone's mirror plane in bone-local coordinates and its authoritative side (§4.2)."""
+
+    plane: Plane
+    side: int  # +1: the side the normal points to; -1: the other side.
+
+
 def read_labels(path: Path) -> Labels:
     """Object names first, group names second, in the face order of the native OBJ reader."""
     objects, groups = _face_names(path) if path.suffix.lower() == ".obj" else ([], [])
@@ -101,6 +110,23 @@ def prepare(
     bone, checked = _piece(repaired, report, identity.piece)
     working, reduction = bone_mesh.reduce(bone, target) if checked.closed_manifold else (None, None)
     return Preparation(identity, report.pieces, bone, checked, working, reduction)
+
+
+def fit_mirror(preparation: Preparation) -> tuple[Mirror, Residual]:
+    """The automatic plane on the working mesh, with the lower-residual side as the source."""
+    plane, residual = bone_mirror.fit(_working(preparation))
+    return Mirror(plane, residual.better_side), residual
+
+
+def mirror_residual(preparation: Preparation, plane: Plane) -> Residual:
+    """The live residual of a plane the user moves."""
+    return bone_mirror.residual(_working(preparation), plane)
+
+
+def _working(preparation: Preparation) -> Mesh:
+    if not preparation.ready or preparation.working is None:
+        raise ValueError("The mirror plane needs a bone that passed preparation.")
+    return preparation.working
 
 
 def _selected(source: Source, identity: SourceIdentity) -> Mesh:

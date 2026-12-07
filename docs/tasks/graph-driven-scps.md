@@ -435,7 +435,7 @@ and handles, never ends).
     - The prototype comparisons stay valid, because they feed both implementations the same
       mesh.
 
-**7. Source identity and the preparation operation: done, not committed** (specification §4.1).
+**7. Source identity and the preparation operation: committed in `34f1e5f1`** (specification §4.1).
 - `src/anthroforge/application/graph_preparation.py` is the one Preparation operation:
   `import_source` (native import plus named sources), `default_identity`, and `prepare`
   (select the named source, repair, select the piece, reduce when closed).
@@ -458,6 +458,33 @@ and handles, never ends).
   - The seven raw STLs go from import to a ready working mesh in 34–306 ms.
   - Reading the names of a 496k-face, four-object OBJ takes 196 ms, against 1.2 s for the native
     import.
+
+**8. Mirror plane fit and residual: done, not committed** (specification §4.2).
+- Native `af::bone_mirror` in `native/src/bone_mirror.hpp` and `bone_mirror.cpp`. The C API is
+  `af_bone_mirror_fit` and `af_bone_mirror_residual` in `native/include/anthroforge/bone_mirror.h`.
+- Python: `src/anthroforge/native/bone_mirror.py` (`Plane`, `Residual`, whose `better_side`
+  gives the default source side; `fit`, `residual`). Preparation adds `Mirror(plane, side)`,
+  `fit_mirror` and `mirror_residual`, which need a bone that passed preparation.
+- Approach: reflect the vertices, match each to the nearest surface point, improve the plane, and
+  repeat from each of the three principal planes, keeping the lowest residual.
+  - Rejected: the paper's closed-form point-to-point plane update. It needed up to the 50-step
+    limit, with a fit of 0.26–0.88 s, against 4–25 Gauss-Newton steps and 0.11–0.35 s. The
+    planes agree within about 0.2°.
+  - Rejected: a fixed movement tolerance. Trimming and switches between nearest triangles keep
+    the plane moving about 1e-4 of the diagonal, so refinement stops when the residual stops
+    improving and keeps the best plane.
+  - The nearest-point queries are serial: `af_native` does not link OpenMP. The timings below
+    meet the budget without it.
+- **Evidence (2026-12-08):**
+  - A bent, flattened capsule with one mirror plane, placed by an arbitrary rotation and shift:
+    the fit recovers the plane within 1e-7 with a residual below 1e-7.
+  - On the five lumbar vertebrae and the sacrum the fit finds the mid-sagittal plane, tilted
+    0.8–3° from the atlas x = 0 plane. It lies 0.2–0.9 mm from it, with a lower residual
+    (0.81–1.46 mm against 1.04–1.67 mm).
+  - The right hip bone has no mirror plane; its best fit leaves 12.8 mm against a 281 mm
+    diagonal.
+  - The fit takes 112–345 ms. A residual for a plane the user moves takes 4.6–8.5 ms, within a
+    16 ms frame.
 
 ### Prototype, which is the reference implementation
 
@@ -815,7 +842,7 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 2. **Milestone 1, SCP graph editor** (native MCS, graph stage, skinning, FK and rest moves done;
    next in order):
    - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - mirror plane fit, mirror half (A), graph mirroring with mirrored editing (B)
+   - mirror half (A), graph mirroring with mirrored editing (B); the mirror plane fit is done
    - the graph SCP file (specification §8) with codec and round-trip tests
    - shared application operations and editor-local undo
    - the editor window (after the design review)

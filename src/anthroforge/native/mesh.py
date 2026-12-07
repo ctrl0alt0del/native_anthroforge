@@ -125,9 +125,9 @@ class GeometryEngine(NativeEngine):
         self._skeleton_signatures()
 
     def _skeleton_signatures(self) -> None:
-        from . import bone_graph, bone_mesh, bone_skin, skeleton
+        from . import bone_graph, bone_mesh, bone_mirror, bone_skin, skeleton
 
-        for module in (skeleton, bone_graph, bone_skin, bone_mesh):
+        for module in (skeleton, bone_graph, bone_skin, bone_mesh, bone_mirror):
             module.configure(self)
 
     def _presentation_signatures(self) -> None:

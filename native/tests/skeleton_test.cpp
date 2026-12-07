@@ -2,9 +2,10 @@
 // belongs to exactly one node, results are deterministic and invalid meshes are rejected.
 // The graph stage builds the capsule into one branch whose skinning carries the surface; FK has a
 // root inside the graph, no loops and leaves values unchanged for a zero rotation. Preparation
-// finds the capsule closed and manifold, and reduction keeps it so.
+// finds the capsule closed and manifold, and reduction keeps it so; its mirror fit is exact.
 #include "anthroforge/bone_graph.h"
 #include "anthroforge/bone_mesh.h"
+#include "anthroforge/bone_mirror.h"
 #include "anthroforge/bone_skin.h"
 #include "anthroforge/mesh.h"
 #include "anthroforge/skeleton.h"
@@ -221,15 +222,32 @@ bool graph_stage(const Mesh& m,const Graph& g) {
     return ok;
 }
 
-bool prepares(const Mesh& m) {
+uint64_t create(const Mesh& m) {
     std::vector<int64_t> offsets;
     for(size_t i=0;i<=m.triangles.size()/3;++i) offsets.push_back(int64_t(3*i));
-    const uint64_t mesh=af_mesh_create(m.vertices.data(),m.count(),m.triangles.data(),offsets.data(),int64_t(m.triangles.size()/3));
+    return af_mesh_create(m.vertices.data(),m.count(),m.triangles.data(),offsets.data(),int64_t(m.triangles.size()/3));
+}
+
+bool prepares(const Mesh& m) {
+    const uint64_t mesh=create(m);
     AfBoneMeshReport report{},reduced_report{};
     const uint64_t reduced=mesh?af_bone_mesh_reduce(mesh,300,&reduced_report,0):0;
     const bool ok=mesh&&!af_bone_mesh_check(mesh,&report)&&report.closed_manifold&&report.pieces==1
         &&reduced&&reduced_report.closed_manifold&&af_bone_mesh_reduce(mesh,2,&reduced_report,0)==0;
     af_mesh_release(reduced);
+    af_mesh_release(mesh);
+    return ok;
+}
+
+// The capsule is mirror-symmetric, so the fitted plane and the plane x = 0 reflect it onto itself.
+bool mirrors(const Mesh& m) {
+    const uint64_t mesh=create(m);
+    double plane[6]{};
+    const double across_x[6]{0,0,0,1,0,0},flat[6]{0,0,0,0,0,0};
+    AfBoneMirrorResidual fitted{},given{};
+    const bool ok=mesh&&!af_bone_mirror_fit(mesh,plane,&fitted)&&fitted.rms<1e-9
+        &&std::abs(std::hypot(plane[3],plane[4],plane[5])-1)<1e-12
+        &&!af_bone_mirror_residual(mesh,across_x,&given)&&given.rms<1e-9&&af_bone_mirror_residual(mesh,flat,&given)!=0;
     af_mesh_release(mesh);
     return ok;
 }
@@ -242,7 +260,7 @@ int main() {
     af_skeleton_default_settings(&defaults);
     const bool ok=af_skeleton_version()==1&&defaults.max_iterations==300&&extract(m,first)&&extract(m,second)
         &&partitions_vertices(first,m.count())&&axial_tree(first,1.5)&&same(first,second)&&invalid_inputs(m)&&graph_stage(m,first)
-        &&prepares(m);
+        &&prepares(m)&&mirrors(m);
     if(!ok) { std::cerr<<"Native skeleton contract failed: "<<af_last_error()<<"\n"; return 1; }
     std::cout<<"Native skeleton contract passed ("<<first.nodes.size()/3<<" nodes)\n";
     return 0;

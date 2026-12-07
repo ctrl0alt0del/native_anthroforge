@@ -9,6 +9,8 @@
 #include <unordered_map>
 #include <unordered_set>
 
+struct AfBoneGraphArrays;
+
 namespace af::bone_graph {
 using skeleton::Point;
 using Path=std::vector<int>; // Raw node ids.
@@ -102,6 +104,8 @@ struct Skeleton {
 struct RestMove { int node=-1; Point offset{}; }; // A moved rest point, as stored in the rules.
 
 Graph prepare(const skeleton::RawGraph& raw,const skeleton::Mesh& mesh);
+std::shared_ptr<const std::vector<double>> vertex_area(const skeleton::Mesh& mesh); // A third of each face.
+void set_homes(Skeleton& s); // Node homes: interior nodes on their branch, key nodes on their key.
 double leaf_score(const Graph& g,const Path& path,Rank rank);
 Order prune_order(const Graph& prepared,const Rules& rules);
 Skeleton build(const Graph& prepared,double threshold,const Rules& rules);
@@ -121,5 +125,7 @@ Point reflected(const Mirror& mirror,const Point& p);
 Point projected(const Mirror& mirror,const Point& p); // Onto the plane.
 Path twin_path(const Graph& g,const Path& path); // Empty when a node has no twin.
 std::vector<int> control_twins(const Skeleton& s,const Mirror& mirror);
+// A built graph from saved arrays (af_bone_graph_restore), checked against the sizes.
+Skeleton restore(const ::AfBoneGraphArrays& arrays,const int64_t* sizes,const int64_t* twins,const skeleton::Mesh& mesh);
 std::shared_ptr<const Skeleton> built_graph(uint64_t handle); // From the C API registry.
 }

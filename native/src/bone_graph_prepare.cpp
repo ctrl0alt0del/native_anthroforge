@@ -128,15 +128,8 @@ bool merge_tiny(Graph& g,double tiny) { // Contract edges and triangles left by 
 }
 
 void vertex_areas(Graph& g,const skeleton::Mesh& mesh) {
-    auto area=std::make_shared<std::vector<double>>(g.vertex_count,0.0);
-    for(size_t t=0;t<mesh.triangles.size();t+=3) {
-        const int* f=&mesh.triangles[t];
-        const skeleton::Point a=at(mesh.vertices,f[0]);
-        const double ar=skeleton::length(cross(sub(at(mesh.vertices,f[1]),a),sub(at(mesh.vertices,f[2]),a)))/6;
-        for(int k=0;k<3;++k) (*area)[f[k]]+=ar;
-    }
-    for(double value:*area) g.total_area+=value;
-    g.vertex_area=area;
+    g.vertex_area=vertex_area(mesh);
+    for(double value:*g.vertex_area) g.total_area+=value;
 }
 
 void thickness(Graph& g,const skeleton::Mesh& mesh) {
@@ -157,6 +150,17 @@ void thickness(Graph& g,const skeleton::Mesh& mesh) {
 }
 
 std::vector<Path> Graph::chains() const { return ChainWalk(*this).run(); }
+
+std::shared_ptr<const std::vector<double>> vertex_area(const skeleton::Mesh& mesh) {
+    auto area=std::make_shared<std::vector<double>>(mesh.vertices.size()/3,0.0);
+    for(size_t t=0;t<mesh.triangles.size();t+=3) {
+        const int* f=&mesh.triangles[t];
+        const skeleton::Point a=at(mesh.vertices,f[0]);
+        const double ar=skeleton::length(cross(sub(at(mesh.vertices,f[1]),a),sub(at(mesh.vertices,f[2]),a)))/6;
+        for(int k=0;k<3;++k) (*area)[size_t(f[k])]+=ar;
+    }
+    return area;
+}
 
 Graph prepare(const skeleton::RawGraph& raw,const skeleton::Mesh& mesh) {
     if(raw.correspondence.size()!=raw.nodes.size()) throw std::runtime_error("Every graph node needs a correspondence list.");

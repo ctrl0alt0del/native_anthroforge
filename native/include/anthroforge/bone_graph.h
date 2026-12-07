@@ -35,7 +35,7 @@ typedef struct AfBoneGraphArrays {
     double* branch_length; /* B */
     double* branch_importance; /* B x 2: length over thickness, percent of surface (end branches). */
     int64_t* sample_offsets; double* samples; double* arc; double* tangents; /* B + 1; S x 3; S; S x 3 */
-    int64_t* path_offsets; int64_t* paths; /* B + 1; P raw node ids. */
+    int64_t* path_offsets; int64_t* paths; double* path_arc; /* B + 1; P raw node ids; P arc lengths (ends 0 and length). */
     int64_t* key_nodes; double* key_points; int64_t* key_degree; /* K; K x 3; K */
     double* control_points; int64_t* control_kind; int64_t* control_owner; /* C x 3; C (0 end, 1 junction, 2 mid); C key or branch */
     int64_t* control_offsets; double* control_arc; int64_t* control_ids; /* B + 1; E; E */
@@ -73,6 +73,13 @@ AF_API int af_bone_graph_rest_move(uint64_t prepared,double threshold,const AfBo
 /* Sizes of a built graph: B, K, C, S, P, E, V. */
 AF_API int af_bone_graph_sizes(uint64_t built,int64_t* sizes);
 AF_API int af_bone_graph_copy(uint64_t built,const AfBoneGraphArrays* output);
+/* A built graph from the arrays af_bone_graph_copy wrote, so a saved graph opens without being
+   rebuilt. sizes: B, K, C, S, P, E, V as af_bone_graph_sizes gives them. Every array is required
+   except key_degree (checked when given). control_twins: C entries, or NULL for a graph that is
+   not mirrored. Only the vertex and triangle fields of mesh (the working mesh) are read. Returns
+   a built graph handle, or 0 with af_last_error. */
+AF_API uint64_t af_bone_graph_restore(const AfBoneGraphArrays* arrays,const int64_t* sizes,
+    const int64_t* control_twins,const AfBoneGraphInput* mesh);
 AF_API void af_bone_graph_release(uint64_t handle);
 #ifdef __cplusplus
 }

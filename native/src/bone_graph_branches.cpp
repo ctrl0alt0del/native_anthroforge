@@ -75,8 +75,7 @@ private:
         b.surface_share=leaf_score(g,path,Rank::Surface);
     }
     void homes() {
-        for(size_t b=0;b<s.branches.size();++b) for(const auto& entry:s.branches[b].interior) s.node_home[entry.first]={0,int(b)};
-        for(size_t k=0;k<s.keys.size();++k) s.node_home[s.keys[k].node]={1,int(k)};
+        set_homes(s);
         s.vertex_node.assign(g.vertex_count,-1);
         s.vertex_area=g.vertex_area;
         for(int v=0;v<int(g.nodes.size());++v) if(g.nodes[v].alive) for(int c:g.nodes[v].corr) s.vertex_node[c]=v;
@@ -128,6 +127,11 @@ Point sample_at(const Branch& b,double at) {
     while(k<b.arc.size()-1&&b.arc[k]<at) ++k;
     const double u=(at-b.arc[k-1])/std::max(b.arc[k]-b.arc[k-1],1e-12);
     return add(b.samples[k-1],mul(sub(b.samples[k],b.samples[k-1]),u));
+}
+
+void set_homes(Skeleton& s) {
+    for(size_t b=0;b<s.branches.size();++b) for(const auto& entry:s.branches[b].interior) s.node_home[entry.first]={0,int(b)};
+    for(size_t k=0;k<s.keys.size();++k) s.node_home[s.keys[k].node]={1,int(k)};
 }
 
 Skeleton branches(const Graph& g,const Rules& rules) { return Builder(g,rules).run(); }

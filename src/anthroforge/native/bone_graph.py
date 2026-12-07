@@ -18,8 +18,8 @@ from .skeleton import RawGraph
 VP = c.c_void_p
 ARRAYS = (
     "branch_keys branch_kind branch_length branch_importance sample_offsets samples arc tangents "
-    "path_offsets paths key_nodes key_points key_degree control_points control_kind control_owner "
-    "control_offsets control_arc control_ids vertex_nodes"
+    "path_offsets paths path_arc key_nodes key_points key_degree control_points control_kind "
+    "control_owner control_offsets control_arc control_ids vertex_nodes"
 ).split()
 
 
@@ -121,6 +121,8 @@ def configure(engine: GeometryEngine) -> None:
     engine.bind("af_bone_graph_rest_move", rest_move)
     engine.bind("af_bone_graph_sizes", [U, INT64])
     engine.bind("af_bone_graph_copy", [U, c.POINTER(_Arrays)])
+    restore = [c.POINTER(_Arrays), INT64, INT64, c.POINTER(_Input)]
+    engine.bind("af_bone_graph_restore", restore, U)
     engine.bind("af_bone_graph_release", [U], None)
 
 
@@ -199,6 +201,45 @@ class PreparedGraph:
         return replace(rules, moves=(*kept, moved))
 
 
+def restore(
+    engine: GeometryEngine, arrays: dict[str, Any], mesh: tuple[Any, Any], twins: Any = None
+) -> BuiltGraph:
+    """The built graph whose BuiltGraph.arrays were saved, without rebuilding it. mesh: the
+    working vertices and triangles; twins: BuiltGraph.control_twins of a mirrored graph."""
+    owned, (source, _kept) = _saved(arrays), _mesh_input(*mesh)  # Kept alive for the call.
+    pairs = None if twins is None else _ints(twins)
+    if pairs is not None and len(pairs) != len(owned["control_kind"]):
+        raise ValueError("Each saved control needs its twin.")
+    native = _Arrays(**{name: owned[name].ctypes.data for name in ARRAYS})
+    call = (c.byref(native), _p(_sizes(owned)), None if pairs is None else _p(pairs), source)
+    handle = engine.library.af_bone_graph_restore(*call)
+    engine.check(not handle)
+    return BuiltGraph(engine, handle, _copy(engine, handle))
+
+
+def _mesh_input(vertices: Any, triangles: Any) -> tuple[_Input, list[NDArray[Any]]]:
+    """An input carrying only a mesh, and the arrays it points into."""
+    positions, faces = doubles(vertices).reshape(-1), _ints(triangles)
+    source = _Input(None, 0, None, 0, None, None, pointer(positions), positions.size // 3)
+    source.triangles, source.triangle_count = _p(faces), faces.size // 3
+    return source, [positions, faces]
+
+
+def _sizes(arrays: dict[str, NDArray[Any]]) -> NDArray[Any]:
+    names = "branch_kind key_nodes control_kind arc paths control_ids vertex_nodes".split()
+    return np.array([len(arrays[name]) for name in names], np.int64)
+
+
+def _saved(arrays: dict[str, Any]) -> dict[str, NDArray[Any]]:
+    """Contiguous copies of saved arrays, checked against the shapes their sizes imply."""
+    owned = {name: np.ascontiguousarray(arrays[name]) for name in ARRAYS}
+    for name, (shape, kind) in _shapes(int(size) for size in _sizes(owned)).items():
+        if owned[name].shape != shape:
+            raise ValueError(f"Saved graph array {name} has shape {owned[name].shape}.")
+        owned[name] = owned[name].astype(kind, copy=False)
+    return owned
+
+
 def _ints(values: Any) -> NDArray[Any]:
     return np.ascontiguousarray(values, dtype=np.int64).reshape(-1)
 
@@ -233,6 +274,7 @@ def _shapes(sizes: Iterable[int]) -> dict[str, tuple[tuple[int, ...], type]]:
         "tangents": ((s, 3), f),
         "path_offsets": ((b + 1,), i),
         "paths": ((p,), i),
+        "path_arc": ((p,), f),
         "key_nodes": ((k,), i),
         "key_points": ((k, 3), f),
         "key_degree": ((k,), i),

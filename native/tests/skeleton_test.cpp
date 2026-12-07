@@ -1,7 +1,7 @@
 // Contract checks for af_skeleton_*: a capsule reduces to an axial chain, every input vertex
 // belongs to exactly one node, results are deterministic and invalid meshes are rejected.
 // The graph stage builds the capsule into one branch whose skinning carries the surface, and its
-// mirrored graph is all midline; FK has a root inside the graph, no loops and leaves values
+// mirrored graph is all midline, and its copied arrays restore to the same graph; FK has a root inside the graph, no loops and leaves values
 // unchanged for a zero rotation. Preparation
 // finds the capsule closed and manifold, and reduction keeps it so; its mirror fit is exact and
 // its mirror half closed.
@@ -230,12 +230,47 @@ bool mirrored_graph(uint64_t prepared,uint64_t plain) {
     return ok;
 }
 
+struct Saved { // Every array of a built graph, as af_bone_graph_copy writes them.
+    int64_t sizes[7]{};
+    std::vector<int64_t> keys,kinds,sample_at,path_at,paths,key_nodes,control_kind,owners,control_at,ids,vertex_nodes;
+    std::vector<double> lengths,importance,samples,arc,tangents,path_arc,key_points,points,control_arc;
+    AfBoneGraphArrays arrays{};
+};
+
+bool save(uint64_t built,Saved& s) { // Sizes: B, K, C, S, P, E, V.
+    if(af_bone_graph_sizes(built,s.sizes)) return false;
+    const auto n=[&s](int i,int64_t by=1,int64_t plus=0) { return size_t(s.sizes[i]*by+plus); };
+    s.keys.resize(n(0,2)); s.kinds.resize(n(0)); s.lengths.resize(n(0)); s.importance.resize(n(0,2));
+    s.sample_at.resize(n(0,1,1)); s.samples.resize(n(3,3)); s.arc.resize(n(3)); s.tangents.resize(n(3,3));
+    s.path_at.resize(n(0,1,1)); s.paths.resize(n(4)); s.path_arc.resize(n(4)); s.key_nodes.resize(n(1));
+    s.key_points.resize(n(1,3)); s.points.resize(n(2,3)); s.control_kind.resize(n(2)); s.owners.resize(n(2));
+    s.control_at.resize(n(0,1,1)); s.control_arc.resize(n(5)); s.ids.resize(n(5)); s.vertex_nodes.resize(n(6));
+    s.arrays={s.keys.data(),s.kinds.data(),s.lengths.data(),s.importance.data(),s.sample_at.data(),s.samples.data(),
+        s.arc.data(),s.tangents.data(),s.path_at.data(),s.paths.data(),s.path_arc.data(),s.key_nodes.data(),
+        s.key_points.data(),nullptr,s.points.data(),s.control_kind.data(),s.owners.data(),s.control_at.data(),
+        s.control_arc.data(),s.ids.data(),s.vertex_nodes.data()};
+    return !af_bone_graph_copy(built,&s.arrays);
+}
+
+// A copied graph restores to the same graph; a damaged key index and a wrong mesh are refused.
+bool restores(const Mesh& m,uint64_t built) {
+    Saved first,second;
+    const AfBoneGraphInput mesh{nullptr,0,nullptr,0,nullptr,nullptr,m.vertices.data(),m.count(),m.triangles.data(),int64_t(m.triangles.size()/3)};
+    const uint64_t restored=save(built,first)?af_bone_graph_restore(&first.arrays,first.sizes,nullptr,&mesh):0;
+    bool ok=restored&&save(restored,second)&&second.points==first.points&&second.path_arc==first.path_arc&&second.samples==first.samples;
+    first.keys[0]=99;
+    const AfBoneGraphInput fewer{nullptr,0,nullptr,0,nullptr,nullptr,m.vertices.data(),m.count()-1,m.triangles.data(),1};
+    ok=ok&&af_bone_graph_restore(&first.arrays,first.sizes,nullptr,&mesh)==0&&af_bone_graph_restore(&second.arrays,second.sizes,nullptr,&fewer)==0;
+    af_bone_graph_release(restored);
+    return ok;
+}
+
 bool graph_stage(const Mesh& m,const Graph& g) {
     const uint64_t prepared=prepare(m,g);
     const uint64_t built=prepared?af_bone_graph_build(prepared,3.0,nullptr):0;
     int64_t controls=0;
     const bool ok=one_branch(built,controls)&&carries(m,built,controls)&&fk_contract(built,controls)
-        &&af_bone_graph_build(987654,3.0,nullptr)==0&&rest_moves(prepared)&&mirrored_graph(prepared,built);
+        &&af_bone_graph_build(987654,3.0,nullptr)==0&&rest_moves(prepared)&&mirrored_graph(prepared,built)&&restores(m,built);
     af_bone_graph_release(built);
     af_bone_graph_release(prepared);
     return ok;

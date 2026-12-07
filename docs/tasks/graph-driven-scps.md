@@ -537,7 +537,7 @@ and handles, never ends).
     - a midline move stays on the plane
   - A native contract check covers the capsule, whose mirrored graph is all midline.
 
-**11. Shape-stage rest surface: done, not committed** (specification §6.2).
+**11. Shape-stage rest surface: committed in `5777c0d5`** (specification §6.2).
 - Native code:
   - `native/src/bone_mesh_surface.cpp`: Taubin smoothing with the prototype's factors.
   - `af_bone_mesh_surface` smooths, then reduces when the mesh has more faces than the target.
@@ -557,6 +557,26 @@ and handles, never ends).
   - the rest surface is closed, within its face count, and sourced from nearby working vertices
   - invalid settings are refused
   - rest controls reproduce it, and a uniform displacement translates it within 1e-9
+
+**12. Built-graph restore: done, not committed** (specification §8: opening never rebuilds
+structure).
+- `AfBoneGraphArrays` gains `path_arc`, the arc length of each path node. Rest moves remap
+  interior arcs, so they cannot be recomputed from the path.
+- `af_bone_graph_restore` (`native/src/bone_graph_restore.cpp`) rebuilds the native skeleton
+  from the copied arrays and the working mesh:
+  - key incidence in branch order, as the builder adds it
+  - node homes through the builder's own `set_homes`
+  - vertex areas through `vertex_area`, now shared with preparation
+  - control twins when given
+  - every offset and index is checked, and the vertex count must match the mesh
+- `bone_graph.restore(engine, arrays, mesh, twins)` checks array shapes against the sizes they
+  imply.
+- **Evidence:** on the mirrored, asymmetric test bone with a mirrored rest move
+  (`tests/test_bone_graph_restore.py`):
+  - every array and the control twins come back identical
+  - skinning, node frames and FK give bit-identical results
+  - damaged keys, wrong shapes, another mesh and a wrong twin count are refused
+  - the native contract test restores the capsule and refuses a damaged key and a smaller mesh
 
 ### Prototype, which is the reference implementation
 

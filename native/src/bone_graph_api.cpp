@@ -106,10 +106,18 @@ void copy_samples(const Skeleton& s,const AfBoneGraphArrays& out) {
     if(out.sample_offsets) out.sample_offsets[s.branches.size()]=at;
 }
 
+// Arc length of each path node: 0, the interior nodes' arcs, then the branch length.
+void copy_path_arcs(const Branch& b,double* out) {
+    out[0]=0;
+    for(size_t i=0;i<b.interior.size();++i) out[i+1]=b.interior[i].second;
+    out[b.path.size()-1]=b.length;
+}
+
 void copy_paths(const Skeleton& s,const AfBoneGraphArrays& out) {
     int64_t at=0;
     for(size_t b=0;b<s.branches.size();++b) {
         if(out.path_offsets) out.path_offsets[b]=at;
+        if(out.path_arc) copy_path_arcs(s.branches[b],out.path_arc+at);
         for(int v:s.branches[b].path) { if(out.paths) out.paths[at]=v; ++at; }
     }
     if(out.path_offsets) out.path_offsets[s.branches.size()]=at;
@@ -252,6 +260,13 @@ int af_bone_graph_copy(uint64_t handle,const AfBoneGraphArrays* output) {
         if(output->vertex_nodes) std::copy(s->vertex_node.begin(),s->vertex_node.end(),output->vertex_nodes);
         return 0;
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
+}
+
+uint64_t af_bone_graph_restore(const AfBoneGraphArrays* arrays,const int64_t* sizes,const int64_t* twins,const AfBoneGraphInput* input) {
+    try {
+        if(!arrays||!input) throw std::runtime_error("Missing saved graph arrays or mesh.");
+        return retain({nullptr,std::make_shared<const Skeleton>(restore(*arrays,sizes,twins,mesh(*input)))});
+    } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
 }
 
 void af_bone_graph_release(uint64_t handle) {

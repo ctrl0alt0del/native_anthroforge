@@ -4,7 +4,7 @@ target_sources(af_native PRIVATE src/skeleton_poles.cpp src/skeleton_flow.cpp sr
     src/bone_graph_branches.cpp src/bone_graph_rest.cpp src/bone_graph_api.cpp src/bone_skin_axes.cpp src/bone_skin_bind.cpp
     src/bone_skin_deform.cpp src/bone_skin_fk.cpp src/bone_skin_api.cpp
     src/bone_mesh_check.cpp src/bone_mesh_repair.cpp src/bone_mesh_api.cpp
-    src/bone_mirror.cpp src/bone_mirror_api.cpp)
+    src/bone_mirror.cpp src/bone_mirror_half.cpp src/bone_mirror_api.cpp)
 if(BUILD_TESTING)
     add_executable(af_skeleton_tests tests/skeleton_test.cpp)
     target_link_libraries(af_skeleton_tests PRIVATE af_native)

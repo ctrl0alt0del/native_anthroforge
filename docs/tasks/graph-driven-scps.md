@@ -459,7 +459,7 @@ and handles, never ends).
   - Reading the names of a 496k-face, four-object OBJ takes 196 ms, against 1.2 s for the native
     import.
 
-**8. Mirror plane fit and residual: done, not committed** (specification §4.2).
+**8. Mirror plane fit and residual: committed in `bef6bedc`** (specification §4.2).
 - Native `af::bone_mirror` in `native/src/bone_mirror.hpp` and `bone_mirror.cpp`. The C API is
   `af_bone_mirror_fit` and `af_bone_mirror_residual` in `native/include/anthroforge/bone_mirror.h`.
 - Python: `src/anthroforge/native/bone_mirror.py` (`Plane`, `Residual`, whose `better_side`
@@ -485,6 +485,20 @@ and handles, never ends).
     diagonal.
   - The fit takes 112–345 ms. A residual for a plane the user moves takes 4.6–8.5 ms, within a
     16 ms frame.
+
+**9. Mirror half: done, not committed** (specification §4.3).
+- `af_bone_mirror_half` in `native/src/bone_mirror_half.cpp`; Python `bone_mirror.half` and
+  Preparation's `mirror_half(preparation, mirror)`.
+- It reuses `af::blender_mesh::half`, the bisect behind skin symmetry, and the bone mesh weld and
+  cleanup. The skin-symmetry mirror itself was not reused: it assumes an open quad skin and
+  flattens everything on the far side onto the plane.
+- `native/src/bone_mesh_handles.hpp` now shares the handle-to-soup conversion and report writing
+  between the bone C interfaces.
+- **Evidence (2026-12-08):**
+  - On the five lumbar vertebrae and the sacrum, both sides give one closed, manifold piece in
+    19–24 ms, welding 185–277 seam vertices. The result reflects onto itself within 1e-17 m.
+    Volume changes by 0.35–1.6% against the full bone, with opposite signs for the two sides.
+  - The right hip bone, which has no mirror plane, fails the check, as it should.
 
 ### Prototype, which is the reference implementation
 
@@ -842,7 +856,7 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 2. **Milestone 1, SCP graph editor** (native MCS, graph stage, skinning, FK and rest moves done;
    next in order):
    - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - mirror half (A), graph mirroring with mirrored editing (B); the mirror plane fit is done
+   - graph mirroring with mirrored editing (B); the mirror plane fit and mirror half are done
    - the graph SCP file (specification §8) with codec and round-trip tests
    - shared application operations and editor-local undo
    - the editor window (after the design review)

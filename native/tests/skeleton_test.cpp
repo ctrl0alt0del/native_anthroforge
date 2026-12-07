@@ -2,7 +2,8 @@
 // belongs to exactly one node, results are deterministic and invalid meshes are rejected.
 // The graph stage builds the capsule into one branch whose skinning carries the surface; FK has a
 // root inside the graph, no loops and leaves values unchanged for a zero rotation. Preparation
-// finds the capsule closed and manifold, and reduction keeps it so; its mirror fit is exact.
+// finds the capsule closed and manifold, and reduction keeps it so; its mirror fit is exact and
+// its mirror half closed.
 #include "anthroforge/bone_graph.h"
 #include "anthroforge/bone_mesh.h"
 #include "anthroforge/bone_mirror.h"
@@ -239,7 +240,8 @@ bool prepares(const Mesh& m) {
     return ok;
 }
 
-// The capsule is mirror-symmetric, so the fitted plane and the plane x = 0 reflect it onto itself.
+// The capsule is mirror-symmetric, so the fitted plane and the plane x = 0 reflect it onto itself,
+// and its mirror half is closed again.
 bool mirrors(const Mesh& m) {
     const uint64_t mesh=create(m);
     double plane[6]{};
@@ -248,8 +250,12 @@ bool mirrors(const Mesh& m) {
     const bool ok=mesh&&!af_bone_mirror_fit(mesh,plane,&fitted)&&fitted.rms<1e-9
         &&std::abs(std::hypot(plane[3],plane[4],plane[5])-1)<1e-12
         &&!af_bone_mirror_residual(mesh,across_x,&given)&&given.rms<1e-9&&af_bone_mirror_residual(mesh,flat,&given)!=0;
+    AfBoneMeshReport report{};
+    const uint64_t half=mesh?af_bone_mirror_half(mesh,across_x,-1,&report,0):0;
+    const bool rebuilt=half&&report.closed_manifold&&report.welded>0&&af_bone_mirror_half(mesh,across_x,0,&report,0)==0;
+    af_mesh_release(half);
     af_mesh_release(mesh);
-    return ok;
+    return ok&&rebuilt;
 }
 }
 

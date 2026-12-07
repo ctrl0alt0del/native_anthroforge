@@ -1,5 +1,6 @@
 // Mirror plane of a bone (specification §4.2): an automatic fit and the mirror residual.
 #pragma once
+#include "bone_mesh.hpp"
 #include "mesh_internal.hpp"
 
 namespace af::bone_mirror {
@@ -27,4 +28,8 @@ V3 reflect(const Plane& plane,const V3& point);
 // reflected vertices to the surface, and keeps the plane with the lowest residual seen.
 Plane fit(const Mesh& mesh,const FitSettings& settings={});
 Residual residual(const Mesh& mesh,const Plane& plane);
+// Mirror half (§4.3): the source side, cut at the plane, joined to its reflection with flipped
+// winding along the plane. Side +1 keeps the side the normal points to, -1 the other side.
+// Changes count the welded seam vertices and the faces dropped on the plane.
+bone_mesh::Soup mirror_half(const Mesh& mesh,const Plane& plane,int side,bone_mesh::Changes& changes,uint64_t cancel);
 }

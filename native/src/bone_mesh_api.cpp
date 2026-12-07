@@ -1,19 +1,15 @@
 // C interface for bone mesh preparation on af_mesh handles.
 #include "anthroforge/bone_mesh.h"
 #include "blender_mesh.hpp"
-#include "bone_mesh.hpp"
-#include "mesh_internal.hpp"
+#include "bone_mesh_handles.hpp"
 
 namespace af::bone_mesh {
-namespace {
 Soup soup(const Mesh& mesh) {
     Soup out;
     for(Eigen::Index v=0;v<mesh.vertices.rows();++v) out.vertices.push_back({mesh.vertices(v,0),mesh.vertices(v,1),mesh.vertices(v,2)});
     for(Eigen::Index t=0;t<mesh.triangles.rows();++t) out.triangles.push_back({mesh.triangles(t,0),mesh.triangles(t,1),mesh.triangles(t,2)});
     return out;
 }
-
-Soup soup(uint64_t handle) { return soup(*af::mesh(handle)); }
 
 uint64_t create(const Soup& soup) {
     if(soup.triangles.empty()) throw std::runtime_error("The bone mesh has no triangles left.");
@@ -32,6 +28,9 @@ void write(const Check& c,const Changes& d,AfBoneMeshReport* report) {
         c.volume,c.area,c.diagonal,c.closed_manifold?1:0,
         d.welded,d.degenerate,d.duplicates,d.unreferenced,d.flipped,d.holes_filled,d.holes_left,d.largest_hole};
 }
+
+namespace {
+Soup soup(uint64_t handle) { return bone_mesh::soup(*af::mesh(handle)); }
 
 uint64_t finish(const Soup& result,const Changes& changes,AfBoneMeshReport* report) {
     write(check(result),changes,report);

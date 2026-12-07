@@ -1,5 +1,6 @@
 #pragma once
 #include "api.h"
+#include "bone_mesh.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,6 +19,11 @@ typedef struct AfBoneMirrorResidual {
 AF_API int af_bone_mirror_fit(uint64_t mesh,double* plane,AfBoneMirrorResidual* residual);
 /* Residual of a given plane; its normal must be non-zero and is normalized. */
 AF_API int af_bone_mirror_residual(uint64_t mesh,const double* plane,AfBoneMirrorResidual* residual);
+/* Mirror half: the source side (side +1: along the normal, -1: the other side) cut at the plane,
+   joined to its reflection with flipped winding and welded along the plane. The report checks
+   the result and counts the welded seam vertices and the faces dropped on the plane. Returns a
+   new mesh, or 0 with af_last_error. */
+AF_API uint64_t af_bone_mirror_half(uint64_t mesh,const double* plane,int side,AfBoneMeshReport* report,uint64_t cancel);
 #ifdef __cplusplus
 }
 #endif

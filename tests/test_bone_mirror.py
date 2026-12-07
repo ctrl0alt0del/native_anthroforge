@@ -1,5 +1,6 @@
-"""Mirror plane (specification В§4.2): the automatic fit recovers a known plane under any rigid
-placement, the residual measures each side, and the fit is offered through Preparation."""
+"""Mirror plane (specification §4.2): the automatic fit recovers a known plane under any rigid
+placement, the residual measures each side, and the fit is offered through Preparation. Mirror
+half (§4.3) rebuilds a closed, exactly symmetric bone from the chosen side."""
 
 import numpy as np
 import pytest
@@ -57,6 +58,25 @@ def test_preparation_offers_the_fit_and_the_live_residual(engine, tmp_path):
     mirror, residual = prep.fit_mirror(preparation)
     assert np.allclose(mirror.plane.normal, (1, 0, 0), atol=1e-7) and mirror.side in (1, -1)
     assert prep.mirror_residual(preparation, mirror.plane) == residual
+    half, report = prep.mirror_half(preparation, mirror)
+    assert report.closed_manifold and bone_mirror.residual(half, mirror.plane).rms < 1e-9
+
+
+def test_mirror_half_rebuilds_a_symmetric_closed_bone_from_one_side(engine):
+    vertices, triangles = _bilateral()
+    lumpy = vertices.copy()
+    lumpy[lumpy[:, 0] > 0.3, 0] *= 1.3
+    mesh = _mesh(engine, lumpy, triangles)
+    plane = bone_mirror.Plane((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
+    swollen, _ = bone_mirror.half(mesh, plane, 1)
+    clean, report = bone_mirror.half(mesh, plane, -1)
+    assert report.closed_manifold and report.welded > 0
+    assert bone_mirror.residual(clean, plane).rms < 1e-12
+    assert bone_mirror.residual(swollen, plane).rms < 1e-12
+    assert swollen.bounds[3] == pytest.approx(-swollen.bounds[0])
+    assert clean.bounds[3] < swollen.bounds[3]  # Each side's own width is kept.
+    with pytest.raises(ValueError, match="side must be"):
+        bone_mirror.half(mesh, plane, 0)
 
 
 def _bilateral():

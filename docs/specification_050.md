@@ -123,6 +123,14 @@ source side, reflect it with flipped winding, weld the seam onto the plane, and 
 the result is closed and manifold. The source mesh is unchanged. Turning mirror half on or off,
 or changing the plane or side, is a Preparation change (§3).
 
+- The cut is the Blender bisect already in the native library. Cut-rim vertices within 1e-6 ×
+  the diagonal of the plane are snapped exactly onto it, so the rim meets its reflection. The
+  two halves are welded at 1e-9 × the diagonal, and faces left degenerate or duplicated on the
+  plane are dropped.
+- The report counts the welded seam vertices and checks the result. A bone whose source side is
+  not closed by its reflection, such as a bone the plane cuts into separate pieces, fails the
+  check and stays in Preparation.
+
 ## 5. Graph stage
 
 ### 5.1 Extraction

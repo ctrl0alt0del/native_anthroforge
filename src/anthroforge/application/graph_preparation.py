@@ -123,6 +123,11 @@ def mirror_residual(preparation: Preparation, plane: Plane) -> Residual:
     return bone_mirror.residual(_working(preparation), plane)
 
 
+def mirror_half(preparation: Preparation, mirror: Mirror) -> tuple[Mesh, Report]:
+    """The working mesh rebuilt from its source side (§4.3); MCS needs report.closed_manifold."""
+    return bone_mirror.half(_working(preparation), mirror.plane, mirror.side)
+
+
 def _working(preparation: Preparation) -> Mesh:
     if not preparation.ready or preparation.working is None:
         raise ValueError("The mirror plane needs a bone that passed preparation.")

@@ -1,5 +1,6 @@
 // C interface for the bone mirror plane on af_mesh handles.
 #include "anthroforge/bone_mirror.h"
+#include "bone_mesh_handles.hpp"
 #include "bone_mirror.hpp"
 
 namespace af::bone_mirror {
@@ -42,4 +43,13 @@ int af_bone_mirror_residual(uint64_t handle,const double* plane,AfBoneMirrorResi
         write(af::bone_mirror::residual(*af::mesh(handle),read(plane)),residual);
         return 0;
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
+}
+
+uint64_t af_bone_mirror_half(uint64_t handle,const double* plane,int side,AfBoneMeshReport* report,uint64_t cancel) {
+    try {
+        af::bone_mesh::Changes changes;
+        const auto result=mirror_half(*af::mesh(handle),read(plane),side,changes,cancel);
+        af::bone_mesh::write(af::bone_mesh::check(result),changes,report);
+        return af::bone_mesh::create(result);
+    } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
 }

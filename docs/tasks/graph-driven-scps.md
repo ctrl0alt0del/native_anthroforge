@@ -558,7 +558,7 @@ and handles, never ends).
   - invalid settings are refused
   - rest controls reproduce it, and a uniform displacement translates it within 1e-9
 
-**12. Built-graph restore: done, not committed** (specification §8: opening never rebuilds
+**12. Built-graph restore: committed in `8d0830a2`** (specification §8: opening never rebuilds
 structure).
 - `AfBoneGraphArrays` gains `path_arc`, the arc length of each path node. Rest moves remap
   interior arcs, so they cannot be recomputed from the path.
@@ -577,6 +577,28 @@ structure).
   - skinning, node frames and FK give bit-identical results
   - damaged keys, wrong shapes, another mesh and a wrong twin count are refused
   - the native contract test restores the capsule and refuses a damaged key and a smaller mesh
+
+**13. Graph SCP file: done, not committed** (specification §8).
+- `src/anthroforge/application/graph_scp.py`: the document by stage (`Identity` with
+  `Placement`, `Inputs` with the embedded source, `PreparationState` with the working mesh MCS
+  ran on, `GraphState` with raw graph, rules, built arrays and twins, `ShapeState` with control
+  values, rotation mode, surface settings and rest surface). Later stages are optional.
+- `src/anthroforge/application/graph_scp_file.py`: `encode`, `decode`, atomic `save`, `load`.
+- **Problem found:** `np.ascontiguousarray` returned the native mesh's borrowed view unchanged,
+  so a document outliving its mesh crashed on save. Documents now own copies.
+- **Evidence (2026-12-08):**
+  - `tests/test_graph_scp_file.py`, on a mirrored graph with a mirrored rest move, FK rotation
+    mode, shape edits and a rest surface:
+    - save, open and save gives identical bytes, and leaves no temporary file
+    - every section and array comes back equal
+    - the opened file restores a graph whose shaped surface is bit-identical to the original's
+    - a Preparation-only file round-trips
+    - later major versions, foreign formats, hash mismatches, missing members and path-like
+      source names are refused
+    - a failed save keeps the previous file
+  - On the seven reference bones (threshold 2, 9,000-face working mesh, 1,500-face rest
+    surface): files take 0.24–0.96 MB for sources of 0.3–2.2 MB. Save takes 23–57 ms, load
+    10–14 ms, and restore plus skinning bind 1.5–2.2 ms.
 
 ### Prototype, which is the reference implementation
 
@@ -935,7 +957,7 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    next in order):
    - (mirror plane, mirror half and graph mirroring are done)
    - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - the graph SCP file (specification §8) with codec and round-trip tests
+   - (rest surface, built-graph restore and the graph SCP file are done)
    - shared application operations and editor-local undo
    - the editor window (after the design review)
    - the test-inventory fetch script (specification §10); downloading needs the user's approval

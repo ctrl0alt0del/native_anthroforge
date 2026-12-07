@@ -280,6 +280,19 @@ Contents:
 - **Reserved, written empty in 0.5.0:** `joint` (joint point and optional lock) and
   `mirror_of` (UUID and plane).
 
+Format details (2026-12-08):
+- Extension `.afgraph`. Members: `graph_scp.json` (format `anthroforge-graph-scp`, version
+  `[major, minor]`, one section per part above), `source/<file name>`, and one NumPy `.npy`
+  array per member under `arrays/` (working mesh, raw graph, built graph, control twins,
+  control values, rest surface).
+- The working mesh stored is the one MCS ran on, after mirror half when applied; the raw graph
+  and the built graph index it. Re-entering Preparation re-imports the embedded source.
+- **Deterministic bytes:** fixed member order, dates and attributes, sorted JSON keys and
+  shortest exact floats, so save, open and save again gives an identical file.
+- Saving writes a temporary file beside the target and replaces it only once complete. Opening
+  refuses a later major version, a source that does not match its hash, and missing members.
+- The position defaults to the working mesh's bounding-box centre.
+
 Later milestones, not 0.5.0:
 - milestone 2: importing a file whose parent id is unmatched (wait in a queue for the parent,
   or discard the import)

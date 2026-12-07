@@ -1,24 +1,10 @@
 #pragma once
 // Mean curvature flow with medial attraction and the connectivity surgery of the 2012 paper.
+#include "ordered_set.hpp"
 #include "skeleton_math.hpp"
 
 namespace af::skeleton {
-// Insertion-ordered set: iteration order decides surgery order, as in the prototype.
-class FaceSet {
-public:
-    void add(int face) { if(!has(face)) items.push_back(face); }
-    void erase(int face) {
-        const auto found=std::find(items.begin(),items.end(),face);
-        if(found!=items.end()) items.erase(found);
-    }
-    bool has(int face) const { return std::find(items.begin(),items.end(),face)!=items.end(); }
-    size_t size() const { return items.size(); }
-    void clear() { items.clear(); }
-    std::vector<int>::const_iterator begin() const { return items.begin(); }
-    std::vector<int>::const_iterator end() const { return items.end(); }
-private:
-    std::vector<int> items;
-};
+using FaceSet=OrderedSet; // Iteration order decides surgery order, as in the prototype.
 
 using Face=std::array<int,3>; // A removed face has a negative first index.
 using Edge=std::array<int,2>;

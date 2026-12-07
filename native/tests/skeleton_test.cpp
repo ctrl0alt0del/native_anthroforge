@@ -1,10 +1,17 @@
 // Contract checks for af_skeleton_*: a capsule reduces to an axial chain, every input vertex
 // belongs to exactly one node, results are deterministic and invalid meshes are rejected.
+// The graph stage builds the capsule into one branch whose skinning carries the surface; FK has a
+// root inside the graph, no loops and leaves values unchanged for a zero rotation.
+#include "anthroforge/bone_graph.h"
+#include "anthroforge/bone_skin.h"
 #include "anthroforge/mesh.h"
 #include "anthroforge/skeleton.h"
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iostream>
+#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -102,6 +109,115 @@ bool invalid_inputs(const Mesh& m) {
     return rejects(open,"not closed")&&rejects(flipped,"face outward")
         &&af_skeleton_extract(nullptr,0,nullptr,0,nullptr,0)==0&&af_skeleton_sizes(987654,nullptr)==1;
 }
+
+uint64_t prepare(const Mesh& m,const Graph& g) {
+    const AfBoneGraphInput input{g.nodes.data(),int64_t(g.nodes.size()/3),g.edges.data(),int64_t(g.edges.size()/2),
+        g.offsets.data(),g.correspondence.data(),m.vertices.data(),m.count(),m.triangles.data(),int64_t(m.triangles.size()/3)};
+    return af_bone_graph_prepare(&input);
+}
+
+bool one_branch(uint64_t built,int64_t& controls) { // Sizes: B, K, C, S, P, E, V.
+    int64_t sizes[7]{};
+    if(!built||af_bone_graph_sizes(built,sizes)) return false;
+    controls=sizes[2];
+    return sizes[0]==1&&sizes[1]==2&&sizes[2]>=2&&sizes[3]>2;
+}
+
+using Value=std::array<double,9>; // dx dy dz, rotation vector, scale, width, thickness.
+
+std::vector<double> deform(uint64_t binding,int64_t controls,const Value& value,size_t count) {
+    std::vector<double> values,output(count);
+    for(int64_t c=0;c<controls;++c) values.insert(values.end(),value.begin(),value.end());
+    if(af_bone_skin_deform(binding,values.data(),controls,output.data())) output.clear();
+    return output;
+}
+
+bool carried(const Mesh& m,const std::vector<double>& rest,const std::vector<double>& moved,const double* shift) {
+    bool ok=rest.size()==m.vertices.size()&&moved.size()==m.vertices.size();
+    for(size_t i=0;ok&&i<rest.size();++i)
+        ok=std::fabs(rest[i]-m.vertices[i])<1e-9&&std::fabs(moved[i]-m.vertices[i]-shift[i%3])<1e-9;
+    return ok;
+}
+
+bool frames_are_orthonormal(uint64_t binding,int64_t controls) {
+    std::vector<double> axes(size_t(9*controls));
+    if(af_bone_skin_axes(binding,axes.data())) return false;
+    bool ok=true;
+    for(size_t c=0;ok&&c<size_t(controls);++c)
+        for(size_t i=0;i<3;++i)
+            for(size_t j=0;j<3;++j) {
+                const double* a=&axes[9*c+3*i];
+                const double* b=&axes[9*c+3*j];
+                ok=ok&&std::fabs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]-(i==j?1:0))<1e-9;
+            }
+    return ok;
+}
+
+// Rest keeps the surface, a uniform shift translates it, node frames are orthonormal and a zero
+// width is rejected.
+bool carries(const Mesh& m,uint64_t built,int64_t controls) {
+    std::vector<int64_t> source(size_t(m.count()));
+    std::iota(source.begin(),source.end(),int64_t(0));
+    const uint64_t binding=af_bone_skin_bind(built,m.vertices.data(),m.count(),source.data(),0.035);
+    const Value rest{0,0,0,0,0,0,1,1,1},moved{1,-2,0.5,0,0,0,1,1,1};
+    const bool ok=binding&&carried(m,deform(binding,controls,rest,m.vertices.size()),deform(binding,controls,moved,m.vertices.size()),moved.data())
+        &&deform(binding,controls-1,rest,m.vertices.size()).empty()&&frames_are_orthonormal(binding,controls)
+        &&deform(binding,controls,Value{0,0,0,0,0,0,1,0,1},m.vertices.size()).empty();
+    af_bone_skin_release(binding);
+    return ok;
+}
+
+bool fk_contract(uint64_t built,int64_t controls) {
+    int64_t root=-1;
+    std::vector<uint8_t> loop(size_t(controls),1);
+    std::vector<double> values,output(size_t(9*controls));
+    for(int64_t c=0;c<controls;++c) values.insert(values.end(),{0.5,0,0,0,0,0.2,1,1,1});
+    const double none[3]{0,0,0};
+    bool ok=!af_bone_skin_fk_root(built,&root)&&root>=0&&root<controls&&!af_bone_skin_in_loop(built,loop.data())
+        &&std::all_of(loop.begin(),loop.end(),[](uint8_t x) { return x==0; })
+        &&!af_bone_skin_fk_rotate(built,values.data(),controls,root,root,none,output.data());
+    for(size_t i=0;ok&&i<values.size();++i) ok=std::fabs(output[i]-values[i])<1e-12;
+    return ok&&af_bone_skin_fk_rotate(built,values.data(),controls,controls,root,none,output.data())!=0;
+}
+
+bool lands(uint64_t prepared,AfBoneGraphRules rules,const double* target) { // Control 2 at target.
+    const uint64_t built=af_bone_graph_build(prepared,3.0,&rules);
+    std::vector<double> points(3*64);
+    AfBoneGraphArrays arrays{};
+    arrays.control_points=points.data();
+    const bool ok=built&&!af_bone_graph_copy(built,&arrays)&&std::fabs(points[6]-target[0])+std::fabs(points[7]-target[1])+std::fabs(points[8]-target[2])<1e-9;
+    af_bone_graph_release(built);
+    return ok;
+}
+
+// A handle moves exactly onto its target; ends and invalid moves are rejected.
+bool rest_moves(uint64_t prepared) {
+    AfBoneGraphRules rules{};
+    af_bone_graph_default_rules(&rules);
+    const double target[3]{0.5,0.5,5};
+    int64_t node=-1;
+    double offset[3]{};
+    const bool end_refused=af_bone_graph_rest_move(prepared,3.0,&rules,0,target,&node,offset)!=0;
+    bool ok=end_refused&&!af_bone_graph_rest_move(prepared,3.0,&rules,2,target,&node,offset)&&node>=0;
+    rules.moved=&node;
+    rules.moved_offsets=offset;
+    rules.moved_count=1;
+    ok=ok&&lands(prepared,rules,target);
+    const int64_t bad=-1;
+    rules.moved=&bad;
+    return ok&&af_bone_graph_build(prepared,3.0,&rules)==0;
+}
+
+bool graph_stage(const Mesh& m,const Graph& g) {
+    const uint64_t prepared=prepare(m,g);
+    const uint64_t built=prepared?af_bone_graph_build(prepared,3.0,nullptr):0;
+    int64_t controls=0;
+    const bool ok=one_branch(built,controls)&&carries(m,built,controls)&&fk_contract(built,controls)
+        &&af_bone_graph_build(987654,3.0,nullptr)==0&&rest_moves(prepared);
+    af_bone_graph_release(built);
+    af_bone_graph_release(prepared);
+    return ok;
+}
 }
 
 int main() {
@@ -110,7 +226,7 @@ int main() {
     AfSkeletonSettings defaults{};
     af_skeleton_default_settings(&defaults);
     const bool ok=af_skeleton_version()==1&&defaults.max_iterations==300&&extract(m,first)&&extract(m,second)
-        &&partitions_vertices(first,m.count())&&axial_tree(first,1.5)&&same(first,second)&&invalid_inputs(m);
+        &&partitions_vertices(first,m.count())&&axial_tree(first,1.5)&&same(first,second)&&invalid_inputs(m)&&graph_stage(m,first);
     if(!ok) { std::cerr<<"Native skeleton contract failed: "<<af_last_error()<<"\n"; return 1; }
     std::cout<<"Native skeleton contract passed ("<<first.nodes.size()/3<<" nodes)\n";
     return 0;

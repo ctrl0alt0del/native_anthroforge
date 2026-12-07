@@ -213,7 +213,7 @@ Risks:
 
 ### Milestone 1 implementation progress
 
-**1. Native MCS extraction: done, not committed.**
+**1. Native MCS extraction: done, committed in `9b4b52d5`.**
 - Native code:
   - `native/src/skeleton.hpp` (settings, raw graph, `version = 1`)
   - `skeleton_math.hpp` (vector helpers)
@@ -257,6 +257,155 @@ Risks:
   Every bone meets the ≤ 2 s target (specification §10), but the sacrum is within 0.32 s of
   it. Time grows with the iteration count. Any speed-up must keep the result bit-identical,
   or the reference graphs must be re-reviewed.
+
+**2. Native graph stage: done, not committed.** Ports `prepareGraph`, `pruneOrder` /
+`buildAtLevel` (with protect, suppress and collapse rules), `branchesFromG` and the controls.
+- Native code (namespace `af::bone_graph`):
+  - `native/src/bone_graph.hpp` (rules, graph, branches, keys, controls, node homes)
+  - `bone_graph_prepare.cpp` (tiny-edge merge, vertex areas, node radii, chains)
+  - `bone_graph_prune.cpp` (leaf ranking with the pinned-sibling extension, tidy and marked
+    passes, `prune_order`, `build`)
+  - `bone_graph_branches.cpp` (smoothing, resampling, tangents, kinds, importance, controls)
+  - `bone_graph_api.cpp` with the C API in `native/include/anthroforge/bone_graph.h`
+  - `native/src/ordered_set.hpp`: `af::OrderedSet`, an insertion-ordered set with ECMAScript
+    `Set` semantics; the MCS flow (`skeleton_flow.hpp`) now uses it too.
+- Python: `src/anthroforge/native/bone_graph.py` (`PreparedGraph` with `vertex_nodes`, `order`
+  and `build`; `Rules`; `BuiltGraph` holding the copied arrays).
+- Rules refer to raw node ids, so they survive rebuilds at another detail threshold.
+- Same faithful-port rule as MCS: the JS iteration order of `Set`s and arrays is kept.
+
+**3. Native graph skinning: done, not committed.** Ports `SkelModel` and extends it with the
+specification's per-control rotation, width and thickness (§6.1).
+- Native code (namespace `af::bone_skin`): `native/src/bone_skin.hpp`, `bone_skin_bind.cpp`
+  (anchor projection on the home branch, Gaussian graph-geodesic weights),
+  `bone_skin_axes.cpp` (node frames), `bone_skin_deform.cpp` (Hermite displacement and
+  smoothstep scale interpolation, slerp of rotations, minimal rotation, radial-only scales),
+  `bone_skin_rotation.hpp` (quaternions), `bone_skin_api.cpp` with the C API in
+  `native/include/anthroforge/bone_skin.h`.
+- Python: `src/anthroforge/native/bone_skin.py` (`Binding` with `anchors`, `axes` and `deform`).
+  Control values are one row per graph control (`CONTROL_FIELDS`): displacement, rotation vector,
+  uniform scale, width and thickness.
+- **Node frames (user decision 2026-12-07: principal axes).** Width is the major principal axis
+  of a control's own points in its cross-section plane, thickness the minor one (specification
+  §6.1). Points are shared between the two surrounding controls with the skinning smoothstep
+  weights. A first version gave each point to the nearest control only; on a 2:1 flattened capsule
+  whose skeleton wanders sideways, that left some controls with one-sided point bands. Sections
+  whose eigenvalue gap is under 2% of their sum count as round and take the nearest control's
+  axis on the branch.
+- **Rotation** is a world-space rotation vector, applied about the deformed control after the
+  minimal rotation of the tangent; rotations blend by slerp with the skinning smoothstep. This is
+  the local mode. FK is item 4.
+- **Displacement slopes (added with FK; user decision 2026-12-07: keep them; specification §6.2).**
+  - *Old:* the prototype blends neighbouring control displacements with smoothstep only. That is
+    cubic Hermite with zero slopes, so the deformed centreline keeps its rest direction at every
+    control and turns only between them. Frames follow the centreline, so cross-sections wobble
+    whenever neighbouring controls move by different amounts.
+  - *New:* the same Hermite blend with slopes at the controls: the weighted harmonic mean of the
+    two adjacent secants, `(a·|b| + b·|a|) / (|a| + |b|)`, and the one secant at a branch end. It
+    is zero when either secant is zero or they oppose, so a lone moved control gets the
+    prototype's result bit for bit, with no ripple. Linear motion stays linear.
+  - *Rejected:* Catmull-Rom (central-difference) slopes. They are as good for FK, but moving one
+    control dips its far neighbours' segments by about 7% of the move.
+  - *Rejected:* frames from control-level tangents with the old positions. The centreline would
+    still step, by up to about 9% of the control spacing × |I − R|.
+- **Exactness:** with zero rotation, equal width and thickness and zero slopes, the arithmetic is
+  the prototype's. Rest, uniform moves and lone-control moves match JS to 1e-12 mm. The
+  prototype's demo edits move all 30 controls by random amounts up to 10 mm, so their slopes are
+  not zero; they now differ from JS by 2.3–3.7 mm. With the slopes forced to zero, the comparison
+  matches to 1e-12 mm again, so the slope term is the only difference.
+- A point whose source vertex is unknown (`-1`) or outside the graph's mesh is projected on
+  every branch, as in the prototype.
+- **Evidence (2026-12-07, Release, clang-cl), against the JS prototype:**
+  - Graph stage, 35 scenarios (7 bones × default threshold 3, all detail at 0, coarse at 10,
+    surface ranking, and a rule set with protect, suppress, collapse, tidy 1 and spacing 0.05):
+    pruning order, scores, branches, samples, tangents, arc, keys, controls and vertex owners
+    are identical. Prepare takes 0.2–0.3 ms; order and build 0.3–1.4 ms each.
+  - Skinning, 7 bones with the prototype's demo edits: anchors identical; rest and edited
+    positions within 8e-13 mm of JS (target 1e-6); rest pose reproduces the input within
+    1.3e-12 mm.
+
+    | Bone | Points | Bind native / JS | Deform native / JS |
+    |---|---|---|---|
+    | Sacrum | 4,486 | 11 / 69 ms | 0.45 / 12.8 ms |
+    | L5 | 4,500 | 9 / 32 ms | 0.35 / 6.0 ms |
+    | L4 | 4,500 | 7 / 30 ms | 0.37 / 5.3 ms |
+    | L3 | 4,500 | 8 / 26 ms | 0.30 / 4.7 ms |
+    | L2 | 3,473 | 5 / 15 ms | 0.30 / 4.7 ms |
+    | L1 | 4,499 | 8 / 28 ms | 0.33 / 5.2 ms |
+    | Right hip | 4,858 | 8 / 21 ms | 0.32 / 5.0 ms |
+
+    Deformation is far inside the ≤ 16 ms interactive target (specification §10). With rotation,
+    width, thickness and slopes it takes 0.39–0.74 ms; bind with node frames 6–11 ms.
+  - Node frames on the right hip bone: on all 12 controls of the iliac wing (upper 30% of the
+    bone), the thickness axis is within 27° of the wing's plane normal (|dot| 0.89–1.00) and the
+    width axis lies in the blade. Inspected in a view along the wing normal.
+
+**4. FK rotation: done, not committed** (specification §6.1; user decision 2026-12-07: graph-centre
+root).
+- Native code: `native/src/bone_skin_fk.cpp`.
+  - It builds a control graph from the branch segments between consecutive controls.
+  - Default root: the eccentricity minimum by Dijkstra, with ties to carried surface (mesh
+    vertex area through node homes, shared like skinning), then to the lower id. The built
+    skeleton now keeps the vertex areas for this.
+  - Loops: a segment lies on a cycle when its ends stay connected without it.
+  - Downstream part: what the root reaches only through the control.
+- C API: `af_bone_skin_fk_root`, `af_bone_skin_in_loop` and `af_bone_skin_fk_rotate`, on the built
+  graph handle. Python: `bone_skin.fk_root`, `in_loop` and `fk_rotate` (root defaults to
+  `fk_root`).
+- An FK edit writes plain control values:
+  - Carried controls are rotated rigidly about the deformed control.
+  - Each turned control's rotation becomes `R · S · B_old · B_new⁻¹`, where `B` is the bend at its
+    sample. At a junction the per-branch results are averaged.
+  - The control itself turns as local rotation does, and its position is the pivot.
+  - A free end with nothing downstream therefore gets the local rotation (to 1e-12).
+- **Evidence (2026-12-07):**
+  - Capsule (radius 1.5, length 10): FK by 60–90° at a mid control keeps every upstream value
+    bit for bit. Downstream points stay within 0.007–0.027 of the rigid motion, measured 1.5
+    or more from the pivot. Upstream points move by at most 0.005–0.014 (Gaussian tails).
+  - Right hip bone (281 mm diagonal), FK of 30° at the control next to the root, which carries
+    the iliac wing (14 of 25 controls) while the obturator loop stays still:
+    - Downstream deviation from rigid: median 0.31 mm, p95 1.09 mm, max 2.1 mm. Upstream: median
+      0, max 2.5 mm, in the joint's Gaussian band.
+    - With the prototype's zero slopes the same edit deviates by a median of 5.4 mm and a max of
+      15.6 mm. Inspected as a per-vertex deviation map.
+  - FK takes under 0.1 ms on the capsule.
+  - Loop coverage on the reference bones: L5 has 11 of 12 controls in a loop and the sacrum 28
+    of 30, because the foramina join their rings. FK is therefore practical only on tree-like
+    parts, such as the iliac wing.
+
+**5. Moved rest points: done, not committed** (specification §5.2; user decision 2026-12-07: junctions
+and handles, never ends).
+- Native code: `native/src/bone_graph_rest.cpp`.
+  - `move_rest` runs at the end of `build`. The rules carry `moves`: raw node → rest offset.
+  - `rest_move` solves for the offset that puts a control on a target.
+  - The branch helpers `cumulative`, `sample_tangents` and `sample_at` are now shared, with
+    unchanged arithmetic.
+- C API: `AfBoneGraphRules` gains `moved`, `moved_offsets` and `moved_count`;
+  `af_bone_graph_rest_move` is new. Python: `Rules.moves` and `PreparedGraph.move_rest(threshold,
+  rules, control, target)`, which returns new rules.
+- Model:
+  - A move bends sample positions by bumps. Arc lengths, tangents and lengths are recomputed;
+    control and interior-node arcs are remapped piecewise linearly.
+  - Handles take the offset at their own arc. They may sit off the resampled polyline by the
+    interpolation error, a second-order fraction of the offset.
+  - A control's position is linear in its anchor's offset, so the solve is exact with one unit
+    probe.
+- A first version gave every bump the control spacing as its width. Because the anchor node sits
+  slightly off its handle, a move then nudged the neighbouring handles by up to 9% of the move.
+  Bumps now reach exactly to the neighbouring controls on each side, so other controls stay
+  exactly in place.
+- **Evidence (2026-12-07):**
+  - Capsule: a handle lands within 1e-16 of its target and every other control is bit-identical.
+    A second move on the neighbouring handle leaves the first exactly in place. The moved graph
+    still reproduces the rest surface (4e-15).
+  - Right hip bone: a junction moved by 4% of the diagonal and a ring handle moved by 4% land
+    exactly. Every other control is unchanged, branch ends sit exactly on their keys, and the
+    rest surface is reproduced within 1e-12 mm. Builds at thresholds 0 and 10 accept the same
+    moves. Inspected as before-and-after rest graphs: the junction's three branches bend
+    smoothly to meet it, and the handle bends only its stretch of the ring.
+  - A rest move takes 0.53 ms on the hip bone (one build plus two applications); a build with
+    moves takes 0.52 ms.
+  - With no moves, the graph comparison against JS is still identical on all 35 scenarios.
 
 ### Prototype, which is the reference implementation
 
@@ -555,20 +704,57 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
        precision.
     2. Call `af_skeleton_extract` on the same V and F.
     3. Compare edges, correspondence and node positions exactly.
+- Native graph stage and skinning (2026-12-07):
+  - `af_skeleton_tests` passes; it now also builds the capsule into one branch with two end keys,
+    checks that rest controls reproduce the surface and a uniform displacement translates it
+    (1e-9), and that a wrong control count and unknown handles are rejected.
+  - `af_skeleton_tests` also checks FK: a root inside the graph, no loops on the capsule, values
+    unchanged by a zero rotation at the root (1e-12), and an out-of-range control rejected.
+  - `af_skeleton_tests` also checks rest moves: a handle lands on its target, an end is
+    refused, and a negative node id is rejected.
+  - `pytest tests/test_native_bone_graph.py tests/test_native_skeleton.py tests/test_native.py`:
+    25 passed. Rest-move tests cover:
+    - exact landing with other controls unchanged
+    - replacement of a move on the same node
+    - rest-surface reproduction after binding
+    - the effect at a finer control spacing
+    - a torus junction carrying its branch ends
+    - refusal of ends
+
+    FK tests cover:
+    - the capsule's centre root
+    - rigid carrying of the downstream part, with upstream values untouched
+    - a free end getting exactly the local rotation
+    - loop controls refused on a torus whose spurs stay available
+    - index validation
+
+    The tests also cover node frames on a 1.5:1 flattened capsule (thickness along the narrow
+    direction, orthonormal frames), width and thickness edits scaling the matching extents, and a
+    90° rotation turning the cross-section about the axis.
+  - Ruff and strict mypy are clean on `bone_graph.py`, `bone_skin.py` and `skeleton.py`.
+  - clang-tidy is clean on every `bone_graph*` and `bone_skin*` source and the test.
+  - `compare_skin` against the JS references: anchors and rest identical; edited shapes differ
+    only by the slope term, as described under item 3.
+  - FK probes (capsule rigidity, hip-bone deviation map) were disposable scripts in the session
+    scratchpad. To reproduce: rotate with `fk_rotate`, deform, and compare each point anchored
+    between two carried controls with the rigid motion about the pivot, and each point between
+    two still controls with its rest position.
+  - The full pytest suite cannot pass against `build/dev`: it is configured with
+    `AF_ATTACHMENT_CUDA=OFF` and no `AF_AVBD_SOURCE`, so attachment and skeletal-guide jobs fail
+    for every SCP fixture (704 failures, unrelated to this work). Run it with a CUDA and AVBD
+    build, for example through Branch Builds.
+  - Comparison scripts were disposable, in the session scratchpad. To reproduce: in Node, run
+    `prepareGraph`, `pruneOrder`, `buildAtLevel`, `branchesFromG` and `SkelModel` on the MCS
+    output of each bone at full precision; call the C API on the same raw graph and mesh;
+    compare every array exactly (graph) or by maximum distance (skinning).
 - Not run yet: the full `tools/check.ps1` gate, any GUI test, any packaging.
 
 ## Next actions and blockers
 
 1. **Done 2026-12-07:** the user approved [specification_050.md](../specification_050.md).
-2. **Milestone 1, SCP graph editor** (native MCS done; next items in order):
+2. **Milestone 1, SCP graph editor** (native MCS, graph stage, skinning, FK and rest moves done;
+   next in order):
    - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - graph pipeline port:
-     - `prepareGraph` (tiny-edge contraction, node radii)
-     - importance-ranked pruning with protect / suppress / collapse
-     - `branchesFromG`
-     - controls
-     - JS-reference comparison like the MCS one
-   - graph skinning (`SkelModel` port), matching the JS reference within 1e-6
    - Preparation stage: import through `af_mesh_import`, source identity, repair with a report,
      reduction to the working resolution
    - mirror plane fit, mirror half (A), graph mirroring with mirrored editing (B)

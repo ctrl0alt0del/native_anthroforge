@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from .mesh import INT64, D, GeometryEngine, U, doubles, pointer
 
@@ -27,15 +28,15 @@ class Settings(c.Structure):
 class RawGraph:
     """Skeleton nodes and edges; each node owns the input vertices it absorbed."""
 
-    nodes: np.ndarray
-    edges: np.ndarray
-    offsets: np.ndarray
-    correspondence: np.ndarray
+    nodes: NDArray[Any]
+    edges: NDArray[Any]
+    offsets: NDArray[Any]
+    correspondence: NDArray[Any]
     iterations: int
     area_ratio: float
     version: int
 
-    def absorbed(self, node: int) -> np.ndarray:
+    def absorbed(self, node: int) -> NDArray[Any]:
         return self.correspondence[self.offsets[node] : self.offsets[node + 1]]
 
 
@@ -75,7 +76,7 @@ def extract(
         engine.library.af_skeleton_release(handle)
 
 
-def _indices(triangles: Any) -> np.ndarray:
+def _indices(triangles: Any) -> NDArray[Any]:
     faces = np.ascontiguousarray(triangles, dtype=np.int64).reshape(-1)
     if faces.size % 3:
         raise ValueError("Triangles need three vertex indices each.")

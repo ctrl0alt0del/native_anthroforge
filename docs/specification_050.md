@@ -108,7 +108,15 @@ The designer refines the MCS graph; it never invents structure.
 - **Restore:** bring back a branch that MCS found and pruning removed (pin it).
 - **Delete:** remove a branch.
 - **Merge:** merge junctions.
-- **Move rest points:** move graph nodes in the rest pose.
+- **Move rest points** (confirmed 2026-12-07): move junctions and mid-branch handles in the rest
+  pose; graph ends cannot move. The surface stays where it is and is re-bound to the moved graph.
+  - A move is stored as a rest offset on a raw node, so it survives other detail levels. A
+    junction stores it on its own node; a handle on the nearest interior node of its branch,
+    with the offset chosen so the handle lands exactly on its target.
+  - A junction move moves its key, and its branches bend to meet it. An interior move bends its
+    branch. Each bend is a smooth bump (1 − smoothstep of the arc distance) reaching exactly to
+    the next control on each side, so other controls, ends and unmoved junctions stay put.
+  - A move whose node is pruned or merged away at a detail level has no effect there.
 
 Reconnecting, splitting and adding new branches are out of scope (§1). Loops are never pruned.
 
@@ -135,12 +143,29 @@ surface follows.
 - **Move, rotate and scale** a node with one gizmo.
 - **Scale** in the gizmo is uniform, plus **width** and **thickness** in the node frame. There
   is no scale along the branch.
+- **Node frame** (confirmed 2026-12-07): the rest tangent at the control, and in the plane normal
+  to it the principal axes of the control's own surface points. Width is the major axis and
+  thickness the minor one, so on a flat part such as the iliac wing width lies in the blade.
+  A control's own points are those its value moves: each bound point is shared by the two
+  controls around its anchor with the skinning smoothstep weights. Round sections take the axis
+  of the nearest control on the same branch. Between controls the axes blend with the same
+  smoothstep.
 - **Rotation mode** is the user's choice per bone: **local** (the node rotates alone) or
   **FK** (rotation carries the downstream part of the graph). FK uses one root per bone, chosen
   automatically and changeable by the user, and is unavailable on parts of the graph inside a
   loop.
+- **FK rules** (root rule confirmed 2026-12-07):
+  - Controls form a graph through the branch segments between consecutive controls.
+  - **Default root:** the control at the graph centre, whose farthest control along the graph is
+    nearest. Ties go to the control carrying more surface, then to the lower id.
+  - **Downstream part** of a control: the controls the root cannot reach without passing it.
+  - **Inside a loop:** a control on a segment that lies on a cycle. FK is refused there.
+  - **An FK edit** turns the control as local rotation does and carries its downstream part
+    rigidly about the deformed control. Each carried control's stored rotation absorbs the
+    change of its bend, so its frame turns by exactly the edit's rotation.
 - Results are stored as plain per-control values (displacement, rotation, scales), whatever
-  mode produced them.
+  mode produced them. Rotation is a world-space rotation vector about the deformed control;
+  between controls rotations blend by spherical interpolation with the skinning smoothstep.
 - Control semantics are SCP-wide. Their presentation is designed with the UI documents (§9).
 
 ### 6.2 Deformed surface
@@ -150,6 +175,11 @@ surface follows.
 - Skinning binds each vertex through its MCS correspondence and blends samples with Gaussian
   weights of graph-geodesic distance (prototype defaults: σ = 0.035 × diagonal, cut-off 3σ),
   with minimal-rotation frames (no twist).
+- **Displacement interpolation** (confirmed 2026-12-07): control displacements are interpolated along a branch by cubic Hermite with the smoothstep
+  blend of the prototype plus slopes at the controls: the weighted harmonic mean of the two
+  adjacent secants, and the single secant at a branch end. The prototype's zero slopes left the
+  deformed centreline parallel to its rest direction at every control. Linear motion stays
+  linear, and moving a lone control gives the prototype's result exactly.
 - Changing the surface face count or smoothing keeps shape edits.
 
 ## 7. Undo

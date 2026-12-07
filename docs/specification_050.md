@@ -237,6 +237,10 @@ surface follows.
 
 - The surface is the working mesh deformed by graph skinning, then reduced to a user-set face
   count with optional smoothing.
+- **Rest surface** (as the prototype does): the working mesh gets the smoothing passes (Taubin,
+  λ 0.5, μ −0.53) and the quadric reduction once, at rest. Each rest-surface vertex is skinned
+  through the corner nearest it of the nearest working-mesh triangle, so a shape update deforms
+  only the reduced surface. Defaults follow the prototype: 12 passes and 1,500 faces.
 - Skinning binds each vertex through its MCS correspondence and blends samples with Gaussian
   weights of graph-geodesic distance (prototype defaults: σ = 0.035 × diagonal, cut-off 3σ),
   with minimal-rotation frames (no twist).

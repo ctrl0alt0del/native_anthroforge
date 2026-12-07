@@ -11,7 +11,7 @@ Soup soup(const Mesh& mesh) {
     return out;
 }
 
-uint64_t create(const Soup& soup) {
+std::shared_ptr<Mesh> mesh_of(const Soup& soup) {
     if(soup.triangles.empty()) throw std::runtime_error("The bone mesh has no triangles left.");
     auto mesh=std::make_shared<Mesh>();
     mesh->vertices.resize(Eigen::Index(soup.vertices.size()),3);
@@ -19,8 +19,10 @@ uint64_t create(const Soup& soup) {
     Faces faces;
     for(const Triangle& t:soup.triangles) faces.push_back({t[0],t[1],t[2]});
     prepare_mesh(*mesh,faces);
-    return retain(mesh);
+    return mesh;
 }
+
+uint64_t create(const Soup& soup) { return retain(mesh_of(soup)); }
 
 void write(const Check& c,const Changes& d,AfBoneMeshReport* report) {
     if(!report) return;
@@ -30,6 +32,19 @@ void write(const Check& c,const Changes& d,AfBoneMeshReport* report) {
 }
 
 namespace {
+// The corner nearest point of the surface triangle nearest point.
+int64_t nearest_vertex(const Mesh& mesh,const V3& point) {
+    int triangle=-1;
+    Eigen::RowVector3d hit;
+    mesh.tree.squared_distance(mesh.vertices,mesh.triangles,point.transpose(),triangle,hit);
+    int64_t best=mesh.triangles(triangle,0);
+    for(int k=1;k<3;++k) {
+        const int v=mesh.triangles(triangle,k);
+        if((mesh.vertices.row(v).transpose()-point).squaredNorm()<(mesh.vertices.row(best).transpose()-point).squaredNorm()) best=v;
+    }
+    return best;
+}
+
 Soup soup(uint64_t handle) { return bone_mesh::soup(*af::mesh(handle)); }
 
 uint64_t finish(const Soup& result,const Changes& changes,AfBoneMeshReport* report) {
@@ -121,4 +136,23 @@ uint64_t af_bone_mesh_reduce(uint64_t handle,int64_t target,AfBoneMeshReport* re
         write(check(soup(*reduced)),{},report);
         return af::retain(reduced);
     } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
+}
+
+uint64_t af_bone_mesh_surface(uint64_t handle,int64_t faces,int smooth,AfBoneMeshReport* report,uint64_t cancel) {
+    try {
+        if(faces<4||smooth<0) throw std::runtime_error("The surface needs at least 4 faces and no negative smoothing.");
+        const auto smoothed=mesh_of(taubin(soup(handle),smooth));
+        const auto reduced=faces>=smoothed->triangles.rows()?smoothed:af::blender_mesh::decimate(*smoothed,int(faces),cancel);
+        write(check(af::bone_mesh::soup(*reduced)),{},report);
+        return af::retain(reduced);
+    } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
+}
+
+int af_bone_mesh_nearest_vertices(uint64_t handle,const double* points,int64_t count,int64_t* output) {
+    try {
+        const auto mesh=af::mesh(handle);
+        if(count<0||(count&&(!points||!output))||mesh->triangles.rows()==0) throw std::runtime_error("Invalid nearest vertex query.");
+        for(int64_t i=0;i<count;++i) output[i]=nearest_vertex(*mesh,af::V3(points[3*i],points[3*i+1],points[3*i+2]));
+        return 0;
+    } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
 }

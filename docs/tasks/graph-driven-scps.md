@@ -500,7 +500,7 @@ and handles, never ends).
     Volume changes by 0.35–1.6% against the full bone, with opposite signs for the two sides.
   - The right hip bone, which has no mirror plane, fails the check, as it should.
 
-**10. Graph mirroring with mirrored editing: done, not committed** (specification §5.3).
+**10. Graph mirroring with mirrored editing: committed in `e98f6c8b`** (specification §5.3).
 - Native code:
   - `native/src/bone_graph_mirror.cpp`: construction, twin paths and control twins.
   - Pair-aware pruning and merges in `bone_graph_prune.cpp`.
@@ -536,6 +536,27 @@ and handles, never ends).
     - a mirrored rest move lands both twins exactly
     - a midline move stays on the plane
   - A native contract check covers the capsule, whose mirrored graph is all midline.
+
+**11. Shape-stage rest surface: done, not committed** (specification §6.2).
+- Native code:
+  - `native/src/bone_mesh_surface.cpp`: Taubin smoothing with the prototype's factors.
+  - `af_bone_mesh_surface` smooths, then reduces when the mesh has more faces than the target.
+  - `af_bone_mesh_nearest_vertices` gives, per point, the nearest corner of the nearest
+    triangle, using the mesh's AABB tree.
+- Python:
+  - `bone_mesh.surface` and `nearest_vertices`.
+  - `src/anthroforge/application/graph_shape.py`: `SurfaceSettings`, `RestSurface` (vertices,
+    triangles, source working vertices), `rest_surface` and `bind`.
+- The specification describes the deformed surface as skinning followed by reduction. Reducing
+  once at rest and skinning the reduced surface through source vertices gives the same surface
+  structure, matches the prototype, and keeps a shape update far below its budget.
+- **Evidence (2026-12-08):** on the six closed reference bones, a 3,000-face surface deforms in
+  0.17–0.23 ms (median of 20), against the 16 ms budget. 1,500 faces take 0.09–0.14 ms.
+  Rebuilding the surface after a settings change takes 19–27 ms; binding takes 1.4–8 ms.
+- `tests/test_graph_shape.py` checks:
+  - the rest surface is closed, within its face count, and sourced from nearby working vertices
+  - invalid settings are refused
+  - rest controls reproduce it, and a uniform displacement translates it within 1e-9
 
 ### Prototype, which is the reference implementation
 

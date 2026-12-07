@@ -49,4 +49,5 @@ Soup drop_faces(const Soup& soup,Changes& changes); // Degenerate and duplicate 
 Soup drop_unreferenced(const Soup& soup,Changes& changes);
 void fill_holes(Soup& soup,double perimeter,Changes& changes);
 void orient(Soup& soup,Changes& changes); // Consistent per piece, then outward.
+Soup taubin(const Soup& soup,int passes); // Shape-stage smoothing: lambda 0.5, mu -0.53 per pass.
 }

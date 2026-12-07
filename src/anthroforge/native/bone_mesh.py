@@ -8,9 +8,11 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from .mesh import INT64, GeometryEngine, Mesh, U
+from .mesh import INT64, D, GeometryEngine, Mesh, U, doubles, pointer
 
 WORKING_FACES = 9000  # Specification §4.1 default target.
+SURFACE_FACES = 1500  # Shape-stage surface face count (prototype default).
+SURFACE_SMOOTH = 12  # Taubin passes of the Shape-stage surface (prototype default).
 
 
 _COUNTS = "pieces boundary_edges nonmanifold_edges nonmanifold_vertices orientation_conflicts"
@@ -72,6 +74,8 @@ def configure(engine: GeometryEngine) -> None:
     engine.bind("af_bone_mesh_faces", [U, INT64, c.c_int64, c.c_int64], U)
     engine.bind("af_bone_mesh_repair", [U, c.POINTER(_Repair), report], U)
     engine.bind("af_bone_mesh_reduce", [U, c.c_int64, report, U], U)
+    engine.bind("af_bone_mesh_surface", [U, c.c_int64, c.c_int, report, U], U)
+    engine.bind("af_bone_mesh_nearest_vertices", [U, D, c.c_int64, INT64])
 
 
 def check(mesh: Mesh) -> Report:
@@ -116,6 +120,28 @@ def reduce(mesh: Mesh, target: int = WORKING_FACES, cancel: int = 0) -> tuple[Me
     native = _Report()
     handle = mesh.engine.library.af_bone_mesh_reduce(mesh.handle, target, c.byref(native), cancel)
     return _result(mesh.engine, handle), _report(native)
+
+
+def surface(
+    mesh: Mesh, faces: int = SURFACE_FACES, smooth: int = SURFACE_SMOOTH, cancel: int = 0
+) -> tuple[Mesh, Report]:
+    """Shape-stage surface: smooth Taubin passes of mesh, then reduction to at most faces."""
+    native = _Report()
+    library = mesh.engine.library
+    handle = library.af_bone_mesh_surface(mesh.handle, faces, smooth, c.byref(native), cancel)
+    return _result(mesh.engine, handle), _report(native)
+
+
+def nearest_vertices(mesh: Mesh, points: Any) -> NDArray[Any]:
+    """Per point, the nearest corner of the mesh triangle nearest it."""
+    values = doubles(points).reshape(-1, 3)
+    output = np.empty(len(values), np.int64)
+    library = mesh.engine.library
+    status = library.af_bone_mesh_nearest_vertices(
+        mesh.handle, pointer(values), len(values), output.ctypes.data_as(INT64)
+    )
+    mesh.engine.check(status)
+    return output
 
 
 def _result(engine: GeometryEngine, handle: int) -> Mesh:

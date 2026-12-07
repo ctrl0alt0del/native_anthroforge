@@ -38,6 +38,11 @@ AF_API uint64_t af_bone_mesh_faces(uint64_t mesh,const int64_t* labels,int64_t f
 AF_API uint64_t af_bone_mesh_repair(uint64_t mesh,const AfBoneMeshRepair* settings,AfBoneMeshReport* report);
 /* Quadric collapse to about target triangles (a copy when already at or below it), then check. */
 AF_API uint64_t af_bone_mesh_reduce(uint64_t mesh,int64_t target,AfBoneMeshReport* report,uint64_t cancel);
+/* Shape-stage surface: smooth passes of Taubin smoothing (lambda 0.5, mu -0.53), then quadric
+   collapse to about faces triangles, then check. Returns a new mesh. */
+AF_API uint64_t af_bone_mesh_surface(uint64_t mesh,int64_t faces,int smooth,AfBoneMeshReport* report,uint64_t cancel);
+/* For each point, the nearest corner of the mesh triangle nearest it (count entries). */
+AF_API int af_bone_mesh_nearest_vertices(uint64_t mesh,const double* points,int64_t count,int64_t* output);
 #ifdef __cplusplus
 }
 #endif

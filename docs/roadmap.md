@@ -1,11 +1,17 @@
 # AnthroForge release roadmap
 
-- **0.5.0 — Muscle Paint, confirmed; not implemented:** directional/perimeter painting
-  on SCPs, explicit generation of editable Fibers/Membranes, existing branches, gap-depth
-  controls and temporary painting history. See the [product contract](specification_050.md)
-  and [method research](muscle_paint_050_research.md), covering all fourteen identified
-  method/integration questions. No algorithm is qualified,
-  implementation plan finalized or release version changed by this documentation.
+- **0.5.0 — SCP graph editor, confirmed; not implemented:** an in-app editor window
+  that turns one closed bone mesh into a standalone graph SCP file: native mean-curvature
+  skeleton, graph refinement, optional mirror plane with mirrored halves and mirrored graph
+  editing, and node move/rotate/scale shape editing over a graph-deformed surface. Workspace
+  use and graph attachment follow in later milestones. See the [product contract](specification_050.md)
+  and [task record](tasks/graph-driven-scps.md).
+
+- **Muscle Paint — confirmed; postponed, no release version assigned:** directional/perimeter
+  painting on SCPs, explicit generation of editable Fibers/Membranes, existing branches,
+  gap-depth controls and temporary painting history. See the [product contract](specification_muscle_paint.md)
+  and [method research](muscle_paint_research.md), covering all fourteen identified
+  method/integration questions. No algorithm is qualified or implementation plan finalized.
 
 - **0.4.3 — qualified authoring parity A1–A4:** shared current
   components, immutable candidate images/data, compatible choices/effective settings and

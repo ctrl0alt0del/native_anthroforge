@@ -850,7 +850,7 @@
     {
       "id": "E-067",
       "kind": "approved-spec",
-      "location": "docs/specification_050.md#SCP placement, gaps and depth, Attachment regions and Generate/update",
+      "location": "docs/specification_muscle_paint.md#SCP placement, gaps and depth, Attachment regions and Generate/update",
       "summary": "The confirmed future Muscle Paint design uses gap depth and attachment strips to generate editable attached Fibers and a Membrane. Generation does not create tissue. Implementation is pending."
     },
     {
@@ -2207,7 +2207,7 @@
       "priority": "design",
       "priority_reason": "An existing confirmed design promises outputs that can be ineligible for the reworked tissue model. Its own release contract needs a decision before delivering that workflow.",
       "question": "How will Muscle Paint handle free depth over gaps, multiple attachment strips and generated branches when the intended VCP must follow the guide?",
-      "reasoning": "The 0.5.0 specification is confirmed and explicitly unimplemented. It generates editable attached construction and does not automatically create a tissue. The conflict affects the handoff from painting to tissue creation.",
+      "reasoning": "The Muscle Paint specification is confirmed and explicitly unimplemented. It generates editable attached construction and does not automatically create a tissue. The conflict affects the handoff from painting to tissue creation.",
       "scenario": "A painter draws a two-headed muscle between separated bones, adjusts the unsupported span's depth and assigns endpoint strips to several SCPs. Generate creates ordinary attached Fibers and a Membrane according to its confirmed specification. New Create VCP requires a guided footprint.",
       "suggested_owner": "Product and Muscle Paint owner"
     },

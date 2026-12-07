@@ -1,0 +1,9 @@
+# Mean Curvature Skeleton extraction for graph SCPs (0.5.0 SCP graph editor).
+target_sources(af_native PRIVATE src/skeleton_poles.cpp src/skeleton_flow.cpp src/skeleton_contract.cpp
+    src/skeleton_meso.cpp src/skeleton_api.cpp)
+if(BUILD_TESTING)
+    add_executable(af_skeleton_tests tests/skeleton_test.cpp)
+    target_link_libraries(af_skeleton_tests PRIVATE af_native)
+    target_compile_definitions(af_skeleton_tests PRIVATE _USE_MATH_DEFINES)
+    add_test(NAME native_skeleton COMMAND af_skeleton_tests)
+endif()

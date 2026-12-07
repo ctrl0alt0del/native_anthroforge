@@ -6,8 +6,8 @@ Muscle Paint references checked: 2026-10-29. Tissue reading-list review: 2026-10
 
 ## Muscle Paint: strokes to editable Fibers and Membranes
 
-See the [0.5.0 product contract](specification_050.md) and
-[method/capability review](muscle_paint_050_research.md). The review inventories the addon's
+See the [product contract](specification_muscle_paint.md) (postponed; no assigned release version) and
+[method/capability review](muscle_paint_research.md). The review inventories the addon's
 sparse layout and native smooth-base fitter, compares SurfaceBrush, StrokeStrip, SecondSkin,
 line fields, constrained fitting and bounded-error geometry checks. Its R1–R14 review
 includes concrete methods for gaps, branching seams, periodic correspondence, physical

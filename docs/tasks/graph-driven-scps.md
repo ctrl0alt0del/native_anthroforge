@@ -1,0 +1,631 @@
+# Graph-driven SCPs, graph-to-graph attachment and symmetric graphs
+
+- Task branch: `codex/graph-driven-scps` (local only, in the `E:` checkout; not pushed)
+- Integration branch: `main`
+- Starting revision: `origin/main` at `60bea317` (0.4.9). All code paths below were checked
+  against it.
+- Status: the [0.5.0 specification](../specification_050.md) (milestone 1) was approved on
+  2026-12-07 and implementation has started. Done: native MCS extraction with a Python binding
+  (see "Milestone 1 implementation progress"). `PRODUCT.md` and `DESIGN.md` are drafted and
+  await the user's review before any editor UI work.
+- Release: milestone 1 ships as 0.5.0. Muscle Paint, previously 0.5.0, is postponed with no
+  version; its documents were renamed to version-neutral names.
+- Last updated: 2026-12-07 (local time)
+- Active writer: Claude desktop session (implementation moved here from Codex).
+
+## Outcome and acceptance
+
+The user wants every SCP (bone) to carry a skeleton graph extracted with Mean Curvature
+Skeletons (MCS), and the graph to be the bone's editing handle and its attachment target:
+
+1. **Graph-driven SCP.** A bone mesh is deformed by its own graph: moving or scaling graph
+   controls reshapes the bone. The initial guide surface is still built from the bone surface.
+2. **Graph-to-graph attachment.** A child SCP attaches to a frame on its parent's graph *and*
+   holds the joint with a frame on its own graph. After capture no surface is involved on either
+   side. User correction, verbatim: "child scp not only attaches to parent graph but it also
+   attaches by it's own graph - not surface".
+3. **Children react correctly to graph updates of the parent.** This covers shape edits (node
+   moves, cross-section scale) and graph structure changes (detail level).
+4. **Symmetry.** Bilaterally symmetric bones (sacrum, vertebrae) must have symmetric graphs:
+   - **Mirror half of a bone:** the user can replace a bone by one half mirrored across a plane.
+   - **Mirror the graph:** a separate control makes the graph itself mirror-symmetric and turns
+     on mirrored editing of the graph.
+   - **The plane is the user's:** start from an automatic fit and let the user adjust it.
+
+Accepted as is for now ("acceptable on this level"):
+- Disc spacing has no explicit control; it changes only through bone shape edits.
+- Graph frames have no twist.
+
+These are the deferred items listed under limitations, not part of this task's acceptance.
+
+Acceptance (targets taken from the prototype measurements below, on the BodyParts3D sacrum,
+L5–L1 and hip bones):
+- **Parent shape edits:** after bend, side or tall edits of a parent graph, every graph-attached
+  child stays seated within 1 mm. After a ×1.25 cross-section scale, within 3 mm.
+- **Edited child:** a vertebra whose own graph was edited stays seated within 2 mm. The right hip
+  bent sideways (−4.4 mm, or −4.0 mm with thickening) is a known exception; see limitation 3.
+- **Detail changes:** changing the parent's graph detail level keeps graph-attached children
+  within 1 mm.
+- **Round trips:** going to another detail level and back returns the edits to within 0.05 mm.
+- **Symmetric graphs:** with graph mirroring on, the graph is exactly symmetric in topology and
+  positions (to floating-point tolerance) at every detail level, and after any mirrored edit.
+- **Undo:** each user gesture remains one undo step; persistence and asynchronous publication
+  follow the existing contracts.
+
+## Decisions and relevant files
+
+### Confirmed by the user
+
+1. The graph (not the bone surface) is the primary attachment target for SCP-to-SCP binding.
+2. The child binds by its own graph frame, not by its surface (graph-to-graph, above).
+3. Children must follow graph updates in the parent, including structure changes.
+4. Users may mirror half of a bone. A separate control mirrors the graph and enables mirrored
+   graph editing.
+5. The mirror plane is user-adjustable, starting from an automatic fit.
+6. Explicit joint gap/angle controls and twist are deferred.
+7. Delivery runs in four milestones (below). Graph SCPs eventually become the only way to create
+   and represent an SCP. Each milestone merges to `main` with a `dist` build.
+8. Milestone 1 decisions (Q1–Q50) are the [0.5.0 specification](../specification_050.md). In
+   short: in-app non-modal window; one standalone file per bone; native C++ from the start;
+   stages Preparation → Graph → Shape, where an earlier-stage change warns and then resets later
+   stages (no edit transfer); the designer only refines the MCS graph; a free per-bone mirror
+   plane; node move/rotate/scale with local or FK rotation; identity and reserved fields for
+   milestones 2–3.
+
+### Milestones (confirmed order, 2026-12-07)
+
+1. **SCP graph editor.** Input a mesh; output it as an SCP with a graph. The editor opens in its own
+   window but is part of the application, not a standalone tool. `Main.qml` already hosts a second
+   top-level `Window` (Reconstruction) in the same QML engine, which is the pattern to follow.
+   Mesh input reuses the native importer (`af_mesh_import`: OBJ, STL, PLY, units, Y-up).
+2. **Graph SCPs in the workspace.** Add graph SCPs directly to the document. The attachment
+   framework is unchanged at this stage: graph SCPs take part through their surface, like any
+   other SCP.
+3. **Graph attachment, and the graph SCP as the only SCP.** Add graph-to-graph attachment to the
+   framework and remove every other way to create an SCP (`IMPORTED`, `LOFT`, `BODY`,
+   `SEGMENT_CHAIN` primitives today).
+4. **Fast guide-surface update through graph attachment.** Use the shared graph deformation to make
+   guide updates fast (hypotheses under "Earlier feasibility review").
+
+Observed property that shapes milestones 2 and 3: the SCP surface topology does not depend on the
+graph. Changing the detail level, pins, removes or merges changes only vertex positions (the
+skinning is rebuilt on the same triangles). Existing surface bindings therefore stay valid across
+graph-structure changes. Only a change of the surface resolution itself changes topology.
+
+### Contract conflicts
+
+D2–D4 are resolved for milestone 1 by the specification; D1 stays open for milestone 3.
+
+- **D1, structure changes vs the topology lock (milestone 3).** [primitives_012.md §4.1](../primitives_012.md)
+  disables topology-changing edits while an SCP has children or incoming surface attachments, and
+  excludes automatic remapping through 1.0. The prototype instead:
+  - re-projects graph joints automatically when the graph structure changes
+  - recaptures surface bindings when the simplified surface changes
+
+  For graph attachments the remap is deterministic: re-project the captured rest joint onto the new
+  graph. Recommendation:
+  - allow graph-structure changes for graph-only dependents, re-projecting them
+  - keep the existing lock for surface dependents (Fibers, Anchors, VCP constraints, surface-mode
+    children), which applies only to surface-resolution changes: graph-structure changes keep the
+    surface topology (see "Milestones")
+- **D2, plane representation. Resolved for milestone 1:** a free per-bone plane (point and
+  normal in bone-local coordinates) stored in the graph SCP file. The relation to the document
+  contract below is decided in milestone 2. Original analysis: `MirrorRule` and `SymmetricHalf`
+  ([core/mirroring.py](../../src/anthroforge/core/mirroring.py)) support only a document X/Y/Z
+  plane plus a shift. The 0.3.5 contract ([specification_035.md](../specification_035.md) §1)
+  excludes rotated planes. The user asked to "adjust the plane". Recommendation:
+  - v1 uses `SymmetricHalf` (axis + shift), defaulting to one shared body midline plane
+  - a tilted per-bone plane needs a contract extension, because 0.3.5 mirror instances must stay
+    strict reflections through one plane
+
+  Evidence: the forced X = 0 plane gives a mirror residual only 0.15–0.5 mm worse than each bone's
+  best-fit plane (table below).
+- **D3, persistence. Resolved:** specification §8 (raw graph, rules, edits, built results; open
+  never re-runs MCS; only weights are recomputed). Original analysis: store the graph as authored SCP data and never re-run MCS on open:
+  - raw graph (nodes, edges, node↔vertex correspondence)
+  - detail level and pin/remove/merge rules
+  - control edits
+  - mirror settings
+
+  MCS output depends on floating-point order, so it is not a reproducible derived value. This is a
+  project-schema change.
+- **D4, MCS implementation. Resolved:** native C++ port of the prototype MCS. Original
+  analysis: port the prototype's own MCS (plain code, no dependency) to native
+  C++. CGAL's `Mean_curvature_flow_skeletonization` is GPL or commercial; check the licence before
+  using it.
+
+### Where it fits on `main`
+
+- **Attachment kind.** [core/entities.py](../../src/anthroforge/core/entities.py) `Attachment`
+  allows:
+  - `parent_mode`: `SURFACE_NEAREST`, `OBJECT_ORIGIN`
+  - `child_mode`: `FACE_CENTER`, `VERTEX_NEAREST`, `OBJECT_ORIGIN`
+
+  Add `GRAPH` to both. `OBJECT_ORIGIN` is already a frame-only parent mode with no surface query;
+  `GRAPH` is the same idea with indexed graph frames.
+- **Actor-independent propagation.**
+  [core/attachment_graph.py](../../src/anthroforge/core/attachment_graph.py) has
+  `Source`/`Consumer`/`PointSum`, dependency waves and
+  `FrameRule {ORIGIN, HINT, FLOW, EDGE, EDGE_FLOW, SMOOTH_EDGE}`. Add `FrameRule.GRAPH`.
+- **Native kernel.** [native/attachment_math/operations.hpp](../../native/attachment_math/operations.hpp)
+  `resolve()` builds a `Support {position, axes}` per frame rule (`op[3]`), and `place()` applies
+  the 28-double record:
+  - parent triangle 0–2
+  - barycentric 3–5
+  - flow 6–11
+  - hint 12
+  - offset 15
+  - child origin 18
+  - child axes 21/24
+
+  A graph rule needs a new source buffer of per-sample graph frames, and a child-side graph frame
+  (see the math below).
+
+  [native/attachment_math/README.md](../../native/attachment_math/README.md) describes the CPU/CUDA
+  tables and retained plans.
+- **Mirroring.** The [0.3.5 contract](../specification_035.md) and
+  [architecture §0.3.5](../architecture.md):
+  - Source-linked mirror instances are strict reflections with no second solver. A bilateral pair
+    (left/right hip) stays a mirror instance of the source bone, as in the prototype.
+  - `SymmetricHalf` and [application/symmetric_paths.py](../../src/anthroforge/application/symmetric_paths.py)
+    already implement "author one half, generate the reflected half read-only" for curves. Mirror
+    half of a bone and graph mirroring follow the same pattern for meshes and graphs.
+- **Imported meshes.** [primitives_012.md §2.4](../primitives_012.md): the source mesh stays
+  unchanged and evaluation determines its shape. So mirror half of a bone must be a
+  non-destructive construction step, not an edit of the source mesh.
+- **Guide-update context.** The earlier feasibility review is summarised below; see also
+  [guided-surface-update-optimization.md](guided-surface-update-optimization.md) and
+  [guided-surface-scp-profile-results.md](guided-surface-scp-profile-results.md) on `main`.
+
+### Earlier feasibility review (code read on `main` 0.4.9, no changes made)
+
+There is no hard blocker:
+- **Pose slots.** The native kernel works on generic 4×4 pose slots, so graph frames can be extra
+  slots that the SCP writes.
+- **Graph-shaped primitives.** Most primitives are already graph-shaped (`SEGMENT_CHAIN`, `BODY`
+  and `LOFT` are curve- or chain-based). Only imported meshes need MCS.
+
+Design rule: bind to graph *samples* (branch, arc length s, local offset), not only discrete
+nodes. Node-only frames give lever-arm errors when a branch bends between nodes.
+
+Expected effect on fast guide update. These are hypotheses to measure, not results:
+- **Enclosure is preserved by construction.** The bone, its children and the guide move under one
+  continuous deformation, so crossings are needed only at joints where several SCP fields blend.
+- **Captures survive topology changes.** They are keyed by graph identity, not SCP mesh topology.
+- **Child placement can run early.** It can run on graph frames before any mesh is regenerated.
+
+What it will not fix:
+- **Enclosure replay.** The measured 165 s sternum edit is mostly ordered enclosure replay, which
+  the separate construction-vs-resolution trigger split addresses.
+- **Geodesic jobs.** Exact geodesic jobs stay.
+- **Audits.** An audit is still required in joint regions.
+
+Risks:
+- **Persistent node IDs.** Topology changes need persistent node IDs; pruning merges already record
+  absorption.
+- **No twist.** Twist is missing.
+- **Flat bones.** They need anisotropic section scale.
+- **Other deformers.** Hook, Lattice, Thickness and boolean edits are outside the shared
+  deformation.
+- **Reflected frames.** They need a handedness check.
+
+## Current state
+
+### Milestone 1 implementation progress
+
+**1. Native MCS extraction: done, not committed.**
+- Native code:
+  - `native/src/skeleton.hpp` (settings, raw graph, `version = 1`)
+  - `skeleton_math.hpp` (vector helpers)
+  - `skeleton_poles.cpp` (input validation, k-d tree, shrinking-ball poles)
+  - `skeleton_flow.hpp/.cpp` (flow state and connectivity surgery)
+  - `skeleton_contract.cpp` (cotangent Laplacian and PCG contraction step)
+  - `skeleton_meso.cpp` (meso-skeleton to curve graph, `extract`)
+  - `skeleton_api.cpp` with the C API in `native/include/anthroforge/skeleton.h`
+  - build in `native/skeleton.cmake`
+- Python: `src/anthroforge/native/skeleton.py` (`extract`, `default_settings`, `RawGraph`),
+  registered in `GeometryEngine._skeleton_signatures`.
+- Tests: `native/tests/skeleton_test.cpp` (ctest `native_skeleton`) and
+  `tests/test_native_skeleton.py`. Both check a capsule (axial tree; every input vertex owned
+  by exactly one node), determinism, rejection of open and inverted meshes, and settings.
+- **A faithful port, not a re-implementation.** It keeps the prototype's order of operations so
+  results match bit for bit:
+  - insertion-ordered vertex-face sets and edge lists
+  - stable sorts
+  - per-row Laplacian summation order
+  - the same matrix-free PCG
+  - `length()` reproducing V8's `Math.hypot` (max-normalised Kahan sum)
+
+  A faster solver (for example a sparse Cholesky factorisation) would change the bits, so the
+  prototype graphs would no longer serve as references.
+- Input contract: a closed, consistently oriented, outward-facing triangle mesh. Violations are
+  reported, not repaired; repair belongs to the Preparation stage.
+- **Evidence (2026-12-07, Release, clang-cl):** on the seven BodyParts3D bones, with the welded
+  meshes the prototype feeds to `MCS`, native and JS give identical iterations, edges and
+  correspondence, and node positions differ by exactly 0.
+
+  | Bone | Vertices | Iterations | Nodes | JS (Node 22) | Native |
+  |---|---|---|---|---|---|
+  | Sacrum | 4,486 | 101 | 404 | 5,180 ms | 1,685 ms |
+  | L5 | 4,500 | 122 | 257 | 3,418 ms | 1,082 ms |
+  | L4 | 4,500 | 111 | 318 | 4,459 ms | 1,461 ms |
+  | L3 | 4,500 | 106 | 262 | 3,659 ms | 1,174 ms |
+  | L2 | 3,473 | 163 | 316 | 4,898 ms | 1,603 ms |
+  | L1 | 4,499 | 152 | 264 | 3,959 ms | 1,271 ms |
+  | Right hip | 4,858 | 45 | 284 | 2,883 ms | 952 ms |
+
+  Every bone meets the ≤ 2 s target (specification §10), but the sacrum is within 0.32 s of
+  it. Time grows with the iteration count. Any speed-up must keep the result bit-identical,
+  or the reference graphs must be re-reviewed.
+
+### Prototype, which is the reference implementation
+
+Location: `E:\development\anthroforge\build\bone-graph-editor\`. **It is gitignored and on no
+branch.** Treat it as a reference to port, not code to copy. It breaks the repository's 15-line
+function rule and uses three.js and browser globals.
+
+| File | Contents |
+|---|---|
+| `skel.js` | Mesh utilities, shrinking-ball poles, the MCS flow (`MCS`), raw graph (`mesoToGraph`), pruning hierarchy (`prepareGraph`, `pruneOrder`, `buildAtLevel`), graph skinning (`SkelModel`), Taubin smoothing + meshoptimizer simplification. Runs in Node. |
+| `attach.js` | Attachment math: AnthroForge-faithful SURFACE and OBJECT_ORIGIN capture/place, and the GRAPH capture/place. Runs in Node. |
+| `assembly.html`, `assembly.js`, `style.css` | Multi-bone editor: sacrum, L5–L1, right hip and its mirror instance; mode switch GRAPH/SURFACE/ORIGIN; seat-error table; detail and triangle sliders; demo edits; undo. `window.asm.tick()` steps it when the pane is hidden. |
+| `index.html`, `app.js`, `pelvis.js`, `hip.json` | Single-bone editor: live MCS on the right hip, importance-ranked detail slider, pin/remove/merge, node editing, export; pelvis mirror and sexual-dimorphism demo. |
+| `tools/test_attach.mjs` | Node checks of `attach.js` on the real sacrum and L5. |
+| `tools/decimate.py`, `tools/graphs.mjs`, `tools/check_joints.mjs` | Data preparation: quadric decimation to about 9,000 faces, MCS per bone, joint gap checks. |
+| `data/*.stl`, `data/bones/*.json`, `assembly.json` | BodyParts3D meshes (CC BY-SA 2.1 Japan; keep the credit). Not for commits. |
+
+Run it:
+```powershell
+python -m http.server 8766 --bind 127.0.0.1 --directory build/bone-graph-editor
+```
+Then open `/assembly.html` or `/index.html`. To run the tests:
+```powershell
+cd build/bone-graph-editor; node tools/test_attach.mjs
+```
+
+### Graph extraction pipeline (prototype)
+
+1. **MCS** (Tagliasacchi et al. 2012). Per iteration it minimises
+   `wL‖Lx‖² + wH‖x − x_t‖² + wM‖x − pole‖²` with cotangent weights clamped to [0, 20], then:
+   - collapses edges shorter than 0.004 × diagonal
+   - splits obtuse angles over 110°
+   - fixes degenerate vertices
+
+   The poles are shrinking-ball medial points. Defaults: `wL 1, wH 0.1, wM 0.2, wFix 1e3`;
+   stop when the relative area change is below 1e-4 or after 300 iterations. In Node 22 the JS
+   version takes 2.9 s for the 4,858-vertex hip (45 steps); the native port takes 0.95 s. It
+   needs a closed manifold mesh.
+2. **`mesoToGraph`** collapses the remaining triangles into a curve graph. Each node keeps its
+   correspondence (`corr`), the original vertices it absorbed.
+3. **`prepareGraph`** contracts edges shorter than 0.006 × diagonal. Node radius = mean distance
+   to its `corr` vertices.
+4. **Importance-ranked pruning** (`pruneOrder`/`buildAtLevel`). End branches are removed least
+   important first. Score options:
+   - length ÷ base thickness (default)
+   - share of surface
+
+   The detail threshold defaults to 3 (that is, 3× thickness). Junctions joined by a chain shorter
+   than 2× local thickness are merged ("tidy"). Loops are never pruned. User rules:
+   - `protect` (pin a tip)
+   - `suppress` (remove a branch)
+   - `collapse` (merge junctions)
+5. **Branches** are smoothed (6 passes) and resampled every 0.012 × diagonal. Controls:
+   - end and junction keys
+   - mid handles every 0.09 × diagonal along each branch
+6. **Graph skinning** (`SkelModel`):
+   - Each control carries a displacement `d` and a cross-section `scale`.
+   - Per sample, `d` and `scale` are smoothstep-interpolated along the branch. This gives the
+     deformed point `cp`, the rotation `R` = minimal rotation from the rest tangent to the deformed
+     tangent (no twist), and the scale `sc`.
+   - Each vertex is anchored at (branch, s) and blended over samples with Gaussian weights of
+     graph-geodesic distance (σ = 0.035 × diagonal, cut-off 3σ).
+   - Deformed vertex: `x' = Σ w · (cp + R·(sc·radial(x − c) + along(x − c)))`, where the along
+     part is the component on the rest tangent `t` and the radial part is the remainder.
+7. **Simplified surface:** Taubin smoothing (12 iterations) + meshoptimizer to about 1,500 faces.
+   It carries the edits and the surface-mode bindings.
+
+### Graph-to-graph attachment (prototype; validated)
+
+Capture happens at rest. All bones share the BodyParts3D body frame, so rest world matrices are
+identity.
+- **Child anchor:** the AnthroForge `FACE_CENTER` rule, i.e. the child face centre nearest the
+  parent surface, or a locked face (`face_lock`).
+- **Joint point:** `J = midpoint(anchor, nearest parent-surface point)`.
+- **Graph points:**
+  - `atP = nearestOnGraph(parent rest branches, J)`
+  - `atC = nearestOnGraph(child rest branches, J)`
+
+  Each is `{branch, s}` in that bone's local frame.
+- **Record:** `{J_p = J in parent local, J_c = J in child local, atP, atC, rRel = Rp_restᵀ·Rc_rest}`.
+
+Frame at `(b, s)`:
+- Interpolate the two neighbouring samples: lerp `c`, `cp`, `sc`; normalise the lerped `t`;
+  nlerp `R` as quaternions.
+- `carry(f, x) = f.cp + f.R·(f.sc·(v − (v·t)t) + (v·t)t)`, with `v = x − f.c`.
+
+Placement, with `fp = parentFrame(atP)` and `fc = childFrame(atC)`:
+```
+Rc = rot(Mp) · fp.R · rRel · fc.Rᵀ        (follow rotation; otherwise Rc = rest rotation)
+tc = Mp · carry(fp, J_p) − Rc · carry(fc, J_c)
+Mc = [Rc | tc]
+```
+- Parent graph edits move `J` through the parent frame.
+- Edits to the child's own graph move the child so that its own frame still delivers `J` to the
+  same place.
+- No surface is read after capture.
+
+Structure changes (detail level, pins, merges): re-project the captured rest joint (`atP`/`atC` ←
+`nearestOnGraph` of `J_p`/`J_c` on the new graph). Edits move to the new graph as follows:
+- **New skeleton:** each new control samples the deformation of the graph the edits were authored
+  on, at its rest position: `d = carry(f_old, p) − p`, `scale = f_old.sc`. The authored field is
+  kept until the next edit, so coarse-and-back round trips are lossless.
+- **Same skeleton, new surface simplification:** copy edits by index.
+
+Mirror instances (left hip):
+- Geometry is the reflection `S = diag(−1, 1, 1)` about X = 0, with flipped winding.
+- Frames are reflected: `c, cp → S·c`; `t → S·t`; `R → S R S`; `sc` unchanged.
+
+The minimal-rotation frame commutes with reflection, so mirrored graphs produce mirrored frames
+automatically.
+
+Surface and origin modes in `attach.js` are faithful ports of the AnthroForge record:
+- `axes = basis(Rp·hint, current face normal)`
+- `position = bary + axes·offset`
+- `Rc = axes·Lᵀ`
+- `t = position − Rc·origin`
+
+Assembly tree:
+- L5 on the sacrum, L4 on L5, …, L1 on L2. Vertebrae use a locked inferior endplate face,
+  because the nearest-face rule picks facet joints.
+- Both hip bones on the sacrum at the sacroiliac joints; the left hip is a mirror instance.
+
+### Evidence (prototype, 2026-12-07)
+
+**Seat error** is the signed gap from the child's contact point (skinned by the child's graph) to
+the parent's current surface, minus the rest gap, in mm. It applies to every mode.
+
+| Edit on parent | Graph↔graph | Surface | Origin |
+|---|---|---|---|
+| Sacrum bent forward | ≤ 0.5 | 0 | 2–9 |
+| Sacrum bent sideways | ≤ 0.9 | 0 | 2–17 |
+| Sacrum taller | ≤ 0.4 | 0 | 11–14 |
+| Sacrum ×1.25 cross-sections | ≤ 2.7 | 0 | ~3 |
+| Sacrum bent, detail level swept 0→1000 | ≤ 0.5 at every level | 0 | 1–9 |
+
+- **Surface mode is 0 by construction**: it slides on the parent surface. Its weakness is edits to
+  the child's own graph, which it ignores:
+  - L5 ×1.25: Graph +1.7, Surface −3.1
+  - L4 taller: Graph 0, Surface +2.5
+  - right hip bent sideways: Graph −4.4, Surface +9.5
+- **Rotation also differs.** With the sacrum bent, the spine tilts 7.1° in Graph mode and 2.8° in
+  Surface mode, where it leans sideways with the endplate triangle.
+- **Lumbar chain:** L5–L1 move as one rigid unit.
+- **Mirror:** the mirrored left hip follows right-hip edits (−0.2 to −0.6 mm).
+- **Metric sensitivity:** the seat metric reads the parent's simplified surface. Changing its
+  resolution moves the readings by a few mm (the right hip's −4.4 read +0.7 with the sacrum at
+  3,000 faces), so compare modes at one resolution. All numbers here use the default 1,500 faces.
+- **Round trip:** the detail round trip drifts by at most 0.03 mm on a 25 mm edit.
+- **Node test:** `tools/test_attach.mjs` passes its exact invariants (to 1e-6), in all three modes
+  unless noted:
+  - rest = identity
+  - a rigid parent motion moves the child rigidly
+  - translating every parent node by v moves the child by v in Graph and Surface modes
+  - translating every node of the child's own graph by v moves the child by −v in Graph mode only
+
+**Asymmetry** (mirror plane fitted per bone by reflection + ICP; mean / max distance of the
+reflection, in mm):
+
+| Bone | Mesh | Raw MCS graph | Pruned graph (default detail) |
+|---|---|---|---|
+| Sacrum | 1.8 / 9.1 | 2.3 / 7.2 | 3.3 / 10.5; 12 branches; 2 of 5 junctions have a mirror partner |
+| L5 | 1.3 / 4.7 | 1.9 / 6.6 | 2 branches, one-sided |
+| L4 | 1.1 / 4.1 | 2.1 / 14.9 | 6 branches, max 23.6 |
+| L3 | 1.2 / 4.0 | 2.9 / 19.1 | 1 branch |
+| L2 | 1.3 / 4.5 | 3.0 / 18.3 | 4 branches, max 22.1 |
+| L1 | 1.1 / 4.5 | 2.5 / 16.2 | 3 branches, max 15.7 |
+
+Mirror residual with the plane forced to X = 0 instead of the per-bone fit: sacrum 1.98 vs 1.83,
+L5 1.57 vs 1.26, L4 1.29 vs 1.13, L3 1.41 vs 1.16, L2 1.53 vs 1.25, L1 1.63 vs 1.11.
+
+Causes, largest first:
+1. **Greedy pruning and junction merging** remove or merge one item at a time, so mirrored twins
+   straddle the threshold, and merge order decides where hubs land. The sacrum's 8 loops (sacral
+   foramina) end up on 5 lopsided hubs.
+2. **The MCS flow** applies sequential collapses, so small differences grow.
+3. **The data:** BodyParts3D is one person, with 1–2 mm of genuine asymmetry.
+
+Conclusion: MCS alone cannot guarantee symmetry, even on a symmetric mesh. The guarantee must come
+from building the graph with mirror pairs and keeping pairs through every later step.
+
+### Symmetry design (not prototyped)
+
+Plane:
+- **Default:** one body midline plane shared by midline bones and bilateral pairs
+  (`SymmetricHalf`/`MirrorRule`, X + shift).
+- **UI:** auto-fit as the start value, a gizmo to adjust it, a live mirror residual, an overlay of
+  the reflected mesh, and a left/right source-side choice. Tilt is subject to D2.
+- **The guarantee comes from the construction, not the plane:** any plane yields an exactly
+  symmetric graph. The plane only decides how well that graph fits the real bone.
+
+**A. Mirror half of a bone.** A non-destructive construction on the imported mesh, with inputs
+(source mesh, plane, kept side):
+- cut triangles at the plane
+- discard the other side
+- reflect the kept half with flipped winding
+- weld the seam vertices, snapped exactly onto the plane
+- validate that the result is closed and manifold before MCS (MCS requires it)
+
+Changing the plane or side is a construction change: rebuild the graph and reset later stages
+(specification §3); in milestone 3 also re-project graph joints and keep the surface-dependent
+lock (D1). On its own, A gives a
+nearly but not exactly symmetric MCS graph.
+
+**B. Mirror the graph (guarantee, plus mirrored editing).** Works with or without A:
+1. **Build a symmetric raw graph.** Take the full-detail raw graph:
+   - keep the source half plus the midline
+   - split edges that cross the plane with a node on the plane
+   - snap nodes within ε of the plane onto it; suggested ε = min(0.25 × node radius,
+     0.005 × diagonal)
+   - drop the other half, reflect the kept half, and merge the self-paired midline nodes
+
+   This yields the mirror map `m(v)`.
+2. **Correspondence.** A vertex on the mirrored side is reflected; the nearest source-side vertex's
+   node, through `m`, becomes its node. Use the mean of each pair's radii.
+3. **Pair-aware pruning.**
+   - Score a mirror pair as one unit with the pair mean; leaves on the plane are scored alone.
+   - Remove both twins in one step.
+   - Expand pins, removes and merges to pairs.
+   - Merge junction pairs together; place merged midline junctions on the plane.
+4. **Self-mirrored branches.** Their resampling must be symmetric (sample one half and reflect).
+   Mirrored branches have equal lengths, so their controls pair by (branch pair, s).
+5. **Control pairs and mirrored editing.**
+   - **On by default with graph mirroring:** an edit to control `i` writes `m(i)` with `S·d` and
+     the same scale.
+   - **Midline controls** lose the plane-normal component of `d`.
+   - **One-sided edits** are a deliberate, explicit option. Structure symmetry stays guaranteed;
+     shape symmetry holds only while mirrored editing is on.
+6. **Frames.** Mirrored samples produce `S R S` frames automatically, with no special casing.
+
+Bilateral children of a symmetric parent (left and right hips on the sacrum) stay 0.3.5 mirror
+instances, with no independent capture. Their joints sit at mirrored graph addresses.
+
+**C. Bilateral pairs across bones** (left/right hip) use the existing source-linked mirror
+instance. With mirrored graphs, a left hip could later become an independent bone whose graph is
+the mirror of the right one. That is out of scope here.
+
+### Limitations and deferred items
+
+1. **No twist:** frames use the minimal rotation of the tangent, so axial twist is not transmitted.
+2. **Joint frame from a short branch tangent:** lifting an L4 mid-handle 5 mm swings L4 by 31°
+   while the joints stay put. Deferred fix: build the joint frame from the lever arm (graph point →
+   joint) with the branch tangent as the secondary axis.
+3. **Single-frame joint vs blended skinning:** under radial scaling the joint, carried by one
+   frame, and the surface, blended over several frames, disagree by 2–5 mm. Rejected fix: blend
+   the joint like a surface point, which would stop it being a graph-node frame.
+4. **No explicit joint gap/angle:** disc spacing changes only through cross-section scale (L4 body
+   handle ×1.3 → spacing 31.7 → 36.8 mm, L3 up 5.1 mm). Moving a handle does not change spacing,
+   because both joints of a vertebra attach to nearly the same graph point. Future: per-joint
+   gap/angle transform `Mc = Mp·Fp·Joint(gap, angles)·Fcᵀ`; a disc VCP can later fill the gap.
+5. **Rest-pose capture only:** the endplate lock is a BodyParts3D-specific heuristic (−y anterior,
+   +z superior). In-app, use `face_lock` or let the user pick the joint.
+6. **Single tree:** the SCP hierarchy is one tree, so closed loops such as the pubic symphysis are
+   not modelled.
+7. **Flat bones** (ilium, scapula, sternum) give fans of branches. They need anisotropic section
+   scale, and eventually a medial-surface primitive (sphere-meshes / Q-MAT).
+8. **Linear blending pinches under large bends:** dual-quaternion blending is the upgrade.
+9. **Out-of-graph deformers** (Hook, Lattice, Thickness, boolean unite) do not take part in the
+   shared deformation.
+10. **Input meshes** must be closed and manifold. VTK `decimate_pro` produced non-manifold edges,
+    so the prototype uses quadric decimation with volume preservation.
+
+### Rejected approaches (keep the reasons)
+
+- **Graph mode that skinned the child's contact point on both graphs:** it is surface-based on the
+  child side. Rejected by the user in favour of graph-to-graph.
+- **Tuning MCS weights to shape the graph:** the weights control the flow, not the graph.
+  Superseded by importance-ranked pruning and direct graph rules.
+- **Copying edits to the nearest old control (within 3% of the diagonal) after a structure
+  change:** unmatched controls lost their edits and the shape tore; joint error reached −31 mm at
+  detail 200. Replaced by field sampling.
+- **Re-sampling from the latest (possibly coarse) graph:** lossy round trips. Replaced by keeping
+  the authored field until the next edit.
+- **Field-sampling edit transfer in the application:** works in the prototype, but the user chose
+  a simpler, predictable rule for the app: a graph change warns and resets shape edits
+  (specification §3). The prototype method stays here as evidence.
+- **Relying on a symmetric mesh for a symmetric graph:** insufficient; see the causes above.
+
+## Verification
+
+All prototype checks ran on Windows 11 in the desktop app's browser pane (Chromium) and Node,
+against the files in `build/bone-graph-editor` as of 2026-12-07:
+- `node tools/test_attach.mjs`: all exact invariants pass.
+- Browser, `assembly.html`: loads with no console errors; all 8 bones seated. The tables above were
+  measured through `window.asm` after demo edits, detail sweeps and surface-triangle changes.
+- Asymmetry tables: disposable scripts (reflection + ICP with scipy) in the session scratchpad,
+  since deleted. To reproduce: reflect the vertices, align the reflection to the mesh with rigid
+  ICP, and query nearest distances for the mesh and for the graph sampled every 1 mm.
+- Native MCS (2026-12-07):
+  - `ctest -R "native_skeleton|native_contract"` passes.
+  - `pytest tests/test_native_skeleton.py tests/test_native.py`: 10 passed.
+  - clang-tidy `readability-function-size` (15 lines) is clean on the new sources.
+  - The JS-versus-native comparison scripts were disposable, in the session scratchpad. To
+    reproduce:
+    1. In Node, run `weld`, `computePoles`, `MCS` and `mesoToGraph` on each
+       `data/bones/*.json`, as `tools/graphs.mjs` does, and write V, F and the graph at full
+       precision.
+    2. Call `af_skeleton_extract` on the same V and F.
+    3. Compare edges, correspondence and node positions exactly.
+- Not run yet: the full `tools/check.ps1` gate, any GUI test, any packaging.
+
+## Next actions and blockers
+
+1. **Done 2026-12-07:** the user approved [specification_050.md](../specification_050.md).
+2. **Milestone 1, SCP graph editor** (native MCS done; next items in order):
+   - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
+   - graph pipeline port:
+     - `prepareGraph` (tiny-edge contraction, node radii)
+     - importance-ranked pruning with protect / suppress / collapse
+     - `branchesFromG`
+     - controls
+     - JS-reference comparison like the MCS one
+   - graph skinning (`SkelModel` port), matching the JS reference within 1e-6
+   - Preparation stage: import through `af_mesh_import`, source identity, repair with a report,
+     reduction to the working resolution
+   - mirror plane fit, mirror half (A), graph mirroring with mirrored editing (B)
+   - the graph SCP file (specification §8) with codec and round-trip tests
+   - shared application operations and editor-local undo
+   - the editor window (after the design review)
+   - the test-inventory fetch script (specification §10); downloading needs the user's approval
+3. **Milestone 2, graph SCPs in the workspace:**
+   - a graph-driven SCP kind whose evaluated geometry is the graph-deformed surface
+   - creation from a milestone 1 result, and reopening the editor on an existing graph SCP
+   - existing surface attachments unchanged; mirror instances of graph SCPs (D2)
+4. **Milestone 3, graph attachment and removal of the other SCP kinds:**
+   - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
+   - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source
+     buffer and a child-graph frame input; per-sample graph frames published before mesh
+     regeneration
+   - re-projection on structure change (D1); CPU and CUDA parity tests against the
+     `tools/test_attach.mjs` invariants
+   - removal of the other SCP creation paths, with a decision on existing projects, Shortcuts and
+     Parametric drivers on primitive parameters, Hook/Lattice deformers, and skeleton templates
+
+   A possible record layout inside the existing 28 doubles:
+   - 0–2 parent address (branch, sample, u)
+   - 3–5 `J_p`
+   - 6–8 child address
+   - 9–11 `J_c`
+   - 12–15 `rRel` quaternion
+   - the rest reserved and zero
+5. **Milestone 4, fast guide update:** transport the guide with the graph deformation on the
+   58-SCP fixture with the same sternum and humerus edits; compare crossings before correction,
+   the size of the correction region and the time against the current path.
+6. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
+   acceptance numbers in the app.
+
+## Recovery inputs
+
+- **Prototype:** `E:\development\anthroforge\build\bone-graph-editor\` (untracked; only on this
+  machine). If it must survive cleanup, copy the source files (not `data/`, `hip.json` or
+  `assembly.json`) to a versioned experiment folder.
+- **Data:** BodyParts3D STLs FMA16202 (sacrum), FMA13072–13076 (L1–L5), FMA16586 (right hip),
+  CC BY-SA 2.1 Japan:
+  - [GitHub mirror](https://github.com/Kevin-Mattheus-Moerman/BodyParts3D)
+  - [BodyParts3D download page](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html)
+
+  Regenerate with:
+  ```powershell
+  .venv/Scripts/python -I build/bone-graph-editor/tools/decimate.py build/bone-graph-editor/data build/bone-graph-editor/data/bones
+  ```
+  It needs pyvista. Then run `node tools/graphs.mjs` from `build/bone-graph-editor`.
+- **References:**
+  - Tagliasacchi, Alhashim, Olson, Zhang, *Mean Curvature Skeletons* (SGP 2012)
+  - Au et al., *Skeleton Extraction by Mesh Contraction* (SIGGRAPH 2008)
+  - Mitra, Guibas, Pauly, [*Symmetrization*](https://infoscience.epfl.ch/record/149327/files/mitra_2007_SYM.pdf) (SIGGRAPH 2007)
+  - Zheng et al., [*Skeleton-Intrinsic Symmetrization of Shapes*](https://diglib.eg.org/handle/10.1111/cgf12559) (CGF 2015)
+  - Giesen et al., *Scale Axis Transform* (2009), on thickness-relative pruning
+  - Thiery et al., *Sphere-Meshes* (2013), and Li et al., *Q-MAT* (2015), for flat bones
+
+The containing Git commit identifies this checkpoint. Inspect branch history and remote
+reachability to determine which checkpoint is pushed; do not predict this commit's hash
+or assert its future push succeeded. Update this note together with the described code.

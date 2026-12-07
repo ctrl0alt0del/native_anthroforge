@@ -8,10 +8,10 @@ automatic prerequisite repair, builder-owned pending/applied settings and shared
 coordinator ownership. Its diagrams and acceptance matrix preserve the distinction
 between agreed behavior and currently available implementation.
 
-The [0.5.0 Muscle Paint specification](docs/specification_050.md) is **confirmed, not
-implemented**. It adds area/direction painting that explicitly creates editable Fibers and
+The [Muscle Paint specification](docs/specification_muscle_paint.md) is **confirmed, not
+implemented, and postponed** (no assigned release version). It adds area/direction painting that explicitly creates editable Fibers and
 Membranes; it is distinct from existing tissue/skin weight painting. The
-[method research](docs/muscle_paint_050_research.md) covers the fourteen identified method
+[method research](docs/muscle_paint_research.md) covers the fourteen identified method
 questions, inventories reusable addon algorithms and records concrete integration gaps and
 approaches, without claiming qualification or changing existing computations.
 

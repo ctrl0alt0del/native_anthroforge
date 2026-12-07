@@ -1,236 +1,220 @@
-# AnthroForge 0.5.0 — Muscle Paint
+# AnthroForge 0.5.0 — SCP graph editor
 
-**Status: Confirmed product requirements — not implemented.**
-Consolidated 2026-10-29 from the Muscle Paint interview through Q45. This document
-defines behavior, not a qualified reconstruction algorithm or implementation plan.
-The workbench review on 2026-12-06 clarified tool feedback and superseded the
-earlier rules for closed paths and missed fit tolerances. Research and experimental
-algorithm choices must remain distinguishable from this contract.
+**Status: confirmed product requirements for milestone 1, awaiting final review; not
+implemented.** Consolidated on 2026-12-07 from the milestone 1 interview (Q1–Q50). Design
+evidence, the browser prototype and later milestones are in the
+[task record](tasks/graph-driven-scps.md). This document defines behavior. Numerical
+defaults that are not stated here come from the prototype and need qualification.
+Muscle Paint, previously planned for 0.5.0, is [postponed](specification_muscle_paint.md).
 
-## 1. Outcome and existing contracts
+## 1. Outcome and boundaries
 
-Users paint an intended muscle base over SCPs and gaps, then explicitly generate an
-editable Membrane made from attached Fibers. The result uses the existing
-[Curve/Fiber/Surface contract](specification_020.md),
-[Membrane and tissue contract](specification_022.md), attachment services and branch
-semantics. A branch means an actual existing surface branch, not another name for a
-stroke bundle. Painting does not create a Tissue automatically.
+Users turn one bone mesh into a **graph SCP**: a standalone file holding the mesh, a skeleton
+graph extracted by Mean Curvature Skeletons (MCS), and a surface that the graph deforms. The
+editor is an application window, not a standalone tool.
 
-The generated Fibers initially preserve the fitted painted shape using an authored
-curve engine. Generation does not run ROUTED automatically. Subsequent parent changes
-use ordinary attachment propagation; switching to ROUTED remains a separate explicit
-engine choice. No new attachment, routing, inflation or collision-repair behavior is
-implicitly authorized by this feature.
+Graph SCPs are the long-term representation of every SCP. Four milestones deliver them:
 
-The workflow must be available through shared application operations and desktop tools.
-Follow the [engineering guidelines](engineering_guidelines.md): native numerical work,
-existing transactions/coordinator/resource ownership, concise UI and functions of at
-most 15 physical lines. Algorithms, command names and numerical defaults require later
-design and qualification; this specification does not declare them implemented.
+1. **0.5.0, this document:** the SCP graph editor (mesh in, graph SCP file out).
+2. Graph SCPs in the workspace. The attachment framework is unchanged; graph SCPs attach by
+   their surface like any other SCP.
+3. Graph-to-graph attachment. The graph SCP becomes the only way to create and represent an
+   SCP.
+4. Fast guide-surface updates through graph attachment.
 
-## 2. Painting and fiber direction
+Out of scope for 0.5.0:
+- adding graph SCPs to a project, attachments, mirror instances of graph SCPs
+- sexual dimorphism, flat-bone extras (anisotropic section scale beyond §6, medial surfaces)
+- new branches or new routing, reconnecting or splitting graph edges
+- starting from an empty graph or a template
+- dual-quaternion blending, twist, joint gap/angle controls
 
-Two brush modes share one painting:
+Follow the [engineering guidelines](engineering_guidelines.md): native numerical work, shared
+application operations, functions of at most 15 physical lines.
 
-- **Directional:** stroke travel defines fiber flow; brush width establishes coverage.
-- **Perimeter:** painting adds coverage and erasing removes it without replacing the
-  established flow. This refines an area; users need not trace a closed outline.
+## 2. Window and file lifecycle
 
-Brush width is a physical model distance, independent of zoom, and adjustable during
-painting. The active painting/membrane is clearly identified; only one is edited at a time.
+- **Window.** The main menu opens the editor as a non-modal top-level window in the same
+  application and QML engine, like the Reconstruction window. One editor window at a time; the
+  main window stays usable.
+- **No project needed.** The editor works on its own files: **New from mesh**, **Open**,
+  **Save**, **Save As**. Closing the window or starting another file with unsaved changes asks
+  to save, discard or cancel.
+- **Shared operations.** Every editor action is a shared application operation with headless
+  access, so scripts and tests use the same rules as the window. QML holds no editing policy.
+- **Native computation.** MCS, graph preparation, pruning, skinning and surface reduction run
+  in native C++ from the start, off the UI thread. The JS prototype is the numerical reference.
 
-The first directional stroke establishes the main part. Further strokes extend that
-part, merge with compatible strokes, or form branches. Touching/overlapping strokes
-merge when they belong to the same physical sheet and their local directions align.
-Opposite drawing directions A→B and B→A count as aligned. Screen overlap alone is
-insufficient. Crossing directions remain distinct; **Keep Separate** overrides merging.
-Merging preserves the ability to undo each original stroke individually.
+## 3. Stages
 
-An existing directional stroke can be selected and its direction redrawn while
-retaining perimeter refinements. Redrawing interior flow preserves the attachment
-strips; relocating attachment regions is deliberate. Perimeter edits at a start/end
-can trim or widen its attachment strip and show the resulting attachment proposals.
+Work proceeds through three ordered stages: **Preparation → Graph → Shape**.
 
-## 3. Branches and closed paths
+- Each stage's result is an input of the next.
+- A change in an earlier stage that would invalidate later work first warns the user and names
+  what will be reset. On confirmation the later stages are reset to their defaults, not
+  transferred. Example: changing the graph after shape edits resets the shape edits.
+- The change and its reset are one undo step.
+- This stage rule is SCP-wide and will govern graph SCPs in later milestones too.
 
-A stroke starting inside the main area and leaving it, or the reverse gesture, can
-propose a branch connection at the main boundary. Users need not click an exact
-boundary point. Use explicit junction identities and the existing root constraints.
-Ambiguous proposals, such as crossing the entire main area or meeting multiple roots,
-are highlighted for direct viewport choice before generation.
+## 4. Preparation stage
 
-Reject closed Muscle Paint paths, including unbranched loops, with a message that
-identifies the closed stroke and asks the user to open it. Preserve the draft for
-correction. Ordinary closed Curves remain supported. Nested branches, closed
-branching and overlapping root intervals are also unsupported.
+### 4.1 Input mesh
 
-Disconnected strokes block both Generate and Update. Do not silently omit strokes,
-create separate membranes, reinterpret unsupported topology or publish a mismatching
-shape. Unsupported regions and ambiguous connections must remain visible and actionable.
+- One file holds one bone. Input uses the native importer (OBJ, STL, PLY, with units and
+  Y-up conversion).
+- When the file holds several objects, the bone is identified by named objects or groups
+  first, and by connected pieces as the fallback. The chosen source identity is recorded (§8).
+- The source mesh is embedded in the graph SCP file and never modified.
+- MCS needs a **closed manifold** mesh. Preparation offers assisted repair and reports what it
+  changed or could not fix. A mesh that still fails stays in Preparation with the report.
+- The working mesh is reduced to a target of about 9,000 faces (user-adjustable) with a
+  volume-preserving quadric reduction that keeps it closed and manifold.
 
-## 4. SCP placement, gaps and depth
+### 4.2 Mirror plane
 
-Paint lands on visible eligible SCP surfaces. Users can rotate the camera and continue
-the same painting. Do not paint through to the back of a thin bone. The default target
-set is visible eligible SCPs; users can restrict painting to selected SCPs while other
-bones remain visible. Excluding a paint target does not exclude it from collision checks.
+Each bone has at most one mirror plane. Mirror half (§4.3) and graph mirroring (§5.3) share it.
 
-A stroke may cross several SCPs and unsupported gaps. Its contacts and drawn course
-define the initial shape, not continuous anatomical attachment to every covered bone.
-Across gaps, preserve the drawn course with a smooth depth connection between contacts.
+- **Free plane.** Start from an automatic fit (reflection plus rigid alignment). The user moves
+  and tilts it with a gizmo. Show the mirror residual live and an overlay of the reflected mesh.
+- **Stored explicitly** in bone-local coordinates (point and normal), never re-fitted on open.
+- **Source side.** The user chooses which side is authoritative. The default is the side with
+  the lower residual.
 
-While Paint mode is active, each separate unsupported span per branch has one visible
-depth control. Holding LMB on it and scrolling the mouse wheel adjusts the whole span's
-width smoothly, with supported ends fixed. Use the provisional span's local normal and
-display its direction. If a usable normal cannot be determined, explain the unavailable
-control instead of choosing an arbitrary direction. One hold-and-scroll gesture is one
-undo action. This geometric construction still requires experimental qualification.
+The free plane is a property of the graph SCP. How it relates to the document mirror contract
+(`SymmetricHalf`, axis plus shift) is decided in milestone 2.
 
-### Background-depth threshold
+### 4.3 Mirror half
 
-Provide an adjustable maximum depth behind the current painting layer, measured in
-model units along the viewing direction. The first valid contact establishes the layer.
-Follow a continuously curving support, but treat a sudden drop to a background bone
-visible through a gap as unsupported rather than painting into the gap.
+An optional, non-destructive construction on the working mesh: cut at the plane, keep the
+source side, reflect it with flipped winding, weld the seam onto the plane, and validate that
+the result is closed and manifold. The source mesh is unchanged. Turning mirror half on or off,
+or changing the plane or side, is a Preparation change (§3).
 
-Apply this rule across the entire brush footprint in both modes, not just its center.
-Zoom must not change the physical threshold. Changes affect subsequent paint only;
-previously captured strokes retain their positions.
+## 5. Graph stage
 
-A configurable modifier temporarily overrides the depth threshold and highlights the
-proposed target. Release restores the threshold. The override still respects the chosen
-target restrictions. A default threshold and an event-rate-independent layer-following
-rule remain to be designed and tested; no value or heuristic is approved here.
+### 5.1 Extraction
 
-## 5. Attachment regions
+- MCS runs on the prepared mesh and produces the raw graph, with each node's correspondence
+  (the working-mesh vertices it absorbed) and the MCS implementation version.
+- The raw graph is authored data once accepted. It is stored, and opening a file never re-runs
+  MCS (§8). Re-running extraction is an explicit Preparation-stage action.
 
-For open strokes, start/end regions define attachment **strips**, with generated Fiber
-endpoints distributed across them. A strip may span multiple SCPs; each endpoint binds
-to its appropriate surface. Do not force the whole strip onto one bone.
+### 5.2 Refinement (designer)
 
-Show proposed locations and targets and permit region adjustments. A missing valid end
-support leaves the painting unfinished. Highlight the affected end strip in the
-viewport and explain which attachment is required beside the tool's primary action.
-Branch roots use the existing shared-junction behavior.
+The designer refines the MCS graph; it never invents structure.
 
-Use the existing confirmed exterior-placement and retained-material-binding policies.
-Preview contacts and confirmed bindings remain distinct. Preserve current source roles,
-edit restrictions, attachment offsets and transaction semantics.
+- **Detail level:** importance-ranked pruning of end branches (default score: branch length
+  divided by base thickness; default threshold 3).
+- **Restore:** bring back a branch that MCS found and pruning removed (pin it).
+- **Delete:** remove a branch.
+- **Merge:** merge junctions.
+- **Move rest points:** move graph nodes in the rest pose.
 
-## 6. Generate, update and undo
+Reconnecting, splitting and adding new branches are out of scope (§1). Loops are never pruned.
 
-**Generate Membrane** creates the initial result; **Update Membrane** changes an existing
-one. Both are explicit actions. Strokes only edit the paint draft until that action;
-they do not repeatedly rebuild document construction. Do not add a mandatory separate
-Preview/Accept stage.
+### 5.3 Graph mirroring
 
-Keep Generate and Update in the same place in the active tool, with the current
-painting name and any next action beside the button. When generation succeeds, select
-the generated Membrane and offer **Create Tissue** as a separate action. Keep a visible
-way to exit the active tool and return focus to its entry point on exit.
+A separate control makes the graph exactly mirror-symmetric about the bone's plane. It works
+with or without mirror half.
 
-Each Generate or Update is one undo action:
+- The symmetric graph is built in mirror pairs from the source side plus the midline, and pairs
+  are kept through every later step: pair-aware pruning, restore, delete and merge apply to both
+  twins, and merged midline junctions lie on the plane.
+- **Mirrored editing** applies in both Graph and Shape modes: an edit to one control writes its
+  twin with the reflected value; midline controls lose the component normal to the plane.
+- Acceptance: topology and positions are exactly symmetric (to floating-point tolerance) at
+  every detail level and after every mirrored edit.
 
-- Undo Generate removes the Membrane and Fibers created by that generation, without
-  removing pre-existing construction.
-- Undo Update restores the preceding generated construction.
-- Neither operation undoes painting or clears stroke history. After undoing generation,
-  users can still undo individual strokes one by one.
-- Individual paint strokes and depth gestures remain undoable.
+## 6. Shape stage
 
-A structural failure retains the preceding valid output. Show the affected stroke
-or strip and the specific reason. When a structurally valid result is published with
-fit findings, show which targets it missed beside the new result.
-Use the existing coherent undo/lifecycle infrastructure; these requirements do not
-authorize competing histories or publication outside the coordinator.
+The graph is the bone's editing handle. Shape edits deform the rest graph's controls; the
+surface follows.
 
-## 7. Temporary paintings and their lifetime
+### 6.1 Control edits
 
-Provide a named **Paintings** list inside the tool, separate from scene objects. It
-includes unfinished drafts and drafts whose generated result was undone. Users can
-switch between paintings during the document session; selecting an associated Membrane
-can return to its painting. Only one painting is active.
+- **Move, rotate and scale** a node with one gizmo.
+- **Scale** in the gizmo is uniform, plus **width** and **thickness** in the node frame. There
+  is no scale along the branch.
+- **Rotation mode** is the user's choice per bone: **local** (the node rotates alone) or
+  **FK** (rotation carries the downstream part of the graph). FK uses one root per bone, chosen
+  automatically and changeable by the user, and is unavailable on parts of the graph inside a
+  loop.
+- Results are stored as plain per-control values (displacement, rotation, scales), whatever
+  mode produced them.
+- Control semantics are SCP-wide. Their presentation is designed with the UI documents (§9).
 
-Paint definitions are temporary and are **not saved in project files**. Generated
-Fibers/Membranes save normally. Do not introduce an extra warning about losing temporary
-or unapplied paint on document close/switch; retain ordinary unsaved-project behavior.
+### 6.2 Deformed surface
 
-| Event | Painting behavior |
-| --- | --- |
-| Shape/topology edit to a painted-on SCP | Discard the affected painting. |
-| Relative movement of painted supports | Discard the affected painting. |
-| Common rigid movement of the complete painted assembly | Preserve and move the painting coherently. |
-| Unrelated SCP edit; names, colors or visibility changes | Preserve painting. |
-| Manual construction/geometry/binding edit of generated Fibers or Membrane through ordinary tools | Discard its painting; keep the ordinary edit. |
-| Explicit ordinary deletion of the generated Membrane | Discard its painting; preserve normal source-curve deletion semantics. |
-| Undo Generate | Preserve painting and stroke history; remove newly generated construction. |
-| Successful Create Tissue from the Membrane | Discard its painting in 0.5.0. |
-| Explicit paint discard, document close or document switch | End the corresponding temporary painting. |
+- The surface is the working mesh deformed by graph skinning, then reduced to a user-set face
+  count with optional smoothing.
+- Skinning binds each vertex through its MCS correspondence and blends samples with Gaussian
+  weights of graph-geodesic distance (prototype defaults: σ = 0.035 × diagonal, cut-off 3σ),
+  with minimal-rotation frames (no twist).
+- Changing the surface face count or smoothing keeps shape edits.
 
-Discarding paint does not delete otherwise retained generated construction or stop its
-ordinary attachment propagation. Undoing the source/manual/deletion edit which discarded
-paint restores its associated temporary state within that document session. The precise
-resource/undo representation belongs to implementation design, not project persistence.
+## 7. Undo
 
-## 8. Approximation quality and findings
+The editor has its own history, separate from any project. Each user gesture is one undo
+step. Undo restores cached results instead of recomputing them. Stage resets (§3) are undoable.
 
-Choose a manageable Fiber count automatically, with accuracy controls and an optional
-count override. Respect painted coverage, 3D shape including gap depth, directional flow,
-narrow extensions and attachment regions. Small hand jitter may be smoothed only within
-the requested tolerance.
+## 8. Graph SCP file
 
-Keep spatial tolerance in app length units separate from angular fiber-direction
-tolerance. Show their mismatches separately. A chosen Fiber budget is not permission to
-silently relax either tolerance.
+One standalone, versioned file per bone: a zip container of JSON plus binary arrays. Readers
+reject unknown future major versions.
 
-| Finding | Generate/Update behavior |
-| --- | --- |
-| Requested spatial or directional accuracy not reached | Publish a structurally valid result with an advisory finding for each missed target. Show the measured mismatch and requested tolerance. |
-| Missing required binding, disconnected strokes, unresolved branch ambiguity or unsupported topology | Block with a specific actionable explanation. |
-| Bone penetration | Allow generation/update and report an advisory Issue. |
+Contents:
+- **Inputs:** the embedded source mesh, its content hash and source identity (§4.1), import
+  settings.
+- **Preparation:** repair report, working-resolution settings, mirror plane, source side,
+  mirror-half flag.
+- **Graph:** raw graph with correspondence and MCS version, detail level, restore/delete/merge
+  rules, moved rest points, graph-mirroring flag, FK root.
+- **Shape:** per-control edits, rotation mode, surface settings and the rest surface.
+- **Built results:** the built graph and controls, so opening never rebuilds structure. Only
+  the skinning weights are recomputed on open.
+- **Identity:**
+  - a permanent UUID
+  - a parent id, empty in 0.5.0
+  - a position in an established space: coordinates in metres plus a space identity (the input
+    content hash and an optional name). A recommendation for later placement, not a
+    constraint.
+- **Reserved, written empty in 0.5.0:** `joint` (joint point and optional lock) and
+  `mirror_of` (UUID and plane).
 
-Do not introduce a blanket tissue self-intersection rejection, automatic repair or an
-implicit ROUTED solve. A sampled error estimate must be labeled as sampled; the eventual
-implementation must not claim a certified maximum without evidence supporting that bound.
+Later milestones, not 0.5.0:
+- milestone 2: importing a file whose parent id is unmatched (wait in a queue for the parent,
+  or discard the import)
+- milestone 3: resuming work across bones by input content hash, the output location, editing
+  the hierarchy and attachment positions from the editor
 
-## 9. Superseded proposals
+## 9. User interface
 
-| Earlier proposal or possible interpretation | Confirmed behavior |
-| --- | --- |
-| Rebuild on each stroke release | Explicit Generate/Update only. |
-| Paintings stored in project files | Session-only; generated construction persists. |
-| Extra close warning for temporary/unapplied paint | No extra warning. Ordinary save behavior remains. |
-| Automatically separate disconnected strokes into membranes | Block generation/update until connected or deliberately corrected. |
-| Continued repainting after Tissue creation | Creating Tissue discards paint in 0.5.0. |
-| Bone penetration blocks generation | Advisory Issue; creation/update allowed. |
-| Undo generation also undoes paint | Painting and individual stroke history remain. |
-| Painting over a bone continuously glues the whole sheet to it | Contacts establish shape; explicit endpoint strips and junctions establish attachments. |
-| Any screen overlap implies stroke merging | Same physical sheet and compatible axial flow are required. |
-| Explicit closure produces an unbranched Muscle Paint loop | Closed Muscle Paint paths block generation. |
-| Missing a fit tolerance blocks publication | Spatial and directional misses are advisory when the result is structurally valid. |
+Separate **Graph** and **Shape** modes in one viewport, following the stages (§3). Before UI
+work, `PRODUCT.md` and `DESIGN.md` are written from the [UI philosophy](ui_philosophy.md),
+[workbench](ui_workbench.md), [interaction](workbench_interaction.md) and
+[overhaul design](ui_overhaul_design.md) documents and reviewed by the user. Layout and visual
+details then follow those documents with the impeccable and better-* skills.
 
-## 10. Research and future implementation acceptance
+## 10. Acceptance
 
-Research must first inventory the addon's sparse fiber planner and native smooth-base
-fitter; qualify their applicability rather than claiming arbitrary painted surfaces are
-already solved. See [Muscle Paint research](muscle_paint_050_research.md).
+**Inventory.** Non-trivial bones chosen to expose edge cases: femur, humerus, rib, clavicle,
+scapula, sternum, hip, sacrum, C1, C2, a thoracic vertebra, mandible, patella, a carpal, talus
+or calcaneus, a phalanx, coccyx, sphenoid or hyoid, and L1–L5. A script fetches them with
+checksums into a location outside the repository; the meshes are never committed.
 
-Future implementation evidence must cover open paintings, rejection of closed paths, multi-SCP
-attachments, genuine branches, narrow areas, crossing/opposite strokes, camera changes,
-thin-bone back faces, gaps with background bones, depth adjustment and target restrictions.
-Compare the actual reconstructed loft against the paint in position and direction,
-including independent holdout samples and multiple views. Validate generation failure,
-warning-only penetration and fit misses, each undo/discard transition, cancellation and
-stale inputs. Verify that a first-time user can locate Generate, identify an attachment
-to fix, and find Create Tissue on the generated Membrane.
+**Correctness.**
+- Graphs match the prototype where the prototype ran, and reviewed references elsewhere.
+- Native skinning matches the JS reference within 1e-6.
+- Graph mirroring is exactly symmetric (§5.3).
+- Save, open and save again gives an identical file.
 
-Desktop and headless results must agree through shared policies. Profile capture,
-projection, fitting, validation, publication and retained resources separately. Numerical
-success alone does not establish acceptable shapes or interactive latency. Research
-benchmarks on unrelated data do not qualify this workflow.
+**Performance** (on the development machine, Release build):
+- MCS ≤ 2 s on 9,000 faces
+- detail change ≤ 50 ms
+- shape update ≤ 16 ms on a 3,000-face surface
 
-## Shared foundation increment
+**Use.** The whole workflow (New from mesh, repair, plane, mirror half, graph refinement,
+graph mirroring, shape edits, save, reopen) is exercised in the real GUI, not only through
+automated tests.
 
-[Painting System Step 1](painting_system.md) migrates existing tissue-weight and collagen
-painting onto the shared application lifecycle. It does not implement Muscle Paint or
-complete this release. Package version and project schema remain unchanged.
+**Delivery.** Milestone 1 merges to `main` as 0.5.0 with a portable build in `dist/0.5.0`.

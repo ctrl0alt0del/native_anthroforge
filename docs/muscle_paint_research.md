@@ -1,7 +1,8 @@
-# Muscle Paint 0.5.0 — method research and applicability
+# Muscle Paint — method research and applicability
 
 **Status: research, not implementation or algorithm qualification.** Checked 2026-10-29.
-The [confirmed specification](specification_050.md) owns product behavior. This document
+The [confirmed specification](specification_muscle_paint.md) owns product behavior. Muscle Paint
+is postponed and has no assigned release version. This document
 compares inspected code and primary sources, then proposes experiments. No new numerical,
 visual or timing experiments were run for this research. Published results on other
 inputs do not establish success on AnthroForge anatomy.
@@ -42,10 +43,10 @@ These are code/document observations, not freshly rerun acceptance results.
 | `core/authoring/fiber_layout.py`, `layout_chart.py`, `layout_patch.py` | A directed disk patch with four ordered boundary landmarks becomes a grid of candidate longitudinal paths. This already expresses an area as candidate loft rows; it does not discover a painted sheet, anatomical heads, loops or branch roots. |
 | `core/authoring/layout_reduction.py` | Evaluate the sampled positional error of bands between fixed candidate rows. A shortest path through admissible bands minimizes Fiber count for that fixed candidate set, with control-count tie breaking. No globally minimal arbitrary-layout or continuous error guarantee. |
 | `app/authoring/fiber_plans.py`, `base_planning.py`; `docs/authoring_muscle_reconstruction.md` | Existing `anatomy.plan_fibers` / `anatomy.plan_base_fibers` orchestration includes native routing and rechecks solved geometry. That routing workflow must not become an implicit step of Muscle Paint. |
-| `tests/unit/test_authoring_fiber_layout.py` | Existing tests describe sparse counts, tolerances, invalid inputs and budgets. They are useful starting fixtures, not evidence for 0.5.0 branches or direction accuracy. |
+| `tests/unit/test_authoring_fiber_layout.py` | Existing tests describe sparse counts, tolerances, invalid inputs and budgets. They are useful starting fixtures, not evidence for Muscle Paint branches or direction accuracy. |
 
 The raw planner defaults to 17 candidates and 65 samples per Fiber. These are historical
-defaults, **not proposed 0.5.0 values**. Band checks use vertices, triangle centroids and
+defaults, **not proposed Muscle Paint values**. Band checks use vertices, triangle centroids and
 candidate samples with arc-length correspondence. Numerical selection/parameterization
 and repeated queries include Python/NumPy; reuse requires native implementation under
 the current guidelines. Dense samples must never silently become hard routing constraints.
@@ -77,7 +78,7 @@ Addon documentation records that smoothing can reintroduce bone penetration. Tha
 a relevant failure class to visualize, but the confirmed Muscle Paint policy permits
 penetration with an Issue. Do not copy stricter addon publication gates wholesale. The
 addon's publication of uninflated muscles and its Preview/Publish API also do not define
-the new user workflow: 0.5.0 explicitly generates only Fibers/Membrane in one action.
+the new user workflow: Muscle Paint explicitly generates only Fibers/Membrane in one action.
 
 ### Standalone boundaries already available
 
@@ -796,6 +797,6 @@ reviewed key files without claiming all local edits were committed:
 | `native/fiber_ccd/af_base_order.hpp` | `279f6e54aa95af0ae3f23d5af21a9633f4038f20e830505572cf98a050c07128` |
 | `native/fiber_ccd/af_base_partition.hpp` | `4575c3a30d2a57e76ca2c37b58262ca4eb3d838e0a8915a825b594ced5ae83d4` |
 
-The maintained [task record](tasks/muscle-paint-050-research.md) records documentation
+The maintained [task record](tasks/muscle-paint-research.md) records documentation
 verification and delivery. No source assets were modified or research implementations
 downloaded/built for this initial pass.

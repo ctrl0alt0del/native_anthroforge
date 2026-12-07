@@ -122,6 +122,12 @@ class GeometryEngine(NativeEngine):
         self._curve_signatures()
         self._inspection_signatures()
         self._presentation_signatures()
+        self._skeleton_signatures()
+
+    def _skeleton_signatures(self) -> None:
+        from . import skeleton
+
+        skeleton.configure(self)
 
     def _presentation_signatures(self) -> None:
         from . import path_display

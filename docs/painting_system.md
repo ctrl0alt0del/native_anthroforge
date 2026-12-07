@@ -2,7 +2,7 @@
 
 Implemented foundation for tissue weights and SCP collagen; qualification is recorded
 in [the task record](tasks/painting-system-step1.md). This is not completion of Muscle
-Paint or 0.5.0. Package version 0.4.3 and project schema 9 are unchanged.
+Paint (postponed; no assigned release version). Package version 0.4.3 and project schema 9 are unchanged.
 
 ## Responsibility and extension boundary
 

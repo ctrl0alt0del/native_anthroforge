@@ -96,9 +96,61 @@ void remove_leaf(Graph& g,const Path& path) {
     for(size_t i=0;i+1<path.size();++i) g.merge(j,path[i]);
 }
 
+bool live_path(const Graph& g,const Path& path) {
+    for(int v:path) if(!g.nodes[size_t(v)].alive) return false;
+    for(size_t i=1;i<path.size();++i) if(!g.adjacency[size_t(path[i-1])].has(path[i])) return false;
+    return path.size()>=2;
+}
+
+bool overlaps(const Path& a,const Path& b) {
+    return std::any_of(a.begin(),a.end(),[&](int v) { return contains(b,v); });
+}
+
+// On a mirrored graph an end branch leaves together with its twin.
+void remove_branch(Graph& g,const Path& path) {
+    const Path twin=twin_path(g,path);
+    remove_leaf(g,path);
+    const Path body(path.begin(),path.end()-1); // The junction may be the twins' shared node.
+    if(!twin.empty()&&!overlaps(Path(twin.begin(),twin.end()-1),body)&&live_path(g,twin)&&g.degree(twin.front())==1) remove_leaf(g,twin);
+}
+
 bool marked(const Path& c,const Rules& rules) {
     if(c.size()>2) return std::any_of(c.begin()+1,c.end()-1,[&](int v) { return rules.collapse.count(v)>0; });
     return rules.collapse.count(c.front())&&rules.collapse.count(c.back());
+}
+
+void merge_chain(Graph& g,const Path& c) {
+    const int a=c.front(),z=c.back();
+    const double r=std::max(g.nodes[a].r,g.nodes[z].r);
+    const Point middle=skeleton::mul(skeleton::add(g.nodes[a].p,g.nodes[z].p),0.5);
+    for(size_t i=1;i<c.size();++i) g.merge(a,c[i]);
+    g.nodes[a].p=middle;
+    g.nodes[a].r=r;
+}
+
+// A chain sharing nodes with its twin merges with it into one junction on the plane.
+void merge_on_plane(Graph& g,const Path& c,const Path& twin) {
+    Path all=c;
+    for(int v:twin) if(!contains(all,v)) all.push_back(v);
+    const auto midline=std::find_if(all.begin(),all.end(),[&](int v) { return g.twin[size_t(v)]==v; });
+    const int keep=midline!=all.end()?*midline:c.front();
+    const double r=std::max(g.nodes[c.front()].r,g.nodes[c.back()].r);
+    const Point middle=skeleton::mul(skeleton::add(g.nodes[c.front()].p,g.nodes[c.back()].p),0.5);
+    for(int v:all) if(v!=keep) g.merge(keep,v);
+    g.nodes[keep].p=projected(*g.mirror,middle);
+    g.nodes[keep].r=r;
+    g.twin[size_t(keep)]=keep;
+}
+
+// Merges a chain, and on a mirrored graph its twin, so the junctions stay twins.
+void merge_pair(Graph& g,const Path& c) {
+    const Path twin=twin_path(g,c);
+    if(!twin.empty()&&overlaps(twin,c)) return merge_on_plane(g,c,twin);
+    merge_chain(g,c);
+    if(twin.empty()||!live_path(g,twin)) return;
+    merge_chain(g,twin);
+    g.nodes[twin.front()].p=reflected(*g.mirror,g.nodes[c.front()].p);
+    g.nodes[twin.front()].r=g.nodes[c.front()].r;
 }
 
 bool tidy_once(Graph& g,const Rules& rules,bool marked_pass) {
@@ -107,10 +159,7 @@ bool tidy_once(Graph& g,const Rules& rules,bool marked_pass) {
         if(a==z||g.degree(a)<3||g.degree(z)<3) continue;
         const double r=std::max(g.nodes[a].r,g.nodes[z].r);
         if(!(marked_pass?marked(c,rules):g.length(c)<rules.tidy*r)) continue;
-        const Point middle=skeleton::mul(skeleton::add(g.nodes[a].p,g.nodes[z].p),0.5);
-        for(size_t i=1;i<c.size();++i) g.merge(a,c[i]);
-        g.nodes[a].p=middle;
-        g.nodes[a].r=r;
+        merge_pair(g,c);
         return true;
     }
     return false;
@@ -131,7 +180,7 @@ Order prune_order(const Graph& prepared,const Rules& rules) {
     for(std::vector<Path> chains=g.chains();chains.size()>1;chains=g.chains()) {
         const Candidate best=weakest(g,chains,rules);
         if(!best.found) break;
-        remove_leaf(g,best.path);
+        remove_branch(g,best.path);
         order.steps.push_back({best.score,int(g.chains().size())});
     }
     while(order.forced<int(order.steps.size())&&order.steps[order.forced].score==-INFINITY) ++order.forced;
@@ -145,13 +194,14 @@ Skeleton build(const Graph& prepared,double threshold,const Rules& rules) {
     for(;;) {
         const Candidate best=weakest(g,g.chains(),rules);
         if(!best.found||(best.score!=-INFINITY&&best.score>=threshold)) break;
-        remove_leaf(g,best.path);
+        remove_branch(g,best.path);
     }
     // Merge junctions joined by a short chain first, then the chains the user marked, so a marked
     // merge that moves a junction does not undo a tidy merge next to it.
     for(bool marked_pass:{false,true}) while(tidy_once(g,rules,marked_pass)) {}
     Skeleton s=branches(g,rules);
     move_rest(s,rules.moves);
+    if(g.mirror) s.control_twin=control_twins(s,*g.mirror);
     return s;
 }
 }

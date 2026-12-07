@@ -45,6 +45,18 @@ typedef struct AfBoneGraphArrays {
 AF_API void af_bone_graph_default_rules(AfBoneGraphRules* rules);
 /* Returns a prepared graph handle, or 0 with af_last_error. */
 AF_API uint64_t af_bone_graph_prepare(const AfBoneGraphInput* input);
+/* Graph mirroring: a new prepared graph made of the source side (side +1: along the normal, -1:
+   the other side) and the midline, with a reflected twin for every source node. Kept nodes keep
+   their raw ids; twins and plane-crossing midline nodes get new ids. Far-side vertices go to the
+   nearest remaining node. Pruning, restore, delete and merge then act on twin pairs. plane: a
+   point, then a normal. Returns a prepared graph handle, or 0 with af_last_error. */
+AF_API uint64_t af_bone_graph_mirror(uint64_t prepared,const double* plane,int side);
+/* Raw node count of a prepared graph; with twins (NULL allowed) receiving each node's twin:
+   itself on the midline, -1 for removed nodes and on graphs that are not mirrored. */
+AF_API int64_t af_bone_graph_twins(uint64_t prepared,int64_t* twins);
+/* Each control's twin in a built mirrored graph (C entries): itself on the midline. Fails on a
+   graph that is not mirrored. */
+AF_API int af_bone_graph_control_twins(uint64_t built,int64_t* twins);
 /* Raw node owning each mesh vertex after preparation (V entries), for pinning by surface. */
 AF_API int af_bone_graph_vertex_nodes(uint64_t prepared,int64_t* output);
 /* Pruning sequence: summary = start, forced, max, min branch counts and the step count.

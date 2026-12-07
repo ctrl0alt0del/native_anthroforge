@@ -179,6 +179,32 @@ uint64_t af_bone_graph_prepare(const AfBoneGraphInput* input) {
     } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
 }
 
+uint64_t af_bone_graph_mirror(uint64_t handle,const double* plane,int side) {
+    try {
+        if(!plane) throw std::runtime_error("Missing mirror plane.");
+        const Mirror mirror{{plane[0],plane[1],plane[2]},{plane[3],plane[4],plane[5]}};
+        return retain({std::make_shared<const Graph>(mirrored(*prepared(handle),mirror,side)),nullptr});
+    } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
+}
+
+int64_t af_bone_graph_twins(uint64_t handle,int64_t* twins) {
+    try {
+        const auto graph=prepared(handle);
+        for(size_t i=0;twins&&i<graph->nodes.size();++i) twins[i]=graph->twin.empty()||!graph->nodes[i].alive?-1:graph->twin[i];
+        return int64_t(graph->nodes.size());
+    } catch(const std::exception& error) { af::set_error(error.what()); return -1; }
+}
+
+int af_bone_graph_control_twins(uint64_t handle,int64_t* twins) {
+    try {
+        const auto s=built_graph(handle);
+        if(!twins) throw std::runtime_error("Missing control twin output.");
+        if(s->control_twin.size()!=s->controls.size()) throw std::runtime_error("The graph is not mirrored.");
+        std::copy(s->control_twin.begin(),s->control_twin.end(),twins);
+        return 0;
+    } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
+}
+
 int af_bone_graph_vertex_nodes(uint64_t handle,int64_t* output) {
     try {
         const auto graph=prepared(handle);

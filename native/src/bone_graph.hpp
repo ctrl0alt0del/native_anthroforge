@@ -5,6 +5,7 @@
 #include "ordered_set.hpp"
 #include "skeleton.hpp"
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -31,6 +32,10 @@ struct Node {
     double r=0; // Thickness: mean distance to the absorbed vertices.
 };
 
+struct Mirror { // A mirror plane: a point on it and its unit normal.
+    Point point{},normal{};
+};
+
 struct Graph {
     std::vector<Node> nodes;
     std::vector<OrderedSet> adjacency;
@@ -39,6 +44,8 @@ struct Graph {
     double total_area=0;
     int vertex_count=0;
     std::vector<int> vertex_node; // Raw node owning each mesh vertex after preparation.
+    std::optional<Mirror> mirror; // Set on a mirrored graph (§5.3).
+    std::vector<int> twin; // Mirrored graphs: each node's twin, itself on the midline, -1 if gone.
 
     void merge(int keep,int gone);
     double length(int a,int b) const;
@@ -89,6 +96,7 @@ struct Skeleton {
     std::shared_ptr<const std::vector<double>> vertex_area; // Per mesh vertex; may be empty.
     std::unordered_map<int,std::array<int,2>> node_home; // Raw node: {0, branch} or {1, key}.
     double diagonal=0;
+    std::vector<int> control_twin; // Mirrored graphs: each control's twin, itself on the midline.
 };
 
 struct RestMove { int node=-1; Point offset{}; }; // A moved rest point, as stored in the rules.
@@ -106,5 +114,12 @@ Point sample_at(const Branch& b,double at); // Point at an arc length, between s
 void move_rest(Skeleton& s,const std::unordered_map<int,Point>& moves);
 // The rest move that puts a junction or mid-branch control at target, anchored to a raw node.
 RestMove rest_move(const Graph& prepared,double threshold,const Rules& rules,int control,const Point& target);
+// Graph mirroring (§5.3): the source side (side +1: along the normal) and the midline, with a
+// reflected twin for every source node. Far-side vertices go to the nearest remaining node.
+Graph mirrored(const Graph& prepared,const Mirror& mirror,int side);
+Point reflected(const Mirror& mirror,const Point& p);
+Point projected(const Mirror& mirror,const Point& p); // Onto the plane.
+Path twin_path(const Graph& g,const Path& path); // Empty when a node has no twin.
+std::vector<int> control_twins(const Skeleton& s,const Mirror& mirror);
 std::shared_ptr<const Skeleton> built_graph(uint64_t handle); // From the C API registry.
 }

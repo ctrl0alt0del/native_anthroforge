@@ -486,7 +486,7 @@ and handles, never ends).
   - The fit takes 112–345 ms. A residual for a plane the user moves takes 4.6–8.5 ms, within a
     16 ms frame.
 
-**9. Mirror half: done, not committed** (specification §4.3).
+**9. Mirror half: committed in `2e9bd1fd`** (specification §4.3).
 - `af_bone_mirror_half` in `native/src/bone_mirror_half.cpp`; Python `bone_mirror.half` and
   Preparation's `mirror_half(preparation, mirror)`.
 - It reuses `af::blender_mesh::half`, the bisect behind skin symmetry, and the bone mesh weld and
@@ -499,6 +499,43 @@ and handles, never ends).
     19–24 ms, welding 185–277 seam vertices. The result reflects onto itself within 1e-17 m.
     Volume changes by 0.35–1.6% against the full bone, with opposite signs for the two sides.
   - The right hip bone, which has no mirror plane, fails the check, as it should.
+
+**10. Graph mirroring with mirrored editing: done, not committed** (specification §5.3).
+- Native code:
+  - `native/src/bone_graph_mirror.cpp`: construction, twin paths and control twins.
+  - Pair-aware pruning and merges in `bone_graph_prune.cpp`.
+  - Midline cycle starts in `bone_graph_prepare.cpp`.
+  - `Graph` gains `mirror` and `twin`; `Skeleton` gains `control_twin`.
+  - The C API adds `af_bone_graph_mirror`, `af_bone_graph_twins` and
+    `af_bone_graph_control_twins`.
+- Python:
+  - `PreparedGraph.mirrored`, `twins`, and `BuiltGraph.control_twins`.
+  - `src/anthroforge/application/graph_mirroring.py` holds the mirrored editing rules: reflected
+    rows, midline rows, `symmetrize` after any edit (FK included), closed rules, and mirrored
+    rest moves.
+- Problems found and fixed while qualifying:
+  - **Twin skipped:** a leaf ending on a midline junction shares that junction with its twin, so
+    the overlap test that detects self-symmetric branches had skipped the twin. Only branch
+    bodies are compared now.
+  - **Cycle keys:** a pure cycle's key was its lowest node id, often off the midline, so its
+    controls had no twins.
+  - **Disconnection:** mirroring split 4 of the 6 symmetric reference bones into 2–3 parts,
+    because the source side met the midline through far-side nodes just off the plane. The plane
+    points of each far region are now linked.
+- **Evidence (2026-12-08):**
+  - On the five lumbar vertebrae and the sacrum, with and without mirror half, every build at
+    thresholds 0, 1, 2, 3, 5, 10 and unlimited is connected. Every control has a twin, and twins
+    lie within 5.1e-16 m of each other's reflections. Mirroring takes 0.2–0.6 ms.
+  - Inspected as plotted graphs (L3 and the sacrum, thresholds 0 and 3): arms, foramen rings and
+    sacral loops pair up across the plane, and spinous and coccygeal chains stay on it.
+  - Tests on a branched, deliberately asymmetric marching-cubes bone check:
+    - the far-side stub is dropped
+    - every vertex keeps a live owner
+    - controls and branch samples are symmetric within 1e-12 at every listed detail level
+    - removing a branch removes its twin
+    - a mirrored rest move lands both twins exactly
+    - a midline move stays on the plane
+  - A native contract check covers the capsule, whose mirrored graph is all midline.
 
 ### Prototype, which is the reference implementation
 
@@ -855,8 +892,8 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 1. **Done 2026-12-07:** the user approved [specification_050.md](../specification_050.md).
 2. **Milestone 1, SCP graph editor** (native MCS, graph stage, skinning, FK and rest moves done;
    next in order):
+   - (mirror plane, mirror half and graph mirroring are done)
    - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - graph mirroring with mirrored editing (B); the mirror plane fit and mirror half are done
    - the graph SCP file (specification §8) with codec and round-trip tests
    - shared application operations and editor-local undo
    - the editor window (after the design review)

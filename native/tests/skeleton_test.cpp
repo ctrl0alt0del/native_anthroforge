@@ -1,7 +1,8 @@
 // Contract checks for af_skeleton_*: a capsule reduces to an axial chain, every input vertex
 // belongs to exactly one node, results are deterministic and invalid meshes are rejected.
-// The graph stage builds the capsule into one branch whose skinning carries the surface; FK has a
-// root inside the graph, no loops and leaves values unchanged for a zero rotation. Preparation
+// The graph stage builds the capsule into one branch whose skinning carries the surface, and its
+// mirrored graph is all midline; FK has a root inside the graph, no loops and leaves values
+// unchanged for a zero rotation. Preparation
 // finds the capsule closed and manifold, and reduction keeps it so; its mirror fit is exact and
 // its mirror half closed.
 #include "anthroforge/bone_graph.h"
@@ -212,12 +213,29 @@ bool rest_moves(uint64_t prepared) {
     return ok&&af_bone_graph_build(prepared,3.0,&rules)==0;
 }
 
+// The capsule's axis lies on the plane x = 0, so its mirrored graph is all midline: every node and
+// control is its own twin. A plain graph has no control twins.
+bool mirrored_graph(uint64_t prepared,uint64_t plain) {
+    const double plane[6]{0,0,0,1,0,0};
+    const uint64_t mirrored=af_bone_graph_mirror(prepared,plane,1);
+    const uint64_t built=mirrored?af_bone_graph_build(mirrored,3.0,nullptr):0;
+    int64_t sizes[7]{};
+    std::vector<int64_t> twins;
+    if(built&&!af_bone_graph_sizes(built,sizes)) twins.resize(size_t(sizes[2]));
+    bool ok=!twins.empty()&&!af_bone_graph_control_twins(built,twins.data())&&af_bone_graph_control_twins(plain,twins.data())!=0;
+    for(size_t c=0;ok&&c<twins.size();++c) ok=twins[c]==int64_t(c);
+    ok=ok&&af_bone_graph_mirror(mirrored,plane,1)==0&&af_bone_graph_mirror(prepared,plane,0)==0;
+    af_bone_graph_release(built);
+    af_bone_graph_release(mirrored);
+    return ok;
+}
+
 bool graph_stage(const Mesh& m,const Graph& g) {
     const uint64_t prepared=prepare(m,g);
     const uint64_t built=prepared?af_bone_graph_build(prepared,3.0,nullptr):0;
     int64_t controls=0;
     const bool ok=one_branch(built,controls)&&carries(m,built,controls)&&fk_contract(built,controls)
-        &&af_bone_graph_build(987654,3.0,nullptr)==0&&rest_moves(prepared);
+        &&af_bone_graph_build(987654,3.0,nullptr)==0&&rest_moves(prepared)&&mirrored_graph(prepared,built);
     af_bone_graph_release(built);
     af_bone_graph_release(prepared);
     return ok;

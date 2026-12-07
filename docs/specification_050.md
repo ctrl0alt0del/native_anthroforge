@@ -175,6 +175,28 @@ with or without mirror half.
   twin with the reflected value; midline controls lose the component normal to the plane.
 - Acceptance: topology and positions are exactly symmetric (to floating-point tolerance) at
   every detail level and after every mirrored edit.
+- **Construction** (2026-12-08), on the prepared raw graph:
+  - A node within half its thickness of the plane is on the midline and is snapped onto it.
+  - Source-side and midline nodes keep their raw ids, so rules on them stay valid. Each source
+    node gets a reflected twin with a new id. An edge from a source node to the far side gets a
+    midline node where it crosses the plane.
+  - Where the source side reached the rest of the graph only through a far-side region, the
+    plane points that region touched are linked on the plane by the shortest edges joining parts
+    not already connected. The graph stays connected, and existing loops are not doubled.
+  - Mesh vertices owned by far-side nodes go to the nearest remaining node.
+- **Pairs through every step:**
+  - Pruning removes an end branch together with its twin.
+  - Tidy and marked merges merge a chain together with its twin chain. A chain that shares nodes
+    with its twin merges with it into one junction on the plane.
+  - A pure cycle starts at a midline node, so its key is its own twin.
+  - After a build, each control's twin is the control at its reflection.
+- **Mirrored values:**
+  - A twin's shape value has the reflected displacement and the reflected, negated rotation
+    vector, because a rotation vector is axial; scales are shared.
+  - A midline control keeps its in-plane displacement and only its rotation about the plane
+    normal.
+  - Restore, delete and merge rules hold both twins. A mirrored rest move puts the twin control
+    at the reflected target; a midline control moves to the target's projection onto the plane.
 
 ## 6. Shape stage
 

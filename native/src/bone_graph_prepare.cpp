@@ -38,8 +38,9 @@ public:
         key_set.insert(keys.begin(),keys.end());
         for(int s:keys) for(int w:g.adjacency[s]) if(!seen.count(key(s,w))) out.push_back(walk(s,w));
         for(int v=0;v<int(g.nodes.size());++v) if(unvisited_cycle(v)) {
-            key_set.insert(v);
-            out.push_back(walk(v,g.adjacency[v].front()));
+            const int start=cycle_start(v);
+            key_set.insert(start);
+            out.push_back(walk(start,g.adjacency[start].front()));
         }
         std::vector<Path> result;
         for(Path& c:out) if(c.size()>=2) result.push_back(std::move(c));
@@ -52,8 +53,21 @@ private:
     std::vector<int> key_nodes() const {
         std::vector<int> keys;
         for(int v=0;v<int(g.nodes.size());++v) if(g.nodes[v].alive&&g.degree(v)!=2) keys.push_back(v);
-        for(int v=0;keys.empty()&&v<int(g.nodes.size());++v) if(g.nodes[v].alive) keys.push_back(v);
+        for(int v=0;keys.empty()&&v<int(g.nodes.size());++v) if(g.nodes[v].alive) keys.push_back(cycle_start(v));
         return keys;
+    }
+    // A pure cycle starts at v, or on a mirrored graph at its first midline node, so that its key
+    // is its own twin.
+    int cycle_start(int v) const {
+        if(g.twin.empty()) return v;
+        int prev=-1,cur=v;
+        do {
+            if(g.twin[size_t(cur)]==cur) return cur;
+            const int next=g.adjacency[size_t(cur)].front()!=prev?g.adjacency[size_t(cur)].front():*std::next(g.adjacency[size_t(cur)].begin());
+            prev=cur;
+            cur=next;
+        } while(cur!=v&&g.degree(cur)==2);
+        return v;
     }
     bool unvisited_cycle(int v) const {
         if(!g.nodes[v].alive||g.degree(v)!=2) return false;

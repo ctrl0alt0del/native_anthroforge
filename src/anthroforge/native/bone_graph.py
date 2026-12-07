@@ -1,7 +1,8 @@
 """Graph stage of graph SCPs: prepared raw graphs, pruning order and built skeletons.
 
 Moved rest points are rules too: rest offsets on raw node ids, so they survive rebuilds at other
-detail levels. PreparedGraph.move_rest turns a dragged junction or handle into such a rule."""
+detail levels. PreparedGraph.move_rest turns a dragged junction or handle into such a rule.
+PreparedGraph.mirrored makes a graph exactly mirror-symmetric in twin pairs (specification §5.3)."""
 
 import ctypes as c
 from collections.abc import Iterable
@@ -100,11 +101,20 @@ class BuiltGraph:
         if getattr(self, "handle", 0):
             self.engine.library.af_bone_graph_release(self.handle)
 
+    def control_twins(self) -> NDArray[Any]:
+        """Each control's twin in a mirrored graph, itself on the midline."""
+        output = np.empty(len(self.arrays["control_kind"]), np.int64)
+        self.engine.check(self.engine.library.af_bone_graph_control_twins(self.handle, _p(output)))
+        return output
+
 
 def configure(engine: GeometryEngine) -> None:
     engine.bind("af_bone_graph_default_rules", [c.POINTER(_Rules)], None)
     engine.bind("af_bone_graph_prepare", [c.POINTER(_Input)], U)
     engine.bind("af_bone_graph_vertex_nodes", [U, INT64])
+    engine.bind("af_bone_graph_mirror", [U, D, c.c_int], U)
+    engine.bind("af_bone_graph_twins", [U, INT64], c.c_int64)
+    engine.bind("af_bone_graph_control_twins", [U, INT64])
     engine.bind("af_bone_graph_order", [U, c.POINTER(_Rules), INT64, D, INT64, c.c_int64])
     engine.bind("af_bone_graph_build", [U, c.c_double, c.POINTER(_Rules)], U)
     rest_move = [U, c.c_double, c.POINTER(_Rules), c.c_int64, D, INT64, D]
@@ -123,10 +133,30 @@ class PreparedGraph:
         offsets, corr = _ints(raw.offsets), _ints(raw.correspondence)
         graph = (pointer(nodes), nodes.size // 3, _p(edges), edges.size // 2, _p(offsets), _p(corr))
         source = _Input(*graph, pointer(positions), positions.size // 3, _p(faces), faces.size // 3)
-        self.engine, self.node_count = engine, nodes.size // 3
-        self.vertex_count = positions.size // 3
-        self.handle = engine.library.af_bone_graph_prepare(c.byref(source))
-        engine.check(not self.handle)
+        handle = engine.library.af_bone_graph_prepare(c.byref(source))
+        self._adopt(engine, handle, positions.size // 3)
+
+    def _adopt(self, engine: GeometryEngine, handle: int, vertex_count: int) -> None:
+        engine.check(not handle)
+        self.engine, self.handle, self.vertex_count = engine, handle, vertex_count
+        self.node_count = int(engine.library.af_bone_graph_twins(handle, None))
+        engine.check(self.node_count < 0)
+
+    def mirrored(self, plane: Any, side: int) -> "PreparedGraph":
+        """The source side (+1: along the normal) and the midline with a reflected twin for every
+        source node. Kept nodes keep their ids, so rules on them stay valid."""
+        values = doubles(plane).reshape(6)
+        handle = self.engine.library.af_bone_graph_mirror(self.handle, pointer(values), side)
+        result = PreparedGraph.__new__(PreparedGraph)
+        result._adopt(self.engine, handle, self.vertex_count)
+        return result
+
+    def twins(self) -> NDArray[Any]:
+        """Each raw node's twin: itself on the midline, -1 when removed or not mirrored."""
+        output = np.empty(self.node_count, np.int64)
+        count = self.engine.library.af_bone_graph_twins(self.handle, _p(output))
+        self.engine.check(count < 0)
+        return output
 
     def __del__(self) -> None:
         if getattr(self, "handle", 0):

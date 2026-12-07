@@ -1,0 +1,40 @@
+#pragma once
+#include "api.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* Preparation of a bone mesh for a graph SCP, on af_mesh handles. MCS needs one closed,
+   edge- and vertex-manifold, consistently oriented, outward-facing piece (closed_manifold). */
+typedef struct AfBoneMeshReport {
+    /* Check of the result. */
+    int64_t pieces, boundary_edges, nonmanifold_edges, nonmanifold_vertices;
+    int64_t orientation_conflicts, degenerate; /* Degenerate: repeated corner or zero area. */
+    double volume, area, diagonal; /* Signed volume, positive when facing outward. */
+    int closed_manifold;
+    /* What the operation changed. */
+    int64_t welded, removed_degenerate, removed_duplicates, removed_unreferenced, flipped;
+    int64_t holes_filled, holes_left, largest_hole; /* Hole sizes in boundary edges. */
+} AfBoneMeshReport;
+
+typedef struct AfBoneMeshRepair {
+    double weld; /* Weld distance (grid cell), fraction of the bounding-box diagonal. */
+    double hole; /* Largest filled hole perimeter, fraction of the diagonal. */
+} AfBoneMeshRepair;
+
+AF_API void af_bone_mesh_default_repair(AfBoneMeshRepair* settings);
+AF_API int af_bone_mesh_check(uint64_t mesh,AfBoneMeshReport* report);
+/* Welds vertices sharing a grid cell of distance x diagonal. Returns a new mesh. */
+AF_API uint64_t af_bone_mesh_weld(uint64_t mesh,double distance,AfBoneMeshReport* report);
+/* Pieces connected through shared vertices, largest area first: one label per triangle (may be
+   NULL). Returns the piece count, or -1 with af_last_error. */
+AF_API int64_t af_bone_mesh_pieces(uint64_t mesh,int64_t* labels);
+AF_API uint64_t af_bone_mesh_piece(uint64_t mesh,int64_t piece);
+/* Weld, drop degenerate, duplicate and unreferenced elements, fill holes up to the perimeter
+   limit with a centroid fan, orient each piece consistently and outward; report what changed and
+   the check of the result. The input is unchanged. */
+AF_API uint64_t af_bone_mesh_repair(uint64_t mesh,const AfBoneMeshRepair* settings,AfBoneMeshReport* report);
+/* Quadric collapse to about target triangles (a copy when already at or below it), then check. */
+AF_API uint64_t af_bone_mesh_reduce(uint64_t mesh,int64_t target,AfBoneMeshReport* report,uint64_t cancel);
+#ifdef __cplusplus
+}
+#endif

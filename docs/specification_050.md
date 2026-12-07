@@ -67,8 +67,25 @@ Work proceeds through three ordered stages: **Preparation → Graph → Shape**.
 - The source mesh is embedded in the graph SCP file and never modified.
 - MCS needs a **closed manifold** mesh. Preparation offers assisted repair and reports what it
   changed or could not fix. A mesh that still fails stays in Preparation with the report.
+  - **Closed manifold** means one piece, no boundary or non-manifold edges, no non-manifold
+    vertices, consistent orientation, no degenerate triangles, and a positive (outward)
+    volume.
+  - **Repair, in order:**
+    1. Weld vertices sharing a grid cell of 1e-6 × the diagonal.
+    2. Drop degenerate triangles and duplicate triangles; two opposite copies cancel.
+    3. Drop unreferenced vertices.
+    4. Orient each piece consistently and outward.
+    5. Fill holes up to a perimeter of 0.25 × the diagonal with a centroid fan.
+    6. Orient again.
+  - The report counts each change, and the holes, non-manifold elements and zero-area
+    triangles left unfixed. The two numbers are defaults that still need qualification.
+  - Connected pieces are found after welding and ordered largest area first.
 - The working mesh is reduced to a target of about 9,000 faces (user-adjustable) with a
   volume-preserving quadric reduction that keeps it closed and manifold.
+  - It uses quadric edge collapse (the Blender decimator already in the native library), and
+    the result is checked again.
+  - On the seven reference bones the volume changes by 0 to −0.08%, and every result stays
+    closed and manifold.
 
 ### 4.2 Mirror plane
 
@@ -110,6 +127,8 @@ The designer refines the MCS graph; it never invents structure.
 - **Merge:** merge junctions.
 - **Move rest points** (confirmed 2026-12-07): move junctions and mid-branch handles in the rest
   pose; graph ends cannot move. The surface stays where it is and is re-bound to the moved graph.
+  This is the Graph stage only: Shape-stage control edits (§6.1) apply to every node, ends
+  included.
   - A move is stored as a rest offset on a raw node, so it survives other detail levels. A
     junction stores it on its own node; a handle on the nearest interior node of its branch,
     with the offset chosen so the handle lands exactly on its target.

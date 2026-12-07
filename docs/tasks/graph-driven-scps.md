@@ -258,7 +258,7 @@ Risks:
   it. Time grows with the iteration count. Any speed-up must keep the result bit-identical,
   or the reference graphs must be re-reviewed.
 
-**2. Native graph stage: done, not committed.** Ports `prepareGraph`, `pruneOrder` /
+**2. Native graph stage: done, committed in `5a945b1c`.** Ports `prepareGraph`, `pruneOrder` /
 `buildAtLevel` (with protect, suppress and collapse rules), `branchesFromG` and the controls.
 - Native code (namespace `af::bone_graph`):
   - `native/src/bone_graph.hpp` (rules, graph, branches, keys, controls, node homes)
@@ -274,7 +274,7 @@ Risks:
 - Rules refer to raw node ids, so they survive rebuilds at another detail threshold.
 - Same faithful-port rule as MCS: the JS iteration order of `Set`s and arrays is kept.
 
-**3. Native graph skinning: done, not committed.** Ports `SkelModel` and extends it with the
+**3. Native graph skinning: done, committed in `5a945b1c`.** Ports `SkelModel` and extends it with the
 specification's per-control rotation, width and thickness (§6.1).
 - Native code (namespace `af::bone_skin`): `native/src/bone_skin.hpp`, `bone_skin_bind.cpp`
   (anchor projection on the home branch, Gaussian graph-geodesic weights),
@@ -340,7 +340,7 @@ specification's per-control rotation, width and thickness (§6.1).
     bone), the thickness axis is within 27° of the wing's plane normal (|dot| 0.89–1.00) and the
     width axis lies in the blade. Inspected in a view along the wing normal.
 
-**4. FK rotation: done, not committed** (specification §6.1; user decision 2026-12-07: graph-centre
+**4. FK rotation: done, committed in `5a945b1c`** (specification §6.1; user decision 2026-12-07: graph-centre
 root).
 - Native code: `native/src/bone_skin_fk.cpp`.
   - It builds a control graph from the branch segments between consecutive controls.
@@ -373,7 +373,7 @@ root).
     of 30, because the foramina join their rings. FK is therefore practical only on tree-like
     parts, such as the iliac wing.
 
-**5. Moved rest points: done, not committed** (specification §5.2; user decision 2026-12-07: junctions
+**5. Moved rest points: done, committed in `5a945b1c`** (specification §5.2; user decision 2026-12-07: junctions
 and handles, never ends).
 - Native code: `native/src/bone_graph_rest.cpp`.
   - `move_rest` runs at the end of `build`. The rules carry `moves`: raw node → rest offset.
@@ -406,6 +406,34 @@ and handles, never ends).
   - A rest move takes 0.53 ms on the hip bone (one build plus two applications); a build with
     moves takes 0.52 ms.
   - With no moves, the graph comparison against JS is still identical on all 35 scenarios.
+
+**6. Preparation mesh checks, repair and reduction: done, not committed** (specification §4.1).
+- Native code (namespace `af::bone_mesh`):
+  - `native/src/bone_mesh.hpp`
+  - `bone_mesh_check.cpp` (edge uses, fans at vertices, signed volume, pieces largest first)
+  - `bone_mesh_repair.cpp` (grid weld, face and vertex cleanup, orientation by spreading across
+    manifold edges, centroid-fan hole filling)
+  - `bone_mesh_api.cpp` with the C API in `native/include/anthroforge/bone_mesh.h`
+  - Everything works on `af_mesh` handles. Reduction reuses `af::blender_mesh::decimate`.
+- Python: `src/anthroforge/native/bone_mesh.py`, with `check`, `weld`, `pieces`, `piece`,
+  `repair` and `reduce`; `Report`; `RepairSettings`; and `WORKING_FACES = 9000`.
+- The importer does not weld: an STL arrives as a triangle soup with one vertex per corner, so
+  welding is the first repair step.
+- Repair orients before filling holes because a hole's rim is a directed loop only once its
+  neighbours agree. It orients again afterwards, so the outward side of a formerly open piece
+  is decided on the closed result. Filling first left holes next to flipped faces unfilled.
+- **Evidence (2026-12-07):**
+  - The seven raw BodyParts3D STLs need only welding, which merges 17k–111k corner copies. After
+    repair each is one closed, manifold, outward piece, in 19–127 ms.
+  - Reduction to 9,000 faces keeps every bone closed and manifold, with a volume change of 0 to
+    −0.08% (sacrum, 44,416 faces, 86 ms).
+  - The whole native pipeline runs on every bone: raw STL, repair, reduce, MCS, graph.
+    Preparation takes 36–281 ms and MCS 0.87–1.61 s, under the 2 s target.
+    - These working meshes come from Blender's decimator rather than the prototype's pyvista
+      reduction. Their graphs therefore differ from the prototype's (for example 6 branches on
+      the hip instead of 8).
+    - The prototype comparisons stay valid, because they feed both implementations the same
+      mesh.
 
 ### Prototype, which is the reference implementation
 
@@ -712,6 +740,14 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
     unchanged by a zero rotation at the root (1e-12), and an out-of-range control rejected.
   - `af_skeleton_tests` also checks rest moves: a handle lands on its target, an end is
     refused, and a negative node id is rejected.
+  - `af_skeleton_tests` also checks preparation: the capsule passes the closed-manifold check,
+    reduction to 300 faces keeps it closed, and a target below 4 is refused.
+  - `pytest tests/test_native_bone_mesh.py`: 5 passed. The tests cover:
+    - a broken soup repaired with exact counts (weld, sliver, duplicate, 30 flips, 3 holes)
+    - pieces largest first, and selecting one
+    - large holes and non-manifold edges reported rather than hidden
+    - invalid settings rejected
+    - reduction keeping a closed manifold and its volume
   - `pytest tests/test_native_bone_graph.py tests/test_native_skeleton.py tests/test_native.py`:
     25 passed. Rest-move tests cover:
     - exact landing with other controls unchanged
@@ -755,8 +791,9 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 2. **Milestone 1, SCP graph editor** (native MCS, graph stage, skinning, FK and rest moves done;
    next in order):
    - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - Preparation stage: import through `af_mesh_import`, source identity, repair with a report,
-     reduction to the working resolution
+   - Preparation stage, remaining: source identity (named OBJ objects and groups, then connected
+     pieces; `af_mesh_import` drops OBJ object and group names today), and wiring import,
+     repair and reduction into one shared operation
    - mirror plane fit, mirror half (A), graph mirroring with mirrored editing (B)
    - the graph SCP file (specification §8) with codec and round-trip tests
    - shared application operations and editor-local undo

@@ -21,6 +21,11 @@ ScrollView {
         targetError = ""
         if (topics) topics.index = 0
     }
+    function targetCaption(label) {
+        const parts = label.split(" / ")
+        if (parts.length < 3) return label
+        return parts.slice(-2).join(" · ") + " · " + parts[0]
+    }
     function openPicker(kind) {
         purpose = kind
         targetError = ""
@@ -126,8 +131,8 @@ ScrollView {
             required property string error
             width: ListView.view.width - Theme.inset
             alignLeft: true; flatStyle: true; glyph: "target"
-            text: label + (status === "pending" ? " · Pending" : status === "failed" ? " · Failed" : "")
-            hint: error || "Edit target formula"
+            text: editor.targetCaption(label) + (status === "pending" ? " · Pending" : status === "failed" ? " · Failed" : "")
+            hint: error || label
             onClicked: { editor.selectedFormula = formulaKey; topics.index = 2 }
         }
     }
@@ -208,7 +213,8 @@ ScrollView {
                 Layout.fillWidth: true
                 UiCheck { Accessible.name: "Enable formula for " + formula.label; checked: formula.active; onClicked: editor.adapter.updateFormula(formula.formulaKey,{enabled:checked}) }
                 UiButton {
-                    text: formula.label; hint: "Edit formula for " + formula.label; checked: formula.editing
+                    objectName: "formulaTarget_" + formula.formulaKey
+                    text: editor.targetCaption(formula.label); hint: formula.label; checked: formula.editing
                     flatStyle: true; alignLeft: true; Layout.fillWidth: true
                     onClicked: editor.selectedFormula = formula.editing ? "" : formula.formulaKey
                 }

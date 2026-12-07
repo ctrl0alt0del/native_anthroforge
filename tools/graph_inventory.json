@@ -19,7 +19,7 @@
       "name": "right femur",
       "size": 649584,
       "git_sha1": "ded8f431bee150b6828c531f6014a280634dc47b",
-      "sha256": null
+      "sha256": "a47d03f9a1064bab3db90876e05729924e8c4667c78c1e6373fb42d191cd5563"
     },
     {
       "bone": "humerus",
@@ -27,7 +27,7 @@
       "name": "right humerus",
       "size": 813484,
       "git_sha1": "64fe01d3cde7968c55ece5efec913250e36e110f",
-      "sha256": null
+      "sha256": "6e26ad2b9794b136000abe2cc0b54cade989b943214e2149732cc2db2e337dce"
     },
     {
       "bone": "rib",
@@ -35,7 +35,7 @@
       "name": "right sixth rib",
       "size": 2231784,
       "git_sha1": "dbde29d9fd73772c96e91f7f3461d91b2beb1091",
-      "sha256": null
+      "sha256": "c7ceddf05e6f5b31a51f5cd5017659f10496fc004007052c45c0fddce2cbcf90"
     },
     {
       "bone": "clavicle",
@@ -43,7 +43,7 @@
       "name": "right clavicle",
       "size": 255684,
       "git_sha1": "a6a28a8836a5774ba6583e0ddb2a7ac50527bce2",
-      "sha256": null
+      "sha256": "f340050375ea4397a85082fb7bd68ea553d52f4718656599804ecf8f4c7768be"
     },
     {
       "bone": "scapula",
@@ -51,7 +51,7 @@
       "name": "right scapula",
       "size": 5662884,
       "git_sha1": "0f8acdbc40243cd51c32b74b88c07ff943d874ea",
-      "sha256": null
+      "sha256": "c0a3afd469db1fec9527bb81ec1f0956876d3d64d3acbf3a083619d4e7ce297b"
     },
     {
       "bone": "sternum",
@@ -59,7 +59,7 @@
       "name": "body of sternum",
       "size": 995884,
       "git_sha1": "fa7948c5cbd456089c965e481b366ea97a2ea937",
-      "sha256": null
+      "sha256": "33488974f006fbf6404b7c3b095fac3502cd4c2abc787293eaf21e4c84193a90"
     },
     {
       "bone": "hip",
@@ -83,7 +83,7 @@
       "name": "atlas",
       "size": 308684,
       "git_sha1": "0baa9a334c9dcc0edf18766583e6844cf02feb97",
-      "sha256": null
+      "sha256": "cc959122b7875a65d78597d89134fdb2f59a7c0f60d2e781c399db4010208f81"
     },
     {
       "bone": "C2",
@@ -91,7 +91,7 @@
       "name": "axis",
       "size": 343584,
       "git_sha1": "836a2134498443bc0232225f4538a3b191d18836",
-      "sha256": null
+      "sha256": "9e2a940db7b4bf921f97b63ed5aa549f675effe55af2cc81ad8589331309f896"
     },
     {
       "bone": "thoracic vertebra",
@@ -99,7 +99,7 @@
       "name": "sixth thoracic vertebra",
       "size": 244884,
       "git_sha1": "58396556a652315e1f365afa90b4073eb4c89e9b",
-      "sha256": null
+      "sha256": "591757ab8228e95d93733e276f424b240ce9e050cf7bf7ec10775c35004f908b"
     },
     {
       "bone": "mandible",
@@ -107,7 +107,7 @@
       "name": "mandible",
       "size": 1082984,
       "git_sha1": "44cd7a3eb5ac445cb19c15cf3f6245b04f49d707",
-      "sha256": null
+      "sha256": "e0321ce797a06e8e14fea22261084262cf28099172224e22f44a60d66c42a888"
     },
     {
       "bone": "patella",
@@ -115,7 +115,7 @@
       "name": "right patella",
       "size": 66784,
       "git_sha1": "5dd06c1728537fbcfc1dc73a8b7699d996d35343",
-      "sha256": null
+      "sha256": "bf7bcd3d2b546a06e5d5be1cec4540a2a228c28501d50397b2f72e5a4e543aab"
     },
     {
       "bone": "carpal",
@@ -123,7 +123,7 @@
       "name": "right scaphoid",
       "size": 53784,
       "git_sha1": "dafaffd4d82cb715e841cf0b2c42f8b140785cef",
-      "sha256": null
+      "sha256": "106d5be5a72229257a9ba41a543a4f42d18eae0513b45e0cd21e8e34d62518b6"
     },
     {
       "bone": "talus",
@@ -131,7 +131,7 @@
       "name": "right talus",
       "size": 298184,
       "git_sha1": "10a6989a33c467d9be9a5971d0f73464c13d3181",
-      "sha256": null
+      "sha256": "625cc6b5432ab75846d6c63db6f762ebe2e0dfa17eee25066945d88a4e62fa50"
     },
     {
       "bone": "phalanx",
@@ -139,7 +139,7 @@
       "name": "proximal phalanx of right index finger",
       "size": 83284,
       "git_sha1": "bbf990c90dd6d243e1c0011414cdf872bce95087",
-      "sha256": null
+      "sha256": "29ac3a5b3459b99e81e4da835f4aa909b647f1fbb187423e53aa3e57315253ff"
     },
     {
       "bone": "sphenoid",
@@ -147,7 +147,7 @@
       "name": "sphenoid bone",
       "size": 766184,
       "git_sha1": "116327d103e208109049bb8aaf1dbda568fef4e0",
-      "sha256": null
+      "sha256": "76e95b3525d5e94964f5ed5308e8234f78945b9c2ffdc6065e5d3a6e2dc08777"
     },
     {
       "bone": "L1",

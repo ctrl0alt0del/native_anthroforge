@@ -651,7 +651,7 @@ structure).
     | Shape update, 1,500-face surface | 0.09–0.14 ms | 16 ms |
     | Surface rebuild at 3,000 faces | 28–37 ms | – |
 
-**15. Test-inventory fetch script: done, not committed; not run** (specification §10).
+**15. Test-inventory fetch script: committed in `e50abfae`; run 2026-12-08** (specification §10).
 - `tools/fetch_graph_inventory.py` and `tools/graph_inventory.json`. The 22 entries were found
   through the mirror's parts list and git tree, read as metadata only; no mesh was downloaded.
   Every entry has a size and git blob SHA-1 from mirror commit `2c83c698`.
@@ -665,7 +665,50 @@ structure).
     seeding with verification and credit, pinning, offline checks, mismatching files never being
     written, refusal of a destination inside the repository, and coverage of the specified
     inventory.
-- **Blocked:** downloading the other 15 meshes (about 14 MB) needs the user's approval.
+- **Run (user-approved, 2026-12-08):** `--seed build/bone-graph-editor/data --pin` into
+  `E:\developmentodyparts3d`. 15 meshes were downloaded (13.9 MB) and 7 seeded, all verified;
+  every entry now has a pinned SHA-256.
+- **Whole inventory through the editor operations:** all 22 bones prepare as closed manifolds,
+  fit a plane, extract, rebuild at another detail level in 1.4–13 ms, and turn on graph
+  mirroring.
+  - Before item 16, C2 (4.8 s) and the sphenoid (2.2 s) exceeded the 2 s MCS budget.
+  - The body of the sternum and the mandible fit planes with residuals near 0.03 mm, as an
+    almost exactly mirrored source would give.
+
+**16. Meso-skeleton stage made incremental: done, not committed.** The MCS budget is 2 s
+(specification §10).
+- **Old approach:** every contraction of the meso-skeleton's shortest face edge rebuilt three
+  structures, which is quadratic in the faces left after the flow:
+  - every face, through a `std::map`
+  - every edge, through a hash map
+  - a fresh list of face edges
+  
+  Raw C2 (6,870 faces, not reduced) stops the flow with many faces left and spent 3.5 s of its
+  4.8 s there.
+- **New approach** (`native/src/skeleton_meso.cpp`):
+  - Faces and edges keep stable positions with alive flags, an index by key and per-vertex
+    position lists. A contraction touches only the faces and edges of the removed vertex.
+  - The shortest edge comes from one scan over face edges, with no list. Lengths are computed
+    the same way, and the first minimum in face order wins, as before.
+  - The prototype's ordering is preserved: a duplicate keeps the first position, and a face
+    takes the later value.
+- **Preserved contract:** identical raw graphs, edge order, correspondence, iteration count and
+  area ratio.
+- **Evidence (Release, 2026-12-08):**
+  - 28 meshes were compared array by array before and after, with no difference. They are the
+    22 inventory bones, fitted-plane and x-plane mirror halves of L3 and the sacrum (exact
+    length ties), and the test bone and its mirror half.
+  - MCS times went from 0.24–4.75 s to 0.20–1.48 s:
+
+    | Bone | Before | After |
+    | --- | --- | --- |
+    | C2 | 4.75 s | 1.48 s |
+    | Sphenoid | 2.15 s | 1.45 s |
+    | Sacrum | 1.55 s | 1.01 s |
+    | L3 | 1.08 s | 0.73 s |
+
+  - The native contract test, the skeleton, graph, mirroring and editor tests, and clang-tidy
+    pass.
 
 ### Prototype, which is the reference implementation
 

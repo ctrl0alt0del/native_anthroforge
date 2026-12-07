@@ -9,14 +9,12 @@ import numpy as np
 
 from anthroforge.native import attachment_executor, process
 
-from . import skin_avbd_runtime
-
 
 def arguments(operation: str, folder: Path) -> tuple[str, ...]:
     package = Path(__file__).resolve().parents[1]
     worker = package / "harmonic_runtime" / "worker.py"
     bundled = (package / "_runtime" / "build.json").is_file() or "__compiled__" in globals()
-    python = skin_avbd_runtime.installed()[1] if bundled else Path(sys.executable)
+    python = worker.parent / "python/python.exe" if bundled else Path(sys.executable)
     return (
         str(python),
         "-I",
@@ -33,8 +31,9 @@ def run(request: Any, operation: str, arrays: Any) -> dict[str, Any]:
         folder = Path(tmp)
         np.savez(folder / "input.npz", **arrays)
         job = process.Request(arguments(operation, folder), folder, folder / "worker.log")
-        if process.run(request.engine, job, request.cancel):
+        status = process.run(request.engine, job, request.cancel)
+        if status:
             detail = job.log.read_text(errors="replace")[-1600:]
-            raise ValueError(f"Harmonic guide {operation} failed. {detail}")
+            raise ValueError(f"Harmonic guide {operation} exited with code {status:#x}. {detail}")
         with np.load(folder / "output.npz", allow_pickle=False) as result:
             return dict(result)

@@ -38,6 +38,14 @@ uint64_t finish(const Soup& result,const Changes& changes,AfBoneMeshReport* repo
     return create(result);
 }
 
+std::vector<int> triangle_labels(const Mesh& mesh,const int64_t* labels,int64_t faces) {
+    if(!labels||faces!=int64_t(mesh.offsets.size())-1) throw std::runtime_error("One label per mesh face is required.");
+    std::vector<int> result;
+    result.reserve(mesh.polygons.size());
+    for(const int64_t face:mesh.polygons) result.push_back(int(labels[face]));
+    return result;
+}
+
 RepairSettings settings(const AfBoneMeshRepair* input) {
     if(!input) return {};
     if(!(input->weld>0)||!(input->hole>=0)) throw std::runtime_error("Invalid mesh repair settings.");
@@ -87,6 +95,14 @@ uint64_t af_bone_mesh_piece(uint64_t mesh,int64_t piece) {
         const std::vector<int> labels=pieces(input,count);
         if(piece<0||piece>=count) throw std::runtime_error("Mesh piece out of range.");
         return create(select(input,labels,int(piece)));
+    } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
+}
+
+uint64_t af_bone_mesh_faces(uint64_t handle,const int64_t* labels,int64_t faces,int64_t label) {
+    try {
+        const auto mesh=af::mesh(handle);
+        const Soup result=select(soup(*mesh),triangle_labels(*mesh,labels,faces),int(label));
+        return create(result);
     } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
 }
 

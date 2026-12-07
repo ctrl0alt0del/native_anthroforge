@@ -407,7 +407,7 @@ and handles, never ends).
     moves takes 0.52 ms.
   - With no moves, the graph comparison against JS is still identical on all 35 scenarios.
 
-**6. Preparation mesh checks, repair and reduction: done, not committed** (specification §4.1).
+**6. Preparation mesh checks, repair and reduction: committed in `08406202`** (specification §4.1).
 - Native code (namespace `af::bone_mesh`):
   - `native/src/bone_mesh.hpp`
   - `bone_mesh_check.cpp` (edge uses, fans at vertices, signed volume, pieces largest first)
@@ -434,6 +434,30 @@ and handles, never ends).
       the hip instead of 8).
     - The prototype comparisons stay valid, because they feed both implementations the same
       mesh.
+
+**7. Source identity and the preparation operation: done, not committed** (specification §4.1).
+- `src/anthroforge/application/graph_preparation.py` is the one Preparation operation:
+  `import_source` (native import plus named sources), `default_identity`, and `prepare`
+  (select the named source, repair, select the piece, reduce when closed).
+  - `SourceIdentity(kind, name, piece)`: kind is `object`, `group` or the whole file.
+  - `Preparation` holds the piece count, the repaired bone and its report, and the working mesh
+    with its reduction check. `ready` says whether MCS can run.
+  - A bone that stays open is not reduced and keeps its report, so the editor can stay in
+    Preparation.
+- OBJ names are read in Python (`read_labels`). The native reader (igl `readOBJ`) drops `o` and
+  `g` lines, so the Python reader counts faces the same way: one face per line whose first word
+  is `f`. Faces before the first name get the empty name. `import_source` refuses a file whose
+  label count differs from the imported face count.
+  - Rejected: extending the native reader, because it would need a string-returning C API for a
+    text scan that is not numerical work.
+- Native `af_bone_mesh_faces` selects faces by a label per polygon, before triangulation, so a
+  quad is kept or dropped whole.
+- **Evidence (2026-12-07):**
+  - Tests cover two named objects (triangles and quads), groups without objects, unnamed pieces
+    as the fallback, an unknown name, a missing piece, a bone that stays open, and an STL.
+  - The seven raw STLs go from import to a ready working mesh in 34–306 ms.
+  - Reading the names of a 496k-face, four-object OBJ takes 196 ms, against 1.2 s for the native
+    import.
 
 ### Prototype, which is the reference implementation
 
@@ -791,9 +815,6 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 2. **Milestone 1, SCP graph editor** (native MCS, graph stage, skinning, FK and rest moves done;
    next in order):
    - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - Preparation stage, remaining: source identity (named OBJ objects and groups, then connected
-     pieces; `af_mesh_import` drops OBJ object and group names today), and wiring import,
-     repair and reduction into one shared operation
    - mirror plane fit, mirror half (A), graph mirroring with mirrored editing (B)
    - the graph SCP file (specification §8) with codec and round-trip tests
    - shared application operations and editor-local undo

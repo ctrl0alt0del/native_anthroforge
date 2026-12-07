@@ -64,6 +64,12 @@ Work proceeds through three ordered stages: **Preparation → Graph → Shape**.
   Y-up conversion).
 - When the file holds several objects, the bone is identified by named objects or groups
   first, and by connected pieces as the fallback. The chosen source identity is recorded (§8).
+  - An OBJ's `o` names are used when any face has one, otherwise its `g` names. Faces before
+    the first name form the source with the empty name. STL and PLY have no names.
+  - The identity is the kind (object, group or whole file), the name, and the connected piece
+    after repair, counted largest area first. The default is the first name and the largest
+    piece.
+  - A bone that still fails the check after repair is not reduced.
 - The source mesh is embedded in the graph SCP file and never modified.
 - MCS needs a **closed manifold** mesh. Preparation offers assisted repair and reports what it
   changed or could not fix. A mesh that still fails stays in Preparation with the report.

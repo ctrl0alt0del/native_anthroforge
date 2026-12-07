@@ -69,6 +69,7 @@ def configure(engine: GeometryEngine) -> None:
     engine.bind("af_bone_mesh_weld", [U, c.c_double, report], U)
     engine.bind("af_bone_mesh_pieces", [U, INT64], c.c_int64)
     engine.bind("af_bone_mesh_piece", [U, c.c_int64], U)
+    engine.bind("af_bone_mesh_faces", [U, INT64, c.c_int64, c.c_int64], U)
     engine.bind("af_bone_mesh_repair", [U, c.POINTER(_Repair), report], U)
     engine.bind("af_bone_mesh_reduce", [U, c.c_int64, report, U], U)
 
@@ -95,6 +96,14 @@ def pieces(mesh: Mesh) -> NDArray[Any]:
 
 def piece(mesh: Mesh, index: int) -> Mesh:
     return _result(mesh.engine, mesh.engine.library.af_bone_mesh_piece(mesh.handle, index))
+
+
+def faces(mesh: Mesh, labels: NDArray[Any], label: int) -> Mesh:
+    """The faces labelled label, from one label per mesh face (polygon, before triangulation)."""
+    values = np.ascontiguousarray(labels, np.int64)
+    pointer = values.ctypes.data_as(INT64)
+    handle = mesh.engine.library.af_bone_mesh_faces(mesh.handle, pointer, len(values), label)
+    return _result(mesh.engine, handle)
 
 
 def repair(mesh: Mesh, settings: RepairSettings = DEFAULT_REPAIR) -> tuple[Mesh, Report]:

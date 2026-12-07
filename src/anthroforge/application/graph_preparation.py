@@ -1,0 +1,149 @@
+"""Preparation stage of the graph SCP editor (specification §4.1): import a mesh file, identify
+the bone by named object, group or connected piece, repair it with a report and reduce it to the
+working resolution. The imported source mesh is kept unmodified."""
+
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+from anthroforge.native import bone_mesh
+from anthroforge.native.bone_mesh import DEFAULT_REPAIR, WORKING_FACES, RepairSettings, Report
+from anthroforge.native.mesh import GeometryEngine, Mesh
+
+WHOLE_FILE = ""  # Source kind when the file names no objects or groups.
+
+
+@dataclass(frozen=True)
+class Labels:
+    """Named sources of a file: one label per face, indexing names."""
+
+    kind: str  # "object", "group" or WHOLE_FILE.
+    names: tuple[str, ...]
+    faces: NDArray[Any]
+
+
+@dataclass(frozen=True)
+class SourceIdentity:
+    """Which part of the file is the bone; recorded in the graph SCP file (§8)."""
+
+    kind: str = WHOLE_FILE
+    name: str = ""
+    piece: int = 0  # Connected piece after repair, largest area first.
+
+
+@dataclass(frozen=True)
+class ImportSettings:
+    units: float = 1.0  # Metres per file unit.
+    y_up: bool = False
+
+
+@dataclass(frozen=True)
+class Source:
+    """An imported file and its named sources; never modified."""
+
+    path: Path
+    settings: ImportSettings
+    mesh: Mesh
+    labels: Labels
+
+
+@dataclass(frozen=True)
+class Preparation:
+    """The bone identified in a source, repaired, and reduced when it is a closed manifold."""
+
+    identity: SourceIdentity
+    pieces: int  # Connected pieces after repair; identity.piece selects one.
+    bone: Mesh  # The repaired selected piece.
+    report: Report  # Repair changes and the check of the selected piece.
+    working: Mesh | None
+    reduction: Report | None
+
+    @property
+    def ready(self) -> bool:
+        """Whether MCS can run: the working mesh is a closed manifold."""
+        return self.reduction is not None and self.reduction.closed_manifold
+
+
+def read_labels(path: Path) -> Labels:
+    """Object names first, group names second, in the face order of the native OBJ reader."""
+    objects, groups = _face_names(path) if path.suffix.lower() == ".obj" else ([], [])
+    for kind, names in (("object", objects), ("group", groups)):
+        if any(names):
+            return _labels(kind, names)
+    return _labels(WHOLE_FILE, [""] * len(objects))
+
+
+def import_source(engine: GeometryEngine, path: Path, settings: ImportSettings) -> Source:
+    mesh = engine.import_mesh(path, settings.units, settings.y_up)
+    labels = read_labels(path)
+    if labels.kind != WHOLE_FILE and len(labels.faces) != mesh.counts[1]:
+        raise ValueError("The OBJ object and group names do not match the imported faces.")
+    return Source(path, settings, mesh, labels)
+
+
+def default_identity(source: Source) -> SourceIdentity:
+    labels = source.labels
+    return SourceIdentity(labels.kind, labels.names[0] if labels.names else "")
+
+
+def prepare(
+    source: Source,
+    identity: SourceIdentity,
+    repair: RepairSettings = DEFAULT_REPAIR,
+    target: int = WORKING_FACES,
+) -> Preparation:
+    repaired, report = bone_mesh.repair(_selected(source, identity), repair)
+    if not 0 <= identity.piece < report.pieces:
+        raise ValueError(f"The bone has {report.pieces} pieces; piece {identity.piece} is missing.")
+    bone, checked = _piece(repaired, report, identity.piece)
+    working, reduction = bone_mesh.reduce(bone, target) if checked.closed_manifold else (None, None)
+    return Preparation(identity, report.pieces, bone, checked, working, reduction)
+
+
+def _selected(source: Source, identity: SourceIdentity) -> Mesh:
+    labels = source.labels
+    if identity.kind == WHOLE_FILE and labels.kind == WHOLE_FILE:
+        return source.mesh
+    if identity.kind != labels.kind or identity.name not in labels.names:
+        raise ValueError(f"The file has no {identity.kind or 'source'} named {identity.name!r}.")
+    return bone_mesh.faces(source.mesh, labels.faces, labels.names.index(identity.name))
+
+
+def _piece(repaired: Mesh, report: Report, index: int) -> tuple[Mesh, Report]:
+    if report.pieces == 1:
+        return repaired, report
+    chosen = bone_mesh.piece(repaired, index)
+    checked = bone_mesh.check(chosen)
+    return chosen, replace(report, **_check_fields(checked))
+
+
+def _check_fields(report: Report) -> dict[str, Any]:
+    names = "pieces boundary_edges nonmanifold_edges nonmanifold_vertices orientation_conflicts"
+    keys = [*names.split(), "degenerate", "volume", "area", "diagonal", "closed_manifold"]
+    return {key: getattr(report, key) for key in keys}
+
+
+def _face_names(path: Path) -> tuple[list[str], list[str]]:
+    """The current object and group name of every face line, as the native reader counts faces."""
+    objects, groups, current = [], [], {"o": "", "g": ""}
+    with path.open("rb") as stream:
+        for raw in stream:
+            words = raw.decode("utf-8", "replace").split(maxsplit=1)
+            if not words:
+                continue
+            if words[0] in current:
+                current[words[0]] = words[1].strip() if len(words) > 1 else ""
+            elif words[0] == "f":
+                objects.append(current["o"])
+                groups.append(current["g"])
+    return objects, groups
+
+
+def _labels(kind: str, names: list[str]) -> Labels:
+    order = tuple(dict.fromkeys(names))
+    index = {name: i for i, name in enumerate(order)}
+    faces = np.array([index[name] for name in names], np.int64)
+    return Labels(kind, order if kind != WHOLE_FILE else (), faces)

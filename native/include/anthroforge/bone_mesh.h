@@ -29,6 +29,9 @@ AF_API uint64_t af_bone_mesh_weld(uint64_t mesh,double distance,AfBoneMeshReport
    NULL). Returns the piece count, or -1 with af_last_error. */
 AF_API int64_t af_bone_mesh_pieces(uint64_t mesh,int64_t* labels);
 AF_API uint64_t af_bone_mesh_piece(uint64_t mesh,int64_t piece);
+/* The faces whose label equals label, from one label per mesh face (polygon, before
+   triangulation), without the vertices they leave unreferenced. Returns a new mesh. */
+AF_API uint64_t af_bone_mesh_faces(uint64_t mesh,const int64_t* labels,int64_t faces,int64_t label);
 /* Weld, drop degenerate, duplicate and unreferenced elements, fill holes up to the perimeter
    limit with a centroid fan, orient each piece consistently and outward; report what changed and
    the check of the result. The input is unchanged. */

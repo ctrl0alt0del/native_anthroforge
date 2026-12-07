@@ -600,7 +600,7 @@ structure).
     surface): files take 0.24–0.96 MB for sources of 0.3–2.2 MB. Save takes 23–57 ms, load
     10–14 ms, and restore plus skinning bind 1.5–2.2 ms.
 
-**14. Shared editor operations and undo: done, not committed** (specification §3, §5–7).
+**14. Shared editor operations and undo: committed in `52d8a48b`** (specification §3, §5–7).
 - `graph_editor.py`:
   - `Session`: the engine and the imported embedded source.
   - `EditorState`: the document plus its derived native results (preparation, prepared graph,
@@ -650,6 +650,22 @@ structure).
     | Turning on graph mirroring | 2.2–2.8 ms | – |
     | Shape update, 1,500-face surface | 0.09–0.14 ms | 16 ms |
     | Surface rebuild at 3,000 faces | 28–37 ms | – |
+
+**15. Test-inventory fetch script: done, not committed; not run** (specification §10).
+- `tools/fetch_graph_inventory.py` and `tools/graph_inventory.json`. The 22 entries were found
+  through the mirror's parts list and git tree, read as metadata only; no mesh was downloaded.
+  Every entry has a size and git blob SHA-1 from mirror commit `2c83c698`.
+- The seven reference STLs already on this machine match the mirror exactly, so their SHA-256
+  values are pinned and `--seed build/bone-graph-editor/data` copies them instead of
+  downloading.
+- **Evidence:**
+  - `--check` on a copy of the seven local files reports them present and the other 15 missing,
+    with no network use.
+  - `tests/test_fetch_graph_inventory.py` (5 tests, with the download function replaced) covers
+    seeding with verification and credit, pinning, offline checks, mismatching files never being
+    written, refusal of a destination inside the repository, and coverage of the specified
+    inventory.
+- **Blocked:** downloading the other 15 meshes (about 14 MB) needs the user's approval.
 
 ### Prototype, which is the reference implementation
 
@@ -1011,7 +1027,8 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    - (rest surface, built-graph restore, the graph SCP file and the shared operations with undo
      are done)
    - the editor window (after the design review)
-   - the test-inventory fetch script (specification §10); downloading needs the user's approval
+   - running the test-inventory fetch script (written; specification §10); downloading needs
+     the user's approval
 3. **Milestone 2, graph SCPs in the workspace:**
    - a graph-driven SCP kind whose evaluated geometry is the graph-deformed surface
    - creation from a milestone 1 result, and reopening the editor on an existing graph SCP

@@ -313,6 +313,14 @@ details then follow those documents with the impeccable and better-* skills.
 scapula, sternum, hip, sacrum, C1, C2, a thoracic vertebra, mandible, patella, a carpal, talus
 or calcaneus, a phalanx, coccyx, sphenoid or hyoid, and L1–L5. A script fetches them with
 checksums into a location outside the repository; the meshes are never committed.
+- `tools/fetch_graph_inventory.py` with `tools/graph_inventory.json` (2026-12-08): 22
+  BodyParts3D meshes pinned to one commit of the GitHub mirror. Each file is checked against its
+  size, its git blob SHA-1 from the mirror's tree and, once pinned, its SHA-256 before it is
+  kept. `--seed` uses matching local copies first, `--check` only verifies, `--pin` records
+  SHA-256 values, and `CREDIT.txt` carries the licence credit.
+- BodyParts3D has no separate coccyx (the sacrum mesh includes it) and no whole sternum (the
+  body of the sternum stands for it). Right-side bones are used, with the talus and the sphenoid
+  for the two alternatives.
 
 **Correctness.**
 - Graphs match the prototype where the prototype ran, and reviewed references elsewhere.

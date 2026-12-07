@@ -1,0 +1,193 @@
+{
+  "source": {
+    "name": "BodyParts3D",
+    "license": "CC BY-SA 2.1 Japan",
+    "credit": "BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan",
+    "repository": "Kevin-Mattheus-Moerman/BodyParts3D",
+    "commit": "2c83c698788cff57f6317bddcf712e7acfbea7d8",
+    "folder": "assets/BodyParts3D_data/stl"
+  },
+  "notes": {
+    "coccyx": "BodyParts3D has no separate coccyx mesh; the sacrum mesh (FMA16202) includes it.",
+    "sternum": "BodyParts3D has no whole-sternum mesh; the body of the sternum stands for it.",
+    "choices": "Right-side bones; talus for 'talus or calcaneus', sphenoid for 'sphenoid or hyoid'."
+  },
+  "bones": [
+    {
+      "bone": "femur",
+      "fma": "FMA24474",
+      "name": "right femur",
+      "size": 649584,
+      "git_sha1": "ded8f431bee150b6828c531f6014a280634dc47b",
+      "sha256": null
+    },
+    {
+      "bone": "humerus",
+      "fma": "FMA23130",
+      "name": "right humerus",
+      "size": 813484,
+      "git_sha1": "64fe01d3cde7968c55ece5efec913250e36e110f",
+      "sha256": null
+    },
+    {
+      "bone": "rib",
+      "fma": "FMA8175",
+      "name": "right sixth rib",
+      "size": 2231784,
+      "git_sha1": "dbde29d9fd73772c96e91f7f3461d91b2beb1091",
+      "sha256": null
+    },
+    {
+      "bone": "clavicle",
+      "fma": "FMA13322",
+      "name": "right clavicle",
+      "size": 255684,
+      "git_sha1": "a6a28a8836a5774ba6583e0ddb2a7ac50527bce2",
+      "sha256": null
+    },
+    {
+      "bone": "scapula",
+      "fma": "FMA13395",
+      "name": "right scapula",
+      "size": 5662884,
+      "git_sha1": "0f8acdbc40243cd51c32b74b88c07ff943d874ea",
+      "sha256": null
+    },
+    {
+      "bone": "sternum",
+      "fma": "FMA7487",
+      "name": "body of sternum",
+      "size": 995884,
+      "git_sha1": "fa7948c5cbd456089c965e481b366ea97a2ea937",
+      "sha256": null
+    },
+    {
+      "bone": "hip",
+      "fma": "FMA16586",
+      "name": "right hip bone",
+      "size": 485884,
+      "git_sha1": "d4ca0b78c6ca6fbc54aafc1f3bb85085ed9bd62b",
+      "sha256": "8e039b8dc53d82fda8d89045a97f0ee28022f1906b2c285204417859d9027693"
+    },
+    {
+      "bone": "sacrum",
+      "fma": "FMA16202",
+      "name": "sacrum",
+      "size": 2220884,
+      "git_sha1": "d19b42e8ef3402a6b9683b785f82c7f9caf44556",
+      "sha256": "d52dac1add057e05699c3c767736ab45c9c426ab0eebd438e20cd4f0768ee3d8"
+    },
+    {
+      "bone": "C1",
+      "fma": "FMA12519",
+      "name": "atlas",
+      "size": 308684,
+      "git_sha1": "0baa9a334c9dcc0edf18766583e6844cf02feb97",
+      "sha256": null
+    },
+    {
+      "bone": "C2",
+      "fma": "FMA12520",
+      "name": "axis",
+      "size": 343584,
+      "git_sha1": "836a2134498443bc0232225f4538a3b191d18836",
+      "sha256": null
+    },
+    {
+      "bone": "thoracic vertebra",
+      "fma": "FMA9945",
+      "name": "sixth thoracic vertebra",
+      "size": 244884,
+      "git_sha1": "58396556a652315e1f365afa90b4073eb4c89e9b",
+      "sha256": null
+    },
+    {
+      "bone": "mandible",
+      "fma": "FMA52748",
+      "name": "mandible",
+      "size": 1082984,
+      "git_sha1": "44cd7a3eb5ac445cb19c15cf3f6245b04f49d707",
+      "sha256": null
+    },
+    {
+      "bone": "patella",
+      "fma": "FMA24486",
+      "name": "right patella",
+      "size": 66784,
+      "git_sha1": "5dd06c1728537fbcfc1dc73a8b7699d996d35343",
+      "sha256": null
+    },
+    {
+      "bone": "carpal",
+      "fma": "FMA24435",
+      "name": "right scaphoid",
+      "size": 53784,
+      "git_sha1": "dafaffd4d82cb715e841cf0b2c42f8b140785cef",
+      "sha256": null
+    },
+    {
+      "bone": "talus",
+      "fma": "FMA24482",
+      "name": "right talus",
+      "size": 298184,
+      "git_sha1": "10a6989a33c467d9be9a5971d0f73464c13d3181",
+      "sha256": null
+    },
+    {
+      "bone": "phalanx",
+      "fma": "FMA24451",
+      "name": "proximal phalanx of right index finger",
+      "size": 83284,
+      "git_sha1": "bbf990c90dd6d243e1c0011414cdf872bce95087",
+      "sha256": null
+    },
+    {
+      "bone": "sphenoid",
+      "fma": "FMA52736",
+      "name": "sphenoid bone",
+      "size": 766184,
+      "git_sha1": "116327d103e208109049bb8aaf1dbda568fef4e0",
+      "sha256": null
+    },
+    {
+      "bone": "L1",
+      "fma": "FMA13072",
+      "name": "first lumbar vertebra",
+      "size": 647384,
+      "git_sha1": "ef0153452b18edd466d3207644fe3fe8053991df",
+      "sha256": "fc7e0f70a87808629ee655a344e986d741c6111d2664f2b245685d523e5e143a"
+    },
+    {
+      "bone": "L2",
+      "fma": "FMA13073",
+      "name": "second lumbar vertebra",
+      "size": 347384,
+      "git_sha1": "484f22f8028ec3839ac676baf66cd1909642a0b8",
+      "sha256": "230f9a1ca9efae14e7223bba05e49b2093a486103a29fe67b7907aba41b8ad28"
+    },
+    {
+      "bone": "L3",
+      "fma": "FMA13074",
+      "name": "third lumbar vertebra",
+      "size": 737584,
+      "git_sha1": "f3b89ff0e70887ca2d3bada6726ff2ad93f1d835",
+      "sha256": "8b04d8e2e380daba38d00333658cc0809a0ab8ce8fd7cb7634615628715592fb"
+    },
+    {
+      "bone": "L4",
+      "fma": "FMA13075",
+      "name": "fourth lumbar vertebra",
+      "size": 771384,
+      "git_sha1": "5b4ac04a5fd65b6dd7c93e8153ae8565d66446a0",
+      "sha256": "3464b94d03d42e43bf5ba01a741b7677bec8113a8359eb4a2caec960c6cf341c"
+    },
+    {
+      "bone": "L5",
+      "fma": "FMA13076",
+      "name": "fifth lumbar vertebra",
+      "size": 864184,
+      "git_sha1": "adeb092268d53c57dc43cd0f43a841ffa3f6557a",
+      "sha256": "244f54f1388b1cb02014a6de9c1b32ef40d398967bc8e17ed56b46c637fe11c1"
+    }
+  ]
+}

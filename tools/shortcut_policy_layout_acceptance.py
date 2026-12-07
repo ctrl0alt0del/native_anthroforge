@@ -72,13 +72,23 @@ def verify_resize(window):
     return drawer.height()
 
 
+def verify_comparison(window):
+    choose(window, "evidenceTopics", "Compare")
+    assert not find(window, "shortcutChangeCount").isVisible()
+    press(window, "captureShortcutBaseline")
+    assert find(window, "clearShortcutBaseline").isVisible()
+    press(window, "clearShortcutBaseline")
+    assert not find(window, "shortcutChangeCount").isVisible()
+
+
 def verify_report(window, controller, key):
     controller.shortcut_panel.editor.select("")
     QTest.qWait(100)
     press(window, "shortcutStatus_" + key)
     assert find(window, "evidenceTopics").property("current") == "Anatomy"
     height = verify_resize(window)
-    for name in ("Attachments", "Formulas", "Compare", "Updates", "Anatomy"):
+    verify_comparison(window)
+    for name in ("Attachments", "Formulas", "Updates", "Anatomy"):
         choose(window, "evidenceTopics", name)
     capture(window, "shortcut-report")
     press(window, "closeEvidence")

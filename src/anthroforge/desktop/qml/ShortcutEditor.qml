@@ -65,7 +65,7 @@ ScrollView {
     RowLayout {
         Layout.fillWidth: true
         ToolIcon { glyph: "undo"; text: "Back to model controls"; onClicked: { editor.purpose = ""; editor.adapter.select("") } }
-        UiField { objectName: "shortcutLabel"; text: editor.details.label || ""; placeholderText: "Shortcut label"; Layout.fillWidth: true; Layout.minimumWidth: 0; onEditingFinished: editor.adapter.configure("label", text) }
+        UiField { objectName: "shortcutLabel"; text: editor.details.label || ""; placeholderText: "Shortcut label"; Layout.fillWidth: true; Layout.minimumWidth: 0; onEditingFinished: { if (text !== editor.details.label) editor.adapter.configure("label", text) } }
         ToolIcon { glyph: "inspect"; text: "Inspect shortcut"; onClicked: editor.inspectRequested() }
     }
     ShortcutPages {

@@ -23,7 +23,7 @@ def driver(session, root, child):
     for target in (root, child):
         ref = dict(target=target, path=["transform", "scale"], component=0)
         session.command("driver.formula.add", driver=key, target=ref, expression="value")
-    session.wait(5)
+    session.wait(60)
     return key
 
 

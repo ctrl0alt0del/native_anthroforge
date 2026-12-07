@@ -102,7 +102,7 @@ UiField {
     UiMenu {
         id: propertyMenu
         UiMenuItem { text: field.propertyState.reason || ""; visible: !!field.propertyState.driver; onTriggered: App.shortcutPanel.openDriver(field.propertyReference) }
-        UiMenuItem { objectName: "addDriverFromProperty"; text: "Add to Shortcuts"; visible: !!field.propertyState.can_create; onTriggered: App.shortcutPanel.createFromProperty(field.propertyReference) }
+        UiMenuItem { objectName: "addDriverFromProperty"; text: "Create driver from property"; visible: !!field.propertyState.can_create; onTriggered: App.shortcutPanel.createFromProperty(field.propertyReference) }
         UiMenuItem { text: field.propertyState.exposed ? "Hide shortcut" : "Expose as shortcut"; onTriggered: App.shortcutPanel.expose(field.propertyReference,"",!field.propertyState.exposed) }
     }
     Accessible.description: propertyState.reason || ""

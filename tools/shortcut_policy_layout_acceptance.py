@@ -1,67 +1,132 @@
-"""Inspect long shortcut-policy rows at the inspector's minimum width offscreen."""
+"""Exercise shortcut policy editing and the resizable evidence drawer in the native workbench."""
 
 import os
 from pathlib import Path
 
-os.environ["QT_QPA_PLATFORM"] = "offscreen"
-
-from PySide6.QtCore import QUrl
-from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtQuickControls2 import QQuickStyle
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
-from ui_polish_acceptance import descendants
+from shiboken6 import delete
+from shortcuts_migration_ui import activate, driver
+from ui_acceptance import find
+from workbench_layout_acceptance import press, settle
 
-from anthroforge.desktop import app
-
-OUTPUT = Path("build/usability-037/policies")
-QML = b"""
-import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-ApplicationWindow {
-    visible:true; width:300; height:680; color:Theme.panel
-    ShortcutPolicies {
-        anchors.fill:parent; anchors.margins:12; expanded:true
-        adapter:QtObject {
-            property string ownerName:"Ribs"
-            property var scopeOptions:[]
-            property string scopeIdentity:""
-            property bool preserveOwner:false
-            property var descendants:[0,1,2].map(i=>({
-                target:String(i),
-                label:"Long anatomical descendant name requiring multiple lines "+i,
-                policy:{parent_anchor:"KEEP",child_anchor:"KEEP",follow_rotation:"KEEP",strategy:"KEEP"}
-            }))
-        }
-    }
-}
-"""
+from anthroforge.desktop.app import create_engine
+from anthroforge.desktop.controller import Controller
+from anthroforge.desktop.qt_profiler import profiler_application
+from anthroforge.desktop.runtime import native_runtime
+from anthroforge.desktop.style import configure
 
 
-def inspect(engine):
-    window = engine.rootObjects()[0]
-    QTest.qWait(150)
-    rows = [i for i in descendants(window.contentItem()) if i.property("target") is not None]
-    overflow = [(r.height(), r.property("implicitHeight")) for r in rows]
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    assert window.grabWindow().save(str(OUTPUT / "long-names.png"))
-    assert rows and all(actual >= needed - 1 for actual, needed in overflow), overflow
+def fixture(controller):
+    session = controller.session
+    parent = session.command("primitive.create", kind="BODY", name="Humerus")
+    child = session.command("primitive.create", kind="BODY", parent=parent, name="Forearm attachment along the elbow")
+    reference = dict(target=parent, path=["transform", "scale"], component=2)
+    shortcut = session.command("shortcut.expose", reference=reference, label="Humerus Length")
+    shared = driver(session, parent, child)
+    settle(controller)
+    controller.selection_view.select(parent)
+    return parent, child, shortcut, shared
+
+
+def choose(window, group, name):
+    pages = find(window, group)
+    index = pages.property("topics").toVariant().index(name)
+    if find(window, group + "Menu").isVisible():
+        activate(find(window, group + "Menu"), index)
+    else:
+        press(window, group + name)
+    QTest.qWait(100)
+    assert pages.property("current") == name
+
+
+def capture(window, name):
+    folder = os.environ.get("AF_SHORTCUT_CAPTURES")
+    if folder:
+        assert window.grabWindow().save(str(Path(folder) / (name + ".png")))
+
+
+def verify_property(window, controller, child, key):
+    press(window, "editShortcut_" + key)
+    choose(window, "shortcutTopics", "Attachment policy")
+    assert find(window, "policyDescendant").property("currentValue") == child
+    choose(window, "policyFields", "Rotation")
+    activate(find(window, "policy_follow_rotation"), 2)
+    settle(controller)
+    policy = controller.session.command("shortcut.attachment_policy", shortcut=key)["policy"]
+    assert [(row["target"], row["follow_rotation"]) for row in policy["descendants"]] == [(child, "DISABLED")]
+    assert not find(window, "policyFieldsAnchors").property("checked")
+    capture(window, "property-policy")
+
+
+def verify_resize(window):
+    drawer = find(window, "evidenceDrawer")
+    before = drawer.height()
+    center = drawer.mapToScene(QPointF(drawer.width() / 2, -5)).toPoint()
+    target = center - QPoint(0, 95)
+    QTest.mousePress(window, Qt.LeftButton, pos=center)
+    QTest.mouseMove(window, target, 80)
+    QTest.mouseRelease(window, Qt.LeftButton, pos=target)
+    QTest.qWait(100)
+    assert drawer.height() > before + 65, (before, drawer.height())
+    return drawer.height()
+
+
+def verify_report(window, controller, key):
+    controller.shortcut_panel.editor.select("")
+    QTest.qWait(100)
+    press(window, "shortcutStatus_" + key)
+    assert find(window, "evidenceTopics").property("current") == "Anatomy"
+    height = verify_resize(window)
+    for name in ("Attachments", "Formulas", "Compare", "Updates", "Anatomy"):
+        choose(window, "evidenceTopics", name)
+    capture(window, "shortcut-report")
+    press(window, "closeEvidence")
+    controller.shortcut_panel.editor.select("")
+    QTest.qWait(100)
+    press(window, "shortcutStatus_" + key)
+    assert abs(height - find(window, "evidenceDrawer").height()) <= 1
+
+
+def verify_driver(window, controller, parent, driver_id):
+    press(window, "closeEvidence")
+    controller.shortcut_panel.editor.select(driver_id)
+    QTest.qWait(100)
+    choose(window, "shortcutTopics", "Attachment policy")
+    options = controller.shortcut_panel.editor.policies.scopeOptions
+    activate(find(window, "shortcutAttachmentScope"), next(i for i, option in enumerate(options) if option["id"] == parent))
+    assert controller.session.command("driver.inspect", driver=driver_id)["policy"]["scope"] == parent
+    choose(window, "shortcutTopics", "Formulas")
+    assert find(window, "drivingFormulaList").isVisible()
+    capture(window, "driver-formulas")
+
+
+def exercise(window, controller):
+    window.resize(1440, 900)
+    parent, child, key, shared = fixture(controller)
+    press(window, "openModelControls")
+    capture(window, "model-controls")
+    verify_property(window, controller, child, key)
+    verify_report(window, controller, key)
+    window.resize(1050, 680)
+    QTest.qWait(120)
+    verify_driver(window, controller, parent, shared)
 
 
 def main():
-    QQuickStyle.setStyle("Basic")
-    application = QGuiApplication([])
-    QFontDatabase.addApplicationFont("C:/Windows/Fonts/segoeui.ttf")
-    application.setFont(QFont("Segoe UI"))
-    engine, warnings = QQmlApplicationEngine(), []
-    engine.warnings.connect(lambda errors: warnings.extend(e.toString() for e in errors))
-    url = QUrl.fromLocalFile(str(Path(app.__file__).parent / "qml/PolicyProbe.qml"))
-    engine.loadData(QML, url)
-    assert engine.rootObjects(), warnings
-    inspect(engine)
-    assert not warnings, warnings
-    engine.rootObjects()[0].close()
+    configure()
+    with native_runtime():
+        application = profiler_application()
+        controller, warnings = Controller(), []
+        engine = create_engine(controller, warnings)
+        try:
+            assert engine.rootObjects(), warnings
+            exercise(engine.rootObjects()[0], controller)
+            assert not warnings, warnings
+        finally:
+            controller.close()
+            delete(engine)
+            application.processEvents()
 
 
 if __name__ == "__main__":

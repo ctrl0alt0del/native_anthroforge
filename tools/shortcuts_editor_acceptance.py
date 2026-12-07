@@ -25,7 +25,7 @@ ApplicationWindow {
         anchors.fill: parent; anchors.margins: 16; spacing: 24
         Shortcuts { allObjects: true; Layout.fillHeight: true; Layout.preferredWidth: 420 }
         ParametricInspector {
-            curve: probeCurve; Layout.preferredWidth: 420; Layout.alignment: Qt.AlignTop
+            curve: probeCurve; expanded: true; stateKey: ""; Layout.preferredWidth: 420; Layout.alignment: Qt.AlignTop
         }
     }
 }

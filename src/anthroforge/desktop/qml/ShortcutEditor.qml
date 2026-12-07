@@ -19,6 +19,7 @@ ScrollView {
         selectedFormula = ""
         purpose = ""
         targetError = ""
+        if (topics) topics.index = 0
     }
     function openPicker(kind) {
         purpose = kind
@@ -63,26 +64,43 @@ ScrollView {
     spacing: Theme.inset
     RowLayout {
         Layout.fillWidth: true
-        UiButton { text: "‹"; hint: "Back to shortcuts"; onClicked: { editor.purpose=""; editor.adapter.select(""); } }
-        UiField { objectName: "shortcutLabel"; text: editor.details.label || ""; placeholderText: "Shortcut label"; Layout.fillWidth: true; onEditingFinished: editor.adapter.configure("label",text) }
+        ToolIcon { glyph: "undo"; text: "Back to model controls"; onClicked: { editor.purpose = ""; editor.adapter.select("") } }
+        UiField { objectName: "shortcutLabel"; text: editor.details.label || ""; placeholderText: "Shortcut label"; Layout.fillWidth: true; Layout.minimumWidth: 0; onEditingFinished: editor.adapter.configure("label", text) }
+        ToolIcon { glyph: "inspect"; text: "Inspect shortcut"; onClicked: editor.inspectRequested() }
+    }
+    ShortcutPages {
+        id: topics; objectName: "shortcutTopics"; Accessible.name: "Shortcut settings"
+        visible: !editor.purpose
+        onCurrentChanged: if (editor.contentItem) editor.contentItem.contentY = 0
+        topics: editor.details.kind === "DRIVER" ? ["Value", "Attachment policy", "Formulas"] : ["Value", "Attachment policy"]
+    }
+    ShortcutPropertyValue { visible: !editor.purpose && topics.current === "Value" && editor.details.kind === "PROPERTY"; adapter: editor.adapter; details: editor.details; Layout.fillWidth: true }
+    Loader {
+        id: policyPage; active: topics.current === "Attachment policy"
+        visible: active && !editor.purpose; Layout.fillWidth: true
+        sourceComponent: ShortcutPolicies { adapter: editor.adapter.policies }
+    }
+    UiSection {
+        title: "Value type and units"; expanded: false
+        visible: !editor.purpose && editor.details.kind === "DRIVER" && topics.current === "Formulas"
+        RowLayout {
+            Layout.fillWidth: true
+            UiCombo {
+                enumLabels: true; model: ["REAL","INTEGER"]; Layout.fillWidth: true
+                currentIndex: model.indexOf(editor.details.numeric_type)
+                hint: "Virtual input numerical type"
+                onActivated: editor.adapter.configure("numeric_type",currentText)
+            }
+            UiCombo {
+                enumLabels: true; model: ["SCALAR","LENGTH","ANGLE"]; Layout.fillWidth: true
+                currentIndex: model.indexOf(editor.details.dimension)
+                hint: "Canonical quantity: dimensionless, metres, or radians"
+                onActivated: editor.adapter.configure("dimension",currentText)
+            }
+        }
     }
     RowLayout {
-        visible: editor.details.kind === "DRIVER" && advanced.expanded; Layout.fillWidth: true
-        UiCombo {
-            model: ["REAL","INTEGER"]; Layout.fillWidth: true
-            currentIndex: model.indexOf(editor.details.numeric_type)
-            hint: "Virtual input numerical type"
-            onActivated: editor.adapter.configure("numeric_type",currentText)
-        }
-        UiCombo {
-            model: ["SCALAR","LENGTH","ANGLE"]; Layout.fillWidth: true
-            currentIndex: model.indexOf(editor.details.dimension)
-            hint: "Canonical quantity: dimensionless, metres, or radians"
-            onActivated: editor.adapter.configure("dimension",currentText)
-        }
-    }
-    RowLayout {
-        visible: editor.details.kind === "DRIVER"; Layout.fillWidth: true
+        visible: !editor.purpose && editor.details.kind === "DRIVER" && topics.current === "Value"; Layout.fillWidth: true
         Label { text: "Value" + (driverValue.unitLabel ? " · "+driverValue.unitLabel : ""); color: Theme.text }
         UiQuantityField {
             id: driverValue; objectName: "driverValue"
@@ -92,36 +110,42 @@ ScrollView {
         }
     }
     RowLayout {
-        visible: editor.details.kind === "DRIVER"; Layout.fillWidth: true
+        visible: !editor.purpose && editor.details.kind === "DRIVER" && topics.current === "Value"; Layout.fillWidth: true
         Label { text: "Targets"; color: Theme.text; Layout.fillWidth: true }
         UiButton { objectName: "addShortcutTarget"; text: "Add target"; onClicked: editor.openPicker("LINK") }
     }
-    Repeater {
-        model: editor.details.kind === "DRIVER" && !advanced.expanded ? editor.adapter.formulas : null
-        Label {
+    ListView {
+        visible: !editor.purpose && topics.current === "Value" && editor.details.kind === "DRIVER" && count > 0
+        model: editor.details.kind === "DRIVER" ? editor.adapter.formulas : null
+        Layout.fillWidth: true; Layout.preferredHeight: Math.min(104, contentHeight)
+        clip: true; ScrollBar.vertical: ScrollBar {}
+        delegate: UiButton {
+            required property string formulaKey
             required property string label
             required property string status
             required property string error
-            Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.WordWrap
-            text: label + (status === "pending" ? " · Pending" : status === "failed" ? " · " + (error || "Failed") : "")
+            width: ListView.view.width - Theme.inset
+            alignLeft: true; flatStyle: true; glyph: "target"
+            text: label + (status === "pending" ? " · Pending" : status === "failed" ? " · Failed" : "")
+            hint: error || "Edit target formula"
+            onClicked: { editor.selectedFormula = formulaKey; topics.index = 2 }
         }
     }
-    UiSection {
-        id: advanced
-        title: "Formulas & update settings"; expanded: false
-        visible: editor.details.kind === "DRIVER"
-        UiButton { text: "Add formula"; onClicked: { editor.targetFormula = ""; editor.openPicker("TARGET") } }
-        ShortcutPolicies { Layout.fillWidth: true; adapter: editor.adapter.policies }
-    }
     UiButton {
-        objectName: "shortcutFitBones"; text: editor.adapter.fitEligibility.warnings?.length ? "⚠ Fit to bones…" : "Fit to bones…"; Layout.fillWidth: true
-        enabled: editor.adapter.fitEligibility.available
-        hint: editor.adapter.fitEligibility.reason || (editor.adapter.fitEligibility.warnings || []).join("\n") || "Create a bone-driven skin for this shortcut's range."
-        onClicked: fitting.initialize()
+        visible: !editor.purpose && topics.current === "Formulas"; text: "Add formula"; glyph: "plus"
+        onClicked: { editor.targetFormula = ""; editor.openPicker("TARGET") }
     }
-    ShortcutPropertyValue { visible: editor.details.kind === "PROPERTY"; adapter: editor.adapter; details: editor.details; Layout.fillWidth: true }
-    UiButton { text: "Inspect shortcut"; Layout.fillWidth: true; onClicked: editor.inspectRequested() }
-    UiButton { visible: editor.details.kind === "DRIVER"; text: "Delete driver"; hint: "Remove this driver and its formulas; retain current target values"; onClicked: editor.adapter.removeDriver() }
+    RowLayout {
+        visible: !editor.purpose && topics.current === "Value"; Layout.fillWidth: true
+        UiButton {
+            objectName: "shortcutFitBones"; text: editor.adapter.fitEligibility.warnings?.length ? "⚠ Fit to bones…" : "Fit to bones…"
+            enabled: editor.adapter.fitEligibility.available; flatStyle: true; glyph: "mesh"
+            hint: editor.adapter.fitEligibility.reason || (editor.adapter.fitEligibility.warnings || []).join("\n") || "Create a bone-driven skin for this shortcut’s range."
+            onClicked: fitting.initialize()
+        }
+        Item { Layout.fillWidth: true }
+        ToolIcon { visible: editor.details.kind === "DRIVER"; glyph: "delete"; text: "Delete driver"; hint: "Remove the driver and its formulas; retain current target values"; onClicked: editor.adapter.removeDriver() }
+    }
     ColumnLayout {
         visible: !!editor.purpose; Layout.fillWidth: true
         RowLayout {
@@ -166,8 +190,8 @@ ScrollView {
         }
     }
     ListView {
-        objectName: "drivingFormulaList"; Layout.fillWidth: true; Layout.preferredHeight: 300
-        visible: editor.details.kind === "DRIVER" && advanced.expanded; model: editor.adapter.formulas
+        objectName: "drivingFormulaList"; Layout.fillWidth: true; Layout.preferredHeight: Math.min(330, contentHeight)
+        visible: !editor.purpose && editor.details.kind === "DRIVER" && topics.current === "Formulas"; model: editor.adapter.formulas
         clip: true; spacing: Theme.inset; ScrollBar.vertical: ScrollBar {}
         delegate: ColumnLayout {
             id: formula

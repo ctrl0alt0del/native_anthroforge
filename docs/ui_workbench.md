@@ -16,7 +16,7 @@ Choose **Skeleton · SCP**, **Tissue · VCP** or **Final skin** below the menu b
 | Camera views, saved cameras, grid, X-ray, and overlays | **View** and **View options** above the viewport |
 | Guide layers, boundary paint, and final skin | Open **Guide surface** beneath the stage tree or choose the **Final skin** stage. While painting, the active strip shows the drawing layer and next action. |
 | Object shaping, geometry findings, dependencies, and point explanations | Use the right-hand property editor for shaping and **Selection details** in the workbench toolbar for inspection. The toolbar also contains the surface ruler. |
-| Exposed properties and drivers | **Model controls**, with **Owned by selection**, **Affecting selection** and **Whole project**. A selection without controls links directly to project controls. **Advanced controls** contains driver creation. |
+| Exposed properties and drivers | **Model controls**, with **Owned by selection**, **Affecting selection** and **Whole project**. A selection without controls links directly to project controls. Use **New driver** beside the scope selector to create a driver. Select a control’s name to edit its value or attachment policy. |
 | Adding a group or grouping the root | Skeleton tree options beside its search field |
 | Jobs, issues, or recent operation details | Bottom strip. **View** also opens Activity and Issues. |
 | Attachments, update policy, and recalculation | **Calculation** in the bottom strip |

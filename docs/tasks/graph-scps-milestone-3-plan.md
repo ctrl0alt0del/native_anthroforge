@@ -3,6 +3,8 @@
 **Status: decided 2026-12-08 (interview Q1–Q51); not implemented.** The requirements are in
 [specification_052.md](../specification_052.md). This plan holds the work, the order and the
 removal inventory.
+- **Architecture:** [architecture_052.md](../architecture_052.md) (proposed; decisions A1–A12
+  open).
 - **Background:** the [task record](graph-driven-scps.md), with the coupling map in "Milestone 3
   preparation: where code depends on the SCP kind" and the graph-to-graph prototype.
 - **Code read:** branch `codex/graph-driven-scps` at `11140171`. Line numbers refer to that

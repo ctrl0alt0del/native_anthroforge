@@ -34,8 +34,15 @@ ApplicationWindow {
         if (editorState.fileName) { if (service.save() && next) next(); }
         else { afterLeave = next; saveDialog.open(); }
     }
-    function closeEditor() { service.closeFile(); service.setOpen(false); }
-    onClosing: close => { close.accepted = false; viewport.cancelDrag(); leave(closeEditor); }
+    // Unsaved work asks first, then closes again. The close itself is accepted, never replaced by
+    // hiding: Qt quits only after an accepted close of its last window.
+    function closeEditor() { editor.close(); }
+    onClosing: close => {
+        viewport.cancelDrag();
+        if (editorState.dirty) { close.accepted = false; leave(closeEditor); return; }
+        service.closeFile();
+        service.setOpen(false);
+    }
 
     Action { id: newAction; text: "New from mesh…"; enabled: editor.idle; onTriggered: editor.leave(() => meshDialog.open()) }
     Action { id: openAction; text: "Open…"; enabled: editor.idle; onTriggered: editor.leave(() => openDialog.open()) }

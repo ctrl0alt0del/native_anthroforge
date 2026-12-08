@@ -412,8 +412,9 @@ ApplicationWindow {
         }
     }
     Component { id:reconstructionContent; ReconstructionPane {} }
-    Loader { id: graphEditorLoader; active: false; sourceComponent: Component { GraphEditorWindow {} } }
-    Connections { target: App.graphEditor; function onChanged() { if (App.graphEditor.opened) graphEditorLoader.active = true; } }
+    // The editor window exists only while it is open: a shown-then-hidden window would keep Qt from
+    // quitting once the other windows close, leaving a windowless process.
+    Loader { id: graphEditorLoader; active: App.graphEditor.opened; sourceComponent: Component { GraphEditorWindow {} } }
     Window {
         id:reconstructionWindow; title:"Reconstruction"; width:420; height:700; minimumWidth:320; minimumHeight:400
         color:Theme.panel; visible:App.reconstructionPanel.opened && App.reconstructionPanel.floating

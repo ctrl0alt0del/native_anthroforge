@@ -77,6 +77,7 @@ add_library(af_curve_fit STATIC vendor/curve_fit_nd/intern/curve_fit_cubic.c
     vendor/curve_fit_nd/intern/curve_fit_corners_detect.c
     vendor/curve_fit_nd/intern/generic_heap.c)
 set_target_properties(af_curve_fit PROPERTIES POSITION_INDEPENDENT_CODE ON)
+include(skeleton.cmake)
 target_link_libraries(af_native PRIVATE af_curve_fit af_boolean af_bmesh af_skin_fit af_skin_kernels)
 if(AF_OPENMP_RUNTIME)
     add_custom_command(TARGET af_native POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different

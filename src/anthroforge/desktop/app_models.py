@@ -23,6 +23,7 @@ from .profile_controls import ProfileControls
 from .project_library import ProjectLibrary
 from .qml_model_types import register
 from .reconstruction_compare_panel import ReconstructionComparePanel
+from .graph_editor_panel import GraphEditorPanel
 from .reconstruction_panel import ReconstructionPanel
 from .report_browser import ReportBrowser
 from .route_inspection_tools import RouteInspectionTools
@@ -155,6 +156,10 @@ class App(QObject):
     @Property(ReconstructionComparePanel, constant=True)
     def reconstructionCompare(self):
         return self.controller.reconstruction_compare
+
+    @Property(GraphEditorPanel, constant=True)
+    def graphEditor(self):
+        return self.controller.graph_editor
 
     @Property(VariantPanel, constant=True)
     def variantPanel(self):

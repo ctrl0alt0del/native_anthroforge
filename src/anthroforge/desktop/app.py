@@ -20,7 +20,7 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--smoke-test", action="store_true")
     parser.add_argument(
         "--smoke-panel",
-        choices=("activity", "issues", "preferences", "recovery", "reconstruction"),
+        choices=("activity", "issues", "preferences", "recovery", "reconstruction", "graph-editor"),
         default="",
     )
     parser.add_argument("--screenshot")

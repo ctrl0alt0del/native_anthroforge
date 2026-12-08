@@ -1,9 +1,10 @@
-# Muscle Paint 0.5.0 — requirements and method research
+# Muscle Paint — requirements and method research
 
 - Task branch: `codex/muscle-paint-050-research`
 - Integration branch: `main`
 - Starting revision: `d03db662df92b4730148c665c013db3a0b48bea1`
-- Status: expanded research complete and documentation validated
+- Status: expanded research complete and documentation validated. Muscle Paint was postponed on
+  2026-12-07 and has no assigned release version; 0.5.0 is the SCP graph editor.
 - Last updated: 2026-10-29, Europe/Bucharest
 - Active writer: local documentation/research session
 
@@ -18,9 +19,9 @@ than unsupported success claims.
 
 ## Decisions and relevant files
 
-- [Product specification](../specification_050.md) owns confirmed behavior, including
+- [Product specification](../specification_muscle_paint.md) owns confirmed behavior, including
   session-only paint, explicit generation, existing branches and advisory penetration.
-- [Method research](../muscle_paint_050_research.md) distinguishes inspected existing code,
+- [Method research](../muscle_paint_research.md) distinguishes inspected existing code,
   published evidence and untested applicability. Native numerical work remains required.
 - Isolated checkout: `E:/development/anthroforge/build/muscle-paint-050-docs`.
   The primary checkout has unrelated unfinished muscle-assembly work; leave it intact.

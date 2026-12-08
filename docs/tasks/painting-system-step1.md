@@ -16,7 +16,7 @@ remain compatible. The coordinator owns batching, workers, publication and final
 consumer adapters own effects and domain commits. Native numerical kernels are unchanged.
 
 Schema 9 and package version 0.4.3 remain unchanged. This is a foundation increment,
-not Muscle Paint, Paint Outer, envelopes, physical-width brushes or completion of 0.5.0.
+not Muscle Paint, Paint Outer, envelopes, physical-width brushes or completion of Muscle Paint.
 See [design/API/evidence](../painting_system.md) and
 [computation history](../computation_history.md).
 

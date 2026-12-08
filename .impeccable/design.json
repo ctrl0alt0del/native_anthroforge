@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T18:34:25",
+  "title": "Design System: AnthroForge",
+  "extensions": {
+    "note": "Normative runtime tokens live in src/anthroforge/desktop/qml/Theme.qml (Qt Quick, not CSS). Snippets below approximate the shared Ui*.qml controls for preview only."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one current action in a region.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save</button>",
+      "css": ".ds-btn{height:30px;padding:0 12px;border-radius:5px;font:12px 'Segoe UI',sans-serif;cursor:pointer;transition:background .12s}.ds-btn-primary{background:#edb17e;color:#271b14;border:1px solid transparent;font-weight:600}.ds-btn-primary:hover{background:#f7c99e}.ds-btn-primary:focus-visible{outline:none;border:2px solid #271b14}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ordinary commands.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn{height:30px;padding:0 12px;border-radius:5px;font:12px 'Segoe UI',sans-serif;cursor:pointer;transition:background .12s}.ds-btn-secondary{background:#303842;color:#eef1f5;border:1px solid #4c5866}.ds-btn-secondary:hover{background:#3a4654}.ds-btn-secondary:focus-visible{outline:none;border:2px solid #ffe1b9}"
+    },
+    {
+      "name": "Checked Tool",
+      "kind": "button",
+      "refersTo": "button-checked",
+      "description": "Active tool or toggled mode.",
+      "html": "<button class=\"ds-btn ds-btn-checked\">Graph</button>",
+      "css": ".ds-btn{height:30px;padding:0 12px;border-radius:5px;font:12px 'Segoe UI',sans-serif;cursor:pointer;transition:background .12s}.ds-btn-checked{background:#44372f;color:#edb17e;border:1px solid #856247;font-weight:600}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Recessed text or number entry.",
+      "html": "<input class=\"ds-field\" value=\"12.5 mm\">",
+      "css": ".ds-field{height:30px;padding:0 9px;border-radius:5px;background:#1b2128;color:#eef1f5;border:1px solid #4c5866;font:12px 'Segoe UI',sans-serif}.ds-field:hover{border-color:#abb6c4}.ds-field:focus{outline:none;border-color:#ffe1b9}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Anatomist's Atelier",
+    "overview": "A craft studio for building bodies. Tools are laid out by task, within reach and in a fixed place; the work in progress, the anatomy in the viewport, sits at the centre and holds the light. The room itself is dark charcoal so the specimen reads clearly, and a single warm amber marks what the artist is doing right now: the primary action, the checked tool, the selection.\n\nThe atelier is orderly rather than decorative. Panels are flat planes separated by hairline dividers and whitespace, never a grid of bordered cards. Density is compact (30 px controls, 12 px text) because artists keep the tree, viewport and property editor open together, and values align on one column so a scan finds them. Construction colours (guide cyan, curve violet, point yellow, handle blue, axis red/green/blue) belong to the scene and the tools that draw on it; chrome never borrows them.\n\nPurple gradients, glows and rounded-card grids were reviewed in the 0.3.7 redesign and rejected as not belonging here; the established charcoal/amber identity is binding.",
+    "keyCharacteristics": [
+      "Charcoal tonal layers, one amber accent, scene colours reserved for construction.",
+      "Flat surfaces; depth from tone and 1 px borders, not shadows.",
+      "Compact, aligned, keyboard-reachable controls with a visible cream focus ring.",
+      "Spacing explains ownership: 4 / 8 / 12 / 16."
+    ],
+    "rules": [
+      {
+        "name": "The One Lamp Rule",
+        "body": "Amber marks only the current decision: one primary button per\nregion, the checked tool, the selection. If two things on screen are amber, one is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Scene Colour Rule",
+        "body": "Construction colours mean geometry. Chrome, labels and status\nnever use guide cyan, curve violet or axis colours, so a coloured line in the viewport is\nalways something the artist can pick.",
+        "section": "colors"
+      },
+      {
+        "name": "The Name Once Rule",
+        "body": "The selection is named once, in Overview. Topics and sections below\nit do not repeat the object's name as a heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Place to Return Rule",
+        "body": "Opening a tool never moves the tree, Overview or viewport, and\nbackground updates never shift fields under the pointer.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Bench Rule",
+        "body": "No shadows, glows or blur in chrome. If something needs to stand\nforward, give it the next tonal plane and a border.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep one primary amber action per region and put text on amber in burnt ink.",
+      "**Do** use 4 / 8 / 12 / 16 px spacing to show what belongs together.",
+      "**Do** align numeric values on one column and keep units visible.",
+      "**Do** show a visible cream focus ring and a keyboard route for every hover action.",
+      "**Do** use readable names (Control point, On release) and keep persisted IDs underneath."
+    ],
+    "donts": [
+      "**Don't** build panels from bordered cards; use pane boundaries, headings and whitespace.",
+      "**Don't** add shadows, glows, gradients or purple accents to chrome.",
+      "**Don't** use construction colours for chrome, labels or status.",
+      "**Don't** insert transient messages between fields; use the reserved status area or toast.",
+      "**Don't** invent a control for an unsupported combination to fill a page."
+    ]
+  }
+}

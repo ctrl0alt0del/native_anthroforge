@@ -174,6 +174,7 @@ ApplicationWindow {
                         title: "View"
                         UiMenuItem { text: "Named cameras"; onTriggered: viewport.openInspection("cameras") }
                         UiMenuItem { objectName:"reconstructionMenu"; text:"Reconstruction"; checkable:true; checked:App.reconstructionPanel.opened; onTriggered:App.reconstructionPanel.setOpen(checked) }
+                        UiMenuItem { objectName:"graphEditorMenu"; text:"SCP graph editor"; checkable:true; checked:App.graphEditor.opened; onTriggered:App.graphEditor.setOpen(checked) }
                         UiMenuItem { objectName:"focusEditorMenu"; text:"Focus editor"; checkable:true; checked:App.workbench.focusEditor; onTriggered:App.workbench.setFocusEditor(checked) }
                         UiMenuItem { text: "Show all objects"; onTriggered: App.runtime.run("view.show_all",{}) }
                         UiMenuItem { text: "Frame selected"; shortcutHint: "F"; onTriggered: App.viewport.frameSelection() }
@@ -411,6 +412,8 @@ ApplicationWindow {
         }
     }
     Component { id:reconstructionContent; ReconstructionPane {} }
+    Loader { id: graphEditorLoader; active: false; sourceComponent: Component { GraphEditorWindow {} } }
+    Connections { target: App.graphEditor; function onChanged() { if (App.graphEditor.opened) graphEditorLoader.active = true; } }
     Window {
         id:reconstructionWindow; title:"Reconstruction"; width:420; height:700; minimumWidth:320; minimumHeight:400
         color:Theme.panel; visible:App.reconstructionPanel.opened && App.reconstructionPanel.floating

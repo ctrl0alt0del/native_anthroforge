@@ -37,7 +37,7 @@ function axis(ctx,g,index,mode,hit) {
     path(ctx,[start,end],false);ctx.lineWidth=5;ctx.strokeStyle="#22252c";ctx.stroke();
     ctx.strokeStyle=highlighted(hit,"axis",index)?"#ffffff":colors[index];ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2.5;ctx.stroke();
     if(mode==="Move") arrow(ctx,end,vector,size); else ctx.fillRect(end.x-5,end.y-5,10,10);
-    const label=G.along(g.center,vector,1.18);ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(["X","Y","Z"][index],label.x,label.y+4);
+    const label=G.along(g.center,vector,1.18);ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText((g.labels||["X","Y","Z"])[index],label.x,label.y+4);
 }
 function arrow(ctx,end,vector,size) {
     const unit=G.point(vector.x/size,vector.y/size), back=G.along(end,unit,-13);

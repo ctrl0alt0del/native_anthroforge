@@ -1372,7 +1372,9 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    user's go-ahead ("Yes, release 0.5.1"): squashed onto `main` and tagged `0.5.1`, then built
    with Branch Builds Quick from main (see "Milestone 2 implementation progress"). The stale
    surface attachment after a matching replacement (older than milestone 2) is fixed on the
-   branch and waits for the user's decision on landing it.
+   branch and waits for the user's decision on landing it. Replacing such per-operation
+   recapture with shared triggers is tracked as Jira AF-45 (created 2026-12-08; no earlier
+   ticket covered it), to be designed together with milestone 3.
 5. **Milestone 3, graph attachment and removal of the other SCP kinds:**
    - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
    - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source

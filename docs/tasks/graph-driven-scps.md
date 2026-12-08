@@ -895,6 +895,78 @@ AnthroForge kept running with no window and held `dist/0.5.0` open, so a build i
   including Cancel at the unsaved prompt keeping the window and file, and the smoke test has no
   warnings.
 
+### Milestone 2 implementation progress
+
+**Graph SCPs in the document: implemented 2026-12-08 on `codex/graph-driven-scps`, not released.**
+- **Old approach:** a bone from the editor existed only as an `.afgraph` file. The document had
+  no way to hold one, and Import mesh took only `.obj`, `.stl` and `.ply`.
+- **New approach:**
+  - **Kind:** `core/construction.py` adds the primitive kind `GRAPH`. `MESH_KINDS` and
+    `PrimitiveParameters.from_mesh` replace the `kind == "IMPORTED"` checks in evaluation,
+    scheduling, editing queries and correspondence, so a graph SCP evaluates like an imported
+    mesh everywhere else (Q12: "for anything else in mil 2 this type scp is no different").
+  - **Asset:** `Asset.graph` holds the whole `.afgraph` document. `application/graph_assets.py`
+    decodes it and bakes the deformed simplified surface once: `bone_graph.restore`, then
+    `graph_shape.bind(...).deform(controls)`, or the default shape when the file has none. A
+    file with no graph is refused ("extract one in the editor first"). The digest is the
+    document's SHA-256.
+  - **Entry points:** `importing.import_mesh` sends `.afgraph` paths through
+    `graph_assets.source_asset`. The import dialog hides units and the Y-up option for them
+    (the file records its own). The editor's File > Add to document encodes the current
+    document, saved or not, and runs `graph.add`.
+  - **Parent:** the SCP selected in the main window, else the root (`default_parent`).
+  - **Name:** the recorded object or piece name, else a stem. Import uses the `.afgraph`
+    file's stem. Add to document uses the editor file's stem, or the source mesh's stem when
+    the file is unsaved. STL sources record no object name, so the stem decides for them.
+  - **Placement:** identity transform. The baked surface is already in the source file's
+    coordinates.
+  - **Replace source:** `mesh_replacement.require_kind` accepts only `.afgraph` for a graph SCP
+    and only mesh files for an imported one. The inspector button reads "Replace graph SCP
+    source", and the file dialog filters by the selected SCP's kind.
+  - **Project files:** the embedded document is stored as `assets/{key}/source.afgraph` and
+    checked against the asset digest on read. `storage.project_version` writes version 15
+    only when a graph SCP exists; other projects stay at 14, so 0.5.0 still opens them.
+- **Rejected:**
+  - A `graphSource` Qt property on `MeshReplacementPanel` notified by the base class's
+    `changed` signal. Loading `Main.qml` crashed with an access violation in the property
+    binding. The dialog now reads the kind from the selected SCP in QML (`replacingGraph`).
+  - Re-deforming the graph on every evaluation (Q14: bake once).
+- **Evidence (2026-12-08):**
+  - `tests/test_graph_scp_import.py` (7 tests):
+    - the baked surface equals `graph_assets.surface` and differs from the rest shape
+    - a bone without shape bakes its rest surface; one without graph is refused
+    - import at the source position
+    - Add to document takes the root as parent; version 15 on save; identical bytes on reopen
+    - version 14 without graph SCPs
+    - the replacement kind checks, and a full replace
+    - a mirrored graph SCP
+  - `tests/test_graph_editor_desktop.py` covers Add to document from the panel.
+    `tests/test_desktop_quit.py` still passes all four orders.
+  - **Full suite:** 704 failed and 26 errors here, against 705 failed on `3b0c75f0` in a clean
+    worktree. Every failure is environmental (no `af_attachment_cuda.dll` in `build/dev`, no
+    AVBD runtime, no QuadWild bundle in the worktree), and no failure is new.
+  - **GUI acceptance** (`tools/graph_scp_document_acceptance.py`, real windows, 12 steps):
+    - Sacrum, L5–L1 and the right hip are built in the editor (mirrored half for the
+      symmetric bones). They come in alternately through Import mesh and Add to document,
+      each under the selected SCP.
+    - Each lands at its source position: the bounding box is within 0.4–2.0 mm of the STL's
+      (simplification and the mirrored half).
+    - L3 is reshaped (width 1.3) and saved as a second file. An anchor is attached at the
+      vertex that edit moves most. Replace source through the inspector button applies the
+      file; the anchor follows exactly (0.0 mm) and the child L2 stays ready.
+    - The left hip is the sacrum's mirror instance; L5 opts out, so the lumbar chain is not
+      mirrored.
+    - Save and reopen: 7 SCPs with bit-identical geometry, project version 15.
+    - The packaged 0.5.0 build's smoke test refuses the project ("Unsupported AnthroForge
+      project format/version.").
+  - Smoke test with the editor panel: no warnings.
+- **How to run in this checkout:** anchors need `af_attachment_cuda.dll`, which `build/dev`
+  lacks here. The native code is unchanged since 0.5.0, so the run points
+  `ANTHROFORGE_ATTACHMENT_LIBRARY_DIR` at `dist/0.5.0/AnthroForge.dist/anthroforge/_runtime/bin`.
+  The tool uses Qt's own file dialogs. Dismissing a native Windows dialog by script as soon as
+  it opened crashed the next event loop pass, even for the unchanged import path.
+- **Not yet done:** the packaged-build pass of §6 and the 0.5.1 release (§7).
+
 ### Prototype, which is the reference implementation
 
 Location: `E:\development\anthroforge\build\bone-graph-editor\`. **It is gitignored and on no
@@ -1262,7 +1334,9 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    and the corrected message for version 1 files followed on `main` without a rebuild (the
    user's instruction), so `dist/0.5.0` is still the `050d046f` build.
 4. **Milestone 2, graph SCPs in the document: specified 2026-12-08 as 0.5.1**
-   ([specification_051.md](../specification_051.md), interview Q1–Q20). In progress.
+   ([specification_051.md](../specification_051.md), interview Q1–Q20). Implemented on the
+   branch and accepted in the source GUI (see "Milestone 2 implementation progress"). Next:
+   release 0.5.1 with the user's go-ahead, then the packaged-build acceptance pass.
 5. **Milestone 3, graph attachment and removal of the other SCP kinds:**
    - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
    - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source

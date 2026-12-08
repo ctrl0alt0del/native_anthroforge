@@ -3,7 +3,7 @@ from threading import Event
 
 import pytest
 
-from anthroforge.application import importing
+from anthroforge.application import graph_assets
 from anthroforge.application.storage import FileLock, atomic_save, read_package
 
 
@@ -62,13 +62,13 @@ def test_rename_and_color_survive_calculation_publication(assembly, session):
 
 
 def blocked_import(monkeypatch):
-    original, gate = importing.imported, Event()
+    original, gate = graph_assets.imported, Event()
 
     def delayed(*args):
         assert gate.wait(3)
         return original(*args)
 
-    monkeypatch.setattr(importing, "imported", delayed)
+    monkeypatch.setattr(graph_assets, "imported", delayed)
     return gate
 
 

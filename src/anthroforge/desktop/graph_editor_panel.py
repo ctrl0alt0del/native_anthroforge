@@ -10,7 +10,7 @@ from typing import Any
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
-from anthroforge.application import graph_editor
+from anthroforge.application import graph_assets, graph_editor, graph_scp_file
 from anthroforge.application import graph_preparation as prep
 from anthroforge.application.graph_editor import EditorState, History, Session
 
@@ -36,6 +36,7 @@ class GraphEditorPanel(QObject):
         self.path: Path | None = None
         self.saved: Any = None
         self.view, self.error, self.pending = View(), "", None
+        self.notice = ""  # The outcome of Add to document, shown until the next edit.
         self.jobs = EditorJobs(self, self._finished)
         self.scene = EditorScene(controller.session.engine)
         self.gestures = GestureState(self)
@@ -73,7 +74,7 @@ class GraphEditorPanel(QObject):
             active=current is not None,
             busy=self.jobs.busy,
             busyLabel=self.jobs.label if self.jobs.busy else "",
-            error=self.error,
+            **self._outcome(current),
             fileName=self.path.name if self.path else "",
             dirty=current is not None and current.document is not self.saved,
             canUndo=bool(self.history and self.history.can_undo),
@@ -83,6 +84,11 @@ class GraphEditorPanel(QObject):
             pending=self.pending and dict(action=self.pending[0], resets=list(self.pending[2])),
             gizmo=self.gestures.gizmo(current),
         )
+
+    def _outcome(self, current: EditorState | None) -> dict[str, Any]:
+        """The last failure, the last Add to document notice, and whether a bone can be added."""
+        can_add = current is not None and current.document.graph is not None
+        return dict(error=self.error, notice=self.notice, canAdd=can_add)
 
     def _stage_state(self, current: EditorState) -> dict[str, Any]:
         residual = self.gestures.residual(current)
@@ -126,6 +132,32 @@ class GraphEditorPanel(QObject):
         self.path, self.saved, self.error = path, current.document, ""
         self.changed.emit()
         return True
+
+    @Slot(result=bool)
+    def addToDocument(self) -> bool:
+        """Bring the current bone into the main document as a graph SCP (specification_051 §3)."""
+        current = self.current
+        if current is None or current.document.graph is None:
+            return False
+        document = current.document
+        name = graph_assets.bone_name(document, self._stem(document))
+        arguments = dict(data=graph_scp_file.encode(document), name=name, parent=self._parent())
+        added = self.controller.run("graph.add", arguments) is not None
+        self.notice = f"Added {name} to the document." if added else ""
+        self.error = "" if added else str(self.controller.message)
+        self.changed.emit()
+        return added
+
+    def _stem(self, document: Any) -> str:
+        return self.path.stem if self.path else Path(document.inputs.file_name).stem
+
+    def _parent(self) -> str:
+        """The SCP selected in the main window, if any; the document picks its root otherwise."""
+        selected, document = (
+            self.controller.selection_view.selectedId,
+            self.controller.session.document,
+        )
+        return selected if selected in document.index.entities else ""
 
     @Slot()
     def closeFile(self) -> None:
@@ -231,6 +263,7 @@ class GraphEditorPanel(QObject):
         if self.history is None:
             return
         self.history.push(state)
+        self.notice = ""
         self.gestures.cancel()
         self.view.selection = self._kept_selection(state)
         self.view.stage = GRAPH if entered else self._available_stage(state)

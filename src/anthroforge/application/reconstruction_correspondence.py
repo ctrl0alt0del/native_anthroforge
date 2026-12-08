@@ -32,7 +32,7 @@ def primitive(a: Any, b: Any, left: Any, right: Any, cancel: int) -> bool:
     x, y = left.primitive, right.primitive
     if not x or not y or x.kind != y.kind:
         return False
-    if x.kind == "IMPORTED":
+    if x.from_mesh:
         return topology.same_content(
             a.source.assets[x.source].mesh, b.source.assets[y.source].mesh, cancel
         )

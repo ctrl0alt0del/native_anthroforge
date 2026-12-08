@@ -19,6 +19,8 @@ ApplicationWindow {
     palette.toolTipText: Theme.text; palette.placeholderText: Theme.muted
     palette.disabled.windowText: Theme.muted; palette.disabled.buttonText: Theme.muted
     property string chosenImport: ""
+    readonly property bool chosenGraph: chosenImport.toLowerCase().endsWith(".afgraph")  // Records its own units and up axis.
+    readonly property bool replacingGraph: App.authoring.state.primitive?.kind === "GRAPH"  // Its source is an .afgraph file.
     property string blockedSavePath: ""
     property string replacementPath: ""
     property bool closingConfirmed: false
@@ -480,7 +482,7 @@ ApplicationWindow {
     FeedbackDialog { id: feedbackDialog; anchors.centerIn: parent }
     ReportBrowser { id: reportsDialog; anchors.centerIn: parent }
     UiDialog { id: messageDialog; title: "Last operation"; modal: true; anchors.centerIn: parent; width: Math.min(560, window.width-80); standardButtons: Dialog.Close; Label { width: parent.width; text: App.runtime.state.message; wrapMode: Text.WrapAnywhere; color: Theme.text } }
-    FileDialog { id: importFile; title: "Import primitive mesh"; nameFilters: ["Mesh files (*.obj *.stl *.ply)"]; onAccepted: { window.chosenImport = selectedFile.toString(); importUnits.currentIndex = 0; importOptions.open(); } }
+    FileDialog { id: importFile; title: "Import primitive mesh"; nameFilters: ["Meshes and graph SCPs (*.obj *.stl *.ply *.afgraph)", "Mesh files (*.obj *.stl *.ply)", "Graph SCP (*.afgraph)"]; onAccepted: { window.chosenImport = selectedFile.toString(); importUnits.currentIndex = 0; importOptions.open(); } }
     FileDialog { id: openDialog; title: "Open AnthroForge project"; nameFilters: ["AnthroForge projects (*.anthroforge *.anthroforgex)"]; onAccepted: App.project.requestDocument(selectedFile.toString()) }
     FileDialog {
         id: saveDialog; title: "Save AnthroForge project"; fileMode: FileDialog.SaveFile
@@ -490,22 +492,22 @@ ApplicationWindow {
         onRejected:App.project.cancelSaveWait()
     }
     UiDialog {
-        id: importOptions; title: "Import primitive"; modal: true; anchors.centerIn: parent; width: 420
+        id: importOptions; objectName: "importOptions"; title: "Import primitive"; modal: true; anchors.centerIn: parent; width: 420
         ColumnLayout {
             anchors.fill: parent
             Label { text: window.chosenImport; Layout.fillWidth: true; elide: Text.ElideMiddle; color: Theme.muted; ToolTip.visible: pathHover.hovered; ToolTip.text: text; HoverHandler { id: pathHover } }
-            Label { text: "Source units (required)" }
-            UiCombo { id: importUnits; Layout.fillWidth: true; model: ["Choose source units…","Metres","Centimetres","Millimetres"] }
+            Label { text: "Source units (required)"; visible: !window.chosenGraph }
+            UiCombo { id: importUnits; visible: !window.chosenGraph; Layout.fillWidth: true; model: ["Choose source units…","Metres","Centimetres","Millimetres"] }
             Label { text: "Parent SCP"; visible: App.selection.treeRows.length > 0 }
             UiCombo { id: importParent; visible: App.selection.treeRows.length > 0; Layout.fillWidth: true; model: App.selection.treeRows.filter(row => !row.is_control); textRole: "name"; valueRole: "id"; currentIndex: Math.max(0,indexOfValue(App.selection.selectedId)) }
-            UiCheck { id: sourceYUp; text: "Convert Y-up source to Z-up" }
-            Label { text: "One SCP per file. Geometry only; materials and textures are ignored."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted }
+            UiCheck { id: sourceYUp; visible: !window.chosenGraph; text: "Convert Y-up source to Z-up" }
+            Label { text: window.chosenGraph ? "A graph SCP from the SCP graph editor: its deformed surface becomes one SCP, placed where the bone sits in its source file." : "One SCP per file. Geometry only; materials and textures are ignored."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted }
             RowLayout {
                 Item { Layout.fillWidth: true }
                 UiButton { text: "Cancel"; onClicked: importOptions.close() }
                 UiButton {
-                    text: "Import"; enabled: importUnits.currentIndex > 0
-                    onClicked: { App.project.importMesh(window.chosenImport,[0,1,.01,.001][importUnits.currentIndex],App.selection.treeRows.length ? importParent.currentValue : "",sourceYUp.checked); importOptions.close(); }
+                    text: "Import"; enabled: window.chosenGraph || importUnits.currentIndex > 0
+                    onClicked: { App.project.importMesh(window.chosenImport,window.chosenGraph ? 1 : [0,1,.01,.001][importUnits.currentIndex],App.selection.treeRows.length ? importParent.currentValue : "",sourceYUp.checked && !window.chosenGraph); importOptions.close(); }
                 }
             }
         }
@@ -555,7 +557,7 @@ ApplicationWindow {
     RecoveryDialog { id: recoveryDialog }
     Connections { target:App.projectLibrary; function onRecoveryRequested() { recoveryDialog.open(); } }
     SurfaceGroupingDialog { id: surfaceGrouping }
-    FileDialog { id:replacementFile; objectName:"replacementFile"; title:"Replace imported source mesh"; nameFilters:["Wavefront mesh (*.obj)"]; onAccepted:App.meshReplacement.assess(selectedFile.toString()); onRejected:App.meshReplacement.cancel() }
+    FileDialog { id:replacementFile; objectName:"replacementFile"; title:window.replacingGraph ? "Replace graph SCP source" : "Replace imported source mesh"; nameFilters:window.replacingGraph ? ["Graph SCP (*.afgraph)"] : ["Wavefront mesh (*.obj)"]; onAccepted:App.meshReplacement.assess(selectedFile.toString()); onRejected:App.meshReplacement.cancel() }
     TissueSourcePicker { id:tissueSourcePicker }
     ReplacementReview { id:tissueRetargetReview; objectName:"tissueRetargetReview"; service:App.tissueRetarget }
     MeshReplacementReview { id:meshReplacementReview; onChooseFile:replacementFile.open() }

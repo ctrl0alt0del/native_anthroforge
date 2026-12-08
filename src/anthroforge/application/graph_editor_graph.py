@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 
 from anthroforge.native.bone_graph import BuiltGraph, PreparedGraph, Rules
 from anthroforge.native.bone_skin import rest_controls
+from anthroforge.native.mesh import GeometryEngine
 
 from . import graph_mirroring as mirroring
 from . import graph_scp as scp
@@ -47,7 +48,7 @@ def rebuilt(session: Session, state: EditorState, prepared: PreparedGraph) -> Ed
     built = prepared.build(graph.threshold, graph.rules)
     twins = built.control_twins() if graph.mirrored else None
     graph = replace(graph, built=built.arrays, twins=twins, fk_root=None)
-    shape = _default_shape(session, state.document, len(built.arrays["control_kind"]))
+    shape = default_shape(session.engine, state.document, len(built.arrays["control_kind"]))
     document = replace(state.document, graph=graph, shape=shape)
     return bound(EditorState(document, state.preparation, prepared, built))
 
@@ -129,7 +130,8 @@ def _ruled(session: Session, state: EditorState, **changes: Any) -> EditorState:
     return rebuilt(session, replace(state, document=document), _prepared(state))
 
 
-def _default_shape(session: Session, document: scp.GraphScp, controls: int) -> scp.ShapeState:
+def default_shape(engine: GeometryEngine, document: scp.GraphScp, controls: int) -> scp.ShapeState:
+    """Rest control values; the document's rest surface, else one built with default settings."""
     values = rest_controls(controls)
     if document.shape is not None:
         return replace(document.shape, controls=values)
@@ -137,7 +139,7 @@ def _default_shape(session: Session, document: scp.GraphScp, controls: int) -> s
     if working is None:
         raise ValueError("The shape needs a prepared working mesh.")
     settings = graph_shape.SurfaceSettings()
-    rest = graph_shape.rest_surface(working_mesh(session.engine, working), settings)
+    rest = graph_shape.rest_surface(working_mesh(engine, working), settings)
     return scp.ShapeState(values, scp.LOCAL, settings, rest)
 
 

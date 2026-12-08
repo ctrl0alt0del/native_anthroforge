@@ -47,7 +47,7 @@ def primitive(context: Any, old: Any, new: Any, mapping: Any) -> bool:
     a, b = old.primitive, new.primitive
     if not a or not b or a.kind != b.kind:
         return False
-    if a.kind == "IMPORTED":
+    if a.from_mesh:
         return topology.same_content(
             context.assets[a.source].mesh, context.assets[b.source].mesh, context.cancel.handle
         )

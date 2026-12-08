@@ -9,6 +9,7 @@ from ..command_contracts import direct, edit, method
 COMMANDS = (
     edit("update_mode", operations.update_mode),
     edit("import", importing.import_mesh),
+    edit("graph.add", importing.add_graph),
     direct("inspect", method("describe")),
     direct("wait", method("wait")),
     direct("tick", method("scheduler.tick")),

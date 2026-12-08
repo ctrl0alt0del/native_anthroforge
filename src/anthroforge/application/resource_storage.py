@@ -1,5 +1,6 @@
 """Resource-specific package adapters; no native handles are serialized."""
 
+import hashlib
 import io
 import zipfile
 from dataclasses import asdict
@@ -27,6 +28,7 @@ from .path_assets import PathAsset
 from .resources import Resources
 
 MESH_BUFFERS = ("vertices", "corners", "offsets", "triangles", "polygons")
+GRAPH_SOURCE = "source.afgraph"  # A graph SCP asset's embedded document.
 
 
 def describe(resources: Resources) -> dict[str, Any]:
@@ -42,7 +44,8 @@ def describe(resources: Resources) -> dict[str, Any]:
 
 
 def mesh_metadata(asset: Asset) -> dict[str, Any]:
-    return {name: getattr(asset, name) for name in ("source", "digest", "units", "y_up")}
+    names = ("source", "digest", "units", "y_up")
+    return {name: getattr(asset, name) for name in names} | ({"graph": True} if asset.graph else {})
 
 
 def path_metadata(asset: PathAsset) -> dict[str, Any]:
@@ -101,6 +104,8 @@ def write_mesh(archive: zipfile.ZipFile, key: str, asset: Asset) -> None:
     ):
         write_array(archive, f"assets/{key}/{label}.npy", values)
     write_basis(archive, key, asset)
+    if asset.graph:
+        archive.writestr(f"assets/{key}/{GRAPH_SOURCE}", asset.graph)
 
 
 def write_basis(archive: zipfile.ZipFile, key: str, asset: Asset) -> None:
@@ -127,7 +132,19 @@ def read_mesh(archive: zipfile.ZipFile, key: str, source: Any, engine: GeometryE
     tissue = [
         read_array(archive, f"assets/{key}/{kind}.npy") for kind in ("tissue", "tissue_weights")
     ]
-    return Asset(read_basis(archive, key, tissue_domain.restore(mesh, *tissue)), **source)
+    provenance = {name: value for name, value in source.items() if name != "graph"}
+    mesh = read_basis(archive, key, tissue_domain.restore(mesh, *tissue))
+    return Asset(mesh, **provenance, graph=read_graph(archive, key, source))
+
+
+def read_graph(archive: zipfile.ZipFile, key: str, source: dict[str, Any]) -> bytes:
+    """A graph SCP asset's embedded document, checked against the asset's digest."""
+    if not source.get("graph", False):
+        return b""
+    data = archive.read(f"assets/{key}/{GRAPH_SOURCE}")
+    if hashlib.sha256(data).hexdigest() != source["digest"]:
+        raise ValueError("Embedded graph SCP does not match its asset digest.")
+    return data
 
 
 def read_basis(archive: zipfile.ZipFile, key: str, mesh: Any) -> Any:

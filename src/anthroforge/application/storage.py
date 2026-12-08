@@ -36,7 +36,8 @@ from .resources import Resources
 
 FORMAT = "anthroforge-project"
 VERSION = 14
-READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
+GRAPH_VERSION = 15  # Written only when a graph SCP is present, so 0.5.0 still reads the rest.
+READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
 STATE_RECORDS = (
     "entities",
     "controls",
@@ -87,10 +88,15 @@ def manifest(document: Document, resources: Resources) -> dict[str, Any]:
     state = document_state(document)
     return {
         "format": FORMAT,
-        "version": VERSION,
+        "version": project_version(document),
         "document": state,
         **resource_storage.describe(resources.selected(document)),
     }
+
+
+def project_version(document: Document) -> int:
+    kinds = {e.primitive.kind for e in document.entities if e.primitive is not None}
+    return GRAPH_VERSION if "GRAPH" in kinds else VERSION
 
 
 def document_state(document: Document) -> dict[str, Any]:

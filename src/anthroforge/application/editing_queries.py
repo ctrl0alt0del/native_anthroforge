@@ -93,7 +93,7 @@ def primitive_groups(session: Any, item: Any, category: Any) -> Any:
         return ()
     if item.primitive.kind == "BODY" and category == "BASE":
         return tuple(buffers.base(session, item, p) for p in item.primitive.pieces)
-    if item.primitive.kind == "IMPORTED":
+    if item.primitive.from_mesh:
         return (buffers.imported(session, item),)
     return tuple(buffers.curve(session, item, curve) for curve in item.primitive.curves)
 

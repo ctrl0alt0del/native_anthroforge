@@ -76,3 +76,14 @@ def test_save_marks_the_file_clean(panel, tmp_path):
     path = tmp_path / "bone.afgraph"
     assert panel.saveAs(QUrl.fromLocalFile(str(path)).toString())
     assert path.exists() and not panel.state["dirty"] and panel.state["fileName"] == path.name
+
+
+def test_add_to_document_brings_the_bone_into_the_main_document(panel):
+    if panel.current.document.graph is None:
+        _place_and_extract(panel)
+    session = panel.controller.session
+    assert panel.state["canAdd"] and panel.addToDocument()
+    session.wait()
+    graphs = [e for e in session.document.entities if e.primitive and e.primitive.kind == "GRAPH"]
+    assert len(graphs) == 1 and graphs[0].result.status == "ready", graphs
+    assert panel.state["notice"].startswith("Added ") and not panel.state["error"]

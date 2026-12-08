@@ -1,6 +1,6 @@
 """Native segment queries catch unsampled crossings and containment without editing paths.
 
-The assembly root is the box graph fixture, with half extents 2.5, 1.5 and 1.0."""
+The assembly root is the box graph fixture, with half extents 1.25, 0.75 and 0.5."""
 
 import numpy as np
 import pytest

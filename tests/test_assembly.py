@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from anthroforge.application.session import Session
@@ -49,8 +50,9 @@ def test_rotation_follow_can_be_disabled(session, assembly):
     session.command("scp.attachment", entity=child, follow_rotation=False)
     session.command("wait")
     move(session, root, rotation=90.0)
-    values = session.engine.decompose(session.document.entity(child).matrix)
-    assert values[3:6] == pytest.approx([0, 0, 0])
+    # Compare the rotation itself: Euler angles of a near-identity may decompose as 180, 180, 180.
+    rotation = np.reshape(session.document.entity(child).matrix, (4, 4))[:3, :3]
+    np.testing.assert_allclose(rotation, np.eye(3), atol=1e-9)
 
 
 def test_anchor_lock_and_origin_move(session, assembly):

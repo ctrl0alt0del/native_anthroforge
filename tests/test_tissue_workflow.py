@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from anthroforge.core.tissues import TissueVCP
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_skin_jobs import mock_builder
 
 
@@ -14,9 +14,7 @@ def bounded_enclosure(monkeypatch):
 
 
 def guided_bone(session):
-    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
-    session.wait()
-    return bone
+    return add_graph(session, "box")
 
 
 def geodesic(session, corners, closed=False):

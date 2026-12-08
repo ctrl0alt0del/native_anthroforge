@@ -5,6 +5,7 @@ import pytest
 
 from anthroforge.core.entities import IDENTITY
 from anthroforge.native import strokes, surface_queries
+from tests.graph_fixtures import surface_point
 from tests.test_fiber_creation import scene
 from tests.test_strokes import pointer, stroke
 from tests.test_surface_query_modes import compound
@@ -24,8 +25,9 @@ def test_created_points_finalize_in_one_undo(session, operation):
     result = session.command(operation, **args)
     key = result if isinstance(result, str) else result["object_id"]
     session.wait()
+    expected = [surface_point(session, target, x, 0)[2] + 0.02 for x in (-0.2, 0.2)]
     np.testing.assert_allclose(
-        [p.position[2] for p in session.document.object(key).points], 0.52, atol=1e-6
+        [p.position[2] for p in session.document.object(key).points], expected, atol=1e-6
     )
     assert session.history.cursor == before + 1
     session.navigate(-1)
@@ -57,7 +59,8 @@ def test_cursor_is_confirmed_without_anatomical_undo(session):
     )
     session.wait()
     assert session.scheduler.registry.by_id[job].state == "succeeded"
-    assert 0.5 < session.workspace.cursor[2] < 0.500001
+    top = surface_point(session, target, 0, 0)[2]
+    assert session.workspace.cursor[2] == pytest.approx(top, abs=1e-6)
     assert session.history.cursor == before
 
 

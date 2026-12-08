@@ -9,14 +9,30 @@ from anthroforge.application import skin_evaluation, storage
 from anthroforge.application.skin_draft_build import DraftOutput
 from tests.conftest import CUBE
 
+MOCK_MARGIN = 0.005
+
+
+def outward(mesh):
+    """Vertices moved along their area-weighted normals, so the mock envelope encloses its bone
+    the way a built one does; curved bones then keep a separating plane for kinetic transport."""
+    vertices, triangles = mesh.array(0), mesh.array(3).reshape(-1, 3)
+    corners = vertices[triangles]
+    faces = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    normals = np.zeros_like(vertices)
+    for column in range(3):
+        np.add.at(normals, triangles[:, column], faces)
+    lengths = np.linalg.norm(normals, axis=1, keepdims=True)
+    return vertices + MOCK_MARGIN * normals / np.where(lengths > 0, lengths, 1)
+
 
 def captured_draft(request):
     """Job ownership tests use a bounded source mesh; numerical qualification is separate."""
     details = dict(quality=dict(unavailable=["mesh_quality", "coverage", "source_intersections"]))
-    from anthroforge.native import tissue_inflation
+    from anthroforge.native import construction, tissue_inflation
 
     source = request.capture.sources[0]
     mesh = tissue_inflation.source(source.mesh, source.frame, request.cancel)
+    mesh = construction.deformed(mesh, outward(mesh), request.cancel)
     details["construction"] = dict(enclosures=[dict(entity=source.identity.owner)])
     masks = np.ones((mesh.counts[3], 1), dtype=np.uint64)
     return DraftOutput(mesh, details, material=dict(face_contributors=masks))

@@ -88,6 +88,6 @@ def test_branch_follows_resolved_fiber_root_without_changing_its_binding(session
     session.wait()
     after = session.resources.paths[session.document.object(child).result.asset].authored
     np.testing.assert_allclose(
-        after.points[0].position, np.array(before.points[0].position) + [0, 0, 1]
+        after.points[0].position, np.array(before.points[0].position) + [0, 0, 1], atol=1e-12
     )
     assert session.document.object(fiber.id).bindings == fiber.bindings

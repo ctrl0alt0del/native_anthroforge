@@ -67,8 +67,14 @@ def test_scp_target_motion_preserves_material_direction_and_binding(session, tmp
     session.wait()
     np.testing.assert_allclose(positions(session, tissue), opening + [0.2, 0, 0], atol=1e-10)
     assert_small_support_change(before, material_frame_and_rest(session, tissue))
-    assert session.document.object(source.id) == source
+    # The source keeps its place on the guide. Moving the sibling bone transports the guide,
+    # which rebases the landmark onto the new guide asset and refreshes its evaluation.
+    assert landmark(session.document.object(source.id)) == landmark(source)
     saved_binding(session, tissue, binding, tmp_path)
+
+
+def landmark(anchor):
+    return anchor.id, anchor.guide.corners, anchor.guide.weights, anchor.guide.position
 
 
 def saved_binding(session, tissue, binding, location):

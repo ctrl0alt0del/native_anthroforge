@@ -48,7 +48,7 @@ def session():
 
 @pytest.fixture
 def assembly(session):
-    """A box graph SCP (half extents 2.5, 1.5, 1.0) with a capsule graph child beside it."""
+    """A box graph SCP (half extents 1.25, 0.75, 0.5) with a capsule graph child beside it."""
     from tests.graph_fixtures import add_graph
 
     root = add_graph(session, "box")

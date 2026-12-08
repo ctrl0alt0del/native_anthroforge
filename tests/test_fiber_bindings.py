@@ -44,7 +44,9 @@ def test_reassignment_keeps_current_shape_then_follows_chosen_parent(session):
     np.testing.assert_allclose(path(session, fiber.id), shape, atol=1e-12)
     session.command("scp.transform", entity=other, values=[3, 0, 1, 0, 0, 0, 1, 1, 1])
     session.wait()
-    np.testing.assert_allclose(path(session, fiber.id)[0, :3], shape[0, :3] + [0, 0, 1])
+    np.testing.assert_allclose(
+        path(session, fiber.id)[0, :3], shape[0, :3] + [0, 0, 1], atol=1e-12
+    )
     np.testing.assert_allclose(path(session, fiber.id)[-1, :3], shape[-1, :3], atol=1e-12)
 
 

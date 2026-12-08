@@ -1399,7 +1399,48 @@ Decisions that belong to milestone 3 design, not to this refactoring:
       arguments.
     - The ported tools pass lint. The GUI acceptance and portable tools were not run: they
       need guides, which need the AVBD runtime.
-- **Limits.** Item 2 (moving fixture-geometry tests to `add_graph`) is next.
+- **Fixture-geometry tests (item 2, first part).**
+  - **Moved:** the conftest `assembly` fixture (49 modules), `test_tissue_workflow.guided_bone`
+    and `test_fiber_creation.scene` (105 modules import them). They now add the box graph
+    fixture, and the assembly's child is the capsule. Tests of behaviour that stage D removes
+    (cube polygons, SCP surface attachment modes, skeleton-update attachment reuse) use a
+    `cube_assembly` fixture that is deleted with them.
+  - **The box is built at half size** (half extents 1.25, 0.75, 0.5), so its top lies at
+    z = 0.5 like the unit cube's. The shared scenes place membranes, geodesics and points on
+    that face. At full size they were inside the bone, and the guide transport then failed
+    ("Kinetic contact has no initial separating plane").
+  - **`add_graph` settles the session** after the geometry is accepted, as the cube import
+    did. Otherwise guided creation met "Wait for the supporting guide layer to finish
+    rebuilding".
+  - **The test mock envelope is offset 0.005 outward** (`test_skin_jobs.captured_draft`).
+    Before, it copied the bone surface exactly. A flat cube tolerated that, but a curved
+    graph skin left the guide transport no separating plane. A built envelope encloses its
+    bone, so the offset mock is the closer stand-in.
+  - **Graph SCP surfaces are skinned approximations.** The box top lies within 1e-4 of
+    z = 0.5 and is not flat. Tests that compared exact cube values now read the fixture:
+    `graph_fixtures.surface_point` (a downward pick), mesh bounds and triangle counts, a
+    probe depth, or a tolerance for normal-direction offsets. Exact float comparisons that
+    held only on an axis-aligned cube use tolerances or rotation matrices.
+  - **One test passed only because guide transport failed under the old mock.**
+    `test_scp_target_motion_preserves_material_direction_and_binding` compared the whole
+    source Anchor. With working transport, moving the sibling bone rebases the Anchor's
+    landmark onto the new guide asset. The test now checks that the landmark's corners,
+    weights and position are unchanged.
+  - **Evidence.** The 152 affected modules ran with the mock skin builder against
+    `9cd182e1` (before item 2). Before: 117 failed, 753 passed, 4 skipped. After: 111
+    failed, 763 passed, and no test fails that passed before. Six baseline failures now pass:
+    two parametric, three shortcut and one skeleton-update test. Some may be
+    timing-dependent. The 4 skips are the QuadWild tests, whose bundle exists only in the
+    main checkout; they run and pass after. `test_saved_legacy_point_refreshes_rest_once_on_open` is flaky before and
+    after (1 failure in 4 isolated runs at `9cd182e1`).
+- **Limits.**
+  - Item 2 continues with the remaining cube imports: about 70 call sites in local helpers
+    such as `test_anchor_operations.scene`, `test_skin_jobs.imported`,
+    `test_automatic_routing.cube` and `test_direct_workflows.two_surfaces`.
+  - Most `primitive.create` callers test the removed kinds themselves (shape curves, pieces,
+    samples, deformers) and stay for stage D. Only a few use the primitive as plain geometry,
+    for example `test_profiling`, `test_reconstruction_stages` and
+    `test_construction_contracts`.
 
 ### Prototype, which is the reference implementation
 

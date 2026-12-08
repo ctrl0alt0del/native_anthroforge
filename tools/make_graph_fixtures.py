@@ -64,6 +64,9 @@ SHAPES = {
     "box": rounded_box,
     "branched": lambda points: capsules(points, BRANCHED),
 }
+# The box is built at half size, so its top face lies at z = 0.5 like the unit cube that tests
+# placed membranes and points on before; meshing it at full size keeps the grid resolution.
+SCALES = {"capsule": 1.0, "box": 0.5, "branched": 1.0}
 
 
 def surface(field: np.ndarray, low: float) -> tuple[np.ndarray, np.ndarray]:
@@ -84,7 +87,8 @@ def write_obj(path: Path, vertices: np.ndarray, triangles: np.ndarray) -> None:
 def build(engine: GeometryEngine, name: str, folder: Path) -> graph_editor.EditorState:
     low = -4.4
     path = folder / f"{name}.obj"
-    write_obj(path, *surface(SHAPES[name](grid(low, -low)), low))
+    vertices, triangles = surface(SHAPES[name](grid(low, -low)), low)
+    write_obj(path, vertices * SCALES[name], triangles)
     session, state = graph_editor.start(engine, path)
     state = preparation.extract(session, state)
     identity = replace(state.document.identity, uuid=str(uuid.uuid5(NAMESPACE, name)))

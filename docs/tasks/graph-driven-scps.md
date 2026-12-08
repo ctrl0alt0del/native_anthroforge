@@ -91,6 +91,66 @@ The [0.5.1 specification](../specification_051.md) holds them. In short:
   the graph in the main viewport, and converting imported SCPs (Q9, Q10, Q12, Q19).
 - **Release:** 0.5.1 (Q11), with the acceptance run of specification §6 (Q20).
 
+### Milestone 3 decisions (interview 2026-12-08, Q1–Q51)
+
+The [0.5.2 specification](../specification_052.md) holds them; the
+[milestone 3 plan](graph-scps-milestone-3-plan.md) holds the work and the removal inventory.
+Before the interview the user decided:
+- graph node to graph node is the only attachment between SCPs
+- graph deformation replaces the SCP deformer stack
+- hooks become a standalone feature
+
+In short:
+- **Compatibility:** none for projects or `.afgraph` files. Pre-0.5.2 projects are refused,
+  naming 0.5.1, and `.afgraph` moves to version 3 (Q1, Q12, Q13).
+- **Entry:** only through the graph editor. Import mesh, the other kinds and every shape
+  source are removed (Q2, Q3, Q14). Grouping SCPs are hierarchy only (Q22).
+- **Storage:** the asset holds the prepared mesh, raw graph and Prepare settings; the SCP's
+  fields hold rules, control edits and surface settings. Control channels are property
+  targets (Q27, Q51).
+- **Editing:** "Edit in graph editor" with apply-back, and a tree icon that shows the graph in
+  the viewport with Shape-mode editing. One writer per bone; under 50 ms per drag frame
+  (Q5, Q17, Q18, Q35).
+- **Topology:** assessed and listed for approval, with no lock. A Prepare-stage rebuild
+  recaptures with the automatic rule (Q4, Q15, Q16).
+- **Joints:**
+  - closest control pair at rest, storing both control identities and their relative
+    transform
+  - eyedropper overrides
+  - a lever-arm frame
+  - mirror-instance parents
+
+  (Q6, Q9, Q19, Q20, Q23)
+- **Hooks:**
+  - a standalone object binding graph controls, free Curve points and handles, and free
+    Points
+  - per-element weights, added at evaluation
+  - can follow a graph control
+  - existing mirror logic
+  - a bottom-bar panel, a Hooks section on each hookable object, and a tree category
+
+  (Q7, Q21, Q28–Q34, Q43–Q45)
+- **Removed:**
+  - Lattice, Shrinkwrap, Subdivision, Displace and thickness (Q8)
+  - SCP surface attachment and its options
+  - shortcut attachment policies
+- **Surfaces:**
+  - Guides keep using SCP surfaces.
+  - AttachedPoint is removed in favour of "Place on guide".
+  - AttachedCurve, tissue goals and catalogue regions move to guide layers; regions also stay
+    on SCP surfaces.
+  - The picker drops SCP surfaces. Read-only uses stay.
+
+  (Q24, Q37–Q42, Q46–Q49)
+- **Kept and adapted:** Update Skeleton from Project and Import Anatomy from Project (Q50).
+- **Delivery:**
+  - one release, 0.5.2 (Q11)
+  - fixtures and hooks first, then delete by area (Q10)
+  - `ec303eb3` stays unlanded, and AF-45 is narrowed (Q25)
+  - procedural `.afgraph` fixtures (Q26)
+  - the already-broken old calls are ported (Q41)
+  - nine acceptance steps (Q36)
+
 ### Milestones (confirmed order, 2026-12-07)
 
 1. **SCP graph editor.** Input a mesh; output it as an SCP with a graph. The editor opens in its own
@@ -113,9 +173,11 @@ graph-structure changes. Only a change of the surface resolution itself changes 
 
 ### Contract conflicts
 
-D2–D4 are resolved for milestone 1 by the specification; D1 stays open for milestone 3.
+D2–D4 are resolved for milestone 1 by the specification. D1 is resolved for milestone 3 by
+[specification_052.md](../specification_052.md) §4.3: graph structure edits re-project joints,
+and topology changes are assessed and listed for approval, with no hard lock (Q4, Q15, Q16).
 
-- **D1, structure changes vs the topology lock (milestone 3).** [primitives_012.md §4.1](../primitives_012.md)
+- **D1, structure changes vs the topology lock (milestone 3). Resolved 2026-12-08, see above.** [primitives_012.md §4.1](../primitives_012.md)
   disables topology-changing edits while an SCP has children or incoming surface attachments, and
   excludes automatic remapping through 1.0. The prototype instead:
   - re-projects graph joints automatically when the graph structure changes
@@ -1121,6 +1183,10 @@ different object and stays.
 - The `kind` in `skin_sources` is the object kind.
 - `construction_policy` locks are generic.
 
+**Superseded 2026-12-08 (Q10):** the interview chose to delete by area after moving test
+fixtures and hooks, without the intermediate registry below. The coupling map above serves as
+the deletion checklist in the [milestone 3 plan](graph-scps-milestone-3-plan.md).
+
 **Proposed refactoring: ask the family, not the kind.**
 
 1. **A family behaviour module per kind.** Add a narrow core contract
@@ -1557,35 +1623,28 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    user's go-ahead ("Yes, release 0.5.1"): squashed onto `main` and tagged `0.5.1`, then built
    with Branch Builds Quick from main (see "Milestone 2 implementation progress"). The stale
    surface attachment after a matching replacement (older than milestone 2) is fixed on the
-   branch and waits for the user's decision on landing it. Replacing such per-operation
-   recapture with shared triggers is tracked as Jira AF-45 (created 2026-12-08; no earlier
-   ticket covered it), to be designed together with milestone 3.
-5. **Milestone 3, graph attachment and removal of the other SCP kinds:**
-   - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
-   - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source
-     buffer and a child-graph frame input; per-sample graph frames published before mesh
-     regeneration
-   - re-projection on structure change (D1); CPU and CUDA parity tests against the
-     `tools/test_attach.mjs` invariants
-   - removal of the other SCP creation paths, with a decision on existing projects, Shortcuts and
-     Parametric drivers on primitive parameters, Hook/Lattice deformers, and skeleton templates
-   - before it: route SCP-kind behaviour through per-family modules ("Milestone 3 preparation:
-     where code depends on the SCP kind"), so removal becomes deleting family modules plus migration
-   - the extended plan, with open decisions and the removal inventory, is
-     [graph-scps-milestone-3-plan.md](graph-scps-milestone-3-plan.md) (proposal, 2026-12-08)
-
-   A possible record layout inside the existing 28 doubles:
-   - 0–2 parent address (branch, sample, u)
-   - 3–5 `J_p`
-   - 6–8 child address
-   - 9–11 `J_c`
-   - 12–15 `rRel` quaternion
-   - the rest reserved and zero
+   branch as `ec303eb3`.
+   - **Superseded by milestone 3 (Q25):** SCP surface attachment is removed in 0.5.2, so the
+     fix stays unlanded in the branch history.
+   - Shared recapture triggers are tracked as Jira AF-45 (created 2026-12-08), narrowed by Q25
+     to the remaining surface dependents plus joint re-projection.
+5. **Milestone 3, the graph SCP as the only SCP: specified 2026-12-08 as 0.5.2**
+   ([specification_052.md](../specification_052.md), interview Q1–Q51). Not implemented.
+   - **Work and removal inventory:** [graph-scps-milestone-3-plan.md](graph-scps-milestone-3-plan.md).
+   - **Order:**
+     1. procedural `.afgraph` fixtures
+     2. standalone hooks
+     3. storage split, editing and the viewport graph
+     4. graph-to-graph joints
+     5. deletion by area
+     6. the new project format
+     7. acceptance and release
 6. **Milestone 4, fast guide update:** transport the guide with the graph deformation on the
    58-SCP fixture with the same sternum and humerus edits; compare crossings before correction,
    the size of the correction region and the time against the current path.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
-   acceptance numbers in the app.
+   acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
+   [specification_052.md](../specification_052.md) §11.
 
 ## Recovery inputs
 

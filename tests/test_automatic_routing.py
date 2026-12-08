@@ -7,6 +7,7 @@ import pytest
 from anthroforge.application import dependencies, storage
 from anthroforge.core.results import Port
 from anthroforge.core.routing_obstacles import targets
+from tests.graph_fixtures import add_graph
 
 pytestmark = pytest.mark.routed
 
@@ -29,7 +30,7 @@ def curve(session, owner=""):
 
 
 def cube(session, parent="", y=0):
-    key = session.command("import", path=str(CUBE), units=1, parent=parent)["entity_id"]
+    key = add_graph(session, "box", parent=parent)
     session.wait(10)
     session.command("scp.transform", entity=key, values=[0, y, 0, 0, 0, 0, 1, 1, 1])
     session.wait(10)

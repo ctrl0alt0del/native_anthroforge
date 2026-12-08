@@ -2,12 +2,13 @@
 
 from anthroforge.application import inspection_report, inspection_spatial_capture
 from anthroforge.desktop.capture import restore_spatial
-from tests.conftest import CUBE, wait_for_geometry
+from tests.conftest import wait_for_geometry
+from tests.graph_fixtures import add_graph
 from tests.test_tissue_interaction import controller as controller
 
 
 def source(session):
-    target = session.command("import", path=str(CUBE), units=1)["entity_id"]
+    target = add_graph(session, "box")
     wait_for_geometry(session, target)
     return target
 
@@ -38,7 +39,9 @@ def test_capture_restores_section_axes_volume_and_neighborhood(controller):
     restore_spatial(controller, frozen.view)
     assert controller.section_tools.reports
     assert controller.surface_measurements.report["section"]["available"]
-    assert controller.surface_measurements.volumes.report["boundary"] == 8
+    # The target is compared with itself, so every sampled vertex lies on the boundary.
+    volumes = controller.surface_measurements.volumes.report
+    assert volumes["boundary"] == volumes["sampled"] > 0
     assert target in controller.neighborhood.members
 
 

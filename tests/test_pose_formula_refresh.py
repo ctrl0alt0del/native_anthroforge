@@ -2,15 +2,14 @@
 
 import numpy as np
 
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_driving_formulas import reference
 from tests.test_formula_geometry_barriers import scale_driver
 
 
 def siblings(session, assembly):
     root, first = assembly
-    second = session.command("import", path=str(CUBE), units=0.2, parent=root)["entity_id"]
-    session.wait()
+    second = add_graph(session, "small_box", parent=root)
     session.command("scp.transform", entity=second, values=[-1, 0, 0, 0, 0, 0, 1, 1, 1])
     session.wait()
     scale_driver(session, second, reference(first, ("world_transform", "scale"), 0))

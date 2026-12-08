@@ -112,8 +112,9 @@ The order is 0 → A → A2 → (B, C) → D → E → F. Every step is its own 
   old calls are ported, with nothing deleted. Item 3 used the construction attach commands,
   not the guide paths, because the callers test attachment to a parent with a role (see the
   task record, "Stage A"). 15 tests in those modules still fail as they did before, and wait
-  for D5. Item 2 is in progress: the shared assembly and the two most-used scene helpers
-  now use graph fixtures; the remaining local cube imports follow.
+  for D5. Item 2 is in progress: the shared assembly, the two most-used scene helpers and the
+  local cube imports now use graph fixtures (adding a `small_box` for child bones); the
+  mesh-replacement dependents and the few plain-geometry primitives follow.
 
 **Rejected (Q10): a per-kind behaviour registry before deletion.** It would live only a few
 weeks before collapsing into the graph SCP's module. The coupling map in the task record

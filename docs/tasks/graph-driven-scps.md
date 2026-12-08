@@ -1433,10 +1433,49 @@ Decisions that belong to milestone 3 design, not to this refactoring:
     timing-dependent. The 4 skips are the QuadWild tests, whose bundle exists only in the
     main checkout; they run and pass after. `test_saved_legacy_point_refreshes_rest_once_on_open` is flaky before and
     after (1 failure in 4 isolated runs at `9cd182e1`).
+- **Fixture-geometry tests (item 2, second part).**
+  - **Moved:** the local cube imports in 40 modules, for example `test_anchor_operations.scene`,
+    `test_skin_jobs.imported`, `test_automatic_routing.cube`, `test_fiber_consumers.supports`,
+    `test_material_pins.assembly` and `test_view_framing`. Cubes at units 1 became the box.
+  - **A `small_box` fixture** (the box shape at scale 0.1, half extents 0.25, 0.15 and 0.1)
+    replaces the cubes that tests attached as small child bones (units 0.05 to 0.6). The size
+    is baked into the geometry, as units were, rather than set as a scale in the SCP's
+    matrix, which attachment frames do not expect.
+  - **The import command stays for graph files.** `test_interleaving` and
+    `test_authoring_transport` test the command itself, so they import the box's `.afgraph`
+    path. The interleaving gate now holds `graph_assets.graph_asset`, the step a graph
+    import blocks on.
+  - **Engine-level OBJ reading stays.** Stage D removes the document's mesh import, not
+    `GeometryEngine.import_mesh`, which the graph editor uses. 25 test modules read meshes
+    through it as pure geometry and are unchanged. The scene-bounds test in `test_view_framing`
+    now does so too, which keeps its hand-derived bounds.
+  - **Expectations read the fixture.** Positions that were exactly zero on the cube carry
+    `atol=1e-12`. Vertex counts of 8 come from the bone mesh. The self-comparison volume
+    report expects every sampled vertex on the boundary. The nested-child test moves the
+    child to x = 2, because x = 1 still lies inside the box.
+  - **The skin topology stays quads.** `test_skin_reference.topology` used the bone's own
+    mesh as the skin topology, and the 17 skin fit modules build on it. Bone fitting requires
+    quads, and a graph SCP's skinned mesh is triangles, so the helper now gives the graph
+    bone a quad cube topology asset read through the engine.
+  - **Tests of removed behaviour keep their own cube.** `test_mesh_replacement` borrowed
+    `test_anchor_operations.scene`; mesh replacement rightly refuses a graph SCP, so that
+    test now attaches its anchor to the module's own imported cube.
+  - **Evidence.** The 183 affected modules (every changed module, every module that imports
+    one, and the 152 of the first part) ran with the mock skin builder against `6b4fd141`.
+    Before: 122 failed, 835 passed, 4 skipped (QuadWild). After: 119 failed, 845 passed.
+    Two tests failed only after, and both fail at `6b4fd141` too when repeated in isolation:
+    `test_direct_edit_supersedes_pending_shortcut_retention[property.set]`, and
+    `test_surface_origin_relocation_preserves_world` (3 failures in 5 on each tree, "Kinetic
+    contact projection did not converge" from the mock guide transport). The nested-child
+    and legacy-point tests are intermittent in the same way (3 in 8 before, 4 in 8 after
+    for the legacy point).
 - **Limits.**
-  - Item 2 continues with the remaining cube imports: about 70 call sites in local helpers
-    such as `test_anchor_operations.scene`, `test_skin_jobs.imported`,
-    `test_automatic_routing.cube` and `test_direct_workflows.two_surfaces`.
+  - Still on cube imports, as tests of behaviour stage D removes: mesh replacement and its
+    dependents (`test_replacement_status`, `test_inspection_source_adapters`,
+    `test_volume_inspection` through `test_mesh_replacement.source`), import formats,
+    skeleton update, reconstruction, SCP splitting, shortcut and parametric conversion,
+    shrinkwrap and primitive lifecycle. `test_volume_inspection` tests volume sampling,
+    which stays, and moves with the mesh-replacement dependents.
   - Most `primitive.create` callers test the removed kinds themselves (shape curves, pieces,
     samples, deformers) and stay for stage D. Only a few use the primitive as plain geometry,
     for example `test_profiling`, `test_reconstruction_stages` and

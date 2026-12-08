@@ -7,7 +7,7 @@ import pytest
 
 from anthroforge.application.issues import fiber_pins
 from anthroforge.core.mirroring import MirrorInstance
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_fiber_creation import bind, path, scene
 
 
@@ -71,7 +71,7 @@ def test_healthy_pins_need_no_repair_and_scan_has_no_undo(session):
 
 def mirrored_fiber(session):
     root = session.command("scp.empty", name="Skeleton")
-    target = session.command("import", path=str(CUBE), units=1, parent=root)["entity_id"]
+    target = add_graph(session, "box", parent=root)
     session.wait()
     session.command("mirror.configure", target=root, enabled=True, shift=2)
     source = session.command(

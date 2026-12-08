@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from tests.test_fiber_creation import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_primitives import mesh
 
 
@@ -29,9 +29,9 @@ def endpoints(curve, parents):
 
 
 def supports(session):
-    first = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    first = add_graph(session, "box")
     session.wait()
-    second = session.command("import", path=str(CUBE), units=1.0, parent=first)["entity_id"]
+    second = add_graph(session, "box", parent=first)
     session.wait()
     session.command("scp.transform", entity=second, values=[1.5, 0, 0, 0, 0, 0, 1, 1, 1])
     session.wait()

@@ -6,11 +6,12 @@ import numpy as np
 import pytest
 
 from anthroforge.application.issues import fiber_collisions
-from tests.test_fiber_creation import CUBE, bind, path
+from tests.graph_fixtures import add_graph
+from tests.test_fiber_creation import bind, path
 
 
 def scene(session, engine="POLYLINE"):
-    target = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    target = add_graph(session, "box")
     source = session.command(
         "curve.create", engine=engine, points=[dict(position=[x, 0, 0]) for x in (-1, 1)]
     )
@@ -42,7 +43,7 @@ def test_authored_fiber_reports_collision_without_rerouting(session, engine):
 
 def test_independent_obstacle_motion_refreshes_findings(session):
     target, fiber = scene(session)
-    obstacle = session.command("import", path=str(CUBE), units=1.0, parent=target)["entity_id"]
+    obstacle = add_graph(session, "box", parent=target)
     session.wait(5)
     assert len(collisions(session)) == 2
     session.command("scp.transform", entity=obstacle, values=[0, 0, 2, 0, 0, 0, 1, 1, 1])
@@ -97,7 +98,7 @@ def test_cancelled_collision_job_cannot_publish_or_block_save(session, monkeypat
 
 def test_stale_collision_capture_is_rechecked(session, monkeypatch):
     target, _ = scene(session)
-    obstacle = session.command("import", path=str(CUBE), units=1.0, parent=target)["entity_id"]
+    obstacle = add_graph(session, "box", parent=target)
     session.wait(5)
     entered, release = hold_query(monkeypatch)
     start_check(session, entered)

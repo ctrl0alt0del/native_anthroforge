@@ -10,7 +10,7 @@ import numpy as np
 from tests.conftest import wait_for_geometry
 
 GRAPHS = Path(__file__).resolve().parent / "data" / "graphs"
-NAMES = ("capsule", "box", "branched")
+NAMES = ("capsule", "box", "small_box", "branched")
 
 
 def graph_path(name: str = "capsule") -> Path:

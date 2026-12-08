@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from anthroforge.application.resources import referenced
+from tests.graph_fixtures import add_graph, graph_path
 from tests.test_tissue_anchor_material import bound_to_second_side
 from tests.test_tissue_routing import radial
 from tests.test_tissue_workflow import roundtrip
@@ -14,10 +15,7 @@ from tests.test_tissue_workflow import roundtrip
 
 def region_scene(session):
     bone, tissue = radial(session)
-    other = session.command("import", path="examples/primitives/cube.obj", units=1.0, parent=bone)[
-        "entity_id"
-    ]
-    session.wait()
+    other = add_graph(session, "box", parent=bone)
     session.command("scp.transform", entity=other, values=[2, 0, 0, 0, 0, 0, 1, 1, 1])
     region = session.command("tissue.constraint.add", target=tissue, mask="ALL")
     session.wait()
@@ -173,9 +171,8 @@ def test_target_region_cannot_move_exact_structural_backing(session):
 
 def other_cube(session):
     root = session.document.entities[0].id
-    return session.command("import", path="examples/primitives/cube.obj", units=1.0, parent=root)[
-        "entity_id"
-    ]
+    box = str(graph_path("box"))
+    return session.command("import", path=box, units=1.0, parent=root)["entity_id"]
 
 
 def held_capture(monkeypatch):

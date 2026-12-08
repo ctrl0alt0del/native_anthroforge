@@ -1,10 +1,11 @@
 import json
 import subprocess
 import sys
-from pathlib import Path
 from time import monotonic, sleep
 
 import pytest
+
+from tests.graph_fixtures import graph_path
 
 
 @pytest.fixture
@@ -31,8 +32,7 @@ def request(server, operation, **arguments):
 
 
 def test_headless_server_publishes_while_waiting_for_input(server):
-    cube = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
-    request(server, "import", path=str(cube), units=1)
+    request(server, "import", path=str(graph_path("box")), units=1)
     result = published(server)
     assert result["entity_count"] == 1 and not result["save_blocked"]
     request(server, "scp.rename", entity=result["entities"][0]["id"], name="Renamed")

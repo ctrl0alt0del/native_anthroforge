@@ -1,8 +1,8 @@
-from anthroforge.application.session import Session
-
 from anthroforge.application import storage
+from anthroforge.application.session import Session
 from anthroforge.core import guide_support
-from tests.test_guide_layer_lifecycle import CUBE, model
+from tests.graph_fixtures import add_graph
+from tests.test_guide_layer_lifecycle import model
 
 
 def prepare(session, file, selected, **options):
@@ -40,7 +40,7 @@ def test_import_with_lower_anatomy_names_dependencies_before_commit(session, tmp
 
 def test_explicit_mapping_previews_world_positions_and_omits_lower_muscle(session, tmp_path):
     path, lower, upper = source_file(session, tmp_path)
-    session.command("import", path=str(CUBE), units=1.)
+    add_graph(session, "box")
     session.wait()
     token, status = prepare(session, path, upper, guide_strategy="map", destination_layer="root")
     assert lower not in status["selection"]

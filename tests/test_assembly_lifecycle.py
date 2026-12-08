@@ -6,9 +6,10 @@ import pytest
 from anthroforge.application import assembly_candidate, assembly_source, storage
 from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.jobs import ObsoleteInputs
+from tests.graph_fixtures import add_graph
 from tests.test_assembly_bindings import changed_target
 from tests.test_assembly_mapping import captured, prepared
-from tests.test_fiber_creation import CUBE, scene
+from tests.test_fiber_creation import scene
 
 
 def test_mapped_target_edits_obsolete_the_prepared_graph(session, tmp_path):
@@ -22,7 +23,7 @@ def test_mapped_target_edits_obsolete_the_prepared_graph(session, tmp_path):
 
 def double_support(session, tmp_path):
     first, curve = scene(session)
-    second = session.command("import", path=str(CUBE), units=1, parent=first)["entity_id"]
+    second = add_graph(session, "box", parent=first)
     session.wait()
     item = session.document.object(curve)
     bindings = [

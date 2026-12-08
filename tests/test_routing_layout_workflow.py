@@ -5,7 +5,7 @@ import pytest
 
 from anthroforge.application import storage, surface_providers
 from anthroforge.native import routing
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_routing_layout import CASE, require_clear
 
 pytestmark = pytest.mark.routed
@@ -15,7 +15,7 @@ def scene(session):
     session.command("preferences.set", routing_conversion_points="ALL_POINTS")
     parent = ""
     for surface in CASE["surfaces"]:
-        parent = session.command("import", path=str(CUBE), units=1, parent=parent)["entity_id"]
+        parent = add_graph(session, "box", parent=parent)
         session.wait()
         session.command(
             "scp.transform", entity=parent, values=session.engine.decompose(surface["matrix"])

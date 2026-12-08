@@ -3,7 +3,8 @@
 import numpy as np
 
 from anthroforge.application.curve_edit_state import current
-from tests.test_fiber_creation import CUBE, bind, path, scene
+from tests.graph_fixtures import add_graph
+from tests.test_fiber_creation import bind, path, scene
 
 
 def moved_fiber(session):
@@ -74,9 +75,7 @@ def test_cancel_during_edit_restores_geometry_and_binding_field(session):
 
 
 def second_surface(session, parent):
-    result = session.command("import", path=str(CUBE), units=1.0, parent=parent)
-    session.wait()
-    key = result["entity_id"]
+    key = add_graph(session, "box", parent=parent)
     session.command("scp.transform", entity=key, values=[3, 0, 0, 0, 0, 0, 1, 1, 1])
     session.wait()
     return key

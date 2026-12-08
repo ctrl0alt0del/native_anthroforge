@@ -15,18 +15,17 @@ from anthroforge.native import (
     construction,
     scp_attachment_adapter,
 )
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_attachment_frame_parity import captured
 from tests.test_boolean_exterior_bindings import thumb_pair
 
 
 def test_nested_child_emerges_with_same_guide_topology_and_valid_audits(session):
-    root = session.command("import", path=str(CUBE), units=1)["entity_id"]
-    session.wait()
-    child = session.command("import", path=str(CUBE), parent=root, units=0.2)["entity_id"]
-    session.wait()
+    root = add_graph(session, "box")
+    child = add_graph(session, "small_box", parent=root)
     before = session.document.guiding_surface.layers[0].stage
-    session.command("scp.transform", entity=child, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
+    # The box's half extent along x is 1.25, so the child at x = 2 lies wholly outside it.
+    session.command("scp.transform", entity=child, values=[2, 0, 0, 0, 0, 0, 1, 1, 1])
     session.wait()
     after = session.document.guiding_surface.layers[0].stage
     assert after.attachment == before.attachment and after.asset != before.asset

@@ -3,7 +3,8 @@
 import pytest
 
 from anthroforge.core.fibers import AttachedCurve
-from tests.test_fiber_creation import CUBE, bind, scene
+from tests.graph_fixtures import add_graph
+from tests.test_fiber_creation import bind, scene
 
 
 def last_fiber(session):
@@ -33,7 +34,7 @@ def test_default_capture_is_in_place_and_one_undo(session, closed, count):
 
 def two_surfaces(session):
     root, _ = scene(session)
-    other = session.command("import", path=str(CUBE), units=1.0, parent=root)["entity_id"]
+    other = add_graph(session, "box", parent=root)
     session.wait()
     session.command("scp.transform", entity=other, values=[8, 0, 0, 0, 0, 0, 1, 1, 1])
     session.wait()

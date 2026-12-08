@@ -8,6 +8,7 @@ from anthroforge.application import skin_avbd_configuration, skin_avbd_identity,
 from anthroforge.application.storage import read_package
 from anthroforge.core.results import Port
 from anthroforge.core.skin_source_policy import profile
+from tests.graph_fixtures import add_graph
 from tests.test_scp_skin_policy import capture_recipe, change
 from tests.test_tissue_routing import radial
 from tests.test_tissue_workflow import assembly as surface_assembly
@@ -104,10 +105,7 @@ def test_point_mirrors_keep_tissue_identity_and_distinct_instances(session, tmp_
 
 def test_point_displacement_preserves_skeletal_attachment_order(session, tmp_path):
     bone, tissue = radial(session)
-    from tests.conftest import CUBE
-
-    child = session.command("import", path=str(CUBE), units=0.2, parent=bone)["entity_id"]
-    session.wait()
+    child = add_graph(session, "small_box", parent=bone)
     session.command("scp.transform", entity=child, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
     session.wait()
     change(session, child, limb={})

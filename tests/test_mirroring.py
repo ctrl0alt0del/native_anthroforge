@@ -10,7 +10,7 @@ from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.mirroring import MirrorInstance, MirrorRule
 from anthroforge.core.surface_references import SurfaceReference
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 
 
 def hierarchy():
@@ -138,8 +138,7 @@ def test_routed_source_automatically_avoids_reflected_obstacle(session):
 
 def routed_obstacle(session):
     root = session.command("scp.empty", name="Root")
-    bone = session.command("import", path=str(CUBE), units=0.5, parent=root)["entity_id"]
-    session.command("wait")
+    bone = add_graph(session, "small_box", parent=root)
     session.command("scp.transform", entity=bone, values=[2, 0, 0, 0, 0, 0, 1, 1, 1])
     points = [dict(position=p) for p in [(-2, 0, -2), (-2, 0, 2)]]
     return root, session.command("curve.create", engine="ROUTED", points=points)
@@ -148,8 +147,7 @@ def routed_obstacle(session):
 def test_scp_mirrored_parent_tracks_plane_without_rebinding(session, assembly):
     root, parent = assembly
     session.command("mirror.configure", target=root, enabled=True, shift=2)
-    child = session.command("import", path=str(CUBE), units=0.05, parent=parent)["entity_id"]
-    session.command("wait")
+    child = add_graph(session, "small_box", parent=parent)
     session.command("scp.reparent", entity=child, parent=MirrorInstance(parent, root).id)
     session.command("wait")
     before = session.document.entity(child)

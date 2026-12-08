@@ -7,7 +7,7 @@ import numpy as np
 
 from anthroforge.application import skin_evaluation, storage
 from anthroforge.application.skin_draft_build import DraftOutput
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 
 MOCK_MARGIN = 0.005
 
@@ -45,7 +45,7 @@ def mock_builder(monkeypatch, build=captured_draft):
 
 def imported(session, monkeypatch):
     mock_builder(monkeypatch)
-    entity = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    entity = add_graph(session, "box")
     session.wait()
     return entity
 
@@ -61,13 +61,14 @@ def build(session):
 
 
 def test_envelope_build_undo_redo_and_binding_ownership(session, monkeypatch):
-    imported(session, monkeypatch)
+    bone = imported(session, monkeypatch)
     before = session.document
     stage = build(session)
     data = session.resources.skin[stage.data]
     metadata = json.loads(data.metadata)
     assert metadata["builder"] == "AVBD"
-    assert data.arrays["source_vertices"].shape == (8, 3)
+    bone_vertices = session.assets[session.document.entity(bone).result.asset].mesh.counts[0]
+    assert data.arrays["source_vertices"].shape == (bone_vertices, 3)
     assert len(data.arrays["weights"]) == session.assets[stage.asset].mesh.counts[0]
     session.command("undo")
     assert session.document.skin == before.skin

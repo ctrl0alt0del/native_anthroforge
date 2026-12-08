@@ -6,12 +6,13 @@ import numpy as np
 import pytest
 
 from anthroforge.core.points import AttachedPoint, Point
+from tests.graph_fixtures import add_graph
 
 CUBE = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
 
 
 def scene(session):
-    parent = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    parent = add_graph(session, "box")
     session.wait()
     point = session.command("construction.point.create", position=[0, 0, 0.7])
     original = session.document.object(point)
@@ -34,7 +35,7 @@ def test_attached_point_keeps_identity_with_retained_binding_and_one_undo(sessio
     parent, original, anchor = scene(session)
     assert isinstance(anchor, AttachedPoint) and isinstance(anchor, Point)
     assert anchor.id == original.id
-    np.testing.assert_allclose(anchor.resolved_position, [0, 0, 0.7])
+    np.testing.assert_allclose(anchor.resolved_position, [0, 0, 0.7], atol=1e-12)
     session.navigate(-1)
     assert session.document.object(anchor.id) == original
     session.navigate(1)
@@ -49,7 +50,7 @@ def test_parent_motion_updates_anchor_without_nearest_rebind(session):
     moved = session.document.object(anchor.id)
     assert moved.result.status == "ready", moved.result.error
     assert moved.binding == anchor.binding and moved.result.revision > anchor.result.revision
-    np.testing.assert_allclose(moved.resolved_position, [0, 0, 2.7])
+    np.testing.assert_allclose(moved.resolved_position, [0, 0, 2.7], atol=1e-12)
     assert moved.id == original.id and moved.position == original.position
 
 
@@ -59,7 +60,7 @@ def test_anchor_rebind_is_explicit_and_undoable(session):
     session.wait()
     moved = session.document.object(anchor.id)
     assert moved.binding != anchor.binding, [j.error for j in session.scheduler.jobs]
-    np.testing.assert_allclose(moved.resolved_position, [1, 0, 0.7])
+    np.testing.assert_allclose(moved.resolved_position, [1, 0, 0.7], atol=1e-12)
     session.navigate(-1)
     np.testing.assert_allclose(
         session.document.object(anchor.id).resolved_position, anchor.resolved_position
@@ -88,4 +89,6 @@ def test_anchor_roundtrip_preserves_capture_and_startup_does_not_rebind(session,
     assert loaded.binding == anchor.binding and loaded.resolved_frame == anchor.resolved_frame
     session.command("scp.transform", entity=parent, values=[0, 0, 1, 0, 0, 0, 1, 1, 1])
     session.wait()
-    np.testing.assert_allclose(session.document.object(anchor.id).resolved_position, [0, 0, 1.7])
+    np.testing.assert_allclose(
+        session.document.object(anchor.id).resolved_position, [0, 0, 1.7], atol=1e-12
+    )

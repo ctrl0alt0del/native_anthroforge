@@ -62,11 +62,13 @@ def rounded_box(points: tuple[np.ndarray, ...]) -> np.ndarray:
 SHAPES = {
     "capsule": lambda points: capsules(points, CAPSULE),
     "box": rounded_box,
+    "small_box": rounded_box,
     "branched": lambda points: capsules(points, BRANCHED),
 }
 # The box is built at half size, so its top face lies at z = 0.5 like the unit cube that tests
 # placed membranes and points on before; meshing it at full size keeps the grid resolution.
-SCALES = {"capsule": 1.0, "box": 0.5, "branched": 1.0}
+# The small box stands in for the small cubes that tests attached as child bones.
+SCALES = {"capsule": 1.0, "box": 0.5, "small_box": 0.1, "branched": 1.0}
 
 
 def surface(field: np.ndarray, low: float) -> tuple[np.ndarray, np.ndarray]:

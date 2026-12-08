@@ -5,7 +5,7 @@ from PySide6.QtCore import QCoreApplication
 
 from anthroforge.core.points import AttachedPoint
 from anthroforge.desktop.controller import Controller
-from tests.test_anchor_operations import CUBE
+from tests.graph_fixtures import add_graph
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def test_point_creation_selects_and_native_hover_matches_click(controller):
 
 def test_attached_point_keeps_selection_and_exposes_explicit_surface_role(controller):
     session = controller.session
-    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    bone = add_graph(session, "box")
     session.wait()
     controller.construction_view.createPoint()
     source = controller.selection

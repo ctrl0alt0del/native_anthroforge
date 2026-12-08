@@ -134,9 +134,11 @@ def test_indexed_deformer_removal_is_reviewed_and_control_is_preserved(session, 
 
 
 def test_anchor_replacement_uses_shared_capture_and_retains_target(session, tmp_path):
-    from tests.test_anchor_operations import scene
-
-    target, _, anchor = scene(session)
+    target = source(session)
+    point = session.command("construction.point.create", position=[0, 0, 0.7])
+    key = session.command("construction.point.attach", source=point, parent=target)["object_id"]
+    session.wait()
+    anchor = session.document.object(key)
     token, state = assessment(session, target, tetrahedron(tmp_path))
     assert any(c["target"] == anchor.id for c in state["changes"])
     apply_review(session, token, state)

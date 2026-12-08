@@ -5,12 +5,13 @@ import numpy as np
 from anthroforge.application import anchor_capture
 from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.points import AttachedPoint
+from tests.graph_fixtures import add_graph
 from tests.test_creation_invalidation import create, hold
 from tests.test_fiber_creation import path
 
 
 def moved_capture(session, monkeypatch):
-    parent = session.command("import", path="examples/primitives/cube.obj", units=1.0)["entity_id"]
+    parent = add_graph(session, "box")
     session.wait()
     point = session.command("construction.point.create", position=[0, 0, 0.7])
     _, release = hold(monkeypatch, anchor_capture)
@@ -27,13 +28,19 @@ def moved_capture(session, monkeypatch):
 def test_anchor_history_recaptures_against_its_own_inputs(session, monkeypatch):
     anchor, origin = moved_capture(session, monkeypatch)
     assert not isinstance(session.history.entries[origin].document.object(anchor), AttachedPoint)
-    np.testing.assert_allclose(session.document.object(anchor).resolved_position, [0, 0, 0.7])
+    np.testing.assert_allclose(
+        session.document.object(anchor).resolved_position, [0, 0, 0.7], atol=1e-12
+    )
     session.navigate(-1)
     session.wait()
-    np.testing.assert_allclose(session.document.object(anchor).resolved_position, [0, 0, 0.7])
+    np.testing.assert_allclose(
+        session.document.object(anchor).resolved_position, [0, 0, 0.7], atol=1e-12
+    )
     session.navigate(1)
     session.wait()
-    np.testing.assert_allclose(session.document.object(anchor).resolved_position, [0, 0, 0.7])
+    np.testing.assert_allclose(
+        session.document.object(anchor).resolved_position, [0, 0, 0.7], atol=1e-12
+    )
 
 
 def test_fiber_history_preserves_shape_after_parent_motion_during_capture(session, monkeypatch):

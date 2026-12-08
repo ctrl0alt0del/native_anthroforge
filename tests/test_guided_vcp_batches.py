@@ -5,7 +5,8 @@ import numpy as np
 
 from anthroforge.application import outer_guide
 from anthroforge.core.skin import SkinStage
-from tests.guided_synthetic import EXAMPLES, tissues
+from tests.graph_fixtures import add_graph
+from tests.guided_synthetic import tissues
 
 
 def test_two_sided_tissue_guide_finishes_at_numerical_clearance(session):
@@ -80,7 +81,7 @@ def test_shipped_layered_muscles_use_independent_material_bodies(session):
 
 
 def prepare_final(session):
-    session.command("import", path=str(EXAMPLES / "primitives/cube.obj"), units=1)
+    add_graph(session, "box")
     session.wait()
     topology = dict(target_quads=1000, symmetry="NONE", backend="INSTANT")
     session.command("skin.configure", section="topology_settings", values=topology)

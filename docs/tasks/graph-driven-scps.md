@@ -1571,6 +1571,8 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
      Parametric drivers on primitive parameters, Hook/Lattice deformers, and skeleton templates
    - before it: route SCP-kind behaviour through per-family modules ("Milestone 3 preparation:
      where code depends on the SCP kind"), so removal becomes deleting family modules plus migration
+   - the extended plan, with open decisions and the removal inventory, is
+     [graph-scps-milestone-3-plan.md](graph-scps-milestone-3-plan.md) (proposal, 2026-12-08)
 
    A possible record layout inside the existing 28 doubles:
    - 0–2 parent address (branch, sample, u)

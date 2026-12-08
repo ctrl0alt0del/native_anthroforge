@@ -854,6 +854,28 @@ user report 2026-12-08: a node moved far in Shape leaves the mesh).
     branch (distance 0.0) between its neighbours, and dragging a junction moves no control.
   - The time of a slide was not measured separately; it is two builds.
 
+**20. The application quits after its windows close: done** (user report 2026-12-08: a closed
+AnthroForge kept running with no window and held `dist/0.5.0` open, so a build install failed).
+- **Cause:** the editor window was created on first open and afterwards only hidden. Its close
+  handler always refused the close and hid the window instead. Qt quits only after an *accepted*
+  close of the last visible window, and a shown-then-hidden `QQuickWindow` kept it from quitting
+  even after the main window's close. The never-shown Reconstruction window does not.
+- **Observed (probe with a running event loop):** before the fix the application stayed running
+  with no visible window when the main window closed first, when the editor closed first, and
+  after reopening the editor. With the editor never opened it quit.
+- **Fix:**
+  - `Main.qml` binds the editor's `Loader.active` to `App.graphEditor.opened`, so closing
+    destroys the window.
+  - `GraphEditorWindow.qml` accepts its close once there is no unsaved work. With unsaved work
+    it refuses, asks, and closes again after Discard or a successful Save.
+  - Rejected: destroying the window but still refusing the close. It quit when the editor closed
+    first but not when the main window closed first, because Qt's quit check never ran.
+- **Evidence:** `tests/test_desktop_quit.py` runs `tests/desktop_quit_probe.py` offscreen in its
+  own process for four orders: main first, editor first, reopen, and unsaved work answered with
+  Discard. All four fail on the old QML and pass now. GUI acceptance still passes 22 steps,
+  including Cancel at the unsaved prompt keeping the window and file, and the smoke test has no
+  warnings.
+
 ### Prototype, which is the reference implementation
 
 Location: `E:\development\anthroforge\build\bone-graph-editor\`. **It is gitignored and on no
@@ -1217,7 +1239,9 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 3. **Items 18 and 19 landed on `main` as `050d046f`, 2026-12-08,** with no version change and
    no tag (the user's decision: "do not tag anything, we continue it as is"). Builds stay
    0.5.0, and Branch Builds Quick from main replaces `dist/0.5.0`. GUI acceptance passes 22
-   steps after item 19, with the slide and junction steps in place of the rest drag.
+   steps after item 19, with the slide and junction steps in place of the rest drag. Item 20
+   and the corrected message for version 1 files followed on `main` without a rebuild (the
+   user's instruction), so `dist/0.5.0` is still the `050d046f` build.
 4. **Milestone 2, graph SCPs in the workspace:**
    - a graph-driven SCP kind whose evaluated geometry is the graph-deformed surface
    - creation from a milestone 1 result, and reopening the editor on an existing graph SCP

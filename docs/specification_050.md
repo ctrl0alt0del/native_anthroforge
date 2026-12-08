@@ -320,6 +320,8 @@ details then follow those documents with the impeccable and better-* skills.
 - **Implemented (2026-12-08).** `PRODUCT.md` and `DESIGN.md` were approved as written.
   - The window is a top-level `ApplicationWindow` with no transient parent, so the main window's
     shortcuts never take the editor's keys.
+  - The editor window exists only while it is open. Closing it, after the unsaved-work prompt,
+    is a real close, so the application quits once its last window closes, in either order.
   - A stage selector and undo and redo buttons sit in the header. The stage pane is on the left
     and the viewport with its toolbar on the right; status and busy state are in the footer.
   - Graph mode shows the graph over an optional x-ray surface. You pick branches, pruned

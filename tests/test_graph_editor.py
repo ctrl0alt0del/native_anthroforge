@@ -156,6 +156,37 @@ def test_fk_root_rotation_mode_and_surface_settings(extracted):
         shape_ops.set_rotation_mode(state, "twist")
 
 
+def test_gizmo_operations_change_one_control(extracted):
+    _, state = extracted
+    rest = state.document.shape.controls
+    moved = shape_ops.moved(state, 2, (0.01, 0.0, -0.02))
+    assert np.allclose(moved[2, :3], rest[2, :3] + (0.01, 0.0, -0.02))
+    assert np.array_equal(np.delete(moved, 2, axis=0), np.delete(rest, 2, axis=0))
+    twice = shape_ops.turned(
+        shape_ops.set_controls(state, shape_ops.turned(state, 2, (0, 0, 0.2))), 2, (0, 0, 0.3)
+    )
+    assert np.allclose(twice[2, 3:6], (0.0, 0.0, 0.5))
+    scaled = shape_ops.scaled(state, 2, (1.0, 1.2, 0.8))
+    assert np.allclose(scaled[2, 6:9], rest[2, 6:9] * (1.0, 1.2, 0.8))
+    edited = shape_ops.set_controls(state, scaled)
+    assert np.array_equal(shape_ops.reset(edited, 2), rest)
+    assert np.array_equal(shape_ops.reset(edited), rest)
+    with pytest.raises(ValueError, match="control"):
+        shape_ops.moved(state, len(rest), (0, 0, 0))
+
+
+def test_gizmo_operations_on_a_mirrored_graph_stay_symmetric(mirrored):
+    _, state = mirrored
+    control, twins = _paired_handle(state), state.document.graph.twins
+    values = shape_ops.symmetric(state, shape_ops.moved(state, control, (0.0, 0.01, 0.02)))
+    reflected = mirroring.reflect_row(PLANE, values[control])
+    assert np.allclose(values[twins[control]], reflected, atol=1e-15)
+    midline = int(np.flatnonzero(twins == np.arange(len(twins)))[0])
+    turned = shape_ops.turned(state, midline, (0.3, 0.2, 0.1))
+    stored = shape_ops.symmetric(state, turned)
+    assert np.allclose(stored[midline], mirroring.reflect_row(PLANE, stored[midline]), atol=1e-12)
+
+
 def test_saved_work_reopens_as_it_was(mirrored, tmp_path):
     session, state = mirrored
     controls = state.document.shape.controls.copy()

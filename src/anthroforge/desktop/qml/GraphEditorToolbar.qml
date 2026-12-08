@@ -17,7 +17,7 @@ Rectangle {
             UiButton {
                 required property var modelData
                 visible: bar.modes.includes(modelData[0])
-                icon.source: "icons/" + modelData[1] + ".svg"; display: AbstractButton.IconOnly; flatStyle: true
+                glyph: modelData[1]; text: modelData[0]; display: AbstractButton.IconOnly; flatStyle: true
                 checkable: true; checked: bar.viewport.toolMode === modelData[0]
                 hint: modelData[0] + " (" + modelData[2] + ")"
                 onClicked: bar.viewport.toolMode = modelData[0]
@@ -28,8 +28,8 @@ Rectangle {
             color: Theme.muted; font.pixelSize: 11
             text: bar.prompt()
         }
-        UiButton { text: "X-ray"; flatStyle: true; checkable: true; checked: bar.viewport.xray; visible: bar.viewport.stage !== "Preparation"; hint: "See the graph through the bone"; onClicked: bar.viewport.xray = checked }
-        UiButton { icon.source: "icons/frame.svg"; display: AbstractButton.IconOnly; flatStyle: true; hint: "Frame bone (F)"; onClicked: bar.viewport.frame() }
+        UiButton { text: "X-ray"; flatStyle: true; checkable: true; checked: bar.viewport.xray; visible: bar.viewport.stage === "Graph"; hint: "See the graph through the bone"; onClicked: bar.viewport.xray = checked }
+        UiButton { glyph: "frame"; text: "Frame bone"; display: AbstractButton.IconOnly; flatStyle: true; hint: "Frame bone (F)"; onClicked: bar.viewport.frame() }
     }
     function prompt() {
         const state = viewport.editorState;

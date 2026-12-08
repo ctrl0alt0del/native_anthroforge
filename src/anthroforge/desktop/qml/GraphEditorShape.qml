@@ -8,8 +8,8 @@ import QtQuick.Layouts
 ColumnLayout {
     id: pane
     readonly property var service: App.graphEditor
-    readonly property var data: service.state.shape || ({})
-    readonly property var control: data.selection || null
+    readonly property var info: service.state.shape || ({})
+    readonly property var control: info.selection || null
     readonly property bool idle: !service.state.busy
     spacing: Theme.gap
 
@@ -53,7 +53,7 @@ ColumnLayout {
             }
             UiButton { text: "Reset control"; Layout.fillWidth: true; enabled: pane.idle; onClicked: pane.service.gesture.resetControl() }
         }
-        UiButton { text: "Reset all controls"; Layout.fillWidth: true; enabled: pane.idle && !!pane.data.edited; onClicked: pane.service.gesture.resetAll() }
+        UiButton { text: "Reset all controls"; Layout.fillWidth: true; enabled: pane.idle && !!pane.info.edited; onClicked: pane.service.gesture.resetAll() }
     }
     UiSection {
         title: "Rotation"; stateKey: "graphEditor.rotation"
@@ -63,14 +63,14 @@ ColumnLayout {
             UiCombo {
                 Layout.preferredWidth: 150; enabled: pane.idle
                 model: ["Local", "FK"]
-                currentIndex: pane.data.rotation === "fk" ? 1 : 0
+                currentIndex: pane.info.rotation === "fk" ? 1 : 0
                 hint: "Local turns the control alone; FK carries the part of the graph downstream of it"
                 onActivated: index => pane.service.request("rotationMode", {mode: index === 1 ? "fk" : "local"})
             }
         }
         ColumnLayout {
-            visible: pane.data.rotation === "fk"; Layout.fillWidth: true; spacing: Theme.gap
-            GraphEditorFact { label: "FK root"; value: (pane.data.rootChosen ? "Control " : "Centre, control ") + ((pane.data.root ?? 0) + 1) }
+            visible: pane.info.rotation === "fk"; Layout.fillWidth: true; spacing: Theme.gap
+            GraphEditorFact { label: "FK root"; value: (pane.info.rootChosen ? "Control " : "Centre, control ") + ((pane.info.root ?? 0) + 1) }
             Label {
                 visible: !!pane.control?.inLoop; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.danger; font.pixelSize: 11
                 text: "This control lies inside a loop of the graph; FK rotation is unavailable here."
@@ -78,11 +78,11 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true; spacing: Theme.gap
                 UiButton {
-                    text: "Use as root"; Layout.fillWidth: true; enabled: pane.idle && !!pane.control && pane.control.index !== pane.data.root
+                    text: "Use as root"; Layout.fillWidth: true; enabled: pane.idle && !!pane.control && pane.control.index !== pane.info.root
                     onClicked: pane.service.request("fkRoot", {control: pane.control.index})
                 }
                 UiButton {
-                    text: "Automatic"; enabled: pane.idle && !!pane.data.rootChosen
+                    text: "Automatic"; enabled: pane.idle && !!pane.info.rootChosen
                     hint: "The control at the graph centre"
                     onClicked: pane.service.request("fkRoot", {control: -1})
                 }
@@ -92,14 +92,14 @@ ColumnLayout {
     UiSection {
         title: "Surface"; stateKey: "graphEditor.surface"
         GraphEditorValue {
-            label: "Faces"; value: pane.data.faces || 1500; decimals: 0; step: 50; minimum: 100; maximum: 60000; enabled: pane.idle
+            label: "Faces"; value: pane.info.faces || 1500; decimals: 0; step: 50; minimum: 100; maximum: 60000; enabled: pane.idle
             hint: "Face count of the deformed surface. Shape edits stay."
-            onEdited: v => pane.service.request("surface", {faces: Math.round(v), smooth: pane.data.smooth})
+            onEdited: v => pane.service.request("surface", {faces: Math.round(v), smooth: pane.info.smooth})
         }
         GraphEditorValue {
-            label: "Smoothing passes"; value: pane.data.smooth ?? 12; decimals: 0; step: 1; minimum: 0; maximum: 200; enabled: pane.idle
+            label: "Smoothing passes"; value: pane.info.smooth ?? 12; decimals: 0; step: 1; minimum: 0; maximum: 200; enabled: pane.idle
             hint: "Taubin smoothing of the rest surface before reduction. Shape edits stay."
-            onEdited: v => pane.service.request("surface", {faces: pane.data.faces, smooth: Math.round(v)})
+            onEdited: v => pane.service.request("surface", {faces: pane.info.faces, smooth: Math.round(v)})
         }
     }
 }

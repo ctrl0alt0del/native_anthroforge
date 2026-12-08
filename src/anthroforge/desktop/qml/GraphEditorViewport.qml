@@ -8,6 +8,7 @@ import AnthroForge.Native 1.0
 // drawn over the bone so every control stays pickable. Picking and drags go to App.graphEditor.
 Item {
     id: viewport
+    objectName: "graphEditorViewport"
     clip: true
     readonly property var service: App.graphEditor
     readonly property var scene: service.sceneData
@@ -83,7 +84,7 @@ Item {
                     readonly property string role: modelData.role
                     objectName: "graphEditorMesh_" + role + "_" + modelData.chunk
                     geometry: MeshGeometry { assetId: modelData.handle; chunk: modelData.chunk }
-                    opacity: role === "plane" ? 0.16 : role === "reflection" ? 0.32 : viewport.stage !== "Preparation" && viewport.xray ? 0.42 : 1
+                    opacity: role === "plane" ? 0.16 : role === "reflection" ? 0.32 : viewport.stage === "Graph" && viewport.xray ? 0.42 : 1
                     materials: role === "bone" ? boneMaterial : role === "plane" ? planeMaterial : reflectionMaterial
                 }
             }
@@ -150,12 +151,11 @@ Item {
     }
     GraphEditorGizmo { id: gizmo; anchors.fill: parent; viewport: viewport }
     Keys.onEscapePressed: event => { if (viewport.dragging) { viewport.cancelDrag(); event.accepted = true; } else event.accepted = false; }
-    Keys.onPressed: event => {
-        if (event.modifiers !== Qt.NoModifier) return;
-        const modes = {[Qt.Key_W]: "Move", [Qt.Key_E]: "Rotate", [Qt.Key_R]: "Scale"};
-        if (event.key === Qt.Key_F) { viewport.frame(); event.accepted = true; }
-        else if (modes[event.key] && (viewport.editorState.gizmo?.modes || []).includes(modes[event.key])) { viewport.toolMode = modes[event.key]; event.accepted = true; }
-        else if (event.key === Qt.Key_Delete && viewport.stage === "Graph") { viewport.deleteSelection(); event.accepted = true; }
+    function key(name) {
+        const mode = {W: "Move", E: "Rotate", R: "Scale"}[name];
+        if (name === "F") frame();
+        else if (name === "Delete" && stage === "Graph") deleteSelection();
+        else if (mode && (editorState.gizmo?.modes || []).includes(mode) && !dragging) toolMode = mode;
     }
     function deleteSelection() {
         const selection = editorState.graph?.selection;

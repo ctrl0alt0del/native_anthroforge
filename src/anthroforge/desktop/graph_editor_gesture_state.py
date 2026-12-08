@@ -70,14 +70,15 @@ class GestureState(QObject):
         return None if current is None else current.document.preparation.mirror
 
     def residual(self, state: EditorState) -> Residual | None:
-        """The residual of the shown plane, cached per plane."""
-        mirror = state.document.preparation.mirror
+        """The residual of the shown plane, cached per plane and working mesh."""
+        mirror, working = state.document.preparation.mirror, state.document.preparation.working
         plane = self.view.plane or (mirror.plane if mirror is not None else None)
-        if plane is None or state.document.preparation.working is None:
+        if plane is None or working is None:
             return None
-        if self.residuals[0] != (plane, state.document.preparation.working):
+        key = self.residuals[0]
+        if key is None or key[0] is not plane or key[1] is not working:
             value = preparation.mirror_residual(self.panel.session, state, plane)
-            self.residuals = ((plane, state.document.preparation.working), value)
+            self.residuals = ((plane, working), value)
         return self.residuals[1]
 
     # Rest points ----------------------------------------------------------------------------

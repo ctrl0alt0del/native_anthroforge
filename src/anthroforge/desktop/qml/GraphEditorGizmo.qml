@@ -8,6 +8,7 @@ import "GizmoPaint.js" as Paint
 // Scale uses the node frame: the centre scales uniformly, W and T scale width and thickness.
 Item {
     id: gizmo
+    objectName: "graphEditorGizmo"
     required property var viewport
     readonly property var target: viewport.editorState.gizmo || ({})
     readonly property string mode: (target.modes || []).includes(viewport.toolMode) ? viewport.toolMode : "Move"

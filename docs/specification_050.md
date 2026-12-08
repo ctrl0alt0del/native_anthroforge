@@ -306,6 +306,18 @@ work, `PRODUCT.md` and `DESIGN.md` are written from the [UI philosophy](ui_philo
 [workbench](ui_workbench.md), [interaction](workbench_interaction.md) and
 [overhaul design](ui_overhaul_design.md) documents and reviewed by the user. Layout and visual
 details then follow those documents with the impeccable and better-* skills.
+- **Implemented (2026-12-08).** `PRODUCT.md` and `DESIGN.md` were approved as written.
+  - The window is a top-level `ApplicationWindow` with no transient parent, so the main window's
+    shortcuts never take the editor's keys.
+  - A stage selector and undo and redo buttons sit in the header. The stage pane is on the left
+    and the viewport with its toolbar on the right; status and busy state are in the footer.
+  - Graph mode shows the graph over an optional x-ray surface. You pick branches, pruned
+    branches and controls, and drag rest points (never graph ends).
+  - Shape mode shows the solid deformed surface. The workbench transform gizmo edits the
+    selected control: W, E and R switch move, rotate and scale, F frames the view, and Delete
+    deletes the selected branch.
+  - `tools/graph_editor_acceptance.py` drives the whole workflow in the real window (task doc,
+    item 17).
 
 ## 10. Acceptance
 

@@ -675,7 +675,7 @@ structure).
   - The body of the sternum and the mandible fit planes with residuals near 0.03 mm, as an
     almost exactly mirrored source would give.
 
-**16. Meso-skeleton stage made incremental: done, not committed.** The MCS budget is 2 s
+**16. Meso-skeleton stage made incremental: committed in `965ad451`.** The MCS budget is 2 s
 (specification §10).
 - **Old approach:** every contraction of the meso-skeleton's shortest face edge rebuilt three
   structures, which is quadratic in the faces left after the flow:
@@ -709,6 +709,79 @@ structure).
 
   - The native contract test, the skeleton, graph, mirroring and editor tests, and clang-tidy
     pass.
+
+**17. SCP graph editor window: first version committed in `6297fa4c`; GUI-qualified 2026-12-08**
+(specification §2, §3, §9).
+- **Design gate:** `PRODUCT.md` and `DESIGN.md` were written from the UI documents and approved
+  by the user as written (2026-12-07).
+- **Desktop layer** (`src/anthroforge/desktop/graph_editor_*.py`). It adapts QML to the shared
+  operations and holds no editing rules:
+  - `graph_editor_panel.py` (`App.graphEditor`): files, undo and redo, stages, selection, and the
+    `request` → reset warning → `confirm` flow.
+  - `graph_editor_actions.py`: one table naming each gesture's operation, the later work it
+    resets and whether it runs on the worker.
+  - `graph_editor_jobs.py`: a one-job worker polled from the UI thread.
+  - `graph_editor_scene.py` and `graph_editor_picking.py`: viewport data and ray picking, where
+    controls win over segments within 9 px.
+  - `graph_editor_status.py`: the panes' state, with lengths in mm.
+  - `graph_editor_gestures.py` and `graph_editor_gesture_state.py`: previews for the plane
+    gizmo, rest drags and the control gizmo. Previews never touch history, and each gesture
+    commits one step.
+- **New shared operations:**
+  - `graph_editor_shape.moved`, `turned`, `scaled`, `reset` and the public `symmetric`, for the
+    control gizmo
+  - `rotation_vectors`: local turns composed through quaternions
+  - `graph_preparation.placed_mirror`: a placed plane stored canonically, like a fitted one
+- **QML:**
+  - `GraphEditorWindow.qml` is an `ApplicationWindow` with `transientParent: null`. As a
+    transient child of the main window, the main window's window-wide shortcuts (Ctrl+Z among
+    them) also matched inside the editor and took its keys.
+  - The editor's shortcuts are `Shortcut` items in the window content. W, E, R, F and Delete
+    are window-level too, so they still work after typing into a value field.
+  - The stage panes are `GraphEditorPreparation`, `GraphEditorGraph` and `GraphEditorShape`.
+    Their state property is `info`, because `data` would override an Item's children list.
+  - The viewport draws the mesh through native `MeshGeometry` and the graph in a second
+    transparent View3D, so the graph is always on top. X-ray applies in the Graph stage only.
+  - The workbench transform gizmo is reused. In Scale mode it shows width and thickness handles
+    only (no scale along the branch), and the centre scales uniformly.
+  - `GraphEditorDialogButtons.qml` pads the dialog buttons.
+- **GUI acceptance** (`tools/graph_editor_acceptance.py` and `tools/graph_editor_acceptance_graph.py`):
+  - The tool drives the real window with QTest mouse and key events. Only the native file
+    dialogs are bypassed, by calling the panel's file slots.
+  - It writes screenshots and `steps.json` to `build/graph-editor-acceptance/`. The default
+    mesh is L3 (`FMA13074.stl`, mm).
+  - **Run 2026-12-08: all 21 steps pass, with no QML warnings:**
+    - New from mesh: 9,000 faces, closed manifold.
+    - Plane fit: residual about 1.0 mm. A gizmo drag moves the plane 4.8 mm along its unchanged
+      normal, and Ctrl+Z restores it.
+    - Mirror half: 9,206 faces. Extraction enters Graph with 2 branches, 12 controls and 21
+      pruned branches.
+    - Detail 1.5: 10 branches. Graph mirroring: 20 controls, 4 of them on the midline.
+    - Graph edits: deleting a picked end branch (10 → 8 branches), restoring a picked pruned
+      branch (8 → 12), merging (5 → 4 junctions), and a rest drag that moves the twin too.
+    - Shape stage: a picked control moved 6.0 mm with its twin at −6.0 mm, rotated 14.8°,
+      scaled 1.17 and given a typed width of 1.2.
+    - FK: a turn at one control carries 8 controls.
+    - Ctrl+Z and Ctrl+Shift+Z work.
+    - A detail change after shape edits warns "shape edits". "Reset and apply" resets them, and
+      Ctrl+Z brings them back.
+    - Save, reopen and save again give identical bytes.
+    - Closing with unsaved changes asks first, and Cancel keeps the file.
+  - The screenshots were inspected against `DESIGN.md`. Fixes found this way:
+    - empty panes, from the `data` clash
+    - toolbar icons that did not render
+    - Ctrl+Z swallowed by the main window
+    - shortcuts lost after typing into a field
+    - a numpy comparison error in the residual cache
+    - unpadded dialog buttons
+    - a duplicate, unthemed detail slider
+- **Tests:**
+  - `tests/test_graph_editor.py` gained gizmo operation and mirrored-gizmo tests.
+  - `tests/test_rotation_vectors.py` checks composition against rotation matrices.
+  - `tests/test_graph_preparation.py` checks the canonical placed plane.
+  - `tests/test_graph_editor_desktop.py` checks the panel headless: worker steps, reset
+    confirmation, cancel and undo, save.
+  - The smoke panel `--smoke-panel graph-editor` loads the window with no warnings.
 
 ### Prototype, which is the reference implementation
 
@@ -1063,15 +1136,9 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 ## Next actions and blockers
 
 1. **Done 2026-12-07:** the user approved [specification_050.md](../specification_050.md).
-2. **Milestone 1, SCP graph editor** (native MCS, graph stage, skinning, FK and rest moves done;
-   next in order):
-   - (mirror plane, mirror half and graph mirroring are done)
-   - user review of `PRODUCT.md` and `DESIGN.md`; this gates editor UI work only
-   - (rest surface, built-graph restore, the graph SCP file and the shared operations with undo
-     are done)
-   - the editor window (after the design review)
-   - running the test-inventory fetch script (written; specification §10); downloading needs
-     the user's approval
+2. **Milestone 1, SCP graph editor:** implementation and GUI acceptance done (items 1–17).
+   Remaining: the portable 0.5.0 build in `dist/0.5.0`, and the merge to `main` as 0.5.0, which
+   waits for the user's go-ahead.
 3. **Milestone 2, graph SCPs in the workspace:**
    - a graph-driven SCP kind whose evaluated geometry is the graph-deformed surface
    - creation from a milestone 1 result, and reopening the editor on an existing graph SCP

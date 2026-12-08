@@ -35,22 +35,35 @@ def stages(state: EditorState | None) -> dict[str, bool]:
 
 
 def preparation(state: EditorState, view: View, residual: Residual | None) -> dict[str, Any]:
-    p, inputs = state.document.preparation, state.document.inputs
-    reduction = p.reduction
+    p = state.document.preparation
+    return dict(
+        **_source(state),
+        **_reduction(p),
+        mirror=_mirror(state, view),
+        residual=None if residual is None else _residual(residual),
+        mirrorHalf=p.mirror_half,
+        reflection=view.reflection,
+    )
+
+
+def _source(state: EditorState) -> dict[str, Any]:
+    inputs = state.document.inputs
     return dict(
         file=inputs.file_name,
         identity=dict(kind=inputs.source.kind, name=inputs.source.name, piece=inputs.source.piece),
         pieces=state.preparation.pieces if state.preparation is not None else 1,
+    )
+
+
+def _reduction(p: Any) -> dict[str, Any]:
+    after = p.reduction.volume if p.reduction else None
+    return dict(
         report=[dict(label=label, value=int(getattr(p.report, key))) for key, label in REPORT],
         closed=bool(p.report.closed_manifold),
         ready=p.working is not None,
         target=p.target,
         faces=0 if p.working is None else len(p.working.triangles),
-        volumeChange=_volume_change(p.report.volume, reduction.volume if reduction else None),
-        mirror=_mirror(state, view),
-        residual=None if residual is None else _residual(residual),
-        mirrorHalf=p.mirror_half,
-        reflection=view.reflection,
+        volumeChange=_volume_change(p.report.volume, after),
     )
 
 
@@ -76,20 +89,22 @@ def graph(state: EditorState, view: View, pruned: int) -> dict[str, Any]:
     document = state.document
     if document.graph is None or state.built is None:
         return dict(available=False)
-    arrays = state.built.arrays
-    kinds = np.asarray(arrays["control_kind"])
     return dict(
         available=True,
         threshold=document.graph.threshold,
         mirrored=document.graph.mirrored,
         canMirror=document.preparation.mirror is not None,
-        branches=len(arrays["branch_kind"]),
-        junctions=int((kinds == JUNCTION).sum()),
-        controls=len(kinds),
+        **_counts(state.built.arrays),
         pruned=pruned,
         moves=len(document.graph.rules.moves),
         selection=_graph_selection(state, view),
     )
+
+
+def _counts(arrays: Any) -> dict[str, int]:
+    kinds = np.asarray(arrays["control_kind"])
+    junctions = int((kinds == JUNCTION).sum())
+    return dict(branches=len(arrays["branch_kind"]), junctions=junctions, controls=len(kinds))
 
 
 def _graph_selection(state: EditorState, view: View) -> dict[str, Any] | None:
@@ -133,17 +148,16 @@ def _control(state: EditorState, view: View) -> dict[str, Any] | None:
         return None
     index, graph = view.selection[1], state.binding.graph
     values = view.controls if view.controls is not None else _controls(state)
-    row = np.asarray(values[index], float)
     loop = bool(bone_skin.in_loop(graph)[index])
     kind = KINDS[int(graph.arrays["control_kind"][index])]
-    return dict(
-        index=index,
-        label=kind,
-        offset=(row[0:3] * MM).tolist(),
-        rotation=np.degrees(row[3:6]).tolist(),
-        scales=row[6:9].tolist(),
-        inLoop=loop,
-    )
+    return dict(index=index, label=kind, inLoop=loop, **_values(values[index]))
+
+
+def _values(values: Any) -> dict[str, list[float]]:
+    """A control row as the pane shows it: offset in mm, rotation in degrees, scale factors."""
+    row = np.asarray(values, float)
+    offset, rotation = (row[0:3] * MM).tolist(), np.degrees(row[3:6]).tolist()
+    return dict(offset=offset, rotation=rotation, scales=row[6:9].tolist())
 
 
 def _controls(state: EditorState) -> Any:

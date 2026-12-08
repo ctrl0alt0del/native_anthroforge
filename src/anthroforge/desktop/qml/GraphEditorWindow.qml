@@ -15,6 +15,9 @@ ApplicationWindow {
     title: "SCP graph editor" + (editorState.fileName ? " — " + editorState.fileName : editorState.active ? " — Unsaved bone" : "") + (editorState.dirty ? " *" : "")
     width: 1280; height: 820; minimumWidth: 960; minimumHeight: 620
     visible: service.opened
+    // An independent top-level window: it neither stays above the main window nor inherits its
+    // window shortcuts (Ctrl+Z here undoes the editor's own history).
+    transientParent: null
     color: Theme.background
     font.family: "Segoe UI"; font.pixelSize: 12
     palette.window: Theme.panel; palette.windowText: Theme.text; palette.text: Theme.text
@@ -34,13 +37,12 @@ ApplicationWindow {
     function closeEditor() { service.closeFile(); service.setOpen(false); }
     onClosing: close => { close.accepted = false; viewport.cancelDrag(); leave(closeEditor); }
 
-    Action { id: newAction; text: "New from mesh…"; shortcut: "Ctrl+N"; enabled: editor.idle; onTriggered: editor.leave(() => meshDialog.open()) }
-    Action { id: openAction; text: "Open…"; shortcut: "Ctrl+O"; enabled: editor.idle; onTriggered: editor.leave(() => openDialog.open()) }
-    Action { id: saveAction; text: "Save"; shortcut: "Ctrl+S"; enabled: editor.idle && editorState.active; onTriggered: editor.save(null) }
-    Action { id: saveAsAction; text: "Save as…"; shortcut: "Ctrl+Shift+S"; enabled: editor.idle && editorState.active; onTriggered: { editor.afterLeave = null; saveDialog.open(); } }
-    Action { id: undoAction; text: "Undo"; shortcut: "Ctrl+Z"; enabled: editor.idle && !!editorState.canUndo && !viewport.dragging; onTriggered: editor.service.undo() }
-    Action { id: redoAction; text: "Redo"; shortcut: "Ctrl+Shift+Z"; enabled: editor.idle && !!editorState.canRedo && !viewport.dragging; onTriggered: editor.service.redo() }
-    Shortcut { sequence: "Ctrl+Y"; enabled: redoAction.enabled; onActivated: editor.service.redo() }
+    Action { id: newAction; text: "New from mesh…"; enabled: editor.idle; onTriggered: editor.leave(() => meshDialog.open()) }
+    Action { id: openAction; text: "Open…"; enabled: editor.idle; onTriggered: editor.leave(() => openDialog.open()) }
+    Action { id: saveAction; text: "Save"; enabled: editor.idle && editorState.active; onTriggered: editor.save(null) }
+    Action { id: saveAsAction; text: "Save as…"; enabled: editor.idle && editorState.active; onTriggered: { editor.afterLeave = null; saveDialog.open(); } }
+    Action { id: undoAction; text: "Undo"; enabled: editor.idle && !!editorState.canUndo && !viewport.dragging; onTriggered: editor.service.undo() }
+    Action { id: redoAction; text: "Redo"; enabled: editor.idle && !!editorState.canRedo && !viewport.dragging; onTriggered: editor.service.redo() }
 
     menuBar: Rectangle {
         implicitHeight: 44; color: Theme.chrome
@@ -73,13 +75,30 @@ ApplicationWindow {
             Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 20; color: Theme.divider }
             GraphEditorStages { stages: editorState.stages || ({}); stage: editorState.stage || "Preparation"; enabled: editor.idle && !viewport.dragging; onChosen: name => editor.service.setStage(name) }
             Item { Layout.fillWidth: true }
-            UiButton { icon.source: "icons/undo.svg"; display: AbstractButton.IconOnly; hint: "Undo (Ctrl+Z)"; flatStyle: true; enabled: undoAction.enabled; onClicked: undoAction.trigger() }
-            UiButton { icon.source: "icons/redo.svg"; display: AbstractButton.IconOnly; hint: "Redo (Ctrl+Shift+Z)"; flatStyle: true; enabled: redoAction.enabled; onClicked: redoAction.trigger() }
+            UiButton { glyph: "undo"; text: "Undo"; display: AbstractButton.IconOnly; hint: "Undo (Ctrl+Z)"; flatStyle: true; enabled: undoAction.enabled; onClicked: undoAction.trigger() }
+            UiButton { glyph: "redo"; text: "Redo"; display: AbstractButton.IconOnly; hint: "Redo (Ctrl+Shift+Z)"; flatStyle: true; enabled: redoAction.enabled; onClicked: redoAction.trigger() }
         }
     }
 
     RowLayout {
         anchors.fill: parent; spacing: 0
+        // Shortcuts live in the window's content so they belong to this window, not the main one.
+        Repeater {
+            model: [["Ctrl+N", newAction], ["Ctrl+O", openAction], ["Ctrl+S", saveAction], ["Ctrl+Shift+S", saveAsAction],
+                    ["Ctrl+Z", undoAction], ["Ctrl+Shift+Z", redoAction], ["Ctrl+Y", redoAction]]
+            Item {
+                required property var modelData
+                Shortcut { sequence: modelData[0]; enabled: modelData[1].enabled; onActivated: modelData[1].trigger() }
+            }
+        }
+        // Viewport keys work wherever focus is; a focused text field still takes typed letters.
+        Repeater {
+            model: ["W", "E", "R", "F", "Delete"]
+            Item {
+                required property string modelData
+                Shortcut { sequence: modelData; enabled: editor.idle && editorState.active; onActivated: viewport.key(modelData) }
+            }
+        }
         Rectangle {
             Layout.preferredWidth: 330; Layout.fillHeight: true; color: Theme.panel
             ColumnLayout {
@@ -169,25 +188,19 @@ ApplicationWindow {
     UiDialog {
         id: unsavedDialog; title: "Save changes to this bone?"; modal: true; anchors.centerIn: parent; width: 420; closePolicy: Popup.CloseOnEscape
         Label { width: parent.width; wrapMode: Text.Wrap; color: Theme.muted; text: "Your changes to " + (editorState.fileName || "the unsaved bone") + " are lost if you don't save them." }
-        footer: RowLayout {
-            spacing: Theme.gap
-            Item { Layout.fillWidth: true }
+        footer: GraphEditorDialogButtons {
             UiButton { text: "Cancel"; onClicked: { editor.afterLeave = null; unsavedDialog.close(); } }
             UiButton { text: "Discard"; onClicked: { unsavedDialog.close(); const next = editor.afterLeave; editor.afterLeave = null; editor.service.closeFile(); if (next) next(); } }
             UiButton { text: "Save"; primary: true; onClicked: { unsavedDialog.close(); const next = editor.afterLeave; editor.afterLeave = null; editor.save(next); } }
-            Item { implicitWidth: Theme.sectionGap - Theme.gap }
         }
     }
     UiDialog {
         id: resetDialog; title: "Reset later work?"; modal: true; anchors.centerIn: parent; width: 420; closePolicy: Popup.NoAutoClose
         visible: !!editorState.pending
         Label { width: parent.width; wrapMode: Text.Wrap; color: Theme.muted; text: editor.resetText(editorState.pending?.resets || []) }
-        footer: RowLayout {
-            spacing: Theme.gap
-            Item { Layout.fillWidth: true }
+        footer: GraphEditorDialogButtons {
             UiButton { text: "Cancel"; onClicked: editor.service.cancelPending() }
             UiButton { text: "Reset and apply"; primary: true; onClicked: editor.service.confirm() }
-            Item { implicitWidth: Theme.sectionGap - Theme.gap }
         }
     }
     function resetText(resets) {

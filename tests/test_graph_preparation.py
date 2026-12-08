@@ -94,3 +94,13 @@ def _stl(path, corners):
         points = [f"vertex {x} {y} {z}" for x, y, z in triangle]
         lines += ["facet normal 0 0 0", "outer loop", *points, "endloop", "endfacet"]
     path.write_text("\n".join([*lines, "endsolid bone"]) + "\n", encoding="utf-8")
+
+
+def test_a_placed_plane_is_stored_like_a_fitted_one():
+    vertices = np.array([[0, 0, 0], [2, 0, 0], [0, 2, 0], [0, 0, 2]], float)
+    triangles = np.array([[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]])
+    mirror = prep.placed_mirror(vertices, triangles, (5.0, 9.0, 9.0), (-2.0, 0.0, 0.0), 1)
+    assert mirror.plane.normal == (1.0, 0.0, 0.0) and mirror.side == -1
+    assert mirror.plane.point[0] == 5.0 and 0 < mirror.plane.point[1] < 2
+    same = prep.placed_mirror(vertices, triangles, (5.0, 0.0, 0.0), (1.0, 0.0, 0.0), -1)
+    assert same == mirror

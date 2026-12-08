@@ -57,12 +57,19 @@ def _scale_factors(factors: NDArray[Any]) -> NDArray[Any]:
 
 def frame_quaternion(axes: Any) -> list[float]:
     """The gizmo orientation (w, x, y, z) whose x, y and z axes are a node frame's rows, made
-    right-handed (Bar-Itzhack's eigenvector method)."""
+    right-handed."""
     q = np.asarray(axes, float).T.copy()
     if np.linalg.det(q) < 0:
         q[:, 2] *= -1
+    x, y, z, w = np.linalg.eigh(_bar_itzhack(q))[1][:, -1]
+    return [float(c) for c in (np.sign(w) or 1.0) * np.array([w, x, y, z])]
+
+
+def _bar_itzhack(q: NDArray[Any]) -> NDArray[Any]:
+    """The symmetric matrix whose dominant eigenvector is the quaternion (x, y, z, w) of rotation
+    matrix q (Bar-Itzhack's method; exact for an orthonormal q)."""
     (xx, xy, xz), (yx, yy, yz), (zx, zy, zz) = q
-    k = np.array(
+    return np.array(
         [
             [xx - yy - zz, yx + xy, zx + xz, zy - yz],
             [yx + xy, yy - xx - zz, zy + yz, xz - zx],
@@ -70,8 +77,6 @@ def frame_quaternion(axes: Any) -> list[float]:
             [zy - yz, xz - zx, yx - xy, xx + yy + zz],
         ]
     )
-    x, y, z, w = np.linalg.eigh(k)[1][:, -1]
-    return [float(c) for c in (np.sign(w) or 1.0) * np.array([w, x, y, z])]
 
 
 def _rotate(vector: NDArray[Any], point: NDArray[Any]) -> NDArray[Any]:

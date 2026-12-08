@@ -300,8 +300,9 @@ Format details (2026-12-08):
 - Saving writes a temporary file beside the target and replaces it only once complete. Opening
   refuses a later major version, a source that does not match its hash, and missing members.
 - The position defaults to the bounding-box centre of the bone as first prepared.
-- Version `[2, 0]` (0.5.1) stores `slides` in place of version 1's free rest `moves`. A version
-  1 file with rest moves is refused with a message naming 0.5.0; one without any opens.
+- Version `[2, 0]` (0.5.0 update of 2026-12-08, main `050d046f`) stores `slides` in place of
+  version 1's free rest `moves`. A version 1 file with rest moves is refused with a message
+  naming the first 0.5.0 build; one without any opens.
 
 Later milestones, not 0.5.0:
 - milestone 2: importing a file whose parent id is unmatched (wait in a queue for the parent,

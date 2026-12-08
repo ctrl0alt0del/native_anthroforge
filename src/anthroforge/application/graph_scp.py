@@ -22,7 +22,8 @@ from .graph_shape import RestSurface, SurfaceSettings
 
 FORMAT = "anthroforge-graph-scp"
 VERSION = (2, 0)  # Major, minor: readers reject a later major version.
-# Version 2 (0.5.1): handles slide along their branches; version 1 stored free rest moves.
+# Version 2 (0.5.0 update, 2026-12-08): handles slide along their branches; version 1 stored
+# free rest moves.
 LOCAL, FK = "local", "fk"  # Rotation modes (§6.1).
 
 

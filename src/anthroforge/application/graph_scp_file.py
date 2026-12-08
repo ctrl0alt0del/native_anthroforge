@@ -272,8 +272,9 @@ def _read_slides(data: dict[str, Any]) -> tuple[bone_graph.Slide, ...]:
     """Version 1 files stored free rest moves, which no longer exist; one without any reads."""
     if data.get("moves"):
         raise ValueError(
-            "This graph SCP has rest moves from AnthroForge 0.5.0, which this version replaces "
-            "with handles that slide along their branches. Open it in 0.5.0 to keep it as it is."
+            "This graph SCP has free rest moves from the first 0.5.0 build, which this build "
+            "replaces with handles that slide along their branches. Open it in that build to keep "
+            "it as it is."
         )
     return tuple((_edge(at), _edge(home)) for at, home in data.get("slides", ()))
 

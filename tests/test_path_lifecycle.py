@@ -5,6 +5,8 @@ from threading import Event
 import numpy as np
 
 from anthroforge.application import path_assets
+from tests.test_surface_workflow import curve as rail
+from tests.test_surface_workflow import surface
 
 
 def curve(session, **options):
@@ -23,7 +25,7 @@ def path(session, key):
 
 
 def vertices(session, key):
-    return session.assets[session.document.entity(key).asset].mesh.array(0)
+    return session.assets[session.document.object(key).result.asset].mesh.array(0)
 
 
 def test_standalone_polyline_path_has_no_anatomical_wrapper(session):
@@ -38,18 +40,17 @@ def test_standalone_polyline_path_has_no_anatomical_wrapper(session):
 
 def test_manual_source_stays_accepted_until_explicit_evaluation(session):
     key = curve(session)
-    consumer = session.command("primitive.from_curves", kind="BODY", curves=[key])
-    session.wait(5)
+    consumer = surface(session, [key, rail(session, 0.4)])
     before = vertices(session, consumer).copy()
     session.command("update_mode", entity=key, mode="MANUAL")
     point(session, key, [-1, 0.5, 0])
     session.wait(5)
-    retained = session.document.entity(consumer)
+    retained = session.document.object(consumer)
     np.testing.assert_array_equal(vertices(session, consumer), before)
     assert key in retained.result.pending
     session.command("curve.evaluate", curve=key)
     session.wait(5)
-    assert not session.document.entity(consumer).result.pending
+    assert not session.document.object(consumer).result.pending
     assert not np.array_equal(vertices(session, consumer), before)
 
 

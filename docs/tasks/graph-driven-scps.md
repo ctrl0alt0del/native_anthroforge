@@ -1469,17 +1469,36 @@ Decisions that belong to milestone 3 design, not to this refactoring:
     contact projection did not converge" from the mock guide transport). The nested-child
     and legacy-point tests are intermittent in the same way (3 in 8 before, 4 in 8 after
     for the legacy point).
+- **Fixture-geometry tests (item 2, third part). Stage A is complete.**
+  - **Mesh-replacement dependents.** `test_volume_inspection` and `test_surface_measurements`
+    used `test_mesh_replacement.source` only to obtain a mesh. Their native inspection tests
+    now read the cube through the engine and keep their exact values. Their document-level
+    tests add graph fixtures. The volume query nests a `small_box` in the box, because two
+    coincident curved meshes split their samples between inside, boundary and outside: the
+    boundary test has no tolerance, so tiny floating-point noise decides the side (21 of
+    512 samples on the boundary).
+  - **Plain-geometry primitives.** `test_profiling` profiles a graph import,
+    `test_reconstruction_stages` binds to the box, and `test_automatic_routing_lifecycle`
+    uses the box as an obstacle, and adds a graph SCP while a route is running.
+    `tests/guided_synthetic.py` substitutes the box for the example's cube.
+  - **One curve consumer survives.** `test_path_lifecycle`'s manual-source test checks the
+    curve's own lifecycle, so its consumer is now a Surface. The other BODY-from-curves
+    tests (20 modules: consumer locks, routing exclusion, hooks, independence, copies,
+    variants, mirroring through a consumer, editing queries) test SCP consumer behaviour, which stage D removes with
+    `curve_consumers`. The estimate of 54 plain-geometry modules counted these.
+  - **Left for their stage.** `test_construction_contracts` tests hooks, curve shapes,
+    thickness weights and topology locks (stage D). The deletion-during-rebuild test needs a
+    graph SCP edit that rebuilds (stage B2): an import does not compare, because deleting the
+    parent obsoletes it and the child never exists. The ten shipped examples that import the
+    cube are on the stage D checklist.
+  - **Evidence.** The 17 changed and importing modules ran with the mock skin builder
+    against `00e0f0cd`: the same 12 failures before and after, and no new failures.
 - **Limits.**
   - Still on cube imports, as tests of behaviour stage D removes: mesh replacement and its
-    dependents (`test_replacement_status`, `test_inspection_source_adapters`,
-    `test_volume_inspection` through `test_mesh_replacement.source`), import formats,
-    skeleton update, reconstruction, SCP splitting, shortcut and parametric conversion,
-    shrinkwrap and primitive lifecycle. `test_volume_inspection` tests volume sampling,
-    which stays, and moves with the mesh-replacement dependents.
-  - Most `primitive.create` callers test the removed kinds themselves (shape curves, pieces,
-    samples, deformers) and stay for stage D. Only a few use the primitive as plain geometry,
-    for example `test_profiling`, `test_reconstruction_stages` and
-    `test_construction_contracts`.
+    review tests, import formats, skeleton update, reconstruction, SCP splitting, shortcut
+    and parametric conversion, shrinkwrap and primitive lifecycle.
+  - The baselines are mock-builder runs: no AVBD runtime in source runs, so skin and guide
+    tests that need it fail on both sides.
 
 ### Prototype, which is the reference implementation
 

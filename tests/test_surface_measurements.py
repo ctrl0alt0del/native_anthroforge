@@ -6,13 +6,13 @@ import pytest
 from anthroforge.core.entities import IDENTITY
 from anthroforge.native import inspection_metrics
 from anthroforge.native.mesh import NativeCancellation
-from tests.test_mesh_replacement import source
+from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_tissue_interaction import controller as controller
 
 
 def test_extent_axes_and_section_spans_use_world_coordinates(session):
-    target = source(session)
-    mesh = session.assets[session.document.entity(target).result.asset].mesh
+    mesh = session.engine.import_mesh(CUBE, 1, False)
     frame = np.array(IDENTITY).reshape((4, 4))
     frame[:3, :3] *= [2, 3, 4]
     result = inspection_metrics.measure(mesh, frame.ravel())
@@ -25,8 +25,7 @@ def test_extent_axes_and_section_spans_use_world_coordinates(session):
 
 
 def test_empty_section_and_cooperative_cancellation(session):
-    target = source(session)
-    mesh = session.assets[session.document.entity(target).result.asset].mesh
+    mesh = session.engine.import_mesh(CUBE, 1, False)
     assert not inspection_metrics.section(mesh, IDENTITY, [0, 0, 1, 100])["available"]
     cancel = NativeCancellation(session.engine)
     cancel.set()
@@ -38,7 +37,7 @@ def test_empty_section_and_cooperative_cancellation(session):
 
 def test_async_measurement_and_non_tissue_section_preserve_document(controller):
     session = controller.session
-    target = source(session)
+    target = add_graph(session, "box")
     controller.refresh()
     controller.selection_view.select(target)
     before, cursor = session.document, session.history.cursor

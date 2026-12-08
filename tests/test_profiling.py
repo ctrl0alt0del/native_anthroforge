@@ -7,6 +7,7 @@ import pytest
 
 from anthroforge.profiling import RuntimeProfiler
 from anthroforge.profiling.buffer import EventBuffer, capture_interval
+from tests.graph_fixtures import graph_path
 
 
 def bundle(path):
@@ -90,9 +91,9 @@ def test_recording_is_not_a_document_edit_or_calculation(session, tmp_path):
 
 def test_capture_native_and_task_stages(session, tmp_path):
     session.command("profile.start", memory_mib=16)
-    session.command("primitive.create", kind="BODY")
+    session.command("import", path=str(graph_path("box")), units=1)
     session.command("wait", timeout=5)
-    path = tmp_path / "body.zip"
+    path = tmp_path / "graph.zip"
     session.command("profile.stop", path=str(path), wait=True)
     events = bundle(path)["trace.json"]["traceEvents"]
     assert {"prepare", "execute", "publish"} <= {e["name"] for e in events if e["cat"] == "task"}

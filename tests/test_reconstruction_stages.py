@@ -103,11 +103,11 @@ def test_comparison_bounds_frame_paths_and_points_through_native_query(session):
 
 def test_fiber_stage_excludes_support_bone_construction(session):
     from anthroforge.application.reconstruction_views import capture
+    from tests.graph_fixtures import add_graph
     from tests.test_fiber_creation import bind
     from tests.test_surface_workflow import curve, surface
 
-    bone = session.command("primitive.create", kind="BODY")
-    session.wait()
+    bone = add_graph(session, "box")
     sources = [bind(session, bone, curve(session, y)).id for y in (0, 0.4)]
     tissue = session.command("tissue.create", source=surface(session, sources, strips=6))
     session.wait()

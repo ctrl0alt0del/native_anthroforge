@@ -8,6 +8,7 @@ import pytest
 from anthroforge.application import routing_evaluation
 from anthroforge.core.results import EvaluationResult
 from anthroforge.core.routing_obstacles import targets
+from tests.graph_fixtures import graph_path
 from tests.test_automatic_routing import cube, curve, ready
 
 pytestmark = pytest.mark.routed
@@ -37,7 +38,7 @@ def test_automatic_route_uses_manual_accepted_surface_then_refreshes(session):
 
 
 def test_missing_manual_surface_fails_and_retains_previous_output(session):
-    obstacle = body(session)
+    obstacle = cube(session)
     key = curve(session)
     previous = ready(session, key).result.asset
     item = session.document.entity(obstacle)
@@ -79,7 +80,8 @@ def test_new_surface_supersedes_running_capture_and_registers_fresh_inputs(sessi
     try:
         obsolete = dispatch(session, key)
         assert started.wait(2)
-        new = session.command("primitive.create", kind="BODY", parent=root)
+        box = str(graph_path("box"))
+        new = session.command("import", path=box, units=1, parent=root)["entity_id"]
     finally:
         gate.set()
     item = ready(session, key)

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from anthroforge.authoring import dispatch
+from tests.graph_fixtures import graph_path
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -14,7 +15,7 @@ def tissues(session, stop="guides"):
         if request.get("id") == stop:
             break
         if request["operation"] == "import":
-            request["arguments"]["path"] = str(EXAMPLES / "primitives/cube.obj")
+            request["arguments"]["path"] = str(graph_path("box"))
         dispatch(session, request, results)
     session.wait()
     return results

@@ -112,9 +112,14 @@ The order is 0 → A → A2 → (B, C) → D → E → F. Every step is its own 
   old calls are ported, with nothing deleted. Item 3 used the construction attach commands,
   not the guide paths, because the callers test attachment to a parent with a role (see the
   task record, "Stage A"). 15 tests in those modules still fail as they did before, and wait
-  for D5. Item 2 is in progress: the shared assembly, the two most-used scene helpers and the
-  local cube imports now use graph fixtures (adding a `small_box` for child bones); the
-  mesh-replacement dependents and the few plain-geometry primitives follow.
+  for D5.
+- **Done 2026-12-08: item 2. Stage A is complete.** Every test that used a cube import or an
+  old kind only as geometry for a surviving feature now adds a graph fixture (a `small_box`
+  was added for child bones). On inspection, far fewer than the estimated 54 modules used
+  the old kinds as plain geometry. Most create a BODY from curves to test the SCP consumer
+  itself, which stage D removes with `curve_consumers`. Two findings move to later stages
+  (see the task record, "Stage A"): the shipped examples (D part 1) and one deletion test
+  (B2).
 
 **Rejected (Q10): a per-kind behaviour registry before deletion.** It would live only a few
 weeks before collapsing into the graph SCP's module. The coupling map in the task record
@@ -202,6 +207,10 @@ lose their home.
    - The SCP gains document fields: detail level; pin, remove and merge rules; control edits
      (slides, displacements, scales); and surface settings (`faces`, `smooth`).
    - The baked mesh is a derived result.
+   - Once an edit to these fields rebuilds the SCP, port
+     `test_deletion.test_delete_during_child_construction_finishes_surviving_geometry` to
+     it. The test deletes a parent while its LOFT child rebuilds, and no graph SCP edit
+     rebuilds yet (an import is not comparable: deleting the parent obsoletes it).
    - "Add to document" and "Edit in graph editor" translate between the editor state and the
      two parts.
 3. **Entry points (Q14).**
@@ -308,6 +317,10 @@ Each part is its own green commit.
      - the "Ends connected by a Hook" split result in `SelectionTools.qml` :105–109
      - `WorkbenchToolStrip` :163/:166
    - The command and API names those operations registered, and `docs/authoring_api.md`.
+   - **Examples.** Ten shipped scripts import `examples/primitives/cube.obj` (`assembly`,
+     `automatic_routing`, `branched_curves`, `construction`, `mirroring`, `painting`,
+     `primitives`, `reconstruction`, `skin`, `tissues`). Port them to the
+     `examples/graphs` fixtures, or delete the ones that only show removed kinds.
 2. **Type-related data** in `core/construction.py`.
    - Delete:
      - `PrimitiveParameters` (`kind`, `pieces`, `samples`, `strips`, `start`, `span`, `caps`,

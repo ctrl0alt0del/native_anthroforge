@@ -227,3 +227,30 @@ def test_failed_assessment_and_cancel_leave_no_authored_change(session, tmp_path
     session.command("scp.mesh.replace.cancel")
     assert session.command("scp.mesh.replace.status")["state"] == "idle"
     assert session.document == before and session.history.cursor == cursor
+
+
+def test_matching_replacement_keeps_surface_children_valid_after_reopen(session, tmp_path):
+    """Same topology keeps a surface child's indexed binding; its retained domain must name
+    the new source, or reopening refuses the attachment as changed."""
+    target = source(session)
+    child = session.command("import", path=str(CUBE), units=0.1, parent=target)["entity_id"]
+    session.wait()
+    token, state = assessment(session, target, CUBE)
+    assert state["matching_topology"] and not state["changes"]
+    session.command("scp.mesh.replace.apply", token=token)
+    session.wait(10)
+    path = tmp_path / "replaced.anthroforge"
+    session.command("save", path=str(path), blocked_policy="wait")
+    session.command("open", path=str(path))
+    require_domain(session, session.document.entity(child))
+
+
+def require_domain(session, item):
+    """Raises as evaluation does when the child's retained domain no longer fits its parent."""
+    from anthroforge.native import attachment_domains
+    from anthroforge.native.scp_attachment_adapter import geometry_asset
+
+    parent = session.document.entity(item.parent)
+    mesh = session.assets[geometry_asset(parent)].mesh
+    reference = session.assets[item.attachment.material_asset].mesh
+    attachment_domains.require(mesh, reference, parent, item.attachment.material_domain)

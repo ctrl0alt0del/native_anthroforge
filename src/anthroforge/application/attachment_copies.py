@@ -1,4 +1,5 @@
-"""Retain material coordinates when both endpoints are copied into a new branch."""
+"""Retain material coordinates when a child's parent is replaced by one of the same topology:
+both endpoints copied into a new branch, or a source replaced with matching topology."""
 
 from dataclasses import replace
 from typing import Any
@@ -31,14 +32,18 @@ def copied(row: Any, originals: Any, lookup: Any, session: Any) -> Any:
     if row.parent not in lookup:
         return replace(row, pose_receipt=None)
     original = session.document.entity(originals[row.id].parent)
-    parent = lookup[row.parent]
-    settings = rebase(row.attachment, original, parent, session.assets)
+    return rebased(row, original, lookup[row.parent], session.assets)
+
+
+def rebased(row: Any, original: Any, parent: Any, assets: Any) -> Any:
+    """The child row with its retained material domains moved from original to parent."""
+    settings = rebase(row.attachment, original, parent, assets)
     receipt = row.pose_receipt
     if receipt and receipt.parent == original.id:
         receipt = replace(
             receipt,
             parent=parent.id,
-            settings=rebase(receipt.settings, original, parent, session.assets),
-            effective=rebase(receipt.effective, original, parent, session.assets),
+            settings=rebase(receipt.settings, original, parent, assets),
+            effective=rebase(receipt.effective, original, parent, assets),
         )
     return replace(row, attachment=settings, pose_receipt=receipt)

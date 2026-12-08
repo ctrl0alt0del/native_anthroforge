@@ -16,6 +16,7 @@ ANTHROFORGE_ATTACHMENT_LIBRARY_DIR at a runtime that does, built from the same n
 
 import json
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
@@ -45,6 +46,8 @@ from anthroforge.application import graph_scp_file as codec
 from anthroforge.desktop.app import create_engine, open_controller
 from anthroforge.desktop.qt_profiler import profiler_application
 from anthroforge.desktop.runtime import native_runtime
+from anthroforge.native import attachment_domains
+from anthroforge.native.scp_attachment_adapter import geometry_asset
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "build" / "graph-scp-document-acceptance"
@@ -258,16 +261,44 @@ def geometry(controller):
 
 def save_and_reopen(context):
     controller, project = context["controller"], OUTPUT / "lumbar pelvis.anthroforge"
+    entities = reopened_identically(controller, project)
+    checked = surface_attachments(controller)
+    facts = dict(entities=entities, identical=True, surface_attachments=checked)
+    record("save and reopen", version=version(project), **facts)
+    return project
+
+
+def reopened_identically(controller, project):
     before = geometry(controller)
     controller.run("save", dict(path=str(project), blocked_policy="wait"))
     controller.run("open", dict(path=str(project)))
     settle(controller)
     after = geometry(controller)
     assert before.keys() == after.keys()
-    same = all(np.array_equal(before[k], after[k]) for k in before)
-    assert same, "Reopened geometry differs"
-    record("save and reopen", entities=len(after), identical=same, version=version(project))
-    return project
+    assert all(np.array_equal(before[k], after[k]) for k in before), "Reopened geometry differs"
+    return len(after)
+
+
+def surface_attachments(controller):
+    """Every surface-attached child's retained domain still matches its parent's surface, as
+    evaluation requires after reopening (a replaced source must not leave it stale)."""
+    document, assets = controller.session.document, controller.session.assets
+    children = [e for e in document.entities if e.parent]
+    for child in children:
+        parent = document.entity(child.parent)
+        mesh = assets[geometry_asset(parent)].mesh
+        reference = assets[child.attachment.material_asset].mesh
+        attachment_domains.require(mesh, reference, parent, child.attachment.material_domain)
+    return len(children)
+
+
+def reopens_cleanly(project):
+    """A fresh source process opens the project with every SCP and no evaluation warning."""
+    command = [sys.executable, "-m", "anthroforge.desktop.app", "--smoke-test", "--project"]
+    result = subprocess.run([*command, str(project)], capture_output=True, text=True, timeout=600)
+    report = json.loads(next(t for t in result.stdout.splitlines() if t.startswith("{")))
+    assert not report["warnings"] and report["entities"] == len(BONES), report["warnings"]
+    record("fresh reopen", entities=report["entities"], warnings=0)
 
 
 def version(project):
@@ -309,7 +340,8 @@ def run():
     finally:
         controller.close()
         delete(engine)
-    previous_build_refuses(project)  # Once this app has released the project.
+    reopens_cleanly(project)  # Both once this app has released the project.
+    previous_build_refuses(project)
 
 
 def main():

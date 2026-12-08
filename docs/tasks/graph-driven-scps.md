@@ -978,7 +978,27 @@ AnthroForge kept running with no window and held `dist/0.5.0` open, so a build i
   topology or indexing changed; recapture/rebuild required."). Reproduced with an imported
   cube on the 0.5.0 code (`36b2f75a`), and that project fails the same way in the 0.5.0 build.
   The acceptance checked the child only before saving, so it missed this; its reopen step
-  compares geometry only. Not fixed yet.
+  compared geometry only.
+- **Fix (2026-12-08, on the branch, not yet on `main`):**
+  - **Cause:** `attachment_domains.producer` names the parent's source asset, and a replacement
+    always gives the parent a new source key. With matching topology there are no review rows,
+    so no child was recaptured and each kept a domain hash naming the old source.
+  - **Approach:** `mesh_replacement.renamed_children` moves each child's retained domain to the
+    new source when the topology matches, in its attachment and its pose receipt. It reuses
+    `attachment_copies.rebased`, the rule a copied branch already uses: a domain is renamed
+    only if it matched the old parent, and the indexed binding is kept, so the child follows
+    the reshaped surface. A recaptured child (changed topology, reviewed) still takes
+    precedence.
+  - **Rejected:** recapturing every child on a matching replacement. That would bind the child
+    where it stands, so it would no longer follow the parent's new shape.
+  - **Evidence:**
+    - `test_matching_replacement_keeps_surface_children_valid_after_reopen` fails before the
+      fix with the reopen refusal and passes after.
+    - The branch-copy tests give the same results with and without the change (14
+      environmental failures either way).
+    - The acceptance (13 steps) now checks every surface attachment's domain after reopening
+      and reopens the project in a fresh source process with no warnings. The installed 0.5.1
+      build also opens the new project with all 7 SCPs and no warnings.
 
 ### Prototype, which is the reference implementation
 
@@ -1350,8 +1370,9 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    ([specification_051.md](../specification_051.md), interview Q1–Q20). Implemented and
    accepted in the source GUI (see "Milestone 2 implementation progress"). Released with the
    user's go-ahead ("Yes, release 0.5.1"): squashed onto `main` and tagged `0.5.1`, then built
-   with Branch Builds Quick from main (see "Milestone 2 implementation progress"). Open: the
-   replacement defect that leaves surface-attached children stale until recapture.
+   with Branch Builds Quick from main (see "Milestone 2 implementation progress"). The stale
+   surface attachment after a matching replacement (older than milestone 2) is fixed on the
+   branch and waits for the user's decision on landing it.
 5. **Milestone 3, graph attachment and removal of the other SCP kinds:**
    - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
    - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source

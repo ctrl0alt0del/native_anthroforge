@@ -1214,9 +1214,10 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
      with no warnings.
    - The Quick build needs `AF_CUDA_ROOT` set when the main project folder has no CUDA toolkit
      in `.tools`. This machine's toolkit is in the guided-surface-update-plan worktree.
-3. **0.5.1 fixes (items 18 and 19), on `codex/graph-driven-scps`:** GUI acceptance passes 22
-   steps after item 19, with the slide and junction steps in place of the rest drag. Next:
-   the user's go-ahead to release them as 0.5.1 (squash onto `main`, tag, Branch Builds Quick).
+3. **Items 18 and 19 landed on `main` as `050d046f`, 2026-12-08,** with no version change and
+   no tag (the user's decision: "do not tag anything, we continue it as is"). Builds stay
+   0.5.0, and Branch Builds Quick from main replaces `dist/0.5.0`. GUI acceptance passes 22
+   steps after item 19, with the slide and junction steps in place of the rest drag.
 4. **Milestone 2, graph SCPs in the workspace:**
    - a graph-driven SCP kind whose evaluated geometry is the graph-deformed surface
    - creation from a milestone 1 result, and reopening the editor on an existing graph SCP

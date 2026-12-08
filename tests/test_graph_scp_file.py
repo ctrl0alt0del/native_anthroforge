@@ -109,7 +109,7 @@ def test_a_version_1_file_with_rest_moves_is_refused_and_one_without_opens(docum
 
         return change
 
-    with pytest.raises(ValueError, match="rest moves from AnthroForge 0.5.0"):
+    with pytest.raises(ValueError, match="free rest moves from the first 0.5.0 build"):
         codec.decode(_rewrite(data, version_1([[5, [0.1, 0.0, 0.0]]])))
     assert codec.decode(_rewrite(data, version_1([]))).graph.rules.slides == ()
 

@@ -204,7 +204,7 @@ ApplicationWindow {
         }
     }
     function resetText(resets) {
-        const names = resets.map(name => ({"graph": "the graph and its shape", "shape edits": "the shape edits", "FK root": "the chosen FK root", "moved rest points": "the moved rest points"})[name] || name);
+        const names = resets.map(name => ({"graph": "the graph and its shape", "shape edits": "the shape edits", "FK root": "the chosen FK root", "slid handles": "the slid handles"})[name] || name);
         const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
         return "This change resets " + list + " to their defaults. Undo brings them back.";
     }

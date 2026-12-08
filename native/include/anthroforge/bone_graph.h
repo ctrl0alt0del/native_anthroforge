@@ -13,10 +13,10 @@ typedef struct AfBoneGraphRules {
     const int64_t* protect; int64_t protect_count; /* Pinned (restored) raw nodes. */
     const int64_t* suppress; int64_t suppress_count; /* Removed raw nodes. */
     const int64_t* collapse; int64_t collapse_count; /* Raw nodes of merged junction chains. */
-    /* Moved rest points: raw node ids and their rest offsets (XYZ each). Junction moves move the
-       key; interior moves bend their branch. Moves on ends, or on nodes absent at this detail
-       level, have no effect. */
-    const int64_t* moved; const double* moved_offsets; int64_t moved_count;
+    /* Slid handles: per slide, the raw edge the handle sits on and the raw edge of the even
+       position it left, as node ids (a, b, home a, home b), and the fractions along them from a
+       (t, home t). Slides whose edges are not on one branch at this detail level have no effect. */
+    const int64_t* slide_nodes; const double* slide_t; int64_t slide_count;
 } AfBoneGraphRules;
 
 typedef struct AfBoneGraphInput { /* A raw skeleton graph and the mesh it was extracted from. */
@@ -65,11 +65,12 @@ AF_API int af_bone_graph_order(uint64_t prepared,const AfBoneGraphRules* rules,i
     double* scores,int64_t* branches,int64_t capacity);
 /* Removes end branches scoring below threshold, then tidies junctions. Returns a built graph. */
 AF_API uint64_t af_bone_graph_build(uint64_t prepared,double threshold,const AfBoneGraphRules* rules);
-/* The rest move that puts control (a junction or mid-branch handle of the graph built at threshold
-   under rules) at target: node receives the raw node to store it on and offset its rest offset,
-   replacing any move already on that node. Ends are rejected. */
-AF_API int af_bone_graph_rest_move(uint64_t prepared,double threshold,const AfBoneGraphRules* rules,
-    int64_t control,const double* target,int64_t* node,double* offset);
+/* The slide that puts control (a mid-branch handle of the graph built at threshold under rules) at
+   the point of its branch nearest target, kept between its neighbours. replaced receives the index
+   of the slide in rules it replaces, or -1; nodes (4) and t (2) the slide as AfBoneGraphRules
+   stores one. Junctions and ends are rejected. */
+AF_API int af_bone_graph_slide(uint64_t prepared,double threshold,const AfBoneGraphRules* rules,
+    int64_t control,const double* target,int64_t* replaced,int64_t* nodes,double* t);
 /* Sizes of a built graph: B, K, C, S, P, E, V. */
 AF_API int af_bone_graph_sizes(uint64_t built,int64_t* sizes);
 AF_API int af_bone_graph_copy(uint64_t built,const AfBoneGraphArrays* output);

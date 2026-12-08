@@ -200,7 +200,7 @@ Skeleton build(const Graph& prepared,double threshold,const Rules& rules) {
     // merge that moves a junction does not undo a tidy merge next to it.
     for(bool marked_pass:{false,true}) while(tidy_once(g,rules,marked_pass)) {}
     Skeleton s=branches(g,rules);
-    move_rest(s,rules.moves);
+    slide_handles(s,rules.slides,slide_margin(prepared,rules));
     if(g.mirror) s.control_twin=control_twins(s,*g.mirror);
     return s;
 }

@@ -35,7 +35,7 @@ Rectangle {
         const state = viewport.editorState;
         if (!state.active) return "";
         if (viewport.stage === "Preparation") return state.preparation?.mirror ? "Drag the gizmo to move or tilt the mirror plane." : "";
-        if (viewport.stage === "Graph") return "Click a branch or control. Drag a junction or handle to move its rest point.";
+        if (viewport.stage === "Graph") return "Click a branch or control. Drag a handle to slide it along its branch.";
         return state.gizmo?.visible ? "Drag the gizmo to shape the bone. Shift for fine steps, Esc cancels." : "Click a control to shape the bone.";
     }
 }

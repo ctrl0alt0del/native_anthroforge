@@ -25,7 +25,8 @@ def exercise(window, panel, output):
     mirroring(window, panel)
     delete_and_restore(window, panel)
     merge(window, panel)
-    move_rest(window, panel)
+    slide_handle(window, panel)
+    junction_stays(window, panel)
     capture(window, "05-graph-refined")
     shape(window, panel)
     reset_confirmation(window, panel)
@@ -120,18 +121,59 @@ def merge(window, panel):
     record("merge junctions", junctions_before=before, junctions=after)
 
 
-def move_rest(window, panel):
-    kinds = arrays(panel)["control_kind"]
-    twins = panel.current.document.graph.twins
-    movable = [int(c) for c in np.flatnonzero(kinds == 1) if twins[c] != c]
-    movable = movable or [int(c) for c in np.flatnonzero(kinds == 2) if twins[c] != c]
-    control = movable[0]
-    start = project(window, arrays(panel)["control_points"][control])
+def slide_handle(window, panel):
+    """A paired handle dragged towards its neighbour slides along its branch, short of it."""
+    before, control = arrays(panel), paired_handle(panel)
+    points = before["control_points"]
+    start = project(window, points[control])
+    toward = project(window, points[neighbours(before, control)[1]])
+    drag(window, start, start + (toward - start) * 0.6 + QPointF(0, 30))
+    wait_idle(panel)
+    after = arrays(panel)
+    slides, moved = panel.state["graph"]["slides"], after["control_points"]
+    assert slides >= 1 and not np.allclose(moved[control], points[control]), panel.state["error"]
+    gap = off_branch(after, control)
+    low, at, high = neighbours(after, control, arcs=True)
+    assert gap < 1e-6 and low < at < high, (gap, low, at, high)
+    record("slide handle", control=control, slides=slides, off_branch=gap, arc=at)
+
+
+def junction_stays(window, panel):
+    """Dragging a junction in the Graph stage moves no control."""
+    before, kinds = arrays(panel)["control_points"].copy(), arrays(panel)["control_kind"]
+    junctions = np.flatnonzero(kinds == 1)
+    if not len(junctions):
+        record("junction stays", skipped="no junction at this detail")
+        return
+    start = project(window, before[int(junctions[0])])
     drag(window, start, start + QPointF(28, -20))
     wait_idle(panel)
-    moves = panel.state["graph"]["moves"]
-    assert moves >= 1, panel.state["error"]
-    record("move rest point", control=control, moves=moves)
+    assert np.array_equal(arrays(panel)["control_points"], before), panel.state["error"]
+    record("junction stays", control=int(junctions[0]))
+
+
+def paired_handle(panel):
+    kinds, twins = arrays(panel)["control_kind"], panel.current.document.graph.twins
+    return next(int(c) for c in np.flatnonzero(kinds == 2) if twins[c] != c)
+
+
+def neighbours(built, control, arcs=False):
+    """The neighbouring controls of a control along its branch, or their and its arc lengths."""
+    branch = built["control_owner"][control]
+    first, last = built["control_offsets"][branch : branch + 2]
+    ids, arc = built["control_ids"][first:last], built["control_arc"][first:last]
+    j = int(np.flatnonzero(ids == control)[0])
+    return tuple(float(a) for a in arc[j - 1 : j + 2]) if arcs else (ids[j - 1], ids[j + 1])
+
+
+def off_branch(built, control):
+    """Distance of a control from its branch's sample polyline."""
+    branch = built["control_owner"][control]
+    first, last = built["sample_offsets"][branch : branch + 2]
+    a, b = built["samples"][first : last - 1], built["samples"][first + 1 : last]
+    x, e = built["control_points"][control], b - a
+    u = np.clip(np.einsum("ij,ij->i", x - a, e) / np.einsum("ij,ij->i", e, e), 0.0, 1.0)
+    return float(np.linalg.norm(a + u[:, None] * e - x, axis=1).min())
 
 
 def shape(window, panel):

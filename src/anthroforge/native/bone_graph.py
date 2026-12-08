@@ -1,7 +1,8 @@
 """Graph stage of graph SCPs: prepared raw graphs, pruning order and built skeletons.
 
-Moved rest points are rules too: rest offsets on raw node ids, so they survive rebuilds at other
-detail levels. PreparedGraph.move_rest turns a dragged junction or handle into such a rule.
+Slid handles are rules too: a handle moved along its branch is stored on raw graph edges, so it
+survives rebuilds at other detail levels. PreparedGraph.slide turns a dragged handle into such a
+rule.
 PreparedGraph.mirrored makes a graph exactly mirror-symmetric in twin pairs (specification §5.3)."""
 
 import ctypes as c
@@ -57,9 +58,9 @@ class _Rules(c.Structure):
         ("suppress_count", c.c_int64),
         ("collapse", INT64),
         ("collapse_count", c.c_int64),
-        ("moved", INT64),
-        ("moved_offsets", D),
-        ("moved_count", c.c_int64),
+        ("slide_nodes", INT64),
+        ("slide_t", D),
+        ("slide_count", c.c_int64),
     ]
 
 
@@ -82,6 +83,10 @@ class _Arrays(c.Structure):
     _fields_ = [(name, VP) for name in ARRAYS]
 
 
+Edge = tuple[int, int, float]  # A point on a raw graph edge: node a, node b (a < b), t from a.
+Slide = tuple[Edge, Edge]  # A slid handle: the edge it sits on, and the edge of its even position.
+
+
 @dataclass(frozen=True)
 class Rules:
     """Designer rules on raw node ids; rank 0 scores length over thickness, 1 surface share."""
@@ -94,7 +99,7 @@ class Rules:
     protect: tuple[int, ...] = ()
     suppress: tuple[int, ...] = ()
     collapse: tuple[int, ...] = ()
-    moves: tuple[tuple[int, tuple[float, float, float]], ...] = ()  # Raw node, rest offset.
+    slides: tuple[Slide, ...] = ()
 
 
 DEFAULT_RULES = Rules()
@@ -143,8 +148,8 @@ def _configure_preparation(engine: GeometryEngine) -> None:
     engine.bind("af_bone_graph_control_twins", [U, INT64])
     engine.bind("af_bone_graph_order", [U, c.POINTER(_Rules), INT64, D, INT64, c.c_int64])
     engine.bind("af_bone_graph_build", [U, c.c_double, c.POINTER(_Rules)], U)
-    rest_move = [U, c.c_double, c.POINTER(_Rules), c.c_int64, D, INT64, D]
-    engine.bind("af_bone_graph_rest_move", rest_move)
+    slide = [U, c.c_double, c.POINTER(_Rules), c.c_int64, D, INT64, INT64, D]
+    engine.bind("af_bone_graph_slide", slide)
 
 
 def _configure_built(engine: GeometryEngine) -> None:
@@ -217,17 +222,25 @@ class PreparedGraph:
         built.arrays = _copy(self.engine, handle)
         return built
 
-    def move_rest(self, threshold: float, rules: Rules, control: int, target: Any) -> Rules:
-        """Rules with a junction or mid-branch control of build(threshold, rules) moved to target
-        in the rest pose. The move is stored on a raw node, replacing any move already there."""
+    def slide(self, threshold: float, rules: Rules, control: int, target: Any) -> Rules:
+        """Rules with mid-branch handle control of build(threshold, rules) slid along its branch to
+        the point nearest target, kept between its neighbours, replacing its earlier slide."""
         native, lists = _native_rules(rules)  # The lists stay alive during the call.
-        point, node, offset = doubles(target).reshape(3), np.zeros(1, np.int64), np.zeros(3)
-        inputs = (self.handle, threshold, c.byref(native), control, pointer(point))
-        status = self.engine.library.af_bone_graph_rest_move(*inputs, _p(node), pointer(offset))
-        self.engine.check(status)
-        kept = tuple(move for move in rules.moves if move[0] != int(node[0]))
-        moved = (int(node[0]), (float(offset[0]), float(offset[1]), float(offset[2])))
-        return replace(rules, moves=(*kept, moved))
+        point, replaced = doubles(target).reshape(3), np.zeros(1, np.int64)
+        nodes, t = np.zeros(4, np.int64), np.zeros(2)
+        inputs = (self.handle, threshold, c.byref(native), control, pointer(point), _p(replaced))
+        self.engine.check(self.engine.library.af_bone_graph_slide(*inputs, _p(nodes), pointer(t)))
+        slide = (
+            (int(nodes[0]), int(nodes[1]), float(t[0])),
+            (int(nodes[2]), int(nodes[3]), float(t[1])),
+        )
+        return replace(rules, slides=_replaced(rules.slides, int(replaced[0]), slide))
+
+
+def _replaced(slides: tuple[Slide, ...], index: int, slide: Slide) -> tuple[Slide, ...]:
+    if index < 0:
+        return (*slides, slide)
+    return (*slides[:index], slide, *slides[index + 1 :])
 
 
 def restore(
@@ -283,10 +296,10 @@ def _native_rules(rules: Rules) -> tuple[_Rules, list[NDArray[Any]]]:
     tail: list[Any] = []
     for values in lists:
         tail += [_p(values), values.size]
-    nodes = _ints([node for node, _ in rules.moves])
-    offsets = doubles([offset for _, offset in rules.moves] or np.zeros((0, 3)))
-    tail += [_p(nodes), pointer(offsets), nodes.size]
-    return _Rules(*head, *tail), [*lists, nodes, offsets]
+    nodes = _ints([(at[0], at[1], home[0], home[1]) for at, home in rules.slides])
+    fractions = doubles([(at[2], home[2]) for at, home in rules.slides] or np.zeros((0, 2)))
+    tail += [_p(nodes), pointer(fractions), len(rules.slides)]
+    return _Rules(*head, *tail), [*lists, nodes, fractions]
 
 
 def _shapes(sizes: Iterable[int]) -> dict[str, tuple[tuple[int, ...], type]]:

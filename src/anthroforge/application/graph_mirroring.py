@@ -1,10 +1,11 @@
 """Mirrored editing of a mirrored graph (specification §5.3): an edit to one control writes its
 twin with the reflected value, and a midline control keeps only its mirror-symmetric part.
 
-Graph mode: designer rules hold both twins, and a rest move puts the twin control at the reflected
-target. Shape mode: a control row's displacement is reflected and its rotation vector, an axial
-vector, is reflected and negated; scales are shared. On the midline the displacement loses its
-component along the plane normal and the rotation keeps only its turn about that normal."""
+Graph mode: designer rules hold both twins, and a slide puts the twin handle at the point of its
+branch nearest the reflected target. Shape mode: a control row's displacement is reflected and its
+rotation vector, an axial vector, is reflected and negated; scales are shared. On the midline the
+displacement loses its component along the plane normal and the rotation keeps only its turn about
+that normal."""
 
 from dataclasses import replace
 from typing import Any
@@ -77,7 +78,7 @@ def mirrored_rules(rules: Rules, twins: Any) -> Rules:
     return replace(rules, protect=protect, suppress=suppress, collapse=closed(rules.collapse))
 
 
-def mirrored_rest_move(
+def mirrored_slide(
     graph: PreparedGraph,
     threshold: float,
     rules: Rules,
@@ -86,10 +87,9 @@ def mirrored_rest_move(
     control: int,
     target: Any,
 ) -> Rules:
-    """Rules with a control and its twin moved in the rest pose to target and its reflection; a
-    midline control moves to target's projection onto the plane."""
+    """Rules with a handle slid towards target and its twin towards the reflection."""
     twin = int(control_twins[control])
     if twin == control:
-        return graph.move_rest(threshold, rules, control, project_point(plane, target))
-    moved = graph.move_rest(threshold, rules, control, target)
-    return graph.move_rest(threshold, moved, twin, reflect_point(plane, target))
+        return graph.slide(threshold, rules, control, project_point(plane, target))
+    slid = graph.slide(threshold, rules, control, target)
+    return graph.slide(threshold, slid, twin, reflect_point(plane, target))

@@ -185,31 +185,35 @@ bool fk_contract(uint64_t built,int64_t controls) {
     return ok&&af_bone_skin_fk_rotate(built,values.data(),controls,controls,root,none,output.data())!=0;
 }
 
-bool lands(uint64_t prepared,AfBoneGraphRules rules,const double* target) { // Control 2 at target.
+std::vector<double> control_points(uint64_t prepared,const AfBoneGraphRules& rules) {
     const uint64_t built=af_bone_graph_build(prepared,3.0,&rules);
     std::vector<double> points(3*64);
     AfBoneGraphArrays arrays{};
     arrays.control_points=points.data();
-    const bool ok=built&&!af_bone_graph_copy(built,&arrays)&&std::fabs(points[6]-target[0])+std::fabs(points[7]-target[1])+std::fabs(points[8]-target[2])<1e-9;
+    if(!built||af_bone_graph_copy(built,&arrays)) points.clear();
     af_bone_graph_release(built);
-    return ok;
+    return points;
 }
 
-// A handle moves exactly onto its target; ends and invalid moves are rejected.
-bool rest_moves(uint64_t prepared) {
+// A handle slides along the capsule's axis to the point nearest its target; every other control
+// stays exactly; ends and invalid slides are rejected.
+bool slides(uint64_t prepared) {
     AfBoneGraphRules rules{};
     af_bone_graph_default_rules(&rules);
-    const double target[3]{0.5,0.5,5};
-    int64_t node=-1;
-    double offset[3]{};
-    const bool end_refused=af_bone_graph_rest_move(prepared,3.0,&rules,0,target,&node,offset)!=0;
-    bool ok=end_refused&&!af_bone_graph_rest_move(prepared,3.0,&rules,2,target,&node,offset)&&node>=0;
-    rules.moved=&node;
-    rules.moved_offsets=offset;
-    rules.moved_count=1;
-    ok=ok&&lands(prepared,rules,target);
-    const int64_t bad=-1;
-    rules.moved=&bad;
+    const std::vector<double> before=control_points(prepared,rules);
+    const double target[3]{before[6]+0.5,before[7],before[8]+0.3};
+    int64_t replaced=0,nodes[4]{};
+    double t[2]{};
+    const bool end_refused=af_bone_graph_slide(prepared,3.0,&rules,0,target,&replaced,nodes,t)!=0;
+    bool ok=end_refused&&!af_bone_graph_slide(prepared,3.0,&rules,2,target,&replaced,nodes,t)&&replaced==-1;
+    rules.slide_nodes=nodes;
+    rules.slide_t=t;
+    rules.slide_count=1;
+    const std::vector<double> after=control_points(prepared,rules);
+    ok=ok&&!after.empty()&&std::fabs(after[8]-before[8]-0.3)<0.03&&std::fabs(after[6]-before[6])<0.05;
+    for(size_t i=0;ok&&i<after.size();++i) ok=i/3==2||after[i]==before[i];
+    const int64_t bad[4]{-1,0,0,1};
+    rules.slide_nodes=bad;
     return ok&&af_bone_graph_build(prepared,3.0,&rules)==0;
 }
 
@@ -270,7 +274,7 @@ bool graph_stage(const Mesh& m,const Graph& g) {
     const uint64_t built=prepared?af_bone_graph_build(prepared,3.0,nullptr):0;
     int64_t controls=0;
     const bool ok=one_branch(built,controls)&&carries(m,built,controls)&&fk_contract(built,controls)
-        &&af_bone_graph_build(987654,3.0,nullptr)==0&&rest_moves(prepared)&&mirrored_graph(prepared,built)&&restores(m,built);
+        &&af_bone_graph_build(987654,3.0,nullptr)==0&&slides(prepared)&&mirrored_graph(prepared,built)&&restores(m,built);
     af_bone_graph_release(built);
     af_bone_graph_release(prepared);
     return ok;

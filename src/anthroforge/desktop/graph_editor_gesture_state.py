@@ -1,5 +1,5 @@
-"""Gestures in progress in the graph SCP editor: the plane gizmo (Preparation), a dragged rest
-point (Graph) and the control gizmo or a typed control value (Shape).
+"""Gestures in progress in the graph SCP editor: the plane gizmo (Preparation), a handle slid
+along its branch (Graph) and the control gizmo or a typed control value (Shape).
 
 A drag previews without touching the history and commits once on release through the panel's
 request(), so each gesture is one undo step and Esc restores the committed state.
@@ -16,7 +16,7 @@ from anthroforge.application.graph_editor import EditorState
 from anthroforge.native.bone_mirror import Plane, Residual
 
 from . import graph_editor_gestures as gestures
-from .graph_editor_scene import GRAPH, HANDLE, JUNCTION, PREPARATION, SHAPE
+from .graph_editor_scene import GRAPH, HANDLE, PREPARATION, SHAPE
 from .graph_editor_status import MM
 
 
@@ -81,18 +81,16 @@ class GestureState(QObject):
             self.residuals = ((plane, working), value)
         return self.residuals[1]
 
-    # Rest points ----------------------------------------------------------------------------
+    # Slid handles ---------------------------------------------------------------------------
 
-    @Slot("QVariantList", "QVariantList", "QVariantList")
-    def dragRest(self, origin: list[float], direction: list[float], forward: list[float]) -> None:
-        control = self._movable()
+    @Slot("QVariantList", "QVariantList")
+    def dragRest(self, origin: list[float], direction: list[float]) -> None:
+        control = self._slidable()
         if control is None:
             return
-        start = self.panel.current.built.arrays["control_points"][control]
-        target = gestures.dragged_rest(start, origin, direction, forward)
-        if target is not None:
-            self.view.rest = (control, target)
-            self.panel._publish()
+        arrays = self.panel.current.built.arrays
+        self.view.rest = (control, gestures.slid_point(arrays, control, origin, direction))
+        self.panel._publish()
 
     @Slot(bool)
     def endRest(self, cancel: bool) -> None:
@@ -101,17 +99,17 @@ class GestureState(QObject):
         if cancel or rest is None:
             self.panel._publish()
             return
-        self.panel.request("moveRest", dict(control=rest[0], target=rest[1].tolist()))
+        self.panel.request("slideHandle", dict(control=rest[0], target=rest[1].tolist()))
 
-    def _movable(self) -> int | None:
-        """The selected junction or handle in the Graph stage; graph ends cannot move."""
+    def _slidable(self) -> int | None:
+        """The selected handle in the Graph stage; junctions and ends stay."""
         current, selection = self.panel.current, self.view.selection
         if self.view.stage != GRAPH or current is None or current.built is None:
             return None
         if selection is None or selection[0] != "control":
             return None
         kind = int(current.built.arrays["control_kind"][selection[1]])
-        return selection[1] if kind in (JUNCTION, HANDLE) else None
+        return selection[1] if kind == HANDLE else None
 
     # Controls -------------------------------------------------------------------------------
 

@@ -373,7 +373,7 @@ root).
     of 30, because the foramina join their rings. FK is therefore practical only on tree-like
     parts, such as the iliac wing.
 
-**5. Moved rest points: done, committed in `5a945b1c`** (specification §5.2; user decision 2026-12-07: junctions
+**5. Moved rest points: done, committed in `5a945b1c`; replaced by item 19** (specification §5.2; user decision 2026-12-07: junctions
 and handles, never ends).
 - Native code: `native/src/bone_graph_rest.cpp`.
   - `move_rest` runs at the end of `build`. The rules carry `moves`: raw node → rest offset.
@@ -750,7 +750,7 @@ structure).
     dialogs are bypassed, by calling the panel's file slots.
   - It writes screenshots and `steps.json` to `build/graph-editor-acceptance/`. The default
     mesh is L3 (`FMA13074.stl`, mm).
-  - **Run 2026-12-08: all 21 steps pass, with no QML warnings:**
+  - **Run 2026-12-08 (before item 19): all 21 steps pass, with no QML warnings:**
     - New from mesh: 9,000 faces, closed manifold.
     - Plane fit: residual about 1.0 mm. A gizmo drag moves the plane 4.8 mm along its unchanged
       normal, and Ctrl+Z restores it.
@@ -782,6 +782,77 @@ structure).
   - `tests/test_graph_editor_desktop.py` checks the panel headless: worker steps, reset
     confirmation, cancel and undo, save.
   - The smoke panel `--smoke-panel graph-editor` loads the window with no warnings.
+
+**18. The surface follows a moved control: committed in `786160a6`** (specification §6.2;
+user report 2026-12-08: a node moved far in Shape leaves the mesh).
+- **Diagnosis:** a model limitation shared with the prototype, not a port bug; the port is exact
+  for lone moves. The old model set x′ = x + Σ wₖ · (shiftₖ + carryₖ). A point between a moved
+  control and still ones got only a weighted fraction of the shift of its own anchor, so the
+  section at a far-moved control lagged behind the control.
+- **New model:** x′ = a′ + Σ wₖ · carryₖ(x − a). The anchor a is the branch point at the
+  point's anchor arc, and a′ adds the Hermite displacement there (`Controls::displacement`).
+  `carry` scales in the sample's rest frame and turns by its rotation, about the anchor.
+  - Rest controls reproduce the surface as before.
+  - A uniform displacement translates it exactly.
+  - Weights, frames and slopes are unchanged.
+- **Evidence (lone moves along node-frame axes, 20% of the diagonal, 1,500-face surface; share of
+  nodes ending outside the deformed surface):**
+
+  | Bone | Old model | New model |
+  |---|---|---|
+  | L3 | 72% | 40% |
+  | femur | 58% | 48% |
+  | hip | 75% | 55% |
+  | sacrum | 74% | 54% |
+  | C2 | 81% | 62% |
+  | scapula | 75% | 48% |
+
+  The mean gap of the nodes outside roughly halved. A dense 9,000-face surface brings the
+  femur's 10% moves from 30% outside to 8%, so much of the rest is coarse-surface tenting.
+  `test_the_surface_follows_a_control_however_far_it_moves` moves a capsule handle by (3, 0, 0)
+  and (0, 2.5, 1): its section follows by more than 85% and the handle stays inside.
+- **Rejected variants:**
+  - Shifting by the anchor alone, without the frame carry about it, overshot.
+  - Anchoring to keys left scapula control 13 moving no surface: a regression, reverted.
+  - Blending anchors on other branches near a junction gave no measurable benefit, reverted.
+- **Limits:** extreme moves still leave a coarse surface tenting between few vertices, and a
+  control with no surface within the 3σ blend radius (C2 controls 28–30) moves nothing under
+  either model.
+
+**19. Handles slide along their branch in Graph: done** (specification §5.2; user decisions
+2026-12-08: "the node must be moved only along the existing branch", junctions fixed in Graph).
+- **Old approach (item 5):** free rest moves of junctions and handles, stored as raw-node
+  offsets; the branch bent with smooth bumps to meet the moved node, so a node could leave its
+  branch.
+- **New approach:** `native/src/bone_graph_slide.cpp` (renamed from `bone_graph_rest.cpp`).
+  - `Slide{at, home}` holds two raw edge points `Edge{a, b, t}`, lower node id first. `at` is
+    where the handle sits; `home` is the edge point of the even position it left.
+  - At build, `slide_handles` pins the handle whose even position is nearest each slide's home,
+    a later slide on the same handle winning. A pinned handle is clamped strictly between its
+    neighbours, a margin of 0.25 × step × diagonal apart. Branch samples, junctions, ends and
+    other handles are untouched.
+  - `slide` builds the even and current skeletons, takes the branch point nearest the target,
+    clamps it, and keeps an existing slide's home so a handle can be slid again.
+  - C API: `AfBoneGraphRules` ends with `slide_nodes`, `slide_t`, `slide_count`;
+    `af_bone_graph_slide` replaces `af_bone_graph_rest_move`. Python: `Rules.slides`,
+    `PreparedGraph.slide`; application `slide_handle` and `mirrored_slide`.
+  - Desktop: the viewport passes the view ray; `slid_point` previews the branch point nearest
+    it, with the same clamp. Only a selected handle arms the drag.
+  - File version `[2, 0]`. A version 1 file with rest moves is refused with a message: a free
+    move has no exact place on a branch, and projecting it silently would change the bone.
+- **Rejected:** keeping free moves (the user's requirement); letting junctions slide along one
+  of their branches (offered; the user chose junctions fixed in Graph, shaped in Shape).
+- **Evidence (2026-12-08):**
+  - Capsule: a handle slides 0.3 along the axis for a target 0.3 along and 0.6 across; samples
+    and every other control are bit-identical, and the rest surface is reproduced (1e-9).
+    Sliding far is clamped short of the neighbour and replaces the slide with the same home.
+    A coarser control spacing pins a handle exactly at the slid point. Ends and torus
+    junctions are refused.
+  - Mirrored test bone: the twin lands exactly at the reflection and the graph stays
+    symmetric; a midline handle stays on the plane.
+  - GUI acceptance on L3: a dragged paired handle slides with its twin (2 slides), lies on its
+    branch (distance 0.0) between its neighbours, and dragging a junction moves no control.
+  - The time of a slide was not measured separately; it is two builds.
 
 ### Prototype, which is the reference implementation
 
@@ -1136,14 +1207,21 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 ## Next actions and blockers
 
 1. **Done 2026-12-07:** the user approved [specification_050.md](../specification_050.md).
-2. **Milestone 1, SCP graph editor:** implementation and GUI acceptance done (items 1–17).
-   Remaining: the portable 0.5.0 build in `dist/0.5.0`, and the merge to `main` as 0.5.0, which
-   waits for the user's go-ahead.
-3. **Milestone 2, graph SCPs in the workspace:**
+2. **Milestone 1, SCP graph editor: released 2026-12-08** (items 1–17).
+   - Squashed onto `main` as `7c5c0ccd` and tagged `0.5.0`, with the user's go-ahead.
+   - Branch Builds Quick from main installed `dist/0.5.0/AnthroForge.dist` and
+     `dist/AnthroForge-0.5.0-source.zip`. The portable smoke test opens the graph editor panel
+     with no warnings.
+   - The Quick build needs `AF_CUDA_ROOT` set when the main project folder has no CUDA toolkit
+     in `.tools`. This machine's toolkit is in the guided-surface-update-plan worktree.
+3. **0.5.1 fixes (items 18 and 19), on `codex/graph-driven-scps`:** GUI acceptance passes 22
+   steps after item 19, with the slide and junction steps in place of the rest drag. Next:
+   the user's go-ahead to release them as 0.5.1 (squash onto `main`, tag, Branch Builds Quick).
+4. **Milestone 2, graph SCPs in the workspace:**
    - a graph-driven SCP kind whose evaluated geometry is the graph-deformed surface
    - creation from a milestone 1 result, and reopening the editor on an existing graph SCP
    - existing surface attachments unchanged; mirror instances of graph SCPs (D2)
-4. **Milestone 3, graph attachment and removal of the other SCP kinds:**
+5. **Milestone 3, graph attachment and removal of the other SCP kinds:**
    - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
    - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source
      buffer and a child-graph frame input; per-sample graph frames published before mesh
@@ -1160,10 +1238,10 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    - 9–11 `J_c`
    - 12–15 `rRel` quaternion
    - the rest reserved and zero
-5. **Milestone 4, fast guide update:** transport the guide with the graph deformation on the
+6. **Milestone 4, fast guide update:** transport the guide with the graph deformation on the
    58-SCP fixture with the same sternum and humerus edits; compare crossings before correction,
    the size of the correction region and the time against the current path.
-6. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
+7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app.
 
 ## Recovery inputs

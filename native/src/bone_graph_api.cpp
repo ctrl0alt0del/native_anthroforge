@@ -39,14 +39,16 @@ std::unordered_set<int> ids(const int64_t* values,int64_t count) {
     return std::unordered_set<int>(values,values+count);
 }
 
-std::unordered_map<int,Point> moves(const AfBoneGraphRules& input) {
-    if(input.moved_count<0||(input.moved_count&&(!input.moved||!input.moved_offsets))) throw std::runtime_error("Invalid moved rest points.");
-    std::unordered_map<int,Point> result;
-    for(int64_t i=0;i<input.moved_count;++i) {
-        const double* v=input.moved_offsets+3*i;
-        if(input.moved[i]<0||!std::isfinite(v[0]+v[1]+v[2])) throw std::runtime_error("Invalid moved rest points.");
-        result[int(input.moved[i])]={v[0],v[1],v[2]};
-    }
+Edge edge(const int64_t* nodes,double t) {
+    if(nodes[0]<0||nodes[1]<0||nodes[0]==nodes[1]||!(t>=0&&t<=1)) throw std::runtime_error("Invalid slid handle.");
+    return {int(nodes[0]),int(nodes[1]),t};
+}
+
+std::vector<Slide> slides(const AfBoneGraphRules& input) {
+    if(input.slide_count<0||(input.slide_count&&(!input.slide_nodes||!input.slide_t))) throw std::runtime_error("Invalid slid handles.");
+    std::vector<Slide> result;
+    for(int64_t i=0;i<input.slide_count;++i)
+        result.push_back({edge(input.slide_nodes+4*i,input.slide_t[2*i]),edge(input.slide_nodes+4*i+2,input.slide_t[2*i+1])});
     return result;
 }
 
@@ -56,7 +58,7 @@ Rules rules(const AfBoneGraphRules* input) {
         throw std::runtime_error("Invalid graph rules.");
     return {Rank(input->rank),input->tidy,input->step,input->smooth,input->control_spacing,
         ids(input->protect,input->protect_count),ids(input->suppress,input->suppress_count),
-        ids(input->collapse,input->collapse_count),moves(*input)};
+        ids(input->collapse,input->collapse_count),slides(*input)};
 }
 
 skeleton::RawGraph raw(const AfBoneGraphInput& in) {
@@ -169,13 +171,15 @@ void af_bone_graph_default_rules(AfBoneGraphRules* output) {
     *output={int(r.rank),r.tidy,r.step,r.smooth,r.control_spacing,nullptr,0,nullptr,0,nullptr,0,nullptr,nullptr,0};
 }
 
-int af_bone_graph_rest_move(uint64_t handle,double threshold,const AfBoneGraphRules* input,int64_t control,const double* target,int64_t* node,double* offset) {
+int af_bone_graph_slide(uint64_t handle,double threshold,const AfBoneGraphRules* input,int64_t control,const double* target,int64_t* replaced,int64_t* nodes,double* t) {
     try {
-        if(!target||!node||!offset) throw std::runtime_error("Missing rest move arguments.");
+        if(!target||!replaced||!nodes||!t) throw std::runtime_error("Missing slide arguments.");
         if(control!=int64_t(int(control))) throw std::runtime_error("Graph control out of range.");
-        const RestMove move=rest_move(*prepared(handle),threshold,rules(input),int(control),{target[0],target[1],target[2]});
-        *node=move.node;
-        copy_point(move.offset,offset);
+        const SlideResult r=slide(*prepared(handle),threshold,rules(input),int(control),{target[0],target[1],target[2]});
+        const Slide& s=r.slide;
+        *replaced=r.replaced;
+        nodes[0]=s.at.a; nodes[1]=s.at.b; nodes[2]=s.home.a; nodes[3]=s.home.b;
+        t[0]=s.at.t; t[1]=s.home.t;
         return 0;
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
 }

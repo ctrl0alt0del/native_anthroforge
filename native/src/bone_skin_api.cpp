@@ -98,7 +98,9 @@ int af_bone_skin_deform(uint64_t handle,const double* controls,int64_t count,dou
     try {
         const auto bound=find(handle);
         if(!output) throw std::runtime_error("Missing deformation output.");
-        deform(frames(*bound->skeleton,values(controls,count)),bound->binding,bound->points,output);
+        const std::vector<ControlValue> given=values(controls,count);
+        const std::vector<Frame> f=frames(*bound->skeleton,given);
+        deform(f,bound->binding,bound->points,anchors(*bound->skeleton,given,bound->binding),output);
         return 0;
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
 }

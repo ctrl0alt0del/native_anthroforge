@@ -1,6 +1,6 @@
 """Graph stage and graph skinning bindings: a capsule builds one branch that carries its surface;
-FK turns the part of the graph downstream of a control and is refused inside loops; moved rest
-points land exactly and leave every other control in place."""
+FK turns the part of the graph downstream of a control and is refused inside loops; a slid handle
+stays on its branch between its neighbours and leaves every other control in place."""
 
 from dataclasses import replace
 
@@ -80,6 +80,23 @@ def test_uniform_displacement_translates_and_scale_widens(built):
     wide = binding.deform(_controls(graph, scale=2.0))
     ratio = np.hypot(*wide[middle, :2].T) / np.hypot(*vertices[middle, :2].T)
     assert np.all((ratio > 1.8) & (ratio < 2.2))
+
+
+def test_the_surface_follows_a_control_however_far_it_moves(built):
+    """The section at a handle moved twice the radius away moves with it, keeping it inside."""
+    _, graph, vertices = built
+    binding = bone_skin.Binding(graph, vertices, np.arange(len(vertices)))
+    _, arc = binding.anchors()
+    handle, points = _middle_handle(graph), graph.arrays["control_points"]
+    gap = np.abs(arc - _neighbour_arcs(graph, handle)[1])
+    section, triangles = gap <= gap.min() + 1e-6, capsule(height=HEIGHT)[1]
+    for move in (np.array([3.0, 0.0, 0.0]), np.array([0.0, 2.5, 1.0])):
+        controls = _controls(graph)
+        controls[handle, :3] = move
+        moved = binding.deform(controls)
+        shift = moved[section].mean(axis=0) - vertices[section].mean(axis=0)
+        assert shift @ move / (move @ move) > 0.85
+        assert _winding(points[handle] + move, moved, triangles) > 0.5
 
 
 def test_skinning_is_deterministic_and_validated(built):
@@ -181,49 +198,79 @@ def test_fk_is_refused_inside_loops_and_validated(ring, built):
         bone_skin.fk_rotate(capsule_graph, _controls(capsule_graph), 999, (0.0, 0.0, 0.3))
 
 
-def test_moved_handle_lands_exactly_and_keeps_the_rest_surface(built):
+def test_a_slid_handle_stays_on_its_branch_and_keeps_the_rest_surface(built):
+    """A handle slides to the point of its branch nearest the target: the branch, every other
+    control and the rest surface stay exactly."""
     prepared, graph, vertices = built
-    points = graph.arrays["control_points"]
-    target = points[5] + (0.6, 0.0, 0.0)
-    rules = prepared.move_rest(3.0, bone_graph.DEFAULT_RULES, 5, target)
-    moved = prepared.build(3.0, rules)
-    after = moved.arrays["control_points"]
-    np.testing.assert_allclose(after[5], target, atol=1e-12)
-    assert np.array_equal(np.delete(after, 5, 0), np.delete(points, 5, 0))
-    again = prepared.move_rest(3.0, rules, 5, target + (0.0, 0.2, 0.0))
-    assert len(again.moves) == 1  # The move on the same node is replaced.
-    binding = bone_skin.Binding(moved, vertices, np.arange(len(vertices)))
-    np.testing.assert_allclose(binding.deform(_controls(moved)), vertices, atol=1e-9)
+    handle, points = _middle_handle(graph), graph.arrays["control_points"]
+    rules = prepared.slide(3.0, bone_graph.DEFAULT_RULES, handle, points[handle] + (0.6, 0, 0.3))
+    slid = prepared.build(3.0, rules)
+    after = slid.arrays["control_points"]
+    assert np.array_equal(slid.arrays["samples"], graph.arrays["samples"])
+    assert after[handle][2] - points[handle][2] == pytest.approx(0.3, abs=0.03)
+    assert np.linalg.norm(after[handle][:2] - points[handle][:2]) < 0.05
+    assert np.array_equal(np.delete(after, handle, 0), np.delete(points, handle, 0))
+    binding = bone_skin.Binding(slid, vertices, np.arange(len(vertices)))
+    np.testing.assert_allclose(binding.deform(_controls(slid)), vertices, atol=1e-9)
 
 
-def test_moved_rest_points_survive_other_detail_settings(built):
+def test_a_slide_stops_before_the_neighbours_and_replaces_the_last(built):
     prepared, graph, _ = built
-    target = graph.arrays["control_points"][5] + 0.6
-    rules = prepared.move_rest(3.0, bone_graph.DEFAULT_RULES, 5, target)
-    fine = bone_graph.Rules(control_spacing=0.05)
-    shift = prepared.build(3.0, replace(fine, moves=rules.moves)).arrays["samples"]
-    shift = np.linalg.norm(shift - prepared.build(3.0, fine).arrays["samples"], axis=1)
-    offset = np.linalg.norm(rules.moves[0][1])
-    assert 0.8 * offset < shift.max() <= offset + 1e-9
+    handle, points = _middle_handle(graph), graph.arrays["control_points"]
+    rules = prepared.slide(3.0, bone_graph.DEFAULT_RULES, handle, points[handle] + (0, 0, 0.3))
+    again = prepared.slide(3.0, rules, handle, points[handle] + (0.0, 0.0, 1e3))
+    assert len(again.slides) == 1 and again.slides[0][1] == rules.slides[0][1]
+    low, at, high = _neighbour_arcs(prepared.build(3.0, again), handle)
+    assert low < at < high and at > _neighbour_arcs(graph, handle)[1]
 
 
-def test_moved_junction_carries_its_branch_ends_and_ends_are_fixed(ring, built):
+def test_slides_survive_other_detail_settings(built):
+    """A slide is kept on graph edges, so a build with other control spacing still pins the
+    handle nearest the slide's home to the slid point."""
+    prepared, graph, _ = built
+    handle, points = _middle_handle(graph), graph.arrays["control_points"]
+    rules = prepared.slide(3.0, bone_graph.DEFAULT_RULES, handle, points[handle] + (0, 0, 0.3))
+    slid = prepared.build(3.0, rules).arrays["control_points"][handle]
+    coarse = bone_graph.Rules(control_spacing=0.15)
+    other = prepared.build(3.0, replace(coarse, slides=rules.slides)).arrays["control_points"]
+    assert np.linalg.norm(other - slid, axis=1).min() < 1e-9
+    plain = prepared.build(3.0, coarse).arrays["control_points"]
+    assert np.linalg.norm(plain - slid, axis=1).min() > 1e-3
+
+
+def test_junctions_and_ends_do_not_slide(ring, built):
     prepared, graph, _ = ring
+    junction = int(np.flatnonzero(graph.arrays["control_kind"] == 1)[0])
+    target = graph.arrays["control_points"][junction] + (0.0, 0.0, 0.5)
+    with pytest.raises(ValueError, match="Only handles slide"):
+        prepared.slide(3.0, bone_graph.DEFAULT_RULES, junction, target)
+    capsule_prepared, _, _ = built
+    with pytest.raises(ValueError, match="Only handles slide"):
+        capsule_prepared.slide(3.0, bone_graph.DEFAULT_RULES, 0, (0.0, 0.0, 0.0))
+
+
+def _middle_handle(graph):
+    handles = np.flatnonzero(graph.arrays["control_kind"] == 2)
+    return int(handles[len(handles) // 2])
+
+
+def _neighbour_arcs(graph, control):
+    """Arc lengths of the control and its neighbours along its branch."""
     arrays = graph.arrays
-    junction = int(np.flatnonzero(arrays["control_kind"] == 1)[0])
-    target = arrays["control_points"][junction] + (0.0, 0.0, 0.5)
-    rules = prepared.move_rest(3.0, bone_graph.DEFAULT_RULES, junction, target)
-    moved = prepared.build(3.0, rules).arrays
-    np.testing.assert_allclose(moved["control_points"][junction], target, atol=1e-12)
-    others = np.arange(len(arrays["control_kind"])) != junction
-    assert np.array_equal(moved["control_points"][others], arrays["control_points"][others])
-    first, last = moved["sample_offsets"][:-1], moved["sample_offsets"][1:] - 1
-    ends = moved["key_points"][moved["branch_keys"]]
-    np.testing.assert_allclose(moved["samples"][first], ends[:, 0], atol=1e-12)
-    np.testing.assert_allclose(moved["samples"][last], ends[:, 1], atol=1e-12)
-    capsule_prepared, capsule_graph, _ = built
-    with pytest.raises(ValueError, match="ends cannot be moved"):
-        capsule_prepared.move_rest(3.0, bone_graph.DEFAULT_RULES, 0, (0.0, 0.0, 0.0))
+    branch = arrays["control_owner"][control]
+    first, last = arrays["control_offsets"][branch : branch + 2]
+    ids, arcs = arrays["control_ids"][first:last], arrays["control_arc"][first:last]
+    j = int(np.flatnonzero(ids == control)[0])
+    return arcs[j - 1 : j + 2]
+
+
+def _winding(point, vertices, triangles):
+    a, b, c = (vertices[triangles[:, i]] - point for i in range(3))
+    la, lb, lc = (np.linalg.norm(x, axis=1) for x in (a, b, c))
+    det = np.einsum("ij,ij->i", a, np.cross(b, c))
+    dots = np.einsum("ij,ij->i", a, b) * lc + np.einsum("ij,ij->i", b, c) * la
+    den = la * lb * lc + dots + np.einsum("ij,ij->i", c, a) * lb
+    return np.arctan2(det, den).sum() / (2 * np.pi)
 
 
 def _rotation_x(angle):

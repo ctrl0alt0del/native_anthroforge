@@ -1,9 +1,9 @@
 """Graph-stage operations of the graph SCP editor (specification §5.2–5.3): detail level,
-restore, delete and merge, moved rest points and graph mirroring.
+restore, delete and merge, slid handles and graph mirroring.
 
 Every change rebuilds the graph and resets the shape edits in the same step (§3); the rest surface
 and its settings stay, since they do not depend on the graph. On a mirrored graph every rule holds
-both twins and rest moves are mirrored.
+both twins and slides are mirrored.
 """
 
 from dataclasses import replace
@@ -36,9 +36,9 @@ def resets(state: EditorState) -> tuple[str, ...]:
 
 
 def mirroring_resets(state: EditorState) -> tuple[str, ...]:
-    """What turning graph mirroring on or off would discard: also the moved rest points."""
-    moved = bool(_graph(state).rules.moves)
-    return (*(("moved rest points",) if moved else ()), *resets(state))
+    """What turning graph mirroring on or off would discard: also the slid handles."""
+    slid = bool(_graph(state).rules.slides)
+    return (*(("slid handles",) if slid else ()), *resets(state))
 
 
 def rebuilt(session: Session, state: EditorState, prepared: PreparedGraph) -> EditorState:
@@ -83,21 +83,22 @@ def merge_branch(session: Session, state: EditorState, branch: int) -> EditorSta
     return _ruled(session, state, rules=_closed(state, replace(rules, collapse=collapse)))
 
 
-def move_rest(session: Session, state: EditorState, control: int, target: Any) -> EditorState:
-    """Move a junction or mid-branch handle in the rest pose; on a mirrored graph its twin too."""
+def slide_handle(session: Session, state: EditorState, control: int, target: Any) -> EditorState:
+    """Slide a mid-branch handle along its branch to the point nearest target, between its
+    neighbours; on a mirrored graph its twin too. Junctions and ends do not slide."""
     graph, prepared = _graph(state), _prepared(state)
     if graph.mirrored:
         plane = _plane(state)
         arguments = (prepared, graph.threshold, graph.rules, plane, graph.twins, control, target)
-        rules = mirroring.mirrored_rest_move(*arguments)
+        rules = mirroring.mirrored_slide(*arguments)
     else:
-        rules = prepared.move_rest(graph.threshold, graph.rules, control, target)
+        rules = prepared.slide(graph.threshold, graph.rules, control, target)
     return _ruled(session, state, rules=rules)
 
 
 def set_graph_mirroring(session: Session, state: EditorState, on: bool) -> EditorState:
     """Make the graph mirror-symmetric (§5.3) or plain again. Restore, delete and merge rules on
-    remaining nodes stay, closed under twins; moved rest points are dropped."""
+    remaining nodes stay, closed under twins; slid handles are dropped."""
     graph = replace(_graph(state), mirrored=on)
     document = replace(state.document, graph=graph)
     prepared = prepared_graph(session.engine, document)
@@ -177,7 +178,7 @@ def _existing(rules: Rules, count: int) -> Rules:
         return tuple(node for node in nodes if 0 <= node < count)
 
     protect, suppress, collapse = kept(rules.protect), kept(rules.suppress), kept(rules.collapse)
-    return replace(rules, protect=protect, suppress=suppress, collapse=collapse, moves=())
+    return replace(rules, protect=protect, suppress=suppress, collapse=collapse, slides=())
 
 
 def _sorted(nodes: tuple[int, ...]) -> tuple[int, ...]:

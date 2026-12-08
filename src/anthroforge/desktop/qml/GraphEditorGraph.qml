@@ -4,7 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // Graph refinement (specification §5.2–5.3): detail level, graph mirroring, and the selected
-// branch or control with the actions it allows. Rest points move by dragging in the viewport.
+// branch or control with the actions it allows. Handles slide along their branch by dragging.
 ColumnLayout {
     id: pane
     readonly property var service: App.graphEditor
@@ -24,7 +24,7 @@ ColumnLayout {
         GraphEditorFact { label: "Junctions"; value: String(pane.info.junctions ?? "–") }
         GraphEditorFact { label: "Controls"; value: String(pane.info.controls ?? "–") }
         GraphEditorFact { label: "Pruned branches"; value: String(pane.info.pruned ?? "–") }
-        GraphEditorFact { label: "Moved rest points"; value: String(pane.info.moves ?? 0) }
+        GraphEditorFact { label: "Slid handles"; value: String(pane.info.slides ?? 0) }
     }
     UiSection {
         title: "Mirroring"; stateKey: "graphEditor.mirroring"
@@ -38,14 +38,14 @@ ColumnLayout {
         title: "Selection"; stateKey: "graphEditor.selection"
         Label {
             visible: !pane.selection; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; font.pixelSize: 11
-            text: "Click a branch to delete or merge it, or a faded pruned branch to restore it. Drag a junction or handle to move its rest point."
+            text: "Click a branch to delete or merge it, or a faded pruned branch to restore it. Drag a handle to slide it along its branch."
         }
         ColumnLayout {
             visible: !!pane.selection; Layout.fillWidth: true; spacing: Theme.gap
             Label { text: pane.selection?.label || ""; color: Theme.text; font.weight: Font.DemiBold }
             Label {
                 visible: pane.selection?.kind === "control"; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; font.pixelSize: 11
-                text: pane.selection?.movable ? "Drag it in the viewport to move its rest point. The surface stays and is re-bound." : "Graph ends cannot move in the Graph stage; shape them in Shape."
+                text: pane.selection?.movable ? "Drag it in the viewport to slide it along its branch, up to its neighbours. The branch keeps its shape." : "Junctions and graph ends stay in the Graph stage; shape them in Shape."
             }
             UiButton {
                 visible: pane.selection?.kind === "branch" && pane.selection.leaf; text: "Delete branch"; Layout.fillWidth: true; enabled: pane.idle

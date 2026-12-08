@@ -149,17 +149,18 @@ The designer refines the MCS graph; it never invents structure.
 - **Restore:** bring back a branch that MCS found and pruning removed (pin it).
 - **Delete:** remove a branch.
 - **Merge:** merge junctions.
-- **Move rest points** (confirmed 2026-12-07): move junctions and mid-branch handles in the rest
-  pose; graph ends cannot move. The surface stays where it is and is re-bound to the moved graph.
-  This is the Graph stage only: Shape-stage control edits (§6.1) apply to every node, ends
-  included.
-  - A move is stored as a rest offset on a raw node, so it survives other detail levels. A
-    junction stores it on its own node; a handle on the nearest interior node of its branch,
-    with the offset chosen so the handle lands exactly on its target.
-  - A junction move moves its key, and its branches bend to meet it. An interior move bends its
-    branch. Each bend is a smooth bump (1 − smoothstep of the arc distance) reaching exactly to
-    the next control on each side, so other controls, ends and unmoved junctions stay put.
-  - A move whose node is pruned or merged away at a detail level has no effect there.
+- **Slide handles** (confirmed 2026-12-08, replacing 0.5.0's free rest moves): a mid-branch
+  handle moves only along its existing branch, to the branch point nearest the drag, and stops a
+  quarter of a sample step short of its neighbouring controls. The branch keeps its shape, and
+  junctions and graph ends do not move in this stage. The surface stays where it is and is
+  re-bound to the graph. Shape-stage control edits (§6.1) still apply to every node, junctions
+  and ends included.
+  - A slide is stored on raw graph edges, so it survives other detail levels: the edge point the
+    handle sits on and the edge point of the even position it left. At each build the slide
+    pins the handle whose even position is nearest its home; other handles keep their even
+    spacing.
+  - Sliding a handle again replaces its slide and keeps its home. A slide whose edges are not on
+    one branch at a detail level has no effect there.
 
 Reconnecting, splitting and adding new branches are out of scope (§1). Loops are never pruned.
 
@@ -195,8 +196,9 @@ with or without mirror half.
     vector, because a rotation vector is axial; scales are shared.
   - A midline control keeps its in-plane displacement and only its rotation about the plane
     normal.
-  - Restore, delete and merge rules hold both twins. A mirrored rest move puts the twin control
-    at the reflected target; a midline control moves to the target's projection onto the plane.
+  - Restore, delete and merge rules hold both twins. A mirrored slide slides the twin towards
+    the reflected target; a midline handle slides towards the target's projection onto the
+    plane.
 
 ## 6. Shape stage
 
@@ -249,6 +251,12 @@ surface follows.
   adjacent secants, and the single secant at a branch end. The prototype's zero slopes left the
   deformed centreline parallel to its rest direction at every control. Linear motion stays
   linear, and moving a lone control gives the prototype's result exactly.
+- **Each point follows its own anchor** (2026-12-08): a bound point's anchor is the branch point
+  at its anchor arc. The point keeps its offset from the anchor, turned and scaled by the blended
+  sample frames, and moves exactly with the anchor's interpolated displacement:
+  x′ = a′ + Σ wₖ · carryₖ(x − a). The prototype blended the samples' shifts with the Gaussian
+  weights, so a control moved far from its rest place left the surface behind and could end up
+  outside it (task doc, item 18).
 - Changing the surface face count or smoothing keeps shape edits.
 
 ## 7. Undo
@@ -267,7 +275,7 @@ Contents:
 - **Preparation:** repair report, working-resolution settings, mirror plane, source side,
   mirror-half flag.
 - **Graph:** raw graph with correspondence and MCS version, detail level, restore/delete/merge
-  rules, moved rest points, graph-mirroring flag, FK root.
+  rules, slid handles, graph-mirroring flag, FK root.
 - **Shape:** per-control edits, rotation mode, surface settings and the rest surface.
 - **Built results:** the built graph and controls, so opening never rebuilds structure. Only
   the skinning weights are recomputed on open.
@@ -292,6 +300,8 @@ Format details (2026-12-08):
 - Saving writes a temporary file beside the target and replaces it only once complete. Opening
   refuses a later major version, a source that does not match its hash, and missing members.
 - The position defaults to the bounding-box centre of the bone as first prepared.
+- Version `[2, 0]` (0.5.1) stores `slides` in place of version 1's free rest `moves`. A version
+  1 file with rest moves is refused with a message naming 0.5.0; one without any opens.
 
 Later milestones, not 0.5.0:
 - milestone 2: importing a file whose parent id is unmatched (wait in a queue for the parent,
@@ -312,7 +322,8 @@ details then follow those documents with the impeccable and better-* skills.
   - A stage selector and undo and redo buttons sit in the header. The stage pane is on the left
     and the viewport with its toolbar on the right; status and busy state are in the footer.
   - Graph mode shows the graph over an optional x-ray surface. You pick branches, pruned
-    branches and controls, and drag rest points (never graph ends).
+    branches and controls, and drag a handle to slide it along its branch (junctions and ends
+    stay).
   - Shape mode shows the solid deformed surface. The workbench transform gizmo edits the
     selected control: W, E and R switch move, rotate and scale, F frames the view, and Delete
     deletes the selected branch.
@@ -336,7 +347,8 @@ checksums into a location outside the repository; the meshes are never committed
 
 **Correctness.**
 - Graphs match the prototype where the prototype ran, and reviewed references elsewhere.
-- Native skinning matches the JS reference within 1e-6.
+- Native skinning matches the JS reference within 1e-6 for anchors and the rest surface. Edited
+  shapes differ by design: the Hermite slopes (§6.2) and each point following its own anchor.
 - Graph mirroring is exactly symmetric (§5.3).
 - Save, open and save again gives an identical file.
 

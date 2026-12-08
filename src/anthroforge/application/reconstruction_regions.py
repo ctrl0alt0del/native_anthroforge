@@ -93,7 +93,9 @@ def lineage(session: Any, target: str, variant: str) -> dict[str, Any]:
 
 
 def compatible(session: Any, row: SurfaceRegion, surface: Any) -> bool:
+    """Same topology and construction; a replaced source asset alone changes nothing (AF-45)."""
     current = lineage(session, row.target, row.variant)
+    current.pop("source_asset")
     return mesh_domain(surface.resource.mesh)[1] == row.topology and all(
         getattr(row, key) == value for key, value in current.items()
     )

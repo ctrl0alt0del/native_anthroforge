@@ -13,7 +13,7 @@ from . import (
     evaluation,
     object_revisions,
     property_transforms,
-    replacement_reviews,
+    reconciliation,
     scp_surface_parents,
     skeleton_correspondence,
     skeleton_placements,
@@ -175,13 +175,19 @@ def rebind_dependents(context: Any, changes: Any, options: Any) -> list[dict[str
     for row in changes:
         if row.added:
             continue
-        for item in replacement_reviews.incoming(context.baseline, row.target):
-            if not reviewable(context, item.id):
-                continue
-            if row.correspondence == "verified" and item.id not in options.get("placements", {}):
-                continue
-            rebind(context, item.id, row.target, options, evidence)
+        triggers = reconciliation.replaced(row.correspondence == "verified")
+        for item in reconciliation.dependents(context.baseline, row.target):
+            if needs_rebind(context, item, triggers, options):
+                rebind(context, item.id, row.target, options, evidence)
     return evidence
+
+
+def needs_rebind(context: Any, item: Any, triggers: Any, options: Any) -> bool:
+    """A reviewable dependent that cannot follow, or one with explicit placement corrections."""
+    if not reviewable(context, item.id):
+        return False
+    corrected = item.id in options.get("placements", {})
+    return corrected or not reconciliation.follows(item, triggers)
 
 
 def reviewable(context: Any, key: str) -> bool:

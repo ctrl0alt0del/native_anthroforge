@@ -111,11 +111,30 @@ def test_legacy_guide_requires_explicit_build_without_synthesizing_bindings(sess
     assert doc.guiding_surface.layers[0].stage.asset == root.stage.asset
 
 
-def test_domain_replacement_rejects_without_touching_accepted_guide(session, retained):
-    shell, _ = retained
+def replaced_source(session, asset):
     source = session.document.entity("owner")
-    session.assets["replacement"] = session.assets["bone"]
-    doc = replace(session.document, entities=(replace(source, asset="replacement"),))
+    session.assets["replacement"] = asset
+    return replace(session.document, entities=(replace(source, asset="replacement"),))
+
+
+def test_same_topology_replacement_keeps_guide_domain(session, retained):
+    """The domain names the parent, not its source asset (AF-45)."""
+    shell, definition = retained
+    doc = replaced_source(session, session.assets["bone"])
+    result = guide_attachment_transport.evaluate(
+        session.engine, doc, session.resources, NativeCancellation(session.engine), 0.01
+    )["scp_guide"]
+    np.testing.assert_allclose(result.mesh.array(0), shell.array(0), atol=1e-12)
+    assert result.attachment is definition
+
+
+def test_domain_change_rejects_without_touching_accepted_guide(session, retained):
+    shell, _ = retained
+    mesh = session.assets["bone"].mesh
+    corners, offsets = mesh.array(1).copy(), mesh.array(2)
+    corners[offsets[0] : offsets[1]] = np.roll(corners[offsets[0] : offsets[1]], 1)
+    changed = session.engine.create_mesh(mesh.array(0), corners, offsets)
+    doc = replaced_source(session, replace(session.assets["bone"], mesh=changed))
     with pytest.raises(ValueError, match="domain changed"):
         guide_attachment_transport.evaluate(
             session.engine, doc, session.resources, NativeCancellation(session.engine), 0.01

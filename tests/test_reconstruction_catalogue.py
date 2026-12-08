@@ -88,7 +88,8 @@ def test_region_outline_batch_matches_picked_faces(session, assembly):
     np.testing.assert_array_equal(inspection.faces_lines(mesh, item.matrix, [0, 1, 5]), expected)
 
 
-def test_region_requires_source_lineage_even_with_identical_topology(session, assembly):
+def test_region_survives_a_replaced_source_with_identical_topology(session, assembly):
+    """A new source asset alone is not a change to the region's surface (AF-45)."""
     from dataclasses import replace
 
     target = assembly[1]
@@ -97,5 +98,18 @@ def test_region_requires_source_lineage_even_with_identical_topology(session, as
     session.resources.meshes["replacement"] = session.assets[item.primitive.source]
     item = replace(item, primitive=replace(item.primitive, source="replacement"))
     session.replace_entities({target: item})
+    result = session.command("catalogue.region.inspect", region=key)
+    assert result["available"], result["reason"]
+
+
+def test_region_with_changed_topology_requires_redefinition(session, assembly):
+    from dataclasses import replace
+
+    from anthroforge.application import reconstruction_state
+
+    target = assembly[1]
+    key = session.command("catalogue.region.set", target=target, name="Patch", triangles=[0])
+    row = reconstruction_state.selected(session, "regions", key)
+    reconstruction_state.upsert(session, "regions", replace(row, topology="changed"))
     result = session.command("catalogue.region.inspect", region=key)
     assert not result["available"] and "redefine" in result["reason"]

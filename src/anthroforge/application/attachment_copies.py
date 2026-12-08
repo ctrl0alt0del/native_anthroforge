@@ -1,5 +1,6 @@
-"""Retain material coordinates when a child's parent is replaced by one of the same topology:
-both endpoints copied into a new branch, or a source replaced with matching topology."""
+"""Retain material coordinates when both endpoints are copied into a new branch: the copied
+parent is a new construction identity with the same topology. A replaced source keeps the
+parent identity, so it needs no rebase (`attachment_domains.producer`)."""
 
 from dataclasses import replace
 from typing import Any

@@ -283,6 +283,29 @@ operation ──raises──► Trigger {SOURCE_REPLACED, SURFACE_TOPOLOGY_CHANG
 - Evaluation keeps `attachment_domains.require` as the last line of defence for surface
   dependents.
 
+**Implemented in stage 0 (2026-12-08).**
+- `application/reconciliation.py` holds the triggers, the `Recapture` inputs, the `Strategy`
+  protocol and the shared operations: `dependents`, `follows`, `assess`, `recapture`,
+  `rebound`, `placed` and `references`. `application/dependent_strategies.py` registers one
+  strategy per dependent type.
+- **Triggers raised today:** `SOURCE_REPLACED` and `SURFACE_TOPOLOGY_CHANGED`
+  (`reconciliation.replaced(matching)`). `GRAPH_STRUCTURE_CHANGED` and `GRAPH_REBUILT` arrive
+  with joints in stage C, together with the re-project outcome.
+- **Registered now:** AttachedCurve, tissue goal, and two transitional strategies (child SCP on
+  a surface, AttachedPoint) that stage D deletes with their types. Joint and hook binding
+  register in stages C and A2.
+- **Guides and catalogue regions** are not document dependents of an SCP. They follow through
+  the key fix: a guide's retained domain and a region's lineage no longer name the source asset.
+  Changed topology still refuses them with the existing messages. Listing them in the
+  assessment comes with their move to guide layers (stage D5).
+- **Callers:** Replace source, tissue retarget, skeleton update (dependent rebinds and placement
+  corrections) and assembly import (support rebinds). The per-type branches in
+  `replacement_bindings`, `replacement_reviews` and `skeleton_placements` are gone. The
+  matching-replacement rename (`ec303eb3`) is gone too: the key no longer changes.
+- **Still per operation until stage D:** the bone's own attachment in skeleton update and
+  assembly roots (`capture_bones`, `Bindings.root`) and branch copies (`attachment_copies`),
+  all SCP surface attachment.
+
 ## 7. Surfaces after relocation
 
 - `SurfaceReference(GUIDE_LAYER)` resolves through `surface_providers` to the accepted guide

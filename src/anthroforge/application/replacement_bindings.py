@@ -1,82 +1,20 @@
-"""Replacement assessments prepare reviewed bindings on owned worker snapshots."""
+"""Recapture services for Fibers and tissue goals on owned worker snapshots; which dependents
+are recaptured is decided by `reconciliation`."""
 
 from dataclasses import replace
 from typing import Any, cast
 from uuid import uuid4
 
-from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import AttachedCurve, FiberEdit
-from anthroforge.core.points import AttachedPoint
-from anthroforge.core.tissues import TissueVCP
-from anthroforge.native import attachments, construction
+from anthroforge.native import construction
 
 from . import (
-    anchor_capture,
     attachment_candidates,
     fiber_edit_evaluation,
-    object_revisions,
-    point_evaluation,
     replacement_placements,
     tissue_region_goals,
 )
 from .object_frames import Frames
-
-
-def recapture(
-    engine: Any, original: Any, document: Any, resources: Any, target: str, rows: Any, cancel: int
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    entities, objects = {}, {}
-    for row in rows:
-        if row.action not in ("REBIND", "OWNER_BINDING"):
-            continue
-        item = document.object(row.target)
-        changed = rebound(engine, original, document, resources, item, target, cancel)
-        if isinstance(changed, SCP):
-            entities[changed.id] = changed
-        else:
-            objects[changed.id] = object_revisions.authored(item, changed)
-    return entities, objects
-
-
-def rebound(
-    engine: Any,
-    original: Any,
-    document: Any,
-    resources: Any,
-    item: Any,
-    target: str,
-    cancel: int,
-    capture: Any = None,
-) -> Any:
-    if isinstance(item, AttachedCurve):
-        return fiber(engine, original, document, resources, item, cancel, target, capture)
-    return non_curve(engine, document, resources, item, target, cancel)
-
-
-def non_curve(
-    engine: Any, document: Any, resources: Any, item: Any, target: str, cancel: int
-) -> Any:
-    if isinstance(item, SCP):
-        meshes = {key: value.mesh for key, value in resources.meshes.items()}
-        return attachments.capture(engine, item, document.entity(item.parent), meshes, cancel)
-    if isinstance(item, AttachedPoint):
-        return anchor(engine, document, resources, item, cancel)
-    if isinstance(item, TissueVCP):
-        return tissue(engine, document, resources, item, target, cancel)
-    raise ValueError("Unsupported incoming replacement relationship.")
-
-
-def anchor(engine: Any, document: Any, resources: Any, item: Any, cancel: int) -> Any:
-    args = (
-        engine,
-        document,
-        resources.meshes,
-        item.binding.reference,
-        item.resolved_position,
-        cancel,
-    )
-    binding, frame = anchor_capture.bind_point(*args)
-    return point_evaluation.with_frame(replace(item, binding=binding), frame)
 
 
 def fiber(

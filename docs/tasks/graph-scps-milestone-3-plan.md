@@ -80,6 +80,10 @@ The order is 0 → A → A2 → (B, C) → D → E → F. Every step is its own 
   - graph structure changed
   - graph rebuilt
 - The fix `ec303eb3` stays on the branch history and is not landed.
+- **Done 2026-12-08:** the reconciler and four strategies (see
+  [architecture_052.md](../architecture_052.md) §6, "Implemented in stage 0"). The two graph
+  triggers and the re-project outcome land with joints in stage C. The transitional child-SCP
+  and AttachedPoint strategies are deleted in D3 and D5.
 
 ### Stage A. Test fixtures (Q26, Q41)
 
@@ -411,7 +415,8 @@ Each part is its own green commit.
    - Remove the SCP-child branches of:
      - `attachment_defaults` and `attachment_candidates`
      - `attachment_copies`
-     - `replacement_bindings` and `mesh_replacement_policy`
+     - the transitional `ChildScp` strategy in `dependent_strategies` (stage 0) and
+       `OWNER_BINDING` in `mesh_replacement_policy`
      - `skeleton_bindings`, `assembly_bindings` and `assembly_evidence`
      - `mirror_bindings`, `mirror_attachment_checks` and `scp_surface_parents`
    - Attachment domains (`native/attachment_domains.py`) stay for surface dependents only.
@@ -459,8 +464,9 @@ Inventory from the 2026-12-08 search. All five paths were reachable from the UI.
      :44–57, and the `anchor_capture` create/bind/copy paths (:41–53, :134–147).
    - Delete the commands `construction.point.attach`/`construction.point.rebind`
      (`command_sets/construction.py:26-27`).
-   - Remove the AttachedPoint branches in replacement, skeleton, assembly, mirror, copy and
-     evaluation (`point_evaluation`, `anchor_tasks`).
+   - Delete the transitional `PointDependent` strategy (stage 0), which replaced the
+     AttachedPoint branches in replacement, skeleton and assembly. Remove the remaining branches
+     in mirror, copy and evaluation (`point_evaluation`, `anchor_tasks`).
    - **Add "Place on guide"** to `PointInspector.qml` in place of "Anatomical attachment"
      (:26–45). It gives the Point a guide landmark at its nearest position on the chosen
      layer.

@@ -5,13 +5,13 @@ from typing import Any
 
 from anthroforge.core.replacement_reviews import Change
 
-from .replacement_reviews import binding_changes
+from . import reconciliation
 
 
 def assess(document: Any, item: Any, matching: bool) -> tuple[Change, ...]:
     if matching:
         return ()
-    rows = binding_changes(document, item.id)
+    rows = reconciliation.assess(document, item.id, reconciliation.replaced(matching))
     return tuple((*rows, *owned_changes(item), *deformer_changes(item)))
 
 

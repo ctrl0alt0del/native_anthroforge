@@ -1283,6 +1283,75 @@ Decisions that belong to milestone 3 design, not to this refactoring:
   the QML would change in one step together with the new graph attachment, with no green
   checkpoint in between.
 
+### Milestone 3 implementation progress
+
+**Stage 0, the AF-45 reconciler (2026-12-08).**
+
+- **Old approach.** Each parent-changing operation decided what happened to the objects bound
+  to the parent, and branched on their type:
+  - `replacement_reviews.description`/`requires_rebind`/`binding_changes`/`incoming`
+  - `replacement_bindings.recapture`/`rebound`/`non_curve`
+  - `skeleton_placements.apply`/`references` and three per-type placement helpers
+
+  Retained material domains named the parent's source asset (`attachment_domains.producer`),
+  so a Replace source with matching topology had to rename every child's domain (`ec303eb3`),
+  and guides and catalogue regions still refused it.
+- **New approach.**
+  - `application/reconciliation.py`: triggers, `Recapture` inputs, the `Strategy` protocol,
+    `dependents`/`follows`/`assess`/`recapture`/`rebound`/`placed`/`references`.
+  - `application/dependent_strategies.py`: one strategy per dependent type (AttachedCurve, tissue
+    goal, and the transitional child SCP and AttachedPoint).
+  - Replace source, tissue retarget, skeleton update and assembly import raise
+    `reconciliation.replaced(matching)` and call the shared operations.
+  - The domain producer is the parent identity and construction kind, without the source asset.
+    Catalogue-region compatibility ignores `source_asset` likewise. The rename is deleted.
+- **Rationale.** AF-45 and A5: one place decides recapture, new dependent types register a
+  strategy instead of editing every operation, and a topology-preserving change needs no
+  special case.
+- **Preserved contracts.**
+  - Changed topology still lists the same REBIND rows with the same descriptions, and nothing
+    is recaptured without approval.
+  - The recapture services, placement corrections and evaluation-time refusal
+    (`attachment_domains.require`) are unchanged.
+- **Behaviour changes.**
+  - Skeleton update no longer asks to rebind an OBJECT_ORIGIN child SCP when correspondence is
+    unverified; its binding never depended on the surface. Replace source already behaved
+    this way.
+  - A guide and a catalogue region stay valid after a same-topology Replace source.
+- **Evidence.**
+  - New `tests/test_reconciliation.py` (6 tests).
+  - Two tests that asserted the old rule were rewritten to the new contract, with the
+    changed-topology refusal tested beside each (`test_guide_attachment_transport`,
+    `test_reconstruction_catalogue`).
+  - `test_tissue_retarget` fails in source runs before reaching the recapture: its fixture
+    needs a skeletal guide, and source runs have no AVBD runtime (`tools/runtime/skin` is
+    absent here), so only an earlier test's leftover state lets a guide build. Run locally
+    with the `test_tissue_workflow` mock skin builder imported, 8 of 11 pass with this change.
+    The other 3 fail the same way without it: two use the old `anchor.create(parent=)` call
+    (stage A, Q41). The import is not committed: it shifts the suite's leftover state, and 39
+    other tissue tests that fail on their own in the baseline then fail in the full run too.
+  - On the 15 affected test files, 19 failures before and after, all present without this
+    change and at the 0.5.1 tag. The two old-rule tests became new passes, and two baseline
+    failures now pass (`test_shared_fiber_correction_uses_junction_source`,
+    `test_unchanged_bone_attachment_is_not_recaptured`). Both pass because of the asset-free
+    key: with the old producer restored they fail again (a stale-domain recapture and a
+    "cyclic or missing dependency" failure).
+  - Tests run against the 0.5.1 CUDA attachment library
+    (`ANTHROFORGE_ATTACHMENT_LIBRARY_DIR`), because `build/dev` has no CUDA build and native
+    code is unchanged since 0.5.1.
+  - **Full suite** (`python -m pytest tests`, same libraries): baseline at `2fb5136b` 409
+    failed, 26 errors; with this change 400 failed, 26 errors, and no test fails that passed
+    before. The 9 newly passing are the two above, `test_inspection_source_adapters`
+    (skeleton capture) and six desktop-quit and QuadWild tests that look timing-dependent.
+    The remaining failures are environmental (no AVBD runtime, no CUDA build in `build/dev`)
+    or old calls that stage A ports.
+- **Limits.**
+  - Triggers `GRAPH_STRUCTURE_CHANGED`/`GRAPH_REBUILT` and the re-project outcome arrive with
+    joints (stage C). Hook bindings register in A2.
+  - The bone's own attachment in skeleton update and assembly roots, and branch copies, stay
+    per operation until SCP surface attachment is deleted (D3).
+  - Guides and catalogue regions are not listed in the assessment yet (D5).
+
 ### Prototype, which is the reference implementation
 
 Location: `E:\development\anthroforge\build\bone-graph-editor\`. **It is gitignored and on no

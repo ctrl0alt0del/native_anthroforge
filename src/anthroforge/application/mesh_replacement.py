@@ -10,14 +10,13 @@ from anthroforge.core.results import Port
 from anthroforge.native import topology
 
 from . import (
-    attachment_copies,
     construction_tasks,
     dependencies,
     entity_revisions,
     graph_assets,
     previews,
+    reconciliation,
     replacement_assessments,
-    replacement_bindings,
     replacement_status,
 )
 from . import mesh_replacement_policy as policy
@@ -79,37 +78,10 @@ def replacement(
     item, candidate = candidate_geometry(
         engine, document, resources, original, source_asset, changes, cancel
     )
-    entities, objects = replacement_bindings.recapture(
-        engine, document, candidate, resources, target, changes, cancel.handle
-    )
-    entities = installed(entities, document, original, item, resources, matching)
+    context = reconciliation.Recapture(engine, document, candidate, resources, cancel.handle)
+    entities, objects = reconciliation.recapture(context, target, changes)
+    entities = {item.id: item, **entities}
     return bundle(document, target, entities, objects, before, resources, changes, matching)
-
-
-def installed(
-    recaptured: dict[str, Any],
-    document: Any,
-    original: Any,
-    item: Any,
-    resources: Resources,
-    matching: bool,
-) -> dict[str, Any]:
-    """The replaced SCP and the children it changes; a recaptured target or child wins."""
-    renamed = renamed_children(document, original, item, resources, matching)
-    return {item.id: item, **renamed, **recaptured}
-
-
-def renamed_children(
-    document: Any, original: Any, item: Any, resources: Resources, matching: bool
-) -> dict[str, Any]:
-    """Matching topology keeps each child's indexed binding, but its retained material domain
-    names the parent's source (attachment_domains.producer): rename it to the new source, or a
-    reopened project refuses the attachment as changed."""
-    if not matching:
-        return {}
-    children = (e for e in document.entities if e.parent == original.id)
-    rows = (attachment_copies.rebased(e, original, item, resources.meshes) for e in children)
-    return {row.id: row for row in rows if row != document.entity(row.id)}
 
 
 def candidate_geometry(

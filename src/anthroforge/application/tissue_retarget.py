@@ -11,14 +11,14 @@ from anthroforge.core.tissues import TissueVCP
 
 from . import (
     previews,
+    reconciliation,
     replacement_assessments,
-    replacement_bindings,
     replacement_status,
     tissue_tasks,
 )
 from . import tissue_retarget_evaluation as evaluation
 from . import tissue_retarget_policy as policy
-from .replacement_reviews import binding_changes, bundle, install_records
+from .replacement_reviews import bundle, install_records
 from .tissue_operations import tissue
 
 SLOT = "tissue_retarget"
@@ -72,7 +72,8 @@ def compute(session: Any, target: str, source: str, payload: Any, cancel: Any) -
 def completed(context: evaluation.Assessment, before: Any) -> Any:
     target = context.item.id
     matching = evaluation.matching_final(context)
-    bindings = [] if matching else binding_changes(context.original, target)
+    triggers = reconciliation.replaced(matching)
+    bindings = reconciliation.assess(context.original, target, triggers)
     entities, objects = recaptured(context, bindings)
     objects = {**objects, target: context.item}
     changes = tuple((*context.edits.rows, *bindings))
@@ -102,12 +103,7 @@ def cancel(session: Any) -> None:
 
 
 def recaptured(context: evaluation.Assessment, bindings: Any) -> Any:
-    return replacement_bindings.recapture(
-        context.engine,
-        context.original,
-        context.document,
-        context.resources,
-        context.item.id,
-        bindings,
-        context.cancel,
+    inputs = reconciliation.Recapture(
+        context.engine, context.original, context.document, context.resources, context.cancel
     )
+    return reconciliation.recapture(inputs, context.item.id, bindings)

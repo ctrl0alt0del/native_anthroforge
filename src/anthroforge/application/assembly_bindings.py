@@ -13,7 +13,7 @@ from anthroforge.native import attachments, topology
 from . import (
     assembly_evidence,
     assembly_graph,
-    replacement_bindings,
+    reconciliation,
     resource_storage,
     surface_providers,
 )
@@ -148,16 +148,10 @@ class Bindings:
     def rebound(self, item: Any, target: str) -> Any:
         from .assembly_capture import Capture
 
-        inputs = (
-            self.p.engine,
-            self.document,
-            self.document,
-            self.resources,
-            item,
-            target,
-            self.cancel,
+        context = reconciliation.Recapture(
+            self.p.engine, self.document, self.document, self.resources, self.cancel, Capture(self)
         )
-        return replacement_bindings.rebound(*inputs, Capture(self))
+        return reconciliation.rebound(context, item, target)
 
     def record_evidence(self, before: Any, after: Any, target: str) -> None:
         original = next(key for key, value in self.p.ids.items() if value == before.id)

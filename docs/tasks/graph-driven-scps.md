@@ -966,7 +966,19 @@ AnthroForge kept running with no window and held `dist/0.5.0` open, so a build i
   `ANTHROFORGE_ATTACHMENT_LIBRARY_DIR` at `dist/0.5.0/AnthroForge.dist/anthroforge/_runtime/bin`.
   The tool uses Qt's own file dialogs. Dismissing a native Windows dialog by script as soon as
   it opened crashed the next event loop pass, even for the unchanged import path.
-- **Not yet done:** the packaged-build pass of §6.
+- **Released 2026-12-08:** `main` `0112578d`, tag `0.5.1`. Branch Builds Quick from main
+  installed `dist/0.5.1/AnthroForge.dist` and `dist/AnthroForge-0.5.1-source.zip`.
+  - Packaged smoke test with the editor panel: no warnings.
+  - The packaged build opens the acceptance project with all 7 SCPs. It warns that L2 needs
+    recapture and that L1 fails through it; the source build gives the same warnings.
+- **Defect found, older than milestone 2:** replacing a parent's source with the same topology
+  (applied without review) keeps each surface-attached child's `material_asset` and
+  `material_domain` from the old surface. The session still shows the child ready. On reopen,
+  `attachment_domains.require` compares against the new parent and refuses ("Attachment
+  topology or indexing changed; recapture/rebuild required."). Reproduced with an imported
+  cube on the 0.5.0 code (`36b2f75a`), and that project fails the same way in the 0.5.0 build.
+  The acceptance checked the child only before saving, so it missed this; its reopen step
+  compares geometry only. Not fixed yet.
 
 ### Prototype, which is the reference implementation
 
@@ -1338,7 +1350,8 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    ([specification_051.md](../specification_051.md), interview Q1–Q20). Implemented and
    accepted in the source GUI (see "Milestone 2 implementation progress"). Released with the
    user's go-ahead ("Yes, release 0.5.1"): squashed onto `main` and tagged `0.5.1`, then built
-   with Branch Builds Quick from main. Next: the packaged-build acceptance pass.
+   with Branch Builds Quick from main (see "Milestone 2 implementation progress"). Open: the
+   replacement defect that leaves surface-attached children stale until recapture.
 5. **Milestone 3, graph attachment and removal of the other SCP kinds:**
    - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
    - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source

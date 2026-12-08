@@ -1000,6 +1000,191 @@ AnthroForge kept running with no window and held `dist/0.5.0` open, so a build i
       and reopens the project in a fresh source process with no warnings. The installed 0.5.1
       build also opens the new project with all 7 SCPs and no warnings.
 
+### Milestone 3 preparation: where code depends on the SCP kind (analysis 2026-12-08)
+
+The user asked for a map of the code that depends on the SCP kind, and a refactoring that
+decouples it before milestone 3 makes GRAPH the only kind. This is a code read of the branch at
+`9f717f0d`. Nothing has been changed yet.
+
+**Root cause.** `PrimitiveParameters` ([core/construction.py](../../src/anthroforge/core/construction.py))
+is one union record for every family:
+
+- the `kind` tag
+- `source` (IMPORTED and GRAPH)
+- `pieces` (BODY)
+- `samples`, `strips`, `start`, `span` and `caps` (LOFT and BODY)
+- `chain` (SEGMENT_CHAIN)
+- `curves`
+
+`validate_family` holds every family's rule. No object owns a family's behaviour, so consumers
+decide it themselves. They do so either by checking `kind` or by testing which fields are
+present (`from_mesh`, `.chain`, `.pieces`). The scale:
+
+- 41 kind checks in 21 Python modules (not counting Surface and tissue)
+- 29 kind checks in QML
+- 14 `replace(..., primitive=...)` rebuilds
+
+**Codex's three regions are confirmed:**
+
+- **BODY.** The evidence:
+  - `core/attachment_strategy.py:7`, where AUTO means deformation flow
+  - `construction_evaluator.body`/`body_piece`, which deform BASE before bending
+  - `scp_splitting.py:48`, which needs one guide and one piece
+  - `editing_queries.py:94`, which offers the BASE groups
+- **LOFT.** The evidence:
+  - `core/primitive_sampling.py:15`, a shared sample count
+  - `primitive_operations.require_loft_settings`
+  - `construction_tasks.py:171`
+  - native `loft`
+- **SEGMENT_CHAIN.** The evidence:
+  - `core/construction_capabilities.stable_geometry_members`
+  - `construction_scheduling.mesh_size` and the UNION stage
+  - `native/segment_chain.py`
+
+Surface `LOFT`/`BRANCHED`/`PATCH` (`core/surfaces.py`, `surface_*`, `tissue_policy`) is a
+different object and stays.
+
+**Couplings Codex's table does not cover, grouped by responsibility:**
+
+1. **Topology signature and lineage, the same rule written four times.**
+   - `primitive_operations.topology_signature` packs every family's fields into one tuple:
+     samples, strips, caps, curves, body topology and chain topology.
+   - Three modules each re-implement the rule "same kind; for a mesh family compare the mesh
+     content; otherwise compare the resolved signatures":
+     - `skeleton_correspondence.construction_lineage` (:47)
+     - `variant_correspondence.primitive` (:48)
+     - `reconstruction_correspondence` (:33)
+   - `property_writes` (:96–103) uses the signature again for topology edits.
+2. **Which edits change topology.** The lock itself (`construction_policy.topology_locks`) does
+   not depend on the kind. Which options count as topology changes is hard-coded per operation:
+   - `primitive_operations` :145–149 (`samples`, `strips`, `caps`)
+   - the curve operations
+
+   This is where D1 attaches: for GRAPH, structure changes keep the surface topology. Yet the
+   GUI already shows "Topology locked by child or surface attachments" on a GRAPH SCP.
+3. **Deformer target stages.** `CURVE` and `BASE` belong to the curve and BODY families:
+   - `construction_validation` :33–47 builds the CURVE and BASE target sets from `curves` and
+     `pieces`.
+   - `deformer_operations` :46–58 resolves a BASE target through `pieces`.
+   - `component_buffers.base`/`imported`/`curve` choose the component groups.
+   - `editing_queries.primitive_groups` chooses between those three.
+4. **Curve-source dependency.** These modules assume that a primitive is fed by curves:
+   - `core/curve_consumption`
+   - `dependency_graph:99`
+   - `object_registry:187`
+   - `document_index:35`, whose references include piece ids
+   - `consumed_paths:43`
+   - `curve_sources`, which resolves, owns and publishes the curves and rebuilds `Primitive`
+   - `curve_independence:71–81`, which remaps curves and pieces
+   - `construction_copy:40–46`
+   - `curve_consumers:43`, which creates one BodyPiece per curve
+
+   None of them checks the kind, but all of them disappear for GRAPH, whose `curves` stay empty.
+5. **Workload and regions.**
+   - `construction_scheduling.parametric_size`/`mesh_size` estimate the cost per family.
+   - `reconstruction_regions:89–92` collects its region sources from curves, pieces and chain
+     segments, plus `kind`.
+6. **Creation paths.**
+   - `primitive_operations.default_primitive` creates a default per family.
+   - `primitive_operations` :229 appends a piece when a curve is added to a BODY.
+   - `curve_consumers.source_definition` builds a primitive from curves.
+   - On the desktop: `authoring.create_arguments` (names), `construction_creation.create` (BODY
+     and LOFT take the selected curves) and `BodyFromGuide.qml`.
+7. **Persistence and migration, which matter most for milestone 3:**
+   - `construction_codec.primitive`/`resolved_primitive` build every family's fields. The
+     legacy `migrate_imported` turns `asset` into IMPORTED.
+   - **The attachment-domain producer includes the kind and the primitive type**
+     (`native/attachment_domains.py:24`). Converting an existing SCP to GRAPH therefore changes
+     the identity of every domain bound to it, and its children are refused on reopen
+     ("recapture/rebuild required"). Migration has to keep the producer stable across the
+     conversion, or recapture through the shared triggers of AF-45.
+   - `property_catalog:17` exposes `primitive` sub-paths to formulas, Shortcuts and Parametric
+     drivers (`["primitive","samples"]`, chain segment fields). `shortcut_capture:36` captures
+     the whole primitive. Stored drivers on parameters that are removed would dangle.
+8. **Desktop presentation.**
+   - Python:
+     - `authoring_state` :199/:212 (split body)
+     - `body_guide_span` (pieces)
+     - `scene_projection:22` and `scene_state:38` (the kind is in the row and the cache key)
+   - QML:
+     - `PrimitiveInspector.qml` builds its page list by kind, and its Sampling, Body fit,
+       Segment chain and Source mesh pages check the kind.
+     - `SelectionTools.body`
+     - `WorkbenchToolStrip` :163/:166
+     - `Main.qml` :23/:170
+     - `InspectorNavigation` default topics and `DisplayNames`
+
+**Checked and not coupled:**
+
+- `graph_preparation.pieces` means connected components, which is unrelated.
+- `mirror_resolution` is generic over curve consumers.
+- The `kind` in `skin_sources` is the object kind.
+- `construction_policy` locks are generic.
+
+**Proposed refactoring: ask the family, not the kind.**
+
+1. **A family behaviour module per kind.** Add a narrow core contract
+   (`core/primitive_families.py`) holding a registry keyed by `kind`. Each family answers the
+   questions consumers now settle with `kind` checks:
+   - `validate(params)`, which moves `validate_family` apart
+   - `source_curves(primitive)`
+   - `target_stages(primitive)` → `{"CURVE": ids, "BASE": ids}`
+   - `stable_members`
+   - `deformation_flow`
+   - `topology_options`
+   - `topology_signature(resolved)`
+   - `workload(primitive, assets)`
+   - `region_sources(primitive)`
+
+   Evaluation and creation need native code and the session, so they go in an application-side
+   counterpart:
+   - `construct(evaluator, entity, definition)`
+   - `default(shape)`
+   - `component_groups(session, item, category)`
+
+   This follows the existing `POLICIES` pattern in `construction_scheduling`.
+2. **Route the consumers through it**, one behaviour-preserving step at a time:
+   - `construction_capabilities`, `attachment_strategy`, `construction_validation`,
+     `deformer_operations` and `editing_queries`
+   - one shared `same_construction(context, old, new, mapping)` for the three correspondence
+     modules and `property_writes`
+   - workload and regions
+   - `construction_evaluator.construct` and creation
+3. **Desktop capabilities.** `authoring_state` publishes the selected primitive's capabilities:
+   - inspector pages
+   - `can_split`
+   - `replaces_source`
+   - target stages
+
+   QML reads these instead of comparing kind strings. `InspectorNavigation` defaults come from
+   the same list.
+4. **Milestone 3 itself.** Removing IMPORTED, LOFT, BODY and SEGMENT_CHAIN creation then deletes
+   family modules and their registrations. The deletion leaves the migration:
+   - a codec branch that converts old records to GRAPH
+   - a stable attachment producer, or AF-45 recapture
+   - reported drivers on removed parameter paths
+
+   Once only GRAPH remains, collapse the registry into GRAPH's module rather than keep a
+   one-entry framework.
+
+Decisions that belong to milestone 3 design, not to this refactoring:
+
+- what AUTO attachment means for GRAPH (deformation flow through graph attachment, or surface)
+- whether `CURVE` and `BASE` deformers on existing projects are baked or refused
+- how existing projects are converted (D1, AF-45)
+
+**Rejected:**
+
+- **Splitting `Primitive` into typed per-family records now.** Every codec, `asdict` and
+  `replace` site would churn for families that milestone 3 deletes, and saved projects would
+  need a format change twice.
+- **Primitive subclasses with polymorphic methods.** Frozen, slotted dataclasses rebuilt with
+  `replace(...)` in 14 places, plus codec dispatch by class: more churn than a registry for
+  the same result.
+- **Deleting the families directly in milestone 3 without this step.** The same 21 modules and
+  the QML would change in one step together with the new graph attachment, with no green
+  checkpoint in between.
+
 ### Prototype, which is the reference implementation
 
 Location: `E:\development\anthroforge\build\bone-graph-editor\`. **It is gitignored and on no
@@ -1384,6 +1569,8 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
      `tools/test_attach.mjs` invariants
    - removal of the other SCP creation paths, with a decision on existing projects, Shortcuts and
      Parametric drivers on primitive parameters, Hook/Lattice deformers, and skeleton templates
+   - before it: route SCP-kind behaviour through per-family modules ("Milestone 3 preparation:
+     where code depends on the SCP kind"), so removal becomes deleting family modules plus migration
 
    A possible record layout inside the existing 28 doubles:
    - 0–2 parent address (branch, sample, u)

@@ -307,9 +307,11 @@ The coupling map's stage A makes most of these deletions of whole family modules
    numeric descriptors and readonly rules in `parametric_policy` that apply to them
    (decision 2.5).
 7. **Attachment identity.** Change `attachment_domains.producer` as decision 2.7 settles.
-8. **Example projects.** Convert or rewrite `examples/primitives.json`,
-   `examples/segment_chain.json` and `examples/issues.json`, and recheck every other example,
-   since some may store primitives in another layout.
+8. **Example scripts.** The examples are operation scripts, not stored projects, so they are
+   rewritten rather than converted. The full search of the repository finds old SCP kinds
+   only in `examples/primitives.json` (BODY, LOFT), `examples/segment_chain.json`
+   (SEGMENT_CHAIN) and `examples/issues.json` (BODY). The `LOFT` in `examples/tissues.json`
+   is a `surface.create` and stays.
 9. **Tests.**
    - Delete the tests of removed behaviour: `test_segment_chain`, `test_segment_material`,
      `test_scp_splitting`, `test_body_closure`, `test_primitive_parity`, `test_primitives`
@@ -333,7 +335,8 @@ The coupling map's stage A makes most of these deletions of whole family modules
   - baked deformers
   - dropped drivers
   - children that need review
-- The format version rises to 16. Older builds refuse a converted project with the existing
+- The format version rises to 16. `storage.project_version` (:97–99) stops choosing between
+  14 and 15 by kind and always writes 16. Older builds refuse a converted project with the existing
   "Unsupported AnthroForge project format/version." message.
 - **Tests:**
   - every example project and a project saved by 0.5.1 with all four kinds converts, opens

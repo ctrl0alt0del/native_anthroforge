@@ -151,6 +151,38 @@ In short:
   - the already-broken old calls are ported (Q41)
   - nine acceptance steps (Q36)
 
+### Milestone 3 architecture (interview 2026-12-08, A1–A12)
+
+[architecture_052.md](../architecture_052.md) holds the design; every recommendation was
+accepted. In short:
+- **Hooks (A1, A7):** `Hook` replaces `Control` and owns its bindings. Three `Hookable`
+  providers (graph controls, curve elements, Points) add offsets inside their own evaluation,
+  computed by the shared `af_hook` batch.
+- **Control identity (A2):** derived from the immutable raw graph (key node; branch key nodes
+  plus ordinal, nearest by arc length when ordinals shift). No stored table. Rejected: ids
+  stored in `.afgraph` and threaded through every prune, merge and slide.
+- **Derived data (A3):** prepared graph, built graph, rest surface and binding live in a runtime
+  `GraphSkinCache`, rebuilt on open. Saving the rest surface is the fallback if the measured
+  cold open is too slow.
+- **Ports (A4):** a new `graph` port. Child poses and hook frames read `parent.graph`, never
+  `parent.geometry`.
+- **Reconciler first (A5):** AF-45 is built in stage 0 with six strategies; the topology
+  assessment is the reconciler on a candidate document. Rejected: per-operation handling
+  first, which rewrites the removed code twice.
+- **Editor bridge (A6):** command-guard hold; Apply runs candidate → assessment → one
+  transaction.
+- **Control channels (A8):** `["construction", "controls", <ControlKey>, field]` for `dx dy dz
+  scale`. Drivers write authored values; no separate driven layer.
+- **Guide relocation (A9):** `GuideLandmark` for AttachedCurve bound points and tissue goals; a
+  `GUIDE_LAYER` role for supports and regions.
+- **Kernel (A10):** a graph frame rule inside the existing 28-double record (two control
+  indices as integral doubles, the 16-double relative transform). `HINT`, `FLOW` and
+  `EDGE_FLOW` are deleted; checked that `EDGE_FLOW` has no producer once `FLOW` is gone.
+- **Group children (A11):** plain hierarchy, no joint; a joint is captured on reparenting
+  under a graph SCP.
+- **Drag path (A12):** the existing Live inline policy; over budget, `geometry` is demoted to
+  the worker first.
+
 ### Milestones (confirmed order, 2026-12-07)
 
 1. **SCP graph editor.** Input a mesh; output it as an SCP with a graph. The editor opens in its own
@@ -1629,16 +1661,20 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    - Shared recapture triggers are tracked as Jira AF-45 (created 2026-12-08), narrowed by Q25
      to the remaining surface dependents plus joint re-projection.
 5. **Milestone 3, the graph SCP as the only SCP: specified 2026-12-08 as 0.5.2**
-   ([specification_052.md](../specification_052.md), interview Q1–Q51). Not implemented.
+   ([specification_052.md](../specification_052.md), interview Q1–Q51). Architecture
+   confirmed the same day ([architecture_052.md](../architecture_052.md), A1–A12). Not
+   implemented.
    - **Work and removal inventory:** [graph-scps-milestone-3-plan.md](graph-scps-milestone-3-plan.md).
    - **Order:**
-     1. procedural `.afgraph` fixtures
-     2. standalone hooks
-     3. storage split, editing and the viewport graph
-     4. graph-to-graph joints
-     5. deletion by area
-     6. the new project format
-     7. acceptance and release
+     1. the AF-45 reconciler (stage 0, A5)
+     2. procedural `.afgraph` fixtures
+     3. standalone hooks
+     4. storage split, editing and the viewport graph
+     5. graph-to-graph joints
+     6. deletion by area
+     7. the new project format
+     8. acceptance and release
+   - **Next:** start stage 0 (the reconciler) and stage A (the fixtures).
 6. **Milestone 4, fast guide update:** transport the guide with the graph deformation on the
    58-SCP fixture with the same sternum and humerus edits; compare crossings before correction,
    the size of the correction region and the time against the current path.

@@ -3,8 +3,8 @@
 **Status: decided 2026-12-08 (interview Q1–Q51); not implemented.** The requirements are in
 [specification_052.md](../specification_052.md). This plan holds the work, the order and the
 removal inventory.
-- **Architecture:** [architecture_052.md](../architecture_052.md) (proposed; decisions A1–A12
-  open).
+- **Architecture:** [architecture_052.md](../architecture_052.md) (confirmed 2026-12-08;
+  decisions A1–A12).
 - **Background:** the [task record](graph-driven-scps.md), with the coupling map in "Milestone 3
   preparation: where code depends on the SCP kind" and the graph-to-graph prototype.
 - **Code read:** branch `codex/graph-driven-scps` at `11140171`. Line numbers refer to that
@@ -181,9 +181,11 @@ lose their home.
 
 ### Stage B. The graph SCP as an editable document object (spec §3, §4)
 
-1. **`.afgraph` version 3 (Q13).** Persistent control and branch identities across pruning,
-   pins, merges and slides; pruning merges already record absorption. Refuse version 2.
-   Rebuild the fixtures from stage A.
+1. **`.afgraph` version 3 (Q13, A2).** Persistent control identities are derived from the
+   immutable raw graph, not stored: an end or junction control is its raw key node; a mid
+   handle is its branch's two key nodes plus its ordinal, falling back to the nearest by arc
+   length when a merge shifts the ordinals. Control values are keyed by `ControlKey`. Refuse
+   version 2. Rebuild the fixtures from stage A.
 2. **Storage split (Q27).**
    - The asset keeps the prepared mesh, the raw graph and the Prepare settings.
    - The SCP gains document fields: detail level; pin, remove and merge rules; control edits
@@ -208,13 +210,17 @@ lose their home.
 6. **Property channels (Q51).**
    - Expose each control's displacement x/y/z and cross-section scale in `property_catalog`
      as numeric properties.
+   - Path `["construction", "controls", <ControlKey>, field]` (A8). Drivers write the
+     authored value under the existing writer ownership; there is no separate driven layer.
    - Driven channels are read-only in the editor and the viewport (`parametric_policy`
      readonly rule).
-   - Hooks add on top of driven values.
+   - Hooks add on top of the (possibly driven) authored values.
 7. **Graph frames for evaluation.** Publish per-control and per-sample frames from the stored
    graph and edits, at rest and deformed, as owned evaluation inputs. MCS never re-runs.
-8. **Speed (Q35).** Measure a drag frame on the fixture: the bone plus its graph-attached
-   children must take under 50 ms. Report the result.
+8. **Speed (Q35, A12).** Measure a drag frame on the fixture: the bone plus its graph-attached
+   children must take under 50 ms. Report the result. The drag reuses the Live inline policy
+   (64 entities, 2 ms) for `graph`, `geometry`, child `pose` and following hooks; if deform
+   misses the budget, demote `geometry` alone to the worker.
 
 ### Stage C. Graph-to-graph attachment (spec §5)
 
@@ -236,8 +242,12 @@ lose their home.
 5. **Propagation and kernel.**
    - Add a graph frame rule in `core/attachment_graph.py` and in `operations.hpp`
      `resolve()`/`place()`, with CPU and CUDA paths.
-   - Lay out the record inside the existing 28 doubles: the two control references, the
-     relative transform as a quaternion plus translation, and the rest set to zero.
+   - Lay out the record inside the existing 28 doubles (A10): the two control indices as
+     integral doubles (resolved from `ControlKey` in Python at dispatch, as triangle
+     addresses are stored today), the 16-double relative transform, and the rest set to
+     zero. The pair row keeps its five ints.
+   - Parents publish their control frames (the `graph` port, A4) into a new frame buffer
+     beside the pose slots.
    - Update the `attachment_math/README.md` tables.
 6. **Overrides (Q20).**
    - Two eyedropper fields, Parent node and Child node, replace the Anchors page.
@@ -405,10 +415,13 @@ Each part is its own green commit.
      - `skeleton_bindings`, `assembly_bindings` and `assembly_evidence`
      - `mirror_bindings`, `mirror_attachment_checks` and `scp_surface_parents`
    - Attachment domains (`native/attachment_domains.py`) stay for surface dependents only.
-3. **Native kernel.**
-   - Remove `HINT` and `FLOW`, which only `scp_attachment_adapter` :45–47 produces.
-   - Verify that `EDGE_FLOW` (from `material_frame_adapter` :27–30) has no other producer,
-     then remove it with the flow fields (record 6–11) and the hint (12).
+3. **Native kernel (A10).**
+   - Remove `HINT` (1) and `FLOW` (2), which only `scp_attachment_adapter` :45–47 produces.
+   - Remove `EDGE_FLOW` (4), the chart-tangent path. Checked 2026-12-08:
+     `material_frame_adapter` :27–30 produces it only from a `FLOW` consumer, so it has no
+     producer once `FLOW` is gone. Remove its flow fields (record 6–11) and the hint (12).
+   - Keep `ORIGIN` (0), `EDGE` (3, material frames of Points), `SMOOTH_EDGE` (5, harmonic
+     guides), pins, point contributions and the kinetic guide path.
    - Update the CPU and CUDA tables.
 4. **Desktop.**
    - `Inspector.qml` :123–170 keeps Parent (with the mirror-instance choice), Follow rotation
@@ -547,8 +560,10 @@ Inventory from the 2026-12-08 search. All five paths were reachable from the UI.
 
 - **Fixture churn.** Up to about 80 test modules depend on the old kinds as fixtures (54 that
   create old kinds, 26 that import meshes, with some overlap). Stage A moves them first.
-- **Persistent identities** (B1) are the riskiest new piece. Joints, hooks and property
-  drivers all reference control identities.
+- **Persistent identities** (B1, A2) are the riskiest new piece. Joints, hooks and property
+  drivers all reference control identities. Derived identities avoid threading ids through
+  the editor's prune, merge and slide code, but a merge that changes a branch's handle count
+  resolves mid handles by nearest arc length, which the assessment must show.
 - **The Prepare-stage rebuild** loses identities by design. Recapturing with the automatic
   rule may choose a different pair than the user expects, so the review must show it.
 - **Live viewport editing** has to meet the 50 ms budget with the skinning, child placement

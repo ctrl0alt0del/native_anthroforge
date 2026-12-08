@@ -1,10 +1,10 @@
 # 0.5.2 architecture: graph SCPs, joints and standalone hooks
 
-**Status: proposed design, 2026-12-08. Not implemented.** This document describes how the
-[0.5.2 specification](specification_052.md) fits the existing boundaries in
+**Status: confirmed design, 2026-12-08 (architecture interview). Not implemented.** This
+document describes how the [0.5.2 specification](specification_052.md) fits the existing boundaries in
 [architecture.md](architecture.md). The work order and the removal inventory are in the
 [milestone 3 plan](tasks/graph-scps-milestone-3-plan.md). Decisions marked **A1–A12** in §10
-are open for confirmation.
+were confirmed in the architecture interview on 2026-12-08.
 
 ## 1. Principles carried over
 
@@ -126,7 +126,7 @@ flowchart LR
 
 | Port | Inputs | Output |
 |---|---|---|
-| `X.graph` | X's construction, driver values on its control channels, `hook.control` of hooks bound to X's controls | Deformed control frames in X-local space |
+| `X.graph` | X's construction (drivers write its control channels), `hook.control` of hooks bound to X's controls | Deformed control frames in X-local space |
 | `X.pose` | `parent.pose`, `parent.graph`, `X.graph` (child control frame), mirror plane for an instance parent | World matrix |
 | `X.geometry` | `X.graph` (skinning) | Accepted mesh |
 | `hook.control` | followed `S.graph` + `S.pose`, or nothing | Hook world frame |
@@ -149,7 +149,7 @@ asset + GraphConstruction ──► GraphSkinCache (engine-owned, leased, bounde
                                ├── built graph      (build: threshold + rules)
                                ├── rest surface     (bone_mesh.surface: working + faces/smooth)
                                └── binding          (bone_skin.bind: built + rest surface)
-control values = authored ⊕ driven ⊕ Σ hook offsets   (per ControlKey → positional rows)
+control values = authored ⊕ Σ hook offsets               (per ControlKey → positional rows)
 built + binding + values ──► af_bone_skin_frames ──► graph port (control frames)
                          └─► af_bone_skin_deform ──► geometry port (mesh, finalized)
 ```
@@ -173,10 +173,20 @@ built + binding + values ──► af_bone_skin_frames ──► graph port (con
 
 ### 4.2 Joint placement
 
-- **The native attachment kernel gets a graph frame rule.** Each parent publishes its control
-  frames into a frame buffer, beside the existing pose slots. The record holds the two control
-  indices (resolved from `ControlKey` at dispatch) and the relative transform. Placement is
+- **The native attachment kernel gets a graph frame rule (A10).** Each parent publishes its
+  control frames into a frame buffer, beside the existing pose slots. Placement is
   `parent × Fp × relative × Fc⁻¹`, in CPU and CUDA paths with parity tests.
+- **The record fits the existing 28 doubles.** It holds the two control indices, resolved from
+  `ControlKey` in Python at dispatch, so the kernel never sees identities. It also holds the
+  16-double relative transform. The indices are stored as integral doubles, as the kernel
+  already stores triangle addresses, so the pair row keeps its five ints.
+- **The surface frame rules that only SCP surface attachment used are deleted:**
+  - `HINT` (1) and `FLOW` (2), produced only by `scp_attachment_adapter`
+  - `EDGE_FLOW` (4), the chart-tangent path, which `material_frame_adapter` produces only
+    from a `FLOW` consumer
+
+  `ORIGIN`, `EDGE` (material frames of Points), `SMOOTH_EDGE` (harmonic guides), pins, point
+  contributions and the kinetic guide path stay.
 - **Capture runs in the worker** at rest:
   - closest control pair (world positions of both built graphs)
   - the relative transform
@@ -207,9 +217,13 @@ built + binding + values ──► af_bone_skin_frames ──► graph port (con
   the old primitive estimates are deleted.
 - **A viewport drag** uses the existing transaction: repeated updates collapse into one undo
   step, and cancellation restores. The edited SCP's `graph` and `geometry` and its
-  graph-attached children's `pose` qualify for the inline Live path when they fit the existing
-  budget. Otherwise they coalesce in workers. The 50 ms target (spec §4.2) is measured on the
-  fixture.
+  graph-attached children's `pose`, and the hooks that follow it, qualify for the existing inline
+  Live path (64 entities, 2 ms) when they fit its budget. Otherwise they coalesce in workers.
+  There is no new scheduling mechanism (A12).
+- **Measured demotion.** The 50 ms target (spec §4.2) is measured on the fixture. If deform
+  misses the budget on a real bone, `geometry` alone moves to the worker. `graph`, child
+  `pose` and hook frames stay inline, so children and hooks keep up with the cursor and the
+  mesh trails by a frame or two.
 
 ## 5. Application services
 
@@ -219,12 +233,12 @@ of 15 lines or fewer.
 | Module | Responsibility |
 |---|---|
 | `application/graph_constructions.py` (from `graph_assets.py`) | Translate between an editor `GraphScp` state and (asset, `GraphConstruction`); create the asset from an `.afgraph` v3 file; "Add to document". |
-| `application/graph_evaluation.py` | `GraphSkinCache`, control-value assembly (authored ⊕ driven ⊕ hooks), frames and skinned mesh for the construction job. |
+| `application/graph_evaluation.py` | `GraphSkinCache`, control-value assembly (authored ⊕ hooks), frames and skinned mesh for the construction job. |
 | `application/graph_scp_operations.py` | Viewport control commands (`scp.graph.control.set`, `.slide`, `.scale`), surface settings, Edit-in-editor hold and release, apply-back. |
 | `application/joint_operations.py` | Capture (automatic), pick parent/child control, reset, recapture; the worker capture adapter. |
 | `application/hook_operations.py`, `hook_evaluation.py`, `hookables.py` | Hook create/link/unlink/weight/strength/follow/reset; offset batch; the three `Hookable` providers. |
 | `application/reconciliation.py` (AF-45) | Triggers, dependent strategies, the topology assessment (§6). |
-| `application/property_catalog.py` | Control channels as numeric properties (`["construction", "controls", <ControlKey>, "dx"]`, and so on); the driven-value rule in `parametric_policy` makes driven channels read-only. |
+| `application/property_catalog.py` | Control channels as numeric properties (`["construction", "controls", <ControlKey>, "dx"]`, and `dy`, `dz`, `scale`); drivers write authored values under the existing writer ownership, with no separate driven layer; the driven-property rule in `parametric_policy` makes driven channels read-only (A8). |
 | `application/storage.py`, `object_codec.py`, `construction_codec.py` | Project format 16 only; the new records; legacy readers deleted. |
 | `application/graph_scp_file.py` | `.afgraph` v3: control values keyed by `ControlKey`; v2 refused. |
 
@@ -314,9 +328,9 @@ rules. Overlay toggles and picker mode are never saved in the project.
 - **Accepted meshes** stay persisted resources, as today. Cache layers are not persisted (A3).
 - **Undo history** is not persisted (unchanged).
 
-## 10. Decisions to confirm
+## 10. Confirmed decisions
 
-| ID | Decision | Recommendation |
+| ID | Decision | Confirmed choice |
 |---|---|---|
 | A1 | Hook record | `Hook` replaces `Control` (lattices are gone), reusing the control-frame port and tasks. Bindings move from target objects into the hook. |
 | A2 | Control identity | Derived from the immutable raw graph (key node; branch key nodes plus ordinal). No stored id table. A mid handle whose ordinal shifts falls back to the nearest by arc length. |
@@ -325,8 +339,8 @@ rules. Overlay toggles and picker mode are never saved in the project.
 | A5 | Reconciler | AF-45 is built in stage 0 as `reconciliation.py` with six registered strategies. The topology assessment is the reconciler on the candidate document. |
 | A6 | Editor bridge | The editor keeps its own session. A command-guard hold blocks viewport edits. Apply goes candidate → assessment → one transaction. |
 | A7 | Hookables | A `Hookable` provider interface with three implementations (graph controls, curve elements, points). Offsets are added inside each owner's evaluation. |
-| A8 | Control channels | Property path `["construction", "controls", <ControlKey>, field]`. Drivers write authored values under the existing writer ownership. |
+| A8 | Control channels | Property path `["construction", "controls", <ControlKey>, field]`, field one of `dx dy dz scale` (spec Q51); the path takes further `CONTROL_FIELDS` without a new mechanism. Drivers write authored values under the existing writer ownership. There is no separate driven layer, so control values are authored ⊕ hook offsets. Rejected: a driven layer added at evaluation, a second mechanism beside the one every other property uses. |
 | A9 | Guide relocation | Reuse `GuideLandmark` for AttachedCurve bindings and tissue goals, plus a `GUIDE_LAYER` surface role for supports and regions. |
-| A10 | Joint record in the kernel | A frame-buffer source of control frames plus a record holding control indices and the relative transform, inside the existing 28 doubles. |
+| A10 | Joint record in the kernel | A frame buffer of control frames plus a record holding the two control indices (integral doubles, resolved at dispatch) and the 16-double relative transform, inside the existing 28 doubles. `HINT`, `FLOW` and `EDGE_FLOW` are deleted; `ORIGIN`, `EDGE`, `SMOOTH_EDGE`, pins and the kinetic path stay. |
 | A11 | Group children | A child of a grouping SCP has no `Joint`. Its pose is the group's transform times its local matrix. |
-| A12 | Inline drag path | Reuse the existing Live inline policy and its budget for `graph`, `geometry` and child `pose`, with measured demotion to workers. |
+| A12 | Inline drag path | Reuse the existing Live inline policy and its budget for the edited SCP's `graph` and `geometry`, its children's `pose` and the hooks that follow it. Over budget, `geometry` is demoted to the worker first. No new scheduling mechanism. |

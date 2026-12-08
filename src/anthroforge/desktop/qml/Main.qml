@@ -311,23 +311,38 @@ ApplicationWindow {
                 onImageRequested:imageFile.request("",viewport.imageAlignmentAxis)
                 onOverlaysRequested:overlays.open()
             }
-            Item {
+            SplitView {
+                id: viewportSplit; orientation: Qt.Vertical
                 Layout.fillWidth: true; Layout.fillHeight: true
-                Viewport {
-                    id: viewport; objectName: "viewport"; anchors.fill: parent; highlightedPiece: inspector.highlightedPiece
-                    toolMode: window.activeTool; keyboard: keyboard; toolSwitchPending: !!toolStrip.pending
-                    onImportRequested: importAction.trigger()
-                    onOpenRequested: openAction.trigger()
-                    onCreateRequested: createMenu.popup()
-                    onRulerRequested: window.runTool(() => viewport.openInspection("ruler"))
+                handle: Rectangle {
+                    objectName: "evidenceResizeHandle"; implicitHeight: 10
+                    color: SplitHandle.hovered || SplitHandle.pressed ? Theme.hover : Theme.header
+                    activeFocusOnTab: true; Accessible.role: Accessible.Slider; Accessible.name: "Evidence drawer height"
+                    Keys.onUpPressed: evidence.SplitView.preferredHeight = Math.min(evidence.SplitView.maximumHeight, evidence.height + 24)
+                    Keys.onDownPressed: evidence.SplitView.preferredHeight = Math.max(evidence.SplitView.minimumHeight, evidence.height - 24)
+                    Rectangle { anchors.centerIn: parent; width: 36; height: 3; radius: 1.5; color: parent.activeFocus ? Theme.focus : Theme.muted }
+                }
+                Item {
+                    SplitView.fillHeight: true; SplitView.minimumHeight: 96
+                    Viewport {
+                        id: viewport; objectName: "viewport"; anchors.fill: parent; highlightedPiece: inspector.highlightedPiece
+                        toolMode: window.activeTool; keyboard: keyboard; toolSwitchPending: !!toolStrip.pending
+                        onImportRequested: importAction.trigger()
+                        onOpenRequested: openAction.trigger()
+                        onCreateRequested: createMenu.popup()
+                        onRulerRequested: window.runTool(() => viewport.openInspection("ruler"))
+                    }
+                }
+                EvidenceDrawer {
+                    id: evidence; objectName: "evidenceDrawer"; visible: window.evidenceOpen
+                    SplitView.preferredHeight: window.drawerHeight
+                    SplitView.minimumHeight: Math.min(130, viewportSplit.height * .4)
+                    SplitView.maximumHeight: Math.max(0, viewportSplit.height - 106)
+                    onClosed: window.closeEvidence()
                 }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: Math.min(160,window.drawerHeight); visible: window.activityOpen; color: Theme.panel; Activity { anchors.fill: parent; anchors.margins: 10 } }
             Rectangle { Layout.fillWidth: true; implicitHeight: window.drawerHeight; visible: window.issuesOpen; color: Theme.panel; Issues { anchors.fill: parent; anchors.margins: 10 } }
-            EvidenceDrawer {
-                id: evidence; Layout.fillWidth: true; Layout.preferredHeight: window.drawerHeight
-                visible: window.evidenceOpen; onClosed: window.closeEvidence()
-            }
         }
         Rectangle {
             id:inspectorPane

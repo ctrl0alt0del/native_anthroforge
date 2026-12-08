@@ -23,7 +23,7 @@ def driver(session, root, child):
     for target in (root, child):
         ref = dict(target=target, path=["transform", "scale"], component=0)
         session.command("driver.formula.add", driver=key, target=ref, expression="value")
-    session.wait(5)
+    session.wait(60)
     return key
 
 
@@ -46,6 +46,7 @@ def multi_owner(controller, curve):
     session = controller.session
     root = session.command("primitive.from_curves", curves=[curve], kind="BODY")
     child = session.command("primitive.create", kind="BODY", parent=root)
+    session.wait(60)
     settle(controller)
     key = driver(session, root, child)
     controller.refresh()
@@ -56,7 +57,7 @@ def multi_owner(controller, curve):
 def scope(controller, engine, curve):
     root, child, key = multi_owner(controller, curve)
     window, adapter = engine.rootObjects()[0], controller.shortcut_panel.editor.policies
-    find(window, "shortcutPolicies").setProperty("expanded", True)
+    find(window, "shortcutTopics").setProperty("index", 1)
     QTest.qWait(80)
     index = next(i for i, row in enumerate(adapter.scopeOptions) if row["id"] == root)
     activate(find(window, "shortcutAttachmentScope"), index)

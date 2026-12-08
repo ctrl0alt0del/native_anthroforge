@@ -21,16 +21,19 @@ Rectangle {
                 text: drawer.title
                 Layout.fillWidth: true; font.weight: Font.DemiBold; color: Theme.text; elide: Text.ElideMiddle
             }
-            UiButton { text: "Close"; flatStyle: true; onClicked: drawer.closed() }
+            ToolIcon { objectName: "closeEvidence"; glyph: "close"; text: "Close"; onClicked: drawer.closed() }
         }
         InspectionPane { id: inspection; objectName: "inspectionPane"; visible: drawer.report === "Selection"; Layout.fillWidth: true; Layout.fillHeight: true }
+        ShortcutInspection {
+            objectName: "shortcutInspection"; visible: drawer.report === "Shortcut" && !!drawer.shortcut.details.id
+            adapter: drawer.shortcut.inspectionView; Layout.fillWidth: true; Layout.fillHeight: true
+        }
         UiScrollView {
-            id: reports; visible: drawer.report !== "Selection"; Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth
+            id: reports; visible: drawer.report === "Fit" || drawer.report === "Skin"; Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth
             ColumnLayout {
                 width: reports.availableWidth
                 SkinReports { visible: drawer.report === "Skin"; reports: App.skinPanel.state.reports || ({}); expanded: true }
                 FitAccuracy { visible: drawer.report === "Fit" }
-                ShortcutInspection { objectName: "shortcutInspection"; visible: drawer.report === "Shortcut" && !!drawer.shortcut.details.id; expanded: true; adapter: drawer.shortcut.inspectionView }
             }
         }
     }

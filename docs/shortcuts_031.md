@@ -1,8 +1,7 @@
 # Inspecting shortcuts (0.3.1)
 
 Use the information/status button beside a shortcut, or **… → Inspect shortcut**.
-The existing editor opens with its value still editable. Selected SCP/VCP and All
-remain the only shortcut tabs. Expand the sections you need:
+In 0.4.9 the editor stays open while the resizable drawer shows one report at a time. The [workbench guide](workbench_properties.md#shortcut-attachments-and-inspection-in-049) describes the current controls.
 
 - **Affected anatomy:** direct targets and downstream outputs, searchable and paged.
   Locate navigates to the object or driving shortcut. Context objects remain read-only

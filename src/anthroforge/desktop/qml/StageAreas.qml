@@ -16,7 +16,7 @@ Pane {
     contentItem: RowLayout {
         spacing: 2
         Label {
-            text: ({"Guide":"Guide surface","Shortcuts":"Model controls","Skin":"Final skin"})[areas.page] || (areas.stage === "Skin" ? "Skin settings" : "Guide & controls")
+            text: ({"Guide":"Guide surface","Shortcuts":areas.width < 220 ? "Controls" : "Model controls","Skin":"Final skin"})[areas.page] || (areas.stage === "Skin" ? "Skin settings" : "Guide & controls")
             Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.leftMargin: Theme.compactGap; elide: Text.ElideRight
             color: Theme.text; font.weight: Font.DemiBold
         }

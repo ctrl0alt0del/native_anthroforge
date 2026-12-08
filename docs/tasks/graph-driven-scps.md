@@ -72,6 +72,25 @@ L5–L1 and hip bones):
    plane; node move/rotate/scale with local or FK rotation; identity and reserved fields for
    milestones 2–3.
 
+### Milestone 2 decisions (interview 2026-12-08, Q1–Q20)
+
+The [0.5.1 specification](../specification_051.md) holds them. In short:
+- **Kind and storage:** a new primitive kind `GRAPH`. The whole `.afgraph` content is embedded
+  as a project asset (Q1, Q2).
+- **Geometry:** the deformed simplified surface is baked once on add or replace, and evaluation
+  reads it like an imported mesh (Q3, Q14). Mirroring done in the editor is already in it (Q7).
+- **Entry points:** Import mesh accepts `.afgraph`, and the editor gets "Add to document" for
+  its current state, even unsaved. Either works as soon as a graph exists (Q4, Q15, Q18).
+- **Placement:** the source file's own coordinates (Q5). The parent comes from the document and
+  the 0.5.0 unmatched-parent queue is dropped (Q6). The name comes from the source (Q16).
+- **Otherwise like any SCP:** deformers and thickness are allowed, and document mirror instances
+  work unchanged (Q8, Q13).
+- **Updating a bone:** "Replace source" takes a new `.afgraph` through the existing replacement
+  flow (Q17).
+- **Moved to milestone 3:** editing a document graph SCP, applying back, exporting `.afgraph`,
+  the graph in the main viewport, and converting imported SCPs (Q9, Q10, Q12, Q19).
+- **Release:** 0.5.1 (Q11), with the acceptance run of specification §6 (Q20).
+
 ### Milestones (confirmed order, 2026-12-07)
 
 1. **SCP graph editor.** Input a mesh; output it as an SCP with a graph. The editor opens in its own
@@ -1242,10 +1261,8 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    steps after item 19, with the slide and junction steps in place of the rest drag. Item 20
    and the corrected message for version 1 files followed on `main` without a rebuild (the
    user's instruction), so `dist/0.5.0` is still the `050d046f` build.
-4. **Milestone 2, graph SCPs in the workspace:**
-   - a graph-driven SCP kind whose evaluated geometry is the graph-deformed surface
-   - creation from a milestone 1 result, and reopening the editor on an existing graph SCP
-   - existing surface attachments unchanged; mirror instances of graph SCPs (D2)
+4. **Milestone 2, graph SCPs in the document: specified 2026-12-08 as 0.5.1**
+   ([specification_051.md](../specification_051.md), interview Q1–Q20). In progress.
 5. **Milestone 3, graph attachment and removal of the other SCP kinds:**
    - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
    - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source

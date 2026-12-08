@@ -897,7 +897,8 @@ AnthroForge kept running with no window and held `dist/0.5.0` open, so a build i
 
 ### Milestone 2 implementation progress
 
-**Graph SCPs in the document: implemented 2026-12-08 on `codex/graph-driven-scps`, not released.**
+**Graph SCPs in the document: implemented 2026-12-08 on `codex/graph-driven-scps`; released as
+0.5.1 the same day.**
 - **Old approach:** a bone from the editor existed only as an `.afgraph` file. The document had
   no way to hold one, and Import mesh took only `.obj`, `.stl` and `.ply`.
 - **New approach:**
@@ -965,7 +966,7 @@ AnthroForge kept running with no window and held `dist/0.5.0` open, so a build i
   `ANTHROFORGE_ATTACHMENT_LIBRARY_DIR` at `dist/0.5.0/AnthroForge.dist/anthroforge/_runtime/bin`.
   The tool uses Qt's own file dialogs. Dismissing a native Windows dialog by script as soon as
   it opened crashed the next event loop pass, even for the unchanged import path.
-- **Not yet done:** the packaged-build pass of §6 and the 0.5.1 release (§7).
+- **Not yet done:** the packaged-build pass of §6.
 
 ### Prototype, which is the reference implementation
 
@@ -1334,9 +1335,10 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
    and the corrected message for version 1 files followed on `main` without a rebuild (the
    user's instruction), so `dist/0.5.0` is still the `050d046f` build.
 4. **Milestone 2, graph SCPs in the document: specified 2026-12-08 as 0.5.1**
-   ([specification_051.md](../specification_051.md), interview Q1–Q20). Implemented on the
-   branch and accepted in the source GUI (see "Milestone 2 implementation progress"). Next:
-   release 0.5.1 with the user's go-ahead, then the packaged-build acceptance pass.
+   ([specification_051.md](../specification_051.md), interview Q1–Q20). Implemented and
+   accepted in the source GUI (see "Milestone 2 implementation progress"). Released with the
+   user's go-ahead ("Yes, release 0.5.1"): squashed onto `main` and tagged `0.5.1`, then built
+   with Branch Builds Quick from main. Next: the packaged-build acceptance pass.
 5. **Milestone 3, graph attachment and removal of the other SCP kinds:**
    - `Attachment.parent_mode`/`child_mode` `GRAPH`; capture in the worker
    - `FrameRule.GRAPH` in `core/attachment_graph.py` and `operations.hpp`, with a graph-frame source

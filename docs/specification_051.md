@@ -1,7 +1,7 @@
 # AnthroForge 0.5.1 — Graph SCPs in the document
 
-**Status: confirmed product requirements for milestone 2; implemented 2026-12-08, not yet
-released.** Consolidated on
+**Status: confirmed product requirements for milestone 2; released 2026-12-08 as 0.5.1.**
+Consolidated on
 2026-12-08 from the milestone 2 interview (Q1–Q20). It builds on the
 [0.5.0 SCP graph editor](specification_050.md); design evidence and progress are in the
 [task record](tasks/graph-driven-scps.md).

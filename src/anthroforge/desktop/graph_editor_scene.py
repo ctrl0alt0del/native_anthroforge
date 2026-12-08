@@ -33,7 +33,7 @@ class View:
     plane: Plane | None = None  # A plane being dragged.
     controls: NDArray[Any] | None = None  # Control values being dragged.
     shaped: NDArray[Any] | None = None  # The surface for those values.
-    rest: tuple[int, NDArray[Any]] | None = None  # A control and its dragged rest point.
+    rest: tuple[int, NDArray[Any]] | None = None  # A handle and where it slides to.
 
 
 @dataclass

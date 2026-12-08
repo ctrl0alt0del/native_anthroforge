@@ -28,7 +28,7 @@ def engine():
 
 @pytest.fixture(scope="module")
 def document(engine, tmp_path_factory):
-    """Every stage filled: a mirrored graph with a rest move, shape edits and a rest surface."""
+    """Every stage filled: a mirrored graph with a slid handle, shape edits and a rest surface."""
     vertices, triangles = _bone(engine)
     path = tmp_path_factory.mktemp("source") / "bone.stl"
     _stl(path, vertices[triangles])
@@ -86,7 +86,7 @@ def test_a_preparation_file_has_no_later_stages(document):
 def test_newer_damaged_and_foreign_files_are_refused(document):
     data = codec.encode(document)
     with pytest.raises(ValueError, match="newer"):
-        codec.decode(_rewrite(data, lambda manifest: manifest.update(version=[2, 0])))
+        codec.decode(_rewrite(data, lambda manifest: manifest.update(version=[3, 0])))
     with pytest.raises(ValueError, match="graph SCP file"):
         codec.decode(_rewrite(data, lambda manifest: manifest.update(format="other")))
     with pytest.raises(ValueError, match="content hash"):
@@ -95,6 +95,23 @@ def test_newer_damaged_and_foreign_files_are_refused(document):
         codec.decode(_rewrite(data, lambda manifest: manifest.update(shape=manifest["graph"])))
     with pytest.raises(ValueError, match="plain file name"):
         codec.encode(replace(document, inputs=replace(document.inputs, file_name="../bone.stl")))
+
+
+def test_a_version_1_file_with_rest_moves_is_refused_and_one_without_opens(document):
+    data = codec.encode(document)
+    assert document.graph.rules.slides
+
+    def version_1(moves):
+        def change(manifest):
+            manifest["version"] = [1, 0]
+            del manifest["graph"]["rules"]["slides"]
+            manifest["graph"]["rules"]["moves"] = moves
+
+        return change
+
+    with pytest.raises(ValueError, match="rest moves from AnthroForge 0.5.0"):
+        codec.decode(_rewrite(data, version_1([[5, [0.1, 0.0, 0.0]]])))
+    assert codec.decode(_rewrite(data, version_1([]))).graph.rules.slides == ()
 
 
 def test_a_failed_save_keeps_the_previous_file(document, tmp_path):
@@ -130,7 +147,7 @@ def _graph(engine, working):
     twins, points = built.control_twins(), built.arrays["control_points"].reshape(-1, 3)
     control = int(np.flatnonzero(built.arrays["control_kind"] == 2)[0])
     move = (graph, 1.0, bone_graph.Rules(), PLANE, twins, control, points[control] + 0.1)
-    rules = mirroring.mirrored_rest_move(*move)
+    rules = mirroring.mirrored_slide(*move)
     built = graph.build(1.0, rules)
     state = scp.GraphState(raw, 1.0, rules, True, None, built.arrays, built.control_twins())
     return state, built

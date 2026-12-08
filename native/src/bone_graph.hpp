@@ -14,6 +14,9 @@ struct AfBoneGraphArrays;
 namespace af::bone_graph {
 using skeleton::Point;
 using Path=std::vector<int>; // Raw node ids.
+struct Edge { int a=-1,b=-1; double t=0; }; // A point on a raw graph edge, t from node a toward b.
+// A handle slid along its branch: the edge it sits on, and the edge of the even position it left.
+struct Slide { Edge at,home; };
 
 enum class Rank { Thickness=0, Surface=1 }; // Branch length over base thickness, or share of surface.
 
@@ -24,7 +27,7 @@ struct Rules {
     int smooth=6; // Polyline smoothing passes before resampling.
     double control_spacing=0.09; // Mid-branch handle spacing, fraction of the diagonal.
     std::unordered_set<int> protect,suppress,collapse; // Pinned, removed and merged raw nodes.
-    std::unordered_map<int,Point> moves; // Rest offsets of moved junction and interior raw nodes.
+    std::vector<Slide> slides; // Handles slid along their branches.
 };
 
 struct Node {
@@ -101,7 +104,7 @@ struct Skeleton {
     std::vector<int> control_twin; // Mirrored graphs: each control's twin, itself on the midline.
 };
 
-struct RestMove { int node=-1; Point offset{}; }; // A moved rest point, as stored in the rules.
+struct SlideResult { int replaced=-1; Slide slide; }; // The slide it replaces in the rules, or -1.
 
 Graph prepare(const skeleton::RawGraph& raw,const skeleton::Mesh& mesh);
 std::shared_ptr<const std::vector<double>> vertex_area(const skeleton::Mesh& mesh); // A third of each face.
@@ -113,11 +116,15 @@ Skeleton branches(const Graph& g,const Rules& rules);
 std::vector<double> cumulative(const std::vector<Point>& points); // Arc length at each point.
 std::vector<Point> sample_tangents(const std::vector<Point>& samples);
 Point sample_at(const Branch& b,double at); // Point at an arc length, between samples.
-// Moved rest points: each offset spreads along its branches as a smooth bump reaching to the
-// neighbouring controls; ends never move. Keys, samples, arcs, tangents and controls follow.
-void move_rest(Skeleton& s,const std::unordered_map<int,Point>& moves);
-// The rest move that puts a junction or mid-branch control at target, anchored to a raw node.
-RestMove rest_move(const Graph& prepared,double threshold,const Rules& rules,int control,const Point& target);
+// Slid handles (§5.2): each slide pins the handle whose even position is nearest its home edge at
+// its at edge, kept strictly between the neighbouring controls (margin apart); other handles keep
+// their even spacing. Slides whose edges are not on one branch at this detail level do nothing.
+void slide_handles(Skeleton& s,const std::vector<Slide>& slides,double margin);
+double slide_margin(const Graph& g,const Rules& rules); // A quarter of the sample spacing.
+// The slide that puts mid-branch handle control at the point of its branch nearest target, kept
+// between its neighbours; it replaces the slide already pinning that handle. Junctions and ends
+// do not slide.
+SlideResult slide(const Graph& prepared,double threshold,const Rules& rules,int control,const Point& target);
 // Graph mirroring (§5.3): the source side (side +1: along the normal) and the midline, with a
 // reflected twin for every source node. Far-side vertices go to the nearest remaining node.
 Graph mirrored(const Graph& prepared,const Mirror& mirror,int side);

@@ -56,24 +56,21 @@ def test_mirroring_drops_the_far_side_and_keeps_rules_valid(graph):
     assert np.all(owners >= 0) and np.all(graph.twins()[owners] >= 0)
 
 
-def test_rules_and_rest_moves_apply_to_both_twins(graph):
+def test_a_slide_applies_to_both_twins_and_keeps_midline_handles_on_the_plane(graph):
     built = graph.build(0.0)
     twins, kinds = built.control_twins(), built.arrays["control_kind"]
     points = built.arrays["control_points"].reshape(-1, 3)
-    control = int(np.flatnonzero((twins != np.arange(len(twins))) & (kinds != 0))[0])
-    target = points[control] + (0.0, 0.1, 0.2)
-    move = (graph, 0.0)
-    rules = mirroring.mirrored_rest_move(*move, bone_graph.Rules(), PLANE, twins, control, target)
-    moved = graph.build(0.0, rules)
-    moved_points = moved.arrays["control_points"].reshape(-1, 3)
-    assert np.allclose(moved_points[control], target, atol=1e-12)
-    reflected = mirroring.reflect_point(PLANE, target)
-    assert np.allclose(moved_points[twins[control]], reflected, atol=1e-12)
-    _assert_symmetric(moved)
-    midline = int(np.flatnonzero((twins == np.arange(len(twins))) & (kinds != 0))[0])
-    rules = mirroring.mirrored_rest_move(*move, rules, PLANE, twins, midline, points[midline] + 0.1)
-    midline_point = graph.build(0.0, rules).arrays["control_points"].reshape(-1, 3)[midline]
-    assert abs(midline_point[0]) < 1e-12
+    control = int(np.flatnonzero((twins != np.arange(len(twins))) & (kinds == 2))[0])
+    slide = (graph, 0.0, bone_graph.Rules(), PLANE, twins)
+    rules = mirroring.mirrored_slide(*slide, control, points[control] + (0.0, 0.1, 0.2))
+    slid = graph.build(0.0, rules).arrays["control_points"].reshape(-1, 3)
+    assert not np.allclose(slid[control], points[control])
+    assert np.allclose(slid[twins[control]], mirroring.reflect_point(PLANE, slid[control]))
+    _assert_symmetric(graph.build(0.0, rules))
+    midline = int(np.flatnonzero((twins == np.arange(len(twins))) & (kinds == 2))[0])
+    slide = (graph, 0.0, rules, PLANE, twins, midline, points[midline] + 0.1)
+    midline_point = graph.build(0.0, mirroring.mirrored_slide(*slide)).arrays["control_points"]
+    assert abs(midline_point.reshape(-1, 3)[midline][0]) < 1e-12
 
 
 def test_removing_one_branch_removes_its_twin(graph):

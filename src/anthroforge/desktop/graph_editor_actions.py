@@ -105,8 +105,8 @@ def merge(session: Session, state: EditorState, args: dict[str, Any]) -> EditorS
     return graph_stage.merge_branch(session, state, int(args["branch"]))
 
 
-def move_rest(session: Session, state: EditorState, args: dict[str, Any]) -> EditorState:
-    return graph_stage.move_rest(session, state, int(args["control"]), args["target"])
+def slide_handle(session: Session, state: EditorState, args: dict[str, Any]) -> EditorState:
+    return graph_stage.slide_handle(session, state, int(args["control"]), args["target"])
 
 
 def graph_mirroring(session: Session, state: EditorState, args: dict[str, Any]) -> EditorState:
@@ -143,7 +143,7 @@ ACTIONS = {
     "delete": Action(delete, graph_resets),
     "restore": Action(restore, graph_resets),
     "merge": Action(merge, graph_resets),
-    "moveRest": Action(move_rest, graph_resets),
+    "slideHandle": Action(slide_handle, graph_resets),
     "graphMirroring": Action(graph_mirroring, mirroring_resets, slow=True),
     "controls": Action(controls, no_resets),
     "rotationMode": Action(rotation_mode, no_resets),

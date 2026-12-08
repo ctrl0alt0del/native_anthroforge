@@ -96,7 +96,7 @@ def graph(state: EditorState, view: View, pruned: int) -> dict[str, Any]:
         canMirror=document.preparation.mirror is not None,
         **_counts(state.built.arrays),
         pruned=pruned,
-        moves=len(document.graph.rules.moves),
+        slides=len(document.graph.rules.slides),
         selection=_graph_selection(state, view),
     )
 
@@ -114,7 +114,7 @@ def _graph_selection(state: EditorState, view: View) -> dict[str, Any] | None:
     arrays = state.built.arrays
     if kind == "control":
         label = KINDS[int(arrays["control_kind"][index])]
-        return dict(kind=kind, index=index, label=label, movable=label != "Graph end")
+        return dict(kind=kind, index=index, label=label, movable=label == "Handle")
     if kind == "branch":
         leaf = int(arrays["branch_kind"][index]) == 0
         label = "End branch" if leaf else "Branch between junctions"

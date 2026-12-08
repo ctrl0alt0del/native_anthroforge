@@ -17,7 +17,7 @@ def engine():
 
 @pytest.fixture(scope="module")
 def saved(engine):
-    """A mirrored graph with a mirrored rest move, as a file stores it, and its mesh."""
+    """A mirrored graph with a mirrored slide, as a file stores it, and its mesh."""
     vertices, triangles = _bone(engine)
     raw = skeleton.extract(engine, vertices, triangles)
     prepared = bone_graph.PreparedGraph(engine, raw, vertices, triangles)
@@ -26,7 +26,7 @@ def saved(engine):
     twins, points = built.control_twins(), built.arrays["control_points"].reshape(-1, 3)
     control = int(np.flatnonzero(built.arrays["control_kind"] == 2)[0])
     move = (graph, 0.0, bone_graph.Rules(), PLANE, twins, control, points[control] + 0.1)
-    built = graph.build(0.0, mirroring.mirrored_rest_move(*move))
+    built = graph.build(0.0, mirroring.mirrored_slide(*move))
     return built, (vertices, triangles)
 
 

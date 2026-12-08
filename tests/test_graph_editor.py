@@ -132,7 +132,7 @@ def test_mirrored_editing_stays_symmetric(mirrored):
     session, state = mirrored
     control, points = _paired_handle(state), state.document.graph.built["control_points"]
     points = points.reshape(-1, 3)
-    moved = graph_ops.move_rest(session, state, control, points[control] + (0.0, 0.1, 0.1))
+    moved = graph_ops.slide_handle(session, state, control, points[control] + (0.0, 0.1, 0.1))
     moved_points = moved.document.graph.built["control_points"].reshape(-1, 3)
     reflected = mirroring.reflect_point(PLANE, moved_points[control])
     assert np.allclose(moved_points[moved.document.graph.twins[control]], reflected, atol=1e-12)

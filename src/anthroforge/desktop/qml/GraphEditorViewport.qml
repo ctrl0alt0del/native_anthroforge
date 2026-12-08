@@ -36,7 +36,6 @@ Item {
         const d = camera.mapDirectionToScene(Qt.vector3d((x - width / 2) * f, (height / 2 - y) * f, -1));
         return {origin: [o.x, -o.z, o.y], direction: [d.x, -d.z, d.y]};
     }
-    function forward() { const d = camera.mapDirectionToScene(Qt.vector3d(0, 0, -1)); return [d.x, -d.z, d.y]; }
     function projectPoint(x, y, z) {
         const p = camera.mapPositionFromScene(Qt.vector3d(x, z, -y));
         const magnification = height / (2 * Math.max(camera.clipNear, -p.z) * Math.tan(camera.fieldOfView * Math.PI / 360));
@@ -133,7 +132,7 @@ Item {
             const dx = mouse.x - last.x, dy = mouse.y - last.y;
             if (!moved && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < Qt.styleHints.startDragDistance) return;
             moved = true; last = Qt.point(mouse.x, mouse.y);
-            if (restArmed) { restDragging = true; const ray = viewport.worldRay(mouse.x, mouse.y); viewport.service.gesture.dragRest(ray.origin, ray.direction, viewport.forward()); return; }
+            if (restArmed) { restDragging = true; const ray = viewport.worldRay(mouse.x, mouse.y); viewport.service.gesture.dragRest(ray.origin, ray.direction); return; }
             if (mouse.buttons & Qt.MiddleButton || (mouse.modifiers & Qt.ShiftModifier)) viewport.pan(dx, dy); else viewport.orbit(dx, dy);
         }
         onReleased: mouse => {

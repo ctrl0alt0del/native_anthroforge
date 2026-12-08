@@ -21,7 +21,8 @@ from .graph_preparation import ImportSettings, Mirror, SourceIdentity
 from .graph_shape import RestSurface, SurfaceSettings
 
 FORMAT = "anthroforge-graph-scp"
-VERSION = (1, 0)  # Major, minor: readers reject a later major version.
+VERSION = (2, 0)  # Major, minor: readers reject a later major version.
+# Version 2 (0.5.1): handles slide along their branches; version 1 stored free rest moves.
 LOCAL, FK = "local", "fk"  # Rotation modes (§6.1).
 
 
@@ -73,7 +74,7 @@ class PreparationState:
 class GraphState:
     raw: RawGraph
     threshold: float  # Detail level.
-    rules: Rules  # Restore, delete and merge rules and moved rest points.
+    rules: Rules  # Restore, delete and merge rules and slid handles.
     mirrored: bool
     fk_root: int | None  # None: the automatic root.
     built: dict[str, NDArray[Any]]  # BuiltGraph.arrays.

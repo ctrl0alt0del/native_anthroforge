@@ -4190,6 +4190,29 @@ unchanged; the result is delivered as a separate extended project.
 See [the correction and release evidence](tasks/mmp-target-stop-045.md) for reproducibility,
 baseline failures, packaging scope and delivery status.
 
+## CH-104 — Graph SCP skinning follows each point's anchor; handles slide (2026-12-08)
+
+- **Inventory:** graph SCP editor (0.5.0, [specification](specification_050.md) §5.2 and §6.2),
+  `native/src/bone_skin_deform.cpp` and `native/src/bone_graph_slide.cpp`.
+- **Observed problem:** in Shape, a control moved far from its rest place left the surface
+  behind and could end up outside it. The prototype behaves the same: the port was exact for
+  lone moves. Skinning blended each sample's *shift* with Gaussian weights, so a point between
+  a moved control and still ones moved only a weighted fraction of its anchor's shift.
+- **Change (skinning):** a point keeps its offset from its own anchor (the branch point at its
+  anchor arc), turned and scaled by the blended sample frames, and moves exactly with the
+  anchor's Hermite-interpolated displacement: x′ = a′ + Σ wₖ · carryₖ(x − a). Rest
+  reproduction, weights, frames and the Hermite slopes are unchanged.
+- **Change (Graph stage):** 0.5.0's free rest moves are replaced by slides: a handle moves only
+  along its branch, stored on raw graph edges; junctions and ends stay. File version 2.
+- **Evidence:** lone moves along node-frame axes by 20% of the diagonal on six inventory bones
+  (1,500-face surface): nodes ending outside fell from 58–81% to 40–62%, and the mean gap
+  roughly halved. A capsule handle moved twice its radius stays inside with its section
+  following by more than 85%.
+- **Alternatives and limits:** anchor shift without the frame carry overshot; anchoring to keys
+  left scapula control 13 moving no surface; blending other branches' anchors gave no benefit.
+  Coarse surfaces still tent under extreme moves, and controls with no surface within 3σ move
+  nothing. See [the task record](tasks/graph-driven-scps.md), items 18 and 19.
+
 # Multiple guide attachment frames (0.4.6 follow-up)
 
 New guide captures retain one frame per contributing physical SCP instead of choosing

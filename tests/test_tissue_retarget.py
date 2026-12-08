@@ -100,7 +100,7 @@ def assert_no_rebuild(session, target, existing):
 
 def final_anchor(session, target, role="TISSUE_FINAL"):
     point = session.command("construction.point.create", position=[0, 0.2, 0.1])
-    result = session.command("anchor.create", source=point, parent=target, role=role)
+    result = session.command("construction.point.attach", source=point, parent=target, role=role)
     session.wait(5)
     return result["object_id"]
 

@@ -24,7 +24,7 @@ from anthroforge.application import graph_editor  # noqa: E402
 from anthroforge.application import graph_editor_preparation as preparation  # noqa: E402
 from anthroforge.native.mesh import GeometryEngine  # noqa: E402
 
-OUTPUT = ROOT / "tests" / "data" / "graphs"
+OUTPUTS = (ROOT / "tests" / "data" / "graphs", ROOT / "examples" / "graphs")
 SPACING = 0.2
 NAMESPACE = uuid.UUID("6f1d8a52-3c4e-4f0b-9a7e-2b5d0c9e7a11")
 Segment = tuple[tuple[float, float, float], tuple[float, float, float], float]
@@ -91,16 +91,20 @@ def build(engine: GeometryEngine, name: str, folder: Path) -> graph_editor.Edito
     return replace(state, document=replace(state.document, identity=identity))
 
 
+def publish(state: graph_editor.EditorState, name: str) -> None:
+    controls = len(state.document.graph.built["control_kind"])
+    for folder in OUTPUTS:
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / f"{name}.afgraph"
+        graph_editor.save(state, target)
+        print(f"{target.relative_to(ROOT)}: {controls} controls, {target.stat().st_size} bytes")
+
+
 def main() -> None:
-    OUTPUT.mkdir(parents=True, exist_ok=True)
     engine = GeometryEngine()
     with tempfile.TemporaryDirectory() as folder:
         for name in SHAPES:
-            state = build(engine, name, Path(folder))
-            target = OUTPUT / f"{name}.afgraph"
-            graph_editor.save(state, target)
-            controls = len(state.document.graph.built["control_kind"])
-            print(f"{target.relative_to(ROOT)}: {controls} controls, {target.stat().st_size} bytes")
+            publish(build(engine, name, Path(folder)), name)
 
 
 if __name__ == "__main__":

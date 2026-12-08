@@ -21,6 +21,12 @@ def test_committed_fixture_matches_a_fresh_build(name, tmp_path):
 
 
 @pytest.mark.parametrize("name", NAMES)
+def test_shipped_example_matches_the_test_fixture(name):
+    shipped = make_graph_fixtures.OUTPUTS[1] / f"{name}.afgraph"
+    assert shipped.read_bytes() == graph_path(name).read_bytes()
+
+
+@pytest.mark.parametrize("name", NAMES)
 def test_fixture_becomes_a_ready_graph_scp_under_its_parent(session, name):
     root = add_graph(session, "capsule", label="Root")
     child = add_graph(session, name, parent=root)

@@ -3,7 +3,6 @@
 import numpy as np
 import pytest
 
-from anthroforge.core.fibers import Fiber
 from tests import routed_surface_scene as scene
 from tests.test_fiber_creation import path
 from tests.test_tissue_workflow import roundtrip
@@ -27,9 +26,9 @@ def fiber_on_target(session, target, role):
     session.wait()
     points = session.document.object(source).points
     bindings = [dict(point=p.id, target=target, role=role) for p in (points[0], points[-1])]
-    session.command("fiber.create", curve=source, bindings=bindings)
+    session.command("construction.curve.attach", curve=source, bindings=bindings)
     session.wait()
-    return next(o for o in reversed(session.document.objects) if isinstance(o, Fiber))
+    return session.document.object(source)
 
 
 @pytest.mark.parametrize("role", ["TISSUE_BASE", "TISSUE_FINAL"])

@@ -1352,6 +1352,55 @@ Decisions that belong to milestone 3 design, not to this refactoring:
     per operation until SCP surface attachment is deleted (D3).
   - Guides and catalogue regions are not listed in the assessment yet (D5).
 
+**Stage A, fixtures and the already-broken calls (2026-12-08).**
+
+- **Fixtures (item 1).**
+  - `tools/make_graph_fixtures.py` meshes a capsule, a rounded box and a branched Y by
+    marching cubes and runs the editor pipeline (prepare, MCS, default shape).
+  - It writes identical copies to `tests/data/graphs` and `examples/graphs`;
+    `package_release` ships `examples`. The identity uuid is derived from the fixture name,
+    so rebuilds are byte-identical.
+  - `tests/graph_fixtures.add_graph(session, name, parent, label)` imports a fixture and
+    waits for its geometry.
+  - `tests/test_graph_fixtures.py` (10 tests) checks three things: a fresh build equals the
+    committed file, the shipped copy equals the test copy, and each fixture becomes a ready
+    graph SCP under its parent.
+- **Old calls (item 3).**
+  - **Old approach.** `anchor.create(source, parent, role)` and
+    `fiber.create(curve, bindings[, name])` lost those arguments when Anchors and Fibers
+    became guide-only. Their callers raised before doing anything (for example the examples:
+    "create() got an unexpected keyword argument 'bindings'").
+  - **New approach.**
+    - A point bound to a parent with a role becomes `construction.point.attach`.
+    - A curve with bindings becomes `construction.curve.attach`. It converts the curve in
+      place and keeps its id, so callers now use the source id and no longer delete the
+      source. That would delete the result. Names are set with `object.rename`.
+    - An Anchor on a bone used as a tissue source becomes a guided point plus
+      `anchor.create(source)`. This applies to four tools.
+  - **Rationale.** The plan said "guide paths". But these callers test attachment to a tissue
+    or SCP with a role, which the construction attach commands still provide. Guide paths
+    would test different features. AttachedPoint and AttachedCurve are deleted or moved in
+    D5, where these tests are revisited.
+  - **Deleted:** nothing.
+  - **Evidence.**
+    - The 7 affected test modules ran with a local mock skin builder (source runs have no AVBD
+      runtime), against a clean HEAD checkout. Default run: 10 failed and 11 passed at HEAD;
+      6 failed and 15 passed with the port. Routed run: 10 failed at HEAD; 9 with the port.
+      No test fails that passed before.
+    - The 15 still failing also fail at HEAD:
+      - 11 raise "VCP construction requires an Anchor, Fiber or Membrane". Their scene's
+        tissue source is an AttachedPoint (`test_anchor_operations.scene`) or a surface
+        lofted from AttachedCurves.
+      - 4 have stale frame or message expectations.
+
+      They wait for D5.
+    - `examples/construction.json` and `examples/mirroring.json` now run from source through
+      `authoring.batch` with no failed operation. At HEAD both exit 1 on the removed
+      arguments.
+    - The ported tools pass lint. The GUI acceptance and portable tools were not run: they
+      need guides, which need the AVBD runtime.
+- **Limits.** Item 2 (moving fixture-geometry tests to `add_graph`) is next.
+
 ### Prototype, which is the reference implementation
 
 Location: `E:\development\anthroforge\build\bone-graph-editor\`. **It is gitignored and on no

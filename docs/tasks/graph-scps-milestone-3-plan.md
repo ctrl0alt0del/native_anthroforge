@@ -108,6 +108,11 @@ The order is 0 → A → A2 → (B, C) → D → E → F. Every step is its own 
      `skin_foundation_acceptance.py:127`, `skull_construction_fixture.py:38`,
      `solver_routing_acceptance.py:88`, `experiments/routed_sampling/scene.py`.
    - **Examples:** `examples/construction.json:15-23`, `examples/mirroring.json:11`.
+- **Done 2026-12-08: items 1 and 3.** The fixtures are committed in both folders, and the
+  old calls are ported, with nothing deleted. Item 3 used the construction attach commands,
+  not the guide paths, because the callers test attachment to a parent with a role (see the
+  task record, "Stage A"). 15 tests in those modules still fail as they did before, and wait
+  for D5. Item 2 is next.
 
 **Rejected (Q10): a per-kind behaviour registry before deletion.** It would live only a few
 weeks before collapsing into the graph SCP's module. The coupling map in the task record

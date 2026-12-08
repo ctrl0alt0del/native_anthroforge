@@ -8,7 +8,7 @@
   {"id":"instances","operation":"mirror.list","arguments":{"source":"$bone.entity_id"}},
   {"operation":"mirror.inspect","arguments":{"target":"$instances.0.id"}},
   {"id":"point","operation":"construction.point.create","arguments":{"name":"Placement witness","position":[-0.7,0,0]}},
-  {"operation":"anchor.create","arguments":{"source":"$point","parent":"$instances.0.id"}},
+  {"operation":"construction.point.attach","arguments":{"source":"$point","parent":"$instances.0.id"}},
   {"operation":"wait"},
   {"id":"half","operation":"curve.create","arguments":{"name":"Editable half","engine":"POLYLINE","points":[{"position":[0,-0.4,0.3]},{"position":[0.3,0,0.3]},{"position":[0,0.4,0.3]}]}},
   {"operation":"wait"},

@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-from anthroforge.core.fibers import Fiber
 from anthroforge.core.surfaces import Surface
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -38,12 +37,9 @@ def bind(session, parents, key):
         dict(point=p.id, target=t)
         for p, t in zip(session.document.object(key).points, parents, strict=True)
     ]
-    session.command("fiber.create", curve=key, bindings=bindings)
+    session.command("construction.curve.attach", curve=key, bindings=bindings)
     session.wait()
-    result = next(o.id for o in reversed(session.document.objects) if isinstance(o, Fiber))
-    session.command("object.delete", target=key)
-    session.wait()
-    return result
+    return key
 
 
 def surface(session, fibers, exact):
@@ -54,7 +50,8 @@ def surface(session, fibers, exact):
 
 def attachment(session, tissue, role):
     point = session.command("construction.point.create", position=[-0.6, 0, 0.25])
-    key = session.command("anchor.create", source=point, parent=tissue, role=role)["object_id"]
+    attached = dict(source=point, parent=tissue, role=role)
+    key = session.command("construction.point.attach", **attached)["object_id"]
     session.wait()
     return key
 

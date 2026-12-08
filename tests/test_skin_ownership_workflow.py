@@ -45,9 +45,8 @@ def test_mirrored_tissue_supports_use_physical_contributors_and_central_scp(sess
 def test_tissue_final_attachment_cannot_supply_a_new_guided_vcp_base(session):
     bone, _, tissue = assembly(session)
     point = session.command("construction.point.create", position=[0, 0, 0.1])
-    anchor = session.command("anchor.create", source=point, parent=tissue, role="TISSUE_FINAL")[
-        "object_id"
-    ]
+    attached = dict(source=point, parent=tissue, role="TISSUE_FINAL")
+    anchor = session.command("construction.point.attach", **attached)["object_id"]
     session.wait()
     before = session.document
     with pytest.raises(ValueError, match="guided point"):

@@ -18,9 +18,8 @@ def bound_to_second_side(session):
     triangle = mesh.array(0)[mesh.array(3)[side_triangle(mesh, 2)]]
     position = triangle.mean(axis=0).tolist()
     point = session.command("construction.point.create", position=position)
-    anchor = session.command("anchor.create", source=point, parent=target, role="TISSUE_FINAL")[
-        "object_id"
-    ]
+    attached = dict(source=point, parent=target, role="TISSUE_FINAL")
+    anchor = session.command("construction.point.attach", **attached)["object_id"]
     session.wait()
     return target, session.document.object(anchor)
 
@@ -64,7 +63,7 @@ def test_radial_material_keeps_angular_identity_instead_of_source_point_only(ses
     target = session.command("tissue.create", source=source.id, preset="CUSTOM")
     session.wait()
     point = session.command("construction.point.create", position=[0.03, 0, 0.7])
-    key = session.command("anchor.create", source=point, parent=target)["object_id"]
+    key = session.command("construction.point.attach", source=point, parent=target)["object_id"]
     session.wait()
     binding = session.document.object(key).binding
     session.command("tissue.inflation", target=target, changes=dict(amount=0.08))

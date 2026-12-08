@@ -13,10 +13,10 @@ from anthroforge.desktop.runtime import native_runtime
 
 
 def radial(session):
-    bone = session.command("import", path="examples/primitives/cube.obj", units=1.0)["entity_id"]
+    session.command("import", path="examples/primitives/cube.obj", units=1.0)
     session.wait()
-    point = session.command("construction.point.create", position=[0, 0, 2])
-    anchor = session.command("anchor.create", source=point, parent=bone)["object_id"]
+    point = session.command("construction.point.create", position=[0, 0, 2], guided=True)
+    anchor = session.command("anchor.create", source=point)["object_id"]
     session.wait()
     tissue = session.command("tissue.create", source=anchor, preset="CUSTOM")
     session.command("tissue.inflation", target=tissue, changes=dict(amount=0.3))

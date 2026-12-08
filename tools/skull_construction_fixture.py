@@ -3,8 +3,6 @@
 import json
 from pathlib import Path
 
-from anthroforge.core.fibers import Fiber
-
 FIXTURE = Path("tests/fixtures/routing/skull.json")
 
 
@@ -35,11 +33,11 @@ def fiber(session, case, targets):
         dict(point=p.id, target=targets[owner - 1])
         for p, owner in zip(session.document.object(source).points, case["owners"], strict=True)
     ]
-    session.command("fiber.create", curve=source, bindings=bindings, name=case["name"])
+    session.command("construction.curve.attach", curve=source, bindings=bindings)
     session.wait(15)
-    item = next(o for o in reversed(session.document.objects) if isinstance(o, Fiber))
+    item = session.document.object(source)
+    session.command("object.rename", target=item.id, name=case["name"])
     convert(session, item, targets)
-    session.command("object.delete", target=source)
     return item.id
 
 

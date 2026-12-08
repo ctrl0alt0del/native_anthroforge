@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 from anthroforge.application.resources import referenced
-from anthroforge.core.fibers import Fiber
 from anthroforge.core.results import Port
 from tests.test_fiber_creation import path
 from tests.test_fiber_editing import edited_point
@@ -21,9 +20,9 @@ def fiber_on_tissue(session, role="TISSUE_FINAL"):
     session.wait()
     points = session.document.object(curve).points
     bindings = [dict(point=p.id, target=tissue, role=role) for p in (points[0], points[-1])]
-    session.command("fiber.create", curve=curve, bindings=bindings)
+    session.command("construction.curve.attach", curve=curve, bindings=bindings)
     session.wait()
-    item = next(o for o in reversed(session.document.objects) if isinstance(o, Fiber))
+    item = session.document.object(curve)
     assert all(b.target == tissue for b in item.bindings), session.scheduler.errors
     return tissue, item
 

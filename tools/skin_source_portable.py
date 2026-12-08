@@ -13,8 +13,8 @@ def creation(executable):
     return [
         request("import", "bone", path=cube, units=1),
         request("wait"),
-        request("construction.point.create", "point", position=[0, 0, 1.2]),
-        request("anchor.create", "anchor", source="$point", parent="$bone.entity_id"),
+        request("construction.point.create", "point", position=[0, 0, 1.2], guided=True),
+        request("anchor.create", "anchor", source="$point"),
         request("wait"),
         request("tissue.create", "tissue", source="$anchor.object_id", preset="CLOSED_BULK"),
         request("tissue.inflation", target="$tissue", changes=dict(amount=0.3)),

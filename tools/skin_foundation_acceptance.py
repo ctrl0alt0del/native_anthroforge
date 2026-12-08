@@ -15,7 +15,6 @@ from ui_acceptance import click, find
 
 from anthroforge.application import skin_builder_configuration
 from anthroforge.application.skin_operations import settings_for
-from anthroforge.core.fibers import Fiber
 from anthroforge.desktop import app, runtime
 from anthroforge.desktop.app import create_engine
 from anthroforge.desktop.controller import Controller
@@ -124,9 +123,9 @@ def create_fiber(session):
     curve = session.command("curve.create", points=points)
     session.wait()
     bindings = [dict(point=p.id, target=target) for p in session.document.object(curve).points]
-    session.command("fiber.create", curve=curve, bindings=bindings)
+    session.command("construction.curve.attach", curve=curve, bindings=bindings)
     session.wait()
-    return next(item for item in session.document.objects if isinstance(item, Fiber))
+    return session.document.object(curve)
 
 
 def exercise(application):

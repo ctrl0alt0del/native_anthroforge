@@ -19,7 +19,6 @@ from shiboken6 import delete
 from ui_acceptance import find
 from ui_polish_acceptance import descendants
 
-from anthroforge.core.fibers import Fiber
 from anthroforge.core.routing_obstacles import targets as routing_targets
 from anthroforge.desktop.app import create_engine
 from anthroforge.desktop.controller import Controller
@@ -85,9 +84,9 @@ def capture(window):
 def verify_automatic(controller, window, source, target):
     curve = controller.session.document.object(source)
     bindings = [dict(point=p.id, target=target) for p in (curve.points[0], curve.points[-1])]
-    controller.run("fiber.create", dict(curve=source, bindings=bindings))
+    controller.run("construction.curve.attach", dict(curve=source, bindings=bindings))
     settle(controller)
-    fiber = next(o for o in controller.session.document.objects if isinstance(o, Fiber))
+    fiber = controller.session.document.object(source)
     controller.selection_view.select(fiber.id)
     settle(controller)
     binding_row(window, target)

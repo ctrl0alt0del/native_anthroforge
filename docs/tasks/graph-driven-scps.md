@@ -1136,9 +1136,13 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 ## Next actions and blockers
 
 1. **Done 2026-12-07:** the user approved [specification_050.md](../specification_050.md).
-2. **Milestone 1, SCP graph editor:** implementation and GUI acceptance done (items 1–17).
-   Remaining: the portable 0.5.0 build in `dist/0.5.0`, and the merge to `main` as 0.5.0, which
-   waits for the user's go-ahead.
+2. **Milestone 1, SCP graph editor: released 2026-12-08** (items 1–17).
+   - Squashed onto `main` as `7c5c0ccd` and tagged `0.5.0`, with the user's go-ahead.
+   - Branch Builds Quick from main installed `dist/0.5.0/AnthroForge.dist` and
+     `dist/AnthroForge-0.5.0-source.zip`. The portable smoke test opens the graph editor panel
+     with no warnings.
+   - The Quick build needs `AF_CUDA_ROOT` set when the main project folder has no CUDA toolkit
+     in `.tools`. This machine's toolkit is in the guided-surface-update-plan worktree.
 3. **Milestone 2, graph SCPs in the workspace:**
    - a graph-driven SCP kind whose evaluated geometry is the graph-deformed surface
    - creation from a milestone 1 result, and reopening the editor on an existing graph SCP

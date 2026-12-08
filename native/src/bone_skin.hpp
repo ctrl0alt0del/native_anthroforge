@@ -1,6 +1,7 @@
 #pragma once
 // Graph skinning of a graph SCP surface: each point is anchored at the nearest point of its home
-// branch and blended over skeleton samples by Gaussian weights of graph-geodesic distance. Controls
+// branch and follows the deformed centreline there; the turns and section scales applied to its
+// offset from the anchor blend over skeleton samples by Gaussian weights of graph-geodesic distance. Controls
 // carry displacement, rotation and cross-section scales, interpolated along branches with
 // smoothstep; displacement adds finite-difference slopes (cubic Hermite), so linear motion stays
 // linear. Frames use the minimal rotation of the rest tangent (no twist). Ported from the 0.5.0
@@ -49,7 +50,16 @@ void cross_sections(const bone_graph::Skeleton& s,const std::vector<double>& poi
 // points: packed XYZ; source: the working-mesh vertex nearest each point (owner lookup).
 Binding bind(const bone_graph::Skeleton& s,const std::vector<double>& points,const std::vector<int>& source,double blend);
 std::vector<Frame> frames(const bone_graph::Skeleton& s,const std::vector<ControlValue>& controls);
-void deform(const std::vector<Frame>& frames,const Binding& binding,const std::vector<double>& points,double* output);
+// A point's anchor on its home branch, at rest and deformed by the control displacement
+// interpolated there.
+struct Anchor { Point rest{},current{}; };
+std::vector<Anchor> anchors(const bone_graph::Skeleton& s,const std::vector<ControlValue>& values,const Binding& binding);
+// Each point follows its anchor exactly; its offset from the anchor is scaled and turned by the
+// frames of the samples near it, blended by the binding weights. The displacement is already
+// smooth along a branch, so the surface at a control moves with it however far the control goes,
+// and bends turn the surface about the centreline instead of swinging it about distant samples.
+void deform(const std::vector<Frame>& frames,const Binding& binding,const std::vector<double>& points,
+    const std::vector<Anchor>& anchors,double* output);
 
 // FK root: the control whose farthest control along the graph is nearest; ties go to the control
 // carrying more surface, then to the lower id.

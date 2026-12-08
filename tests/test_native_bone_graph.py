@@ -82,6 +82,27 @@ def test_uniform_displacement_translates_and_scale_widens(built):
     assert np.all((ratio > 1.8) & (ratio < 2.2))
 
 
+def test_the_surface_follows_a_control_however_far_it_moves(built):
+    """Each point shifts with its own anchor, so the section at a moved handle moves with it and
+    the handle stays inside the surface when moved twice the radius away (the old blended shift
+    left it outside)."""
+    _, graph, vertices = built
+    binding = bone_skin.Binding(graph, vertices, np.arange(len(vertices)))
+    branch, arc = binding.anchors()
+    kinds, points = graph.arrays["control_kind"], graph.arrays["control_points"]
+    handle = int(np.flatnonzero(kinds == 2)[len(np.flatnonzero(kinds == 2)) // 2])
+    at = graph.arrays["control_arc"][list(graph.arrays["control_ids"]).index(handle)]
+    section = np.abs(arc - at) <= np.abs(arc - at).min() + 1e-6
+    for move in (np.array([3.0, 0.0, 0.0]), np.array([0.0, 2.5, 1.0])):
+        controls = _controls(graph)
+        controls[handle, :3] = move
+        moved = binding.deform(controls)
+        shift = moved[section].mean(axis=0) - vertices[section].mean(axis=0)
+        assert shift @ move / (move @ move) > 0.85
+        triangles = capsule(height=HEIGHT)[1]
+        assert _winding(points[handle] + move, moved, triangles) > 0.5
+
+
 def test_skinning_is_deterministic_and_validated(built):
     _, graph, vertices = built
     before = vertices.copy()
@@ -224,6 +245,15 @@ def test_moved_junction_carries_its_branch_ends_and_ends_are_fixed(ring, built):
     capsule_prepared, capsule_graph, _ = built
     with pytest.raises(ValueError, match="ends cannot be moved"):
         capsule_prepared.move_rest(3.0, bone_graph.DEFAULT_RULES, 0, (0.0, 0.0, 0.0))
+
+
+def _winding(point, vertices, triangles):
+    a, b, c = (vertices[triangles[:, i]] - point for i in range(3))
+    la, lb, lc = (np.linalg.norm(x, axis=1) for x in (a, b, c))
+    det = np.einsum("ij,ij->i", a, np.cross(b, c))
+    dots = np.einsum("ij,ij->i", a, b) * lc + np.einsum("ij,ij->i", b, c) * la
+    den = la * lb * lc + dots + np.einsum("ij,ij->i", c, a) * lb
+    return np.arctan2(det, den).sum() / (2 * np.pi)
 
 
 def _rotation_x(angle):

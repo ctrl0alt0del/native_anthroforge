@@ -89,8 +89,13 @@ public:
         const ControlValue& v0=values[c0];
         const ControlValue& v1=values[c1];
         const double scale=v0.scale*(1-w.u)+v1.scale*w.u; // The prototype's order.
-        return {hermite(v0.displacement,v1.displacement,slopes[w.lo],slopes[w.hi],w),slerp(spins[c0],spins[c1],w.u),
+        return {displacement(b,slopes,w),slerp(spins[c0],spins[c1],w.u),
             scale*mix(v0.width,v1.width,w.u),scale*mix(v0.thickness,v1.thickness,w.u)};
+    }
+    Point displacement(const Branch& b,const std::vector<Point>& slopes,const Span& w) const {
+        const ControlValue& v0=values[size_t(b.controls[w.lo].second)];
+        const ControlValue& v1=values[size_t(b.controls[w.hi].second)];
+        return hermite(v0.displacement,v1.displacement,slopes[w.lo],slopes[w.hi],w);
     }
 private:
     const std::vector<ControlValue>& values;
@@ -112,14 +117,13 @@ void branch_frames(const Branch& b,const Controls& controls,std::vector<Frame>& 
     }
 }
 
-Point carry(const Frame& f,const Point& axis,const Point& x) { // Scale in the rest frame, then turn.
-    const Point v=sub(x,f.rest);
+// The offset v of a point from its anchor, scaled in a sample's rest frame and turned by its rotation.
+Point carry(const Frame& f,const Point& axis,const Point& v) {
     const double along=dot(v,f.tangent);
     const Point radial=sub(v,mul(f.tangent,along));
     const Point section=add(mul(radial,f.thickness),mul(axis,dot(radial,axis)*(f.width-f.thickness)));
     const Point scaled=add(section,mul(f.tangent,along));
-    const Point rotated{dot(f.rotation[0],scaled),dot(f.rotation[1],scaled),dot(f.rotation[2],scaled)};
-    return add(f.current,rotated);
+    return {dot(f.rotation[0],scaled),dot(f.rotation[1],scaled),dot(f.rotation[2],scaled)};
 }
 
 void check(const ControlValue& v) {
@@ -158,13 +162,30 @@ std::vector<Frame> frames(const bone_graph::Skeleton& s,const std::vector<Contro
     return out;
 }
 
-void deform(const std::vector<Frame>& f,const Binding& binding,const std::vector<double>& points,double* output) {
+std::vector<Anchor> anchors(const bone_graph::Skeleton& s,const std::vector<ControlValue>& values,const Binding& binding) {
+    const Controls controls(values);
+    std::vector<std::vector<Point>> slopes;
+    for(const Branch& b:s.branches) slopes.push_back(controls.slopes(b));
+    std::vector<Anchor> out;
+    for(size_t i=0;i<binding.anchor_branch.size();++i) {
+        const int b=binding.anchor_branch[i];
+        if(b<0||b>=int(s.branches.size())) throw std::runtime_error("A bound point has no anchor branch.");
+        const Branch& branch=s.branches[size_t(b)];
+        const double at=binding.anchor_arc[i];
+        const Point rest=bone_graph::sample_at(branch,at);
+        out.push_back({rest,add(rest,controls.displacement(branch,slopes[size_t(b)],span(branch,at)))});
+    }
+    return out;
+}
+
+void deform(const std::vector<Frame>& f,const Binding& binding,const std::vector<double>& points,
+    const std::vector<Anchor>& anchors,double* output) {
     for(size_t i=0;i+1<binding.offsets.size();++i) {
-        const Point x=skeleton::at(points,int(i));
-        Point r{0,0,0};
+        const Point v=sub(skeleton::at(points,int(i)),anchors[i].rest);
+        Point r=anchors[i].current;
         for(int e=binding.offsets[i];e<binding.offsets[i+1];++e) {
             const size_t k=size_t(binding.samples[size_t(e)]);
-            r=add(r,mul(carry(f[k],binding.width_axis[k],x),binding.weights[size_t(e)]));
+            r=add(r,mul(carry(f[k],binding.width_axis[k],v),binding.weights[size_t(e)]));
         }
         std::copy(r.begin(),r.end(),output+3*i);
     }

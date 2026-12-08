@@ -48,6 +48,7 @@ ApplicationWindow {
     Action { id: openAction; text: "Open…"; enabled: editor.idle; onTriggered: editor.leave(() => openDialog.open()) }
     Action { id: saveAction; text: "Save"; enabled: editor.idle && editorState.active; onTriggered: editor.save(null) }
     Action { id: saveAsAction; text: "Save as…"; enabled: editor.idle && editorState.active; onTriggered: { editor.afterLeave = null; saveDialog.open(); } }
+    Action { id: addAction; text: "Add to document"; enabled: editor.idle && !!editorState.canAdd; onTriggered: editor.service.addToDocument() }
     Action { id: undoAction; text: "Undo"; enabled: editor.idle && !!editorState.canUndo && !viewport.dragging; onTriggered: editor.service.undo() }
     Action { id: redoAction; text: "Redo"; enabled: editor.idle && !!editorState.canRedo && !viewport.dragging; onTriggered: editor.service.redo() }
 
@@ -64,6 +65,8 @@ ApplicationWindow {
                     MenuSeparator {}
                     UiMenuItem { action: saveAction; shortcutHint: "Ctrl+S" }
                     UiMenuItem { action: saveAsAction; shortcutHint: "Ctrl+Shift+S" }
+                    MenuSeparator {}
+                    UiMenuItem { action: addAction }
                     MenuSeparator {}
                     UiMenuItem { text: "Close window"; onTriggered: editor.close() }
                 }
@@ -146,7 +149,7 @@ ApplicationWindow {
             BusyIndicator { visible: !editor.idle; running: visible; Layout.preferredWidth: 18; Layout.preferredHeight: 18 }
             Label {
                 Layout.fillWidth: true; elide: Text.ElideRight
-                text: !editor.idle ? editor.busyText(editorState.busyLabel) + "…" : editorState.error || editor.statusText()
+                text: !editor.idle ? editor.busyText(editorState.busyLabel) + "…" : editorState.error || editorState.notice || editor.statusText()
                 color: editorState.error && editor.idle ? Theme.danger : Theme.muted
             }
         }

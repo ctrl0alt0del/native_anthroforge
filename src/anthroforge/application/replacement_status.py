@@ -22,7 +22,7 @@ def validate_target(session: Any, slot: str, target: str) -> None:
 
     if not target:
         raise ValueError(
-            "Select an imported SCP." if slot == "mesh_replacement" else "Select a Tissue."
+            "Select an imported or graph SCP." if slot == "mesh_replacement" else "Select a Tissue."
         )
     (selected if slot == "mesh_replacement" else tissue)(session, target)
 

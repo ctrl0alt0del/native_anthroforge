@@ -305,8 +305,8 @@ Format details (2026-12-08):
   naming the first 0.5.0 build; one without any opens.
 
 Later milestones, not 0.5.0:
-- milestone 2: importing a file whose parent id is unmatched (wait in a queue for the parent,
-  or discard the import)
+- milestone 2 is specified in [specification_051.md](specification_051.md). It dropped the
+  queue for files whose parent id is unmatched: the document decides the parent.
 - milestone 3: resuming work across bones by input content hash, the output location, editing
   the hierarchy and attachment positions from the editor
 

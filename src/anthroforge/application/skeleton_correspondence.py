@@ -46,7 +46,7 @@ def construction_lineage(context: Any, p: Any, before: Any, original: Any) -> bo
     a, b = before.primitive, original.primitive
     if a is None or b is None or a.kind != b.kind:
         return False
-    if a.kind == "IMPORTED":
+    if a.from_mesh:
         first, second = context.assets[a.source], context.assets[p.assets[b.source]]
         return topology.same_content(first.mesh, second.mesh, context.cancel.handle)
     return generated_lineage(context, p, before, original)

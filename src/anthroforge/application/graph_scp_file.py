@@ -51,6 +51,12 @@ def load(path: Path) -> scp.GraphScp:
     return decode(path.read_bytes())
 
 
+def read_source_name(path: Path) -> str:
+    """The recorded object or piece name of a graph SCP file, from its manifest alone."""
+    with zipfile.ZipFile(path) as archive:
+        return str(_read_manifest(archive)["inputs"]["source"]["name"])
+
+
 def encode(document: scp.GraphScp) -> bytes:
     _check_file_name(document.inputs.file_name)
     text = json.dumps(_manifest(document), indent=2, sort_keys=True, allow_nan=False)

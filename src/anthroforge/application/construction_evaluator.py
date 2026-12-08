@@ -122,7 +122,7 @@ class Evaluation:
 
     def construct(self, entity: SCP) -> Mesh:
         definition = consumed_paths.definition(self.engine, self.document, entity, self.paths)
-        if definition.kind == "IMPORTED":
+        if definition.from_mesh:
             return draft(self.meshes[definition.source], self.cancel.handle)
         if definition.chain:
             return segment_chain.construct(self.engine, definition.chain, self.cancel.handle)

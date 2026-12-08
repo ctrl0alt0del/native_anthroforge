@@ -1,4 +1,5 @@
-"""Immutable mesh assets with independent import provenance."""
+"""Immutable mesh assets with independent import provenance. A graph SCP's asset also embeds
+the graph SCP document its mesh was baked from (specification_051 §2)."""
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ class Asset:
     digest: str
     units: float
     y_up: bool
+    graph: bytes = b""  # The embedded .afgraph document; empty for any other mesh.
 
     def __post_init__(self) -> None:
         if not self.mesh.prepared:

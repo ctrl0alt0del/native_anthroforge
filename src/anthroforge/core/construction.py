@@ -160,6 +160,9 @@ def body_closed(piece: BodyPiece, curve: Curve, primitive: "PrimitiveParameters"
     return piece.fit and cyclic(curve, primitive)
 
 
+MESH_KINDS = ("IMPORTED", "GRAPH")  # Geometry comes from a stored mesh asset, not from curves.
+
+
 @dataclass(frozen=True, slots=True)
 class PrimitiveParameters:
     kind: str
@@ -173,13 +176,18 @@ class PrimitiveParameters:
     chain: SegmentChain | None = None
 
     def __post_init__(self) -> None:
-        if self.kind not in ("IMPORTED", "LOFT", "BODY", "SEGMENT_CHAIN"):
+        if self.kind not in (*MESH_KINDS, "LOFT", "BODY", "SEGMENT_CHAIN"):
             raise ValueError("Unknown primitive family.")
         if (self.kind == "SEGMENT_CHAIN") != isinstance(self.chain, SegmentChain):
             raise ValueError("Segment Chain requires its own typed parameters.")
         if not integer(self.samples, 2, 4096) or not integer(self.strips, 1, 256):
             raise ValueError("Invalid primitive resolution.")
         validate_range(self.start, self.span)
+
+    @property
+    def from_mesh(self) -> bool:
+        """An imported mesh or a graph SCP's baked surface: evaluation reads its mesh asset."""
+        return self.kind in MESH_KINDS
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,8 +222,8 @@ def validate_family(value: Primitive | ResolvedPrimitive) -> None:
         raise ValueError("Duplicate construction curve.")
     if value.kind == "BODY" and value.samples < 3:
         raise ValueError("Body construction needs at least three longitudinal samples.")
-    if value.kind == "IMPORTED" and (not value.source or value.curves or value.pieces):
-        raise ValueError("Imported construction requires only a source mesh.")
+    if value.from_mesh and (not value.source or value.curves or value.pieces):
+        raise ValueError("Imported and graph construction require only a source mesh.")
     if value.kind == "LOFT" and (len(ids) < 2 or value.pieces):
         raise ValueError("Loft requires at least two curves and no body pieces.")
     if value.kind == "BODY" and (not value.pieces or any(p.curve not in ids for p in value.pieces)):

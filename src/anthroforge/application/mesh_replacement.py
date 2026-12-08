@@ -13,13 +13,14 @@ from . import (
     construction_tasks,
     dependencies,
     entity_revisions,
+    graph_assets,
     previews,
     replacement_assessments,
     replacement_bindings,
     replacement_status,
 )
 from . import mesh_replacement_policy as policy
-from .assets import Asset, imported
+from .assets import Asset
 from .construction_evaluator import Evaluation
 from .evaluation_results import accepted_result
 from .geometry_outputs import anatomical_result
@@ -34,9 +35,18 @@ from .task_workloads import source_file
 
 def selected(session: Any, target: str) -> Any:
     item = session.editable(target)
-    if item.primitive is None or item.primitive.kind != "IMPORTED":
-        raise ValueError("Replace Mesh requires an imported SCP primitive.")
+    if item.primitive is None or not item.primitive.from_mesh:
+        raise ValueError("Replace source requires an imported or graph SCP.")
     return item
+
+
+def require_kind(item: Any, source: Path) -> None:
+    """A graph SCP takes a new graph SCP file and an imported SCP a mesh file; converting
+    between them is not a replacement (specification_051 §4)."""
+    graph = item.primitive.kind == "GRAPH"
+    if graph_assets.is_graph(source) != graph:
+        wanted = "a graph SCP file (.afgraph)" if graph else "a mesh file"
+        raise ValueError(f"Replace this SCP's source with {wanted}.")
 
 
 def assess(
@@ -46,6 +56,7 @@ def assess(
     item = selected(session, target)
     units, y_up = import_settings(session, item, units, y_up)
     source = Path(path).resolve(strict=True)
+    require_kind(item, source)
     return start(session, target, source, units, y_up)
 
 
@@ -53,7 +64,7 @@ def compute(
     session: Any, target: str, source: Path, units: float, y_up: bool, payload: Any, cancel: Any
 ) -> Candidate:
     document, resources = payload
-    source_asset = imported(session.engine, source, units, y_up, cancel)
+    source_asset = graph_assets.source_asset(session.engine, source, units, y_up, cancel)
     return replacement(session.engine, target, document, resources, source_asset, cancel)
 
 

@@ -84,7 +84,7 @@ def mesh_size(session: Any, item: Any) -> tuple[int, int]:
     if primitive.chain:
         points = sum(s.samples * s.sides for s in primitive.chain.segments)
         return points, points + 2 * len(primitive.chain.segments)
-    if primitive.kind == "IMPORTED":
+    if primitive.from_mesh:
         dimensions = session.assets[primitive.source].mesh.counts
         return dimensions[0], dimensions[1]
     return parametric_size(primitive)

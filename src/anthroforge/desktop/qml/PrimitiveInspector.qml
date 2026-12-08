@@ -16,7 +16,7 @@ ColumnLayout {
         if (curve.bindings !== undefined) pages.push("Fiber supports")
         if (item.standalone) pages.push("Curve settings")
         if (["LOFT","BODY"].includes(primitive.kind)) pages.push("Sampling")
-        if (primitive.kind === "IMPORTED") pages.push("Source mesh")
+        if (["IMPORTED","GRAPH"].includes(primitive.kind)) pages.push("Source mesh")
         if (!item.standalone) pages.push("Deformers", "Thickness")
         return pages.concat("Calculation")
     }
@@ -76,7 +76,7 @@ ColumnLayout {
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","start"]}); visible: panel.primitive.kind === "LOFT"; label: "Sampling start"; value: panel.primitive.start || 0; onEdited: value => panel.primitiveSetting("start",value) }
         NumericSetting { propertyReference: ({target:panel.item.id,path:["primitive","span"]}); visible: panel.primitive.kind === "LOFT"; label: "Sampling span"; value: panel.primitive.span || 1; onEdited: value => panel.primitiveSetting("span",value) }
         UiCheck { visible: panel.primitive.kind === "LOFT"; text: "Cap closed cross-sections"; checked: panel.primitive.caps || false; enabled: !panel.topologyLocked; onClicked: panel.primitiveSetting("caps",checked) }
-        UiButton { objectName:"replaceImportedMesh"; text:"Replace source mesh"; Layout.fillWidth:true; enabled:App.meshReplacement.eligibility.start?.available || false; hint:App.meshReplacement.eligibility.start?.reason || "Replace the imported mesh while reviewing affected attachments."; visible:panel.primitive.kind==="IMPORTED"; onClicked:App.meshReplacement.choose(panel.item.id) }
+        UiButton { objectName:"replaceImportedMesh"; text:panel.primitive.kind==="GRAPH" ? "Replace graph SCP source" : "Replace source mesh"; Layout.fillWidth:true; enabled:App.meshReplacement.eligibility.start?.available || false; hint:App.meshReplacement.eligibility.start?.reason || (panel.primitive.kind==="GRAPH" ? "Replace the bone with another graph SCP file while reviewing affected attachments." : "Replace the imported mesh while reviewing affected attachments."); visible:["IMPORTED","GRAPH"].includes(panel.primitive.kind); onClicked:App.meshReplacement.choose(panel.item.id) }
     }
     ParametricInspector { curve: panel.curve; visible: panel.page === "Curve settings" && panel.curve.engine === "PARAMETRIC" }
     ColumnLayout {

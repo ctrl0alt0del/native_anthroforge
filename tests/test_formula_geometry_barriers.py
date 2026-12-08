@@ -1,5 +1,7 @@
 """Formula batches must not swallow intervening pose or geometry calculations."""
 
+import pytest
+
 from anthroforge.application import dependencies
 from tests.test_driving_formulas import curve, driver, reference, result
 
@@ -67,7 +69,7 @@ def test_parent_scale_can_depend_on_attached_child_volume_without_false_cycle(se
     formula = scale_driver(session, root, ref, "size*2")
     session.wait(5)
     assert result(session, formula).status == "ready"
-    assert value(session, ref) == volume
+    assert value(session, ref) == pytest.approx(volume)
     session.command(
         "property.set", reference=reference(child, ("transform", "scale"), 0), value=0.5
     )

@@ -130,7 +130,8 @@ def test_mirrored_limb_uses_reflected_attachment(session, assembly, tmp_path):
     rows = capture_recipe(session, tmp_path)["bones"]
     assert [r["route"] for r in rows] == ["follow", "limb", "limb"]
     left, right = [r["settings"] for r in rows[1:]]
-    assert left["material_length_ratio"] == right["material_length_ratio"] == 0.4
+    assert left["material_length_ratio"] == pytest.approx(0.4)
+    assert right["material_length_ratio"] == pytest.approx(0.4)
     for key in ("parent_point", "child_point"):
         p = np.asarray(left[key]) * [-1, 1, 1] + [4, 0, 0]
         np.testing.assert_allclose(p, right[key])

@@ -27,8 +27,8 @@ def accepted_mesh(context, key):
     return context.resources.meshes[context.document.entity(key).asset].mesh
 
 
-def test_unchanged_bone_attachment_is_not_recaptured(session, assembly, tmp_path):
-    root, child = assembly
+def test_unchanged_bone_attachment_is_not_recaptured(session, cube_assembly, tmp_path):
+    root, child = cube_assembly
     path = tmp_path / "unchanged.anthroforge"
     before = session.document.entity(child).attachment
     write_package(path, session.document, session.resources)

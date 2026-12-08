@@ -11,8 +11,8 @@ def move(session, entity, x=0.0, y=0.0, z=0.0, rotation=0.0, scale=1.0):
     session.command("wait")
 
 
-def test_cube_canonical_polygons(session, assembly):
-    root, _ = assembly
+def test_cube_canonical_polygons(session, cube_assembly):
+    root, _ = cube_assembly
     mesh = session.assets[session.document.entity(root).asset].mesh
     assert mesh.counts[:4] == (8, 6, 24, 12)
     assert mesh.bounds == (-0.5, -0.5, -0.5, 0.5, 0.5, 0.5)
@@ -32,9 +32,9 @@ def test_child_follows_parent_and_undo_redo(session, assembly):
 @pytest.mark.parametrize("child_mode", ["OBJECT_ORIGIN", "FACE_CENTER", "VERTEX_NEAREST"])
 @pytest.mark.parametrize("strategy", ["AUTO", "STABLE_SURFACE", "DEFORMATION_FLOW"])
 def test_attachment_modes_preserve_capture_pose(
-    session, assembly, parent_mode, child_mode, strategy
+    session, cube_assembly, parent_mode, child_mode, strategy
 ):
-    root, child = assembly
+    root, child = cube_assembly
     before = session.document.entity(child).matrix
     settings = dict(parent_mode=parent_mode, child_mode=child_mode, strategy=strategy)
     session.command("scp.attachment", entity=child, **settings)
@@ -71,7 +71,7 @@ def test_toggle_rebinds_current_pose(session, assembly):
     root, child = assembly
     session.command("attachments.enable", enabled=False)
     move(session, root, z=2.0)
-    assert session.document.entity(child).matrix[11] == 0.0
+    assert session.document.entity(child).matrix[11] == pytest.approx(0.0)
     session.command("attachments.enable", enabled=True)
     session.command("wait")
     assert session.document.entity(child).matrix[11] == pytest.approx(0.0)
@@ -83,7 +83,7 @@ def test_manual_update_does_not_recapture_descendants(session, assembly):
     root, child = assembly
     session.command("update_mode", mode="MANUAL")
     move(session, root, z=2.0)
-    assert session.document.entity(child).matrix[11] == 0.0
+    assert session.document.entity(child).matrix[11] == pytest.approx(0.0)
     session.command("evaluate")
     session.command("wait")
     assert session.document.entity(child).matrix[11] == pytest.approx(2.0)
@@ -94,7 +94,7 @@ def test_on_release_is_one_undo_step(session, assembly):
     session.command("update_mode", mode="ON_RELEASE")
     session.command("begin")
     session.command("scp.transform", entity=root, values=[0, 0, 2, 0, 0, 0, 1, 1, 1])
-    assert session.document.entity(child).matrix[11] == 0.0
+    assert session.document.entity(child).matrix[11] == pytest.approx(0.0)
     session.command("commit")
     session.command("wait")
     assert session.document.entity(child).matrix[11] == pytest.approx(2.0)

@@ -1,4 +1,6 @@
-"""Native segment queries catch unsampled crossings and containment without editing paths."""
+"""Native segment queries catch unsampled crossings and containment without editing paths.
+
+The assembly root is the box graph fixture, with half extents 2.5, 1.5 and 1.0."""
 
 import numpy as np
 import pytest
@@ -27,9 +29,9 @@ def query(session, assembly, points, owners=None, frame=IDENTITY, closed=False):
 @pytest.mark.parametrize(
     "points,expected",
     [
-        ([[-2, 0, 0], [2, 0, 0]], 0),
+        ([[-4, 0, 0], [4, 0, 0]], 0),
         ([[-0.2, 0, 0], [0.2, 0, 0]], 0),
-        ([[-2, 0, 0.6], [2, 0, 0.6]], -1),
+        ([[-4, 0, 1.2], [4, 0, 1.2]], -1),
     ],
 )
 def test_crossing_containment_and_clear_path(session, assembly, points, expected):
@@ -39,18 +41,19 @@ def test_crossing_containment_and_clear_path(session, assembly, points, expected
 
 
 def test_contact_exemption_is_local_and_does_not_hide_other_crossings(session, assembly):
-    assert query(session, assembly, [[-0.5, 0, 0], [-2, 0, 0]], [1, 0])[0] == -1
-    assert query(session, assembly, [[-0.5, 0, 0], [2, 0, 0]], [1, 0])[0] == 0
+    left = session.assets[session.document.entity(assembly[0]).asset].mesh.bounds[0]
+    assert query(session, assembly, [[left, 0, 0], [-4, 0, 0]], [1, 0])[0] == -1
+    assert query(session, assembly, [[left, 0, 0], [4, 0, 0]], [1, 0])[0] == 0
 
 
 def test_closed_last_segment_is_checked(session, assembly):
-    points = [[-1, -1, 0], [-1, 1, 0], [1, 1, 0]]
+    points = [[-3, -3, 0], [-3, 3, 0], [3, 3, 0]]
     assert query(session, assembly, points, closed=True)[0] == 2
 
 
 def test_nonuniform_affine_frames_preserve_collision(session, assembly):
     frame = session.engine.transform([5, 7, 3, 15, 25, 40, 2, 0.5, 3])
-    assert query(session, assembly, [[-2, 0, 0], [2, 0, 0]], frame=frame)[0] == 0
+    assert query(session, assembly, [[-4, 0, 0], [4, 0, 0]], frame=frame)[0] == 0
 
 
 def test_collision_query_is_cooperatively_cancellable(session, assembly):

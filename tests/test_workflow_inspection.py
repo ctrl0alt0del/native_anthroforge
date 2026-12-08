@@ -41,7 +41,8 @@ def test_inspection_is_json_readonly_and_describes_actual_attachment(session, as
     row = session.command("inspect.target", entity=child)
     assert row["attachment"]["support"] == root
     assert row["attachment"]["anchors"]["available"]
-    assert row["geometry"]["triangles"] == 12
+    mesh = session.assets[session.document.entity(child).asset].mesh
+    assert row["geometry"]["triangles"] == mesh.counts[3]
     assert session.command("inspect.target", entity=root)["topology_locks"][0]["id"] == child
     json.dumps(session.command("inspect.snapshot"))
     assert session.document is before and session.history.cursor == cursor

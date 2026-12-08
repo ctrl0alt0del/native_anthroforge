@@ -82,9 +82,13 @@ def test_temporary_snap_respects_world_transforms_and_relative_offset(session):
 
 
 def mesh_stroke(session, assembly, **options):
-    root, _ = assembly
-    mesh = session.assets[session.document.entity(root).asset].mesh
+    mesh = session.assets[session.document.entity(assembly[0]).asset].mesh
     return stroke(session, [mesh.handle], [IDENTITY], surface=True, **options)
+
+
+def surface_depth(session, assembly):
+    """Depth of the box fixture's top under the default pointer, without an offset."""
+    return mesh_stroke(session, assembly).probe(pointer())[2]
 
 
 def island(session, x, z):
@@ -120,18 +124,21 @@ def test_first_event_plane_locks_even_when_initial_ray_misses_surface(session, f
 
 
 def test_surface_offset_and_miss_use_last_valid_depth(session, assembly):
+    top = surface_depth(session, assembly)
     value = mesh_stroke(session, assembly, offset=0.1)
-    assert value.probe(pointer())[2] == pytest.approx(0.6)
+    assert value.probe(pointer())[2] == pytest.approx(top + 0.1)
     value.append(pointer(), False)
-    value.append(pointer(2), False)
-    assert value.read()[-1, 2] == pytest.approx(0.6)
+    value.append(pointer(4), False)
+    assert value.read()[-1, 2] == pytest.approx(top + 0.1)
 
 
 def test_first_hit_plane_and_radius_relative_offset(session, assembly):
+    top = surface_depth(session, assembly)
     value = mesh_stroke(session, assembly, first=2, offset=0.1, relative=True)
     value.append(pointer(radius=2), False)
-    value.append(pointer(2, radius=4), False)
-    assert_outward_depth(value.read()[:, 2], [0.7, 0.7])
+    value.append(pointer(4, radius=4), False)
+    # The locked plane follows the meshed top's normal, which tilts slightly off vertical.
+    np.testing.assert_allclose(value.read()[:, 2], [top + 0.2] * 2, atol=1e-3)
 
 
 def test_image_plane_preserves_affine_placement_and_parallel_rays_fail(session):

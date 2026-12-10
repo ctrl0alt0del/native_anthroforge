@@ -44,11 +44,9 @@ ColumnLayout {
     }
     GraphEditorGroup {
         title: "Working mesh"; visible: topics.index === 0
-        GraphEditorValue {
-            label: "Target faces"; value: pane.info.target || 9000; decimals: 0; step: 100; minimum: 500; maximum: 200000
-            hint: "The quadric reduction keeps the working mesh closed and manifold. Changing it resets the graph."
-            enabled: pane.idle
-            onEdited: v => pane.service.request("target", {faces: Math.round(v)})
+        GraphEditorRetention {
+            enabled: pane.idle; percent: pane.info.keepPercent; target: pane.info.target || 0
+            onEdited: v => pane.service.request("target", {keep_percent: v})
         }
         GraphEditorFact { label: "Faces"; value: pane.info.faces ? pane.info.faces.toLocaleString(Qt.locale(), "f", 0) : "–" }
         GraphEditorFact {

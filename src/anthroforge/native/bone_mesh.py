@@ -8,10 +8,12 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from anthroforge.core.bone_resolution import face_target
+
 from .mesh import INT64, D, GeometryEngine, Mesh, U, doubles, pointer
 
-WORKING_FACES = 9000  # Specification §4.1 default target.
-SURFACE_FACES = 1500  # Shape-stage surface face count (prototype default).
+WORKING_FACES = 9000  # Legacy absolute working target.
+SURFACE_FACES = 1500  # Legacy absolute surface target.
 SURFACE_SMOOTH = 12  # Taubin passes of the Shape-stage surface (prototype default).
 
 
@@ -116,18 +118,39 @@ def repair(mesh: Mesh, settings: RepairSettings = DEFAULT_REPAIR) -> tuple[Mesh,
     return _result(mesh.engine, handle), _report(native)
 
 
-def reduce(mesh: Mesh, target: int = WORKING_FACES, cancel: int = 0) -> tuple[Mesh, Report]:
+def reduction_limit(mesh: Mesh, target: int | None, relative: bool) -> int:
+    """BMesh truncates float32(face_count * ratio). Keep a relative target from losing a vertex."""
+    count = mesh.counts[3]
+    if target is None:
+        target, relative = face_target(mesh.counts[0], count), True
+    if relative and 0 < target < count:
+        total = np.float32(count)
+        if int(total * (np.float32(target) / total)) < target:
+            return target + 1
+    return target
+
+
+def reduce(
+    mesh: Mesh, target: int | None = None, cancel: int = 0, *, relative: bool = False
+) -> tuple[Mesh, Report]:
     native = _Report()
+    target = reduction_limit(mesh, target, relative)
     handle = mesh.engine.library.af_bone_mesh_reduce(mesh.handle, target, c.byref(native), cancel)
     return _result(mesh.engine, handle), _report(native)
 
 
 def surface(
-    mesh: Mesh, faces: int = SURFACE_FACES, smooth: int = SURFACE_SMOOTH, cancel: int = 0
+    mesh: Mesh,
+    faces: int | None = None,
+    smooth: int = SURFACE_SMOOTH,
+    cancel: int = 0,
+    *,
+    relative: bool = False,
 ) -> tuple[Mesh, Report]:
     """Shape-stage surface: smooth Taubin passes of mesh, then reduction to at most faces."""
     native = _Report()
     library = mesh.engine.library
+    faces = reduction_limit(mesh, faces, relative)
     handle = library.af_bone_mesh_surface(mesh.handle, faces, smooth, c.byref(native), cancel)
     return _result(mesh.engine, handle), _report(native)
 

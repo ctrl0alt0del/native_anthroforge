@@ -16,7 +16,8 @@ from anthroforge.application import graph_scp as scp
 from anthroforge.application.graph_shape import SurfaceSettings
 from anthroforge.native.mesh import GeometryEngine
 from tests.test_graph_mirroring import PLANE, SOURCE, _bone
-from tests.test_graph_preparation import _stl
+from tests.test_graph_preparation import CUBE, QUADS, _obj, _stl
+from tests.test_native_skeleton import capsule
 
 MIRROR = prep.Mirror(PLANE, SOURCE)
 
@@ -38,8 +39,12 @@ def extracted(started):
 
 
 @pytest.fixture(scope="module")
-def mirrored(extracted):
-    session, state = extracted
+def mirrored(started):
+    session, initial = started
+    # This gesture fixture needs a paired branch handle at the original mesh resolution.
+    state = preparation_ops.reprepare(session, initial, target=initial.preparation.bone.counts[3])
+    state = preparation_ops.set_mirror(session, state, MIRROR)
+    state = preparation_ops.extract(session, state)
     return session, graph_ops.set_graph_mirroring(session, state, True)
 
 
@@ -228,3 +233,32 @@ def test_a_property_write_on_a_mirrored_bone_moves_the_twin_too(mirrored, sessio
     rows = dict(session.document.entity(entity).construction.controls)
     reflected = mirroring.reflect_row(PLANE, np.asarray(rows[keys[control]]))
     np.testing.assert_allclose(rows[keys[int(twins[control])]], reflected, atol=1e-12)
+
+
+def test_reduction_percent_follows_selected_object(tmp_path):
+    points, tris = capsule(100, 32)
+    pair = [("o", "Large", points, tris), ("o", "Small", CUBE, QUADS)]
+    session, state = editor.start(GeometryEngine(), _obj(tmp_path / "pair.obj", pair))
+    assert state.preparation.keep_percent == 15
+    assert state.preparation.working.counts[3] == 960
+    state = preparation_ops.reprepare(session, state, keep_percent=25)
+    assert state.preparation.working.counts[3] == 1600
+    small = prep.SourceIdentity("object", "Small")
+    state = preparation_ops.reprepare(session, state, identity=small)
+    assert state.document.preparation.keep_percent == 25
+    assert state.preparation.target == 12 and state.preparation.working.counts[0] == 8
+
+
+def test_both_retention_settings_survive_reopen(extracted, tmp_path):
+    session, state = extracted
+    assert (
+        state.document.preparation.keep_percent == state.document.shape.surface.keep_percent == 15
+    )
+    settings = SurfaceSettings(keep_percent=20)
+    state = shape_ops.set_surface(session, state, settings)
+    path = tmp_path / "percentage.afgraph"
+    editor.save(state, path)
+    _, reopened = editor.open_file(session.engine, path)
+    assert reopened.document.preparation.keep_percent == 15
+    assert reopened.document.shape.surface == state.document.shape.surface
+    assert len(reopened.document.shape.rest.vertices) == 300

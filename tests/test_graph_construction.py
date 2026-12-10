@@ -153,3 +153,15 @@ def _end_key(session, entity):
     arrays = graph_skin_cache.built(session.engine, asset, item.construction).arrays
     leaf = int(np.flatnonzero(arrays["key_degree"] == 1)[0])
     return KeyControl(int(arrays["key_nodes"][leaf]))
+
+
+def test_authoring_surface_percentage_and_absolute_edit(session):
+    entity = add_graph(session, "capsule")
+    session.command("graph.update", entity=entity, keep_percent=15)
+    settle(session, entity)
+    value = session.document.entity(entity).construction
+    assert value.keep_percent == 15 and value.faces == faces(session, entity)
+    assert len(vertices(session, entity)) >= 300
+    session.command("graph.update", entity=entity, faces=400)
+    settle(session, entity)
+    assert session.document.entity(entity).construction.keep_percent is None

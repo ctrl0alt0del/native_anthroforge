@@ -70,6 +70,11 @@ class PreparationState:
     working: Working | None  # The mesh MCS runs on; None until preparation passes.
     mirror: Mirror | None = None
     mirror_half: bool = False
+    keep_percent: float | None = None
+
+    @property
+    def resolution(self) -> tuple[int | None, float | None]:
+        return (self.target if self.keep_percent is None else None, self.keep_percent)
 
 
 @dataclass(frozen=True)

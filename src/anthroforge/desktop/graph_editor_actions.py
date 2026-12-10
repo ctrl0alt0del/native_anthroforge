@@ -6,14 +6,13 @@ application operations; this table only adapts arguments.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from anthroforge.application import graph_editor_graph as graph_stage
 from anthroforge.application import graph_editor_preparation as preparation
 from anthroforge.application import graph_editor_shape as shape
 from anthroforge.application import graph_preparation as prep
-from anthroforge.application import graph_shape
 from anthroforge.application.graph_editor import EditorState, Session
 
 Run = Callable[[Session, EditorState, dict[str, Any]], EditorState]
@@ -51,7 +50,9 @@ def mirroring_resets(state: EditorState, args: dict[str, Any]) -> tuple[str, ...
 
 
 def target(session: Session, state: EditorState, args: dict[str, Any]) -> EditorState:
-    return preparation.reprepare(session, state, target=int(args["faces"]))
+    return preparation.reprepare(
+        session, state, target=args.get("faces"), keep_percent=args.get("keep_percent")
+    )
 
 
 def identity(session: Session, state: EditorState, args: dict[str, Any]) -> EditorState:
@@ -127,7 +128,16 @@ def fk_root(session: Session, state: EditorState, args: dict[str, Any]) -> Edito
 
 
 def surface(session: Session, state: EditorState, args: dict[str, Any]) -> EditorState:
-    settings = graph_shape.SurfaceSettings(int(args["faces"]), int(args["smooth"]))
+    current = state.document.shape
+    if current is None:
+        raise ValueError("Surface settings require a shape.")
+    if "faces" in args and "keep_percent" in args:
+        raise ValueError("Specify a face target or a retention percentage.")
+    settings = replace(current.surface, smooth=int(args.get("smooth", current.surface.smooth)))
+    if "keep_percent" in args:
+        settings = replace(settings, faces=None, keep_percent=args["keep_percent"])
+    elif "faces" in args:
+        settings = replace(settings, faces=int(args["faces"]), keep_percent=None)
     return shape.set_surface(session, state, settings)
 
 

@@ -17,7 +17,7 @@ from numpy.typing import NDArray
 
 from anthroforge.native import bone_graph
 from anthroforge.native.bone_graph import BuiltGraph, PreparedGraph
-from anthroforge.native.bone_mesh import DEFAULT_REPAIR, WORKING_FACES, RepairSettings
+from anthroforge.native.bone_mesh import DEFAULT_REPAIR, RepairSettings
 from anthroforge.native.bone_skin import Binding
 from anthroforge.native.mesh import GeometryEngine, Mesh
 
@@ -99,7 +99,7 @@ def start(
     preparation = prep.prepare(source, prep.default_identity(source))
     inputs = scp.Inputs(path.name, data, scp.content_hash(data), preparation.identity, settings)
     identity = scp.new_identity(inputs, preparation.bone.array(0))
-    state = preparation_state(preparation, DEFAULT_REPAIR, WORKING_FACES)
+    state = preparation_state(preparation, DEFAULT_REPAIR, preparation.target)
     return Session(engine, source), EditorState(scp.GraphScp(identity, inputs, state), preparation)
 
 
@@ -111,8 +111,12 @@ def preparation_state(
 ) -> scp.PreparationState:
     mesh = preparation.working if preparation.ready else None
     working = None if mesh is None else scp.working(mesh.array(0), mesh.array(3))
+    if preparation.keep_percent is not None:
+        target = preparation.target
     report, reduction = preparation.report, preparation.reduction
-    return scp.PreparationState(repair, report, target, reduction, working, mirror)
+    return scp.PreparationState(
+        repair, report, target, reduction, working, mirror, keep_percent=preparation.keep_percent
+    )
 
 
 def open_file(engine: GeometryEngine, path: Path) -> tuple[Session, EditorState]:

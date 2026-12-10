@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from anthroforge.core.bone_resolution import face_target
 from anthroforge.core.construction import Primitive
 from anthroforge.core.entities import SCP
 from anthroforge.core.graph_construction import GraphConstruction
@@ -36,8 +37,19 @@ class Proposal:
         return self.data is not None
 
 
-def edited(item: SCP, fields: dict[str, Any]) -> Proposal:
+def edited(session: Any, item: SCP, fields: dict[str, Any]) -> Proposal:
     """A construction edit (`graph.update` fields) of the bone."""
+    if "keep_percent" in fields:
+        if "faces" in fields:
+            raise ValueError("Specify a face target or a retention percentage.")
+        doc = graph_skin_cache.source(session.assets[source_key(item)])
+        working = doc.preparation.working
+        if working is None:
+            raise ValueError("The surface needs a prepared working mesh.")
+        faces = face_target(len(working.vertices), len(working.triangles), fields["keep_percent"])
+        fields = dict(fields, faces=faces)
+    elif "faces" in fields:
+        fields = dict(fields, keep_percent=None)
     return Proposal(item.id, replace(construction(item), **fields))
 
 

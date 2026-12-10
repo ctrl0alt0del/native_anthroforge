@@ -49,6 +49,8 @@ class GraphConstruction:
     rotation: str = "local"  # The editor's rotation mode, kept for the next edit.
     fk_root: ControlKey | None = None  # None: the automatic root.
 
+    keep_percent: float | None = None
+
     def __post_init__(self) -> None:
         if not isfinite(self.threshold) or self.threshold < 0 or self.faces < 1 or self.smooth < 0:
             raise ValueError("A graph construction needs a finite detail level and surface sizes.")

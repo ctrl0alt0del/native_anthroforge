@@ -86,7 +86,7 @@ Work proceeds through three ordered stages: **Preparation → Graph → Shape**.
   - The report counts each change, and the holes, non-manifold elements and zero-area
     triangles left unfixed. The two numbers are defaults that still need qualification.
   - Connected pieces are found after welding and ordered largest area first.
-- The working mesh is reduced to a target of about 9,000 faces (user-adjustable) with a
+- The working mesh is reduced to a user-adjustable percentage of the repaired selected piece (15% by default, retaining at least 300 vertices when available) with a
   volume-preserving quadric reduction that keeps it closed and manifold.
   - It uses quadric edge collapse (the Blender decimator already in the native library), and
     the result is checked again.
@@ -242,7 +242,7 @@ surface follows.
 - **Rest surface** (as the prototype does): the working mesh gets the smoothing passes (Taubin,
   λ 0.5, μ −0.53) and the quadric reduction once, at rest. Each rest-surface vertex is skinned
   through the corner nearest it of the nearest working-mesh triangle, so a shape update deforms
-  only the reduced surface. Defaults follow the prototype: 12 passes and 1,500 faces.
+  only the reduced surface. The default is 12 passes and 15% of the prepared working mesh’s faces, retaining at least 300 vertices when available. Smaller inputs keep their vertex count. Older saved absolute targets remain effective until the author chooses a percentage.
 - Skinning binds each vertex through its MCS correspondence and blends samples with Gaussian
   weights of graph-geodesic distance (prototype defaults: σ = 0.035 × diagonal, cut-off 3σ),
   with minimal-rotation frames (no twist).

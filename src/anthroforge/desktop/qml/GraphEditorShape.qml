@@ -109,15 +109,14 @@ ColumnLayout {
     }
     GraphEditorGroup {
         title: "Surface mesh"; visible: topics.index === 2
-        GraphEditorValue {
-            label: "Faces"; value: pane.info.faces || 1500; decimals: 0; step: 50; minimum: 100; maximum: 60000; enabled: pane.idle
-            hint: "Face count of the deformed surface. Shape edits stay."
-            onEdited: v => pane.service.request("surface", {faces: Math.round(v), smooth: pane.info.smooth})
+        GraphEditorRetention {
+            enabled: pane.idle; percent: pane.info.keepPercent; target: pane.info.faces || 0
+            onEdited: v => pane.service.request("surface", {keep_percent: v})
         }
         GraphEditorValue {
             label: "Smoothing passes"; value: pane.info.smooth ?? 12; decimals: 0; step: 1; minimum: 0; maximum: 200; enabled: pane.idle
             hint: "Taubin smoothing of the rest surface before reduction. Shape edits stay."
-            onEdited: v => pane.service.request("surface", {faces: pane.info.faces, smooth: Math.round(v)})
+            onEdited: v => pane.service.request("surface", {smooth: Math.round(v)})
         }
     }
 }

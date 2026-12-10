@@ -102,6 +102,7 @@ def set_surface(
     working = state.document.preparation.working
     if working is None:
         raise ValueError("The surface needs a prepared working mesh.")
+    settings = settings.resolved(len(working.vertices), len(working.triangles))
     rest = graph_shape.rest_surface(working_mesh(session.engine, working), settings)
     shape = replace(_shape(state), surface=settings, rest=rest)
     return bound(replace(state, document=replace(state.document, shape=shape)))

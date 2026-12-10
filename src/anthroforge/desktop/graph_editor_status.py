@@ -62,6 +62,7 @@ def _reduction(p: Any) -> dict[str, Any]:
         closed=bool(p.report.closed_manifold),
         ready=p.working is not None,
         target=p.target,
+        keepPercent=p.keep_percent,
         faces=0 if p.working is None else len(p.working.triangles),
         volumeChange=_volume_change(p.report.volume, after),
     )
@@ -126,13 +127,13 @@ def shape(state: EditorState, view: View) -> dict[str, Any]:
     document = state.document
     if document.shape is None or state.binding is None:
         return dict(available=False)
-    graph = document.graph
     return dict(
         available=True,
         rotation=document.shape.rotation,
-        rootChosen=graph is not None and graph.fk_root is not None,
+        rootChosen=document.graph is not None and document.graph.fk_root is not None,
         root=shape_stage.fk_root(state),
         faces=document.shape.surface.faces,
+        keepPercent=document.shape.surface.keep_percent,
         smooth=document.shape.surface.smooth,
         edited=_edited(document.shape.controls),
         selection=_control(state, view),

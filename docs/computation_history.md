@@ -4334,3 +4334,18 @@ faces for the sternum edit. The little-toe edit produced six crossed original
 front-tarsal faces and five mirrored ones. Layer zero rejected the sternum update
 and accepted the toe update under its existing audit. Motion-direction and
 contact-dependent contributor changes belong to the separate edit-time experiment.
+
+### Graph SCP bone reduction in Prepare and Shape
+
+The former budgets of 9,000 working faces and 1,500 surface faces gave small bones
+little or no reduction. Each stage now defaults to retaining 15% of its input
+triangles. Prepare uses the repaired connected piece and Shape uses the working mesh.
+A closed triangular mesh loses two faces per edge collapse. Limiting the number of
+collapses keeps at least 300 vertices, or all vertices on smaller inputs. The
+relative mode compensates for truncation of the native decimator's single-precision
+ratio. Saved absolute budgets continue to use their original rounding.
+
+Across 205 BodyParts3D pieces, both stages met the floor and produced closed
+surfaces. The right femur went from 6,497 vertices to 977 and then 300. The 22
+inputs below the floor retained every vertex. This check measures topology and
+counts. It does not quantify loss of anatomical detail.

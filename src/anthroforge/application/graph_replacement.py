@@ -52,7 +52,9 @@ def assess(session: Any, entity: str, data: bytes | None = None, **fields: Any) 
     """Assess an Apply from the graph editor (`data`) or a construction edit (`fields`)."""
     replacement_status.assess(session, SLOT, entity).require()
     item = selected(session, entity)
-    proposal = proposals.applied(session, item, data) if data else proposals.edited(item, fields)
+    proposal = (
+        proposals.applied(session, item, data) if data else proposals.edited(session, item, fields)
+    )
     proposal = proposals.with_regions(session, proposal)
     if not proposals.breaking(session.document, item, proposal):
         return dict(state="unchanged", target=entity)

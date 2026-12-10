@@ -130,6 +130,7 @@ def _preparation(state: scp.PreparationState) -> dict[str, Any]:
         "repair": asdict(state.repair),
         "report": asdict(state.report),
         "target": state.target,
+        "keep_percent": state.keep_percent,
         "reduction": None if state.reduction is None else asdict(state.reduction),
         "working": state.working is not None,
         "mirror": None if mirror is None else {**asdict(mirror.plane), "side": mirror.side},
@@ -257,6 +258,7 @@ def _read_preparation(
         working,
         _read_mirror(data["mirror"]),
         bool(data["mirror_half"]),
+        data.get("keep_percent"),
     )
 
 

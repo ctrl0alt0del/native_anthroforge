@@ -23,7 +23,9 @@ def with_preparation(session: Session, state: EditorState) -> EditorState:
         return state
     document = state.document
     p, identity = document.preparation, document.inputs.source
-    return replace(state, preparation=prep.prepare(session.source, identity, p.repair, p.target))
+    target, percent = p.resolution
+    prepared = prep.prepare(session.source, identity, p.repair, target, keep_percent=percent)
+    return replace(state, preparation=prepared)
 
 
 def resets(state: EditorState) -> tuple[str, ...]:
@@ -39,26 +41,37 @@ def reprepare(
     identity: prep.SourceIdentity | None = None,
     repair: RepairSettings | None = None,
     target: int | None = None,
+    *,
+    keep_percent: float | None = None,
 ) -> EditorState:
-    """Change the bone, the repair settings or the working resolution. Later stages reset; the
-    mirror plane stays for the same bone and mirror half turns off."""
+    """Rebuild the selected piece, carrying its resolution policy across bone switches."""
     current = state.document.preparation
+    budget = (
+        current.resolution if target is None and keep_percent is None else (target, keep_percent)
+    )
+    return _prepare_selection(session, state, identity, repair or current.repair, budget)
+
+
+def _prepare_selection(
+    session: Session,
+    state: EditorState,
+    identity: prep.SourceIdentity | None,
+    repair: RepairSettings,
+    budget: tuple[int | None, float | None],
+) -> EditorState:
     chosen = identity or state.document.inputs.source
-    return _reprepared(session, state, chosen, repair or current.repair, target or current.target)
+    prepared = prep.prepare(session.source, chosen, repair, budget[0], keep_percent=budget[1])
+    return _reprepared(state, prepared, repair)
 
 
 def _reprepared(
-    session: Session,
-    state: EditorState,
-    chosen: prep.SourceIdentity,
-    repair: RepairSettings,
-    target: int,
+    state: EditorState, preparation: prep.Preparation, repair: RepairSettings
 ) -> EditorState:
     document = state.document
-    preparation = prep.prepare(session.source, chosen, repair, target)
+    chosen = preparation.identity
     kept = chosen == document.inputs.source and preparation.ready
     mirror = document.preparation.mirror if kept else None
-    prepared = preparation_state(preparation, repair, target, mirror)
+    prepared = preparation_state(preparation, repair, preparation.target, mirror)
     inputs = replace(document.inputs, source=preparation.identity)
     changed = replace(document, inputs=inputs, preparation=prepared, graph=None, shape=None)
     return EditorState(changed, preparation)

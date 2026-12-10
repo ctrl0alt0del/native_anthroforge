@@ -9,8 +9,9 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from anthroforge.core.bone_resolution import DEFAULT_PERCENT, face_target
 from anthroforge.native import bone_mesh, bone_mirror
-from anthroforge.native.bone_mesh import DEFAULT_REPAIR, WORKING_FACES, RepairSettings, Report
+from anthroforge.native.bone_mesh import DEFAULT_REPAIR, RepairSettings, Report
 from anthroforge.native.bone_mirror import Plane, Residual
 from anthroforge.native.mesh import GeometryEngine, Mesh
 
@@ -61,6 +62,8 @@ class Preparation:
     report: Report  # Repair changes and the check of the selected piece.
     working: Mesh | None
     reduction: Report | None
+    target: int
+    keep_percent: float | None
 
     @property
     def ready(self) -> bool:
@@ -102,14 +105,36 @@ def prepare(
     source: Source,
     identity: SourceIdentity,
     repair: RepairSettings = DEFAULT_REPAIR,
-    target: int = WORKING_FACES,
+    target: int | None = None,
+    *,
+    keep_percent: float | None = None,
 ) -> Preparation:
     repaired, report = bone_mesh.repair(_selected(source, identity), repair)
     if not 0 <= identity.piece < report.pieces:
         raise ValueError(f"The bone has {report.pieces} pieces; piece {identity.piece} is missing.")
     bone, checked = _piece(repaired, report, identity.piece)
-    working, reduction = bone_mesh.reduce(bone, target) if checked.closed_manifold else (None, None)
-    return Preparation(identity, report.pieces, bone, checked, working, reduction)
+    target, keep_percent = resolution(bone, target, keep_percent)
+    result = _reduce_checked(bone, checked, target, keep_percent)
+    return Preparation(identity, report.pieces, bone, checked, *result, target, keep_percent)
+
+
+def _reduce_checked(
+    bone: Mesh, checked: Report, target: int, percent: float | None
+) -> tuple[Mesh | None, Report | None]:
+    if not checked.closed_manifold:
+        return None, None
+    return bone_mesh.reduce(bone, target, relative=percent is not None)
+
+
+def resolution(
+    bone: Mesh, target: int | None, keep_percent: float | None
+) -> tuple[int, float | None]:
+    if target is not None and keep_percent is not None:
+        raise ValueError("Specify a face target or a retention percentage.")
+    if target is None:
+        keep_percent = DEFAULT_PERCENT if keep_percent is None else keep_percent
+        target = face_target(bone.counts[0], bone.counts[3], keep_percent)
+    return target, keep_percent
 
 
 def fit_mirror(preparation: Preparation) -> tuple[Mirror, Residual]:

@@ -101,8 +101,7 @@ def binding(
         value.threshold,
         value.rules,
         value.mirrored,
-        value.faces,
-        value.smooth,
+        surface_settings(value),
     )
     graph, surface = built(engine, asset, value), rest(engine, asset, value, cancel)
     return CACHE.get(key, lambda: graph_shape.bind(graph, surface))

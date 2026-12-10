@@ -87,3 +87,11 @@ def _broken(vertices, triangles):
     soup = np.vstack([soup, soup[0] + 1e-9])
     faces = np.vstack([faces, faces[100:101], [[0, len(soup) - 1, 1]]])
     return soup, faces
+
+
+def test_percentage_rounding_preserves_the_vertex_floor(engine):
+    mesh = _mesh(engine, *capsule(22, 27))
+    assert mesh.counts[3] == 1188
+    working, _ = bone_mesh.reduce(mesh)
+    surface, _ = bone_mesh.surface(mesh)
+    assert working.counts[0] == surface.counts[0] == 300

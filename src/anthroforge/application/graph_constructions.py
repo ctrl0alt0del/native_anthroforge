@@ -22,13 +22,23 @@ def construction(document: scp.GraphScp) -> GraphConstruction:
     if graph is None:
         raise ValueError("This graph SCP has no graph yet; extract one in the editor first.")
     identities = control_keys.keys(graph.built)
-    surface = shape.surface if shape is not None else graph_shape.SurfaceSettings()
+    surface = surface_for_document(document)
+    assert surface.faces is not None
     controls = () if shape is None else control_keys.sparse(identities, shape.controls)
     root = None if graph.fk_root is None else identities[graph.fk_root]
-    rotation = shape.rotation if shape is not None else scp.LOCAL
-    rules = graph_rules(graph.rules)
     sizes = (graph.threshold, surface.faces, surface.smooth, identities)
-    return GraphConstruction(*sizes, rules, graph.mirrored, controls, rotation, root)
+    pose = (controls, shape.rotation if shape is not None else scp.LOCAL, root)
+    return GraphConstruction(
+        *sizes, graph_rules(graph.rules), graph.mirrored, *pose, surface.keep_percent
+    )
+
+
+def surface_for_document(document: scp.GraphScp) -> graph_shape.SurfaceSettings:
+    working = document.preparation.working
+    if working is None:
+        raise ValueError("The surface needs a prepared working mesh.")
+    settings = document.shape.surface if document.shape else graph_shape.SurfaceSettings()
+    return settings.resolved(len(working.vertices), len(working.triangles))
 
 
 def graph_rules(rules: bone_graph.Rules) -> GraphRules:
@@ -41,7 +51,7 @@ def native_rules(rules: GraphRules) -> bone_graph.Rules:
 
 
 def surface_settings(value: GraphConstruction) -> graph_shape.SurfaceSettings:
-    return graph_shape.SurfaceSettings(value.faces, value.smooth)
+    return graph_shape.SurfaceSettings(value.faces, value.smooth, value.keep_percent)
 
 
 def graph_state(document: scp.GraphScp, value: GraphConstruction, built: Any) -> scp.GraphState:

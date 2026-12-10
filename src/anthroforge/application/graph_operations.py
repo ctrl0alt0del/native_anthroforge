@@ -20,7 +20,7 @@ from . import graph_proposals as proposals
 if TYPE_CHECKING:
     from .session import Session
 
-FIELDS = ("threshold", "faces", "smooth")
+FIELDS = ("threshold", "faces", "smooth", "keep_percent")
 
 
 def update(session: "Session", entity: str, **fields: Any) -> dict[str, Any]:
@@ -28,7 +28,7 @@ def update(session: "Session", entity: str, **fields: Any) -> dict[str, Any]:
     if not fields or set(fields) - set(FIELDS):
         raise ValueError(f"A graph SCP edit changes {', '.join(FIELDS)}.")
     item = session.editable(entity)
-    proposal = proposals.edited(item, fields)
+    proposal = proposals.edited(session, item, fields)
     proposals.require_reviewed(session, item, proposal)
     return install(session, entity, proposal.value)
 

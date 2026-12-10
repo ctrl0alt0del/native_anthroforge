@@ -171,7 +171,7 @@ def default_shape(engine: GeometryEngine, document: scp.GraphScp, controls: int)
     working = document.preparation.working
     if working is None:
         raise ValueError("The shape needs a prepared working mesh.")
-    settings = graph_shape.SurfaceSettings()
+    settings = graph_shape.SurfaceSettings().resolved(len(working.vertices), len(working.triangles))
     rest = graph_shape.rest_surface(working_mesh(engine, working), settings)
     return scp.ShapeState(values, scp.LOCAL, settings, rest)
 

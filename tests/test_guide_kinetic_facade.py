@@ -52,3 +52,21 @@ def test_stabilization_preserves_contact_side(monkeypatch, backend, bone_height,
     state = np.vstack((raw, guide + [0, 0, bone_height * grid]))
     result = guide_kinetic_facade.stabilized(solver, guide, state)
     np.testing.assert_array_equal(result, guide if should_snap else raw)
+
+
+def test_unique_edges_match_row_wise_unique():
+    from anthroforge.native.kinetic import unique_edges
+    faces = np.random.default_rng(3).integers(0, 500, size=(4000, 3)).astype(np.int32)
+    edges = np.concatenate([faces[:, [i, (i + 1) % 3]] for i in range(3)])
+    expected = np.unique(np.sort(edges, axis=1), axis=0)
+    np.testing.assert_array_equal(unique_edges(faces, 500), expected)
+    assert unique_edges(faces, 500).dtype == np.int32
+
+
+def test_roundoff_motion_returns_to_the_capture_position_and_real_motion_is_kept():
+    reference = np.random.default_rng(4).uniform(-0.5, 0.5, size=(100, 3))
+    points = reference + 1e-13
+    points[:5] += (0.001, 0.0, 0.0)
+    result = guide_kinetic_facade.unmoved(reference, points)
+    np.testing.assert_array_equal(result[5:], reference[5:])
+    np.testing.assert_array_equal(result[:5], points[:5])

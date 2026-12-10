@@ -20,6 +20,7 @@ from . import (
     guide_buried_sources,
     guide_capture_upgrade,
     guide_kinetic_facade,
+    guide_shape_quality,
     guiding_surface,
     skin_assets,
     skin_evaluation,
@@ -130,10 +131,20 @@ def result(request: Any, asset: Any, cancel: Any) -> ComputedStage:
         facade = HarmonicUpdate(request, asset, cancel)
         mesh, audit = facade.audited(resolved(request, asset, cancel, facade.gather()))
     else:
-        predicted = transported(request, asset, cancel)
-        facade = guide_kinetic_facade.KineticFacade(request, asset, cancel)
-        mesh, audit = guide_buried_sources.audited(request, facade.correct(predicted), asset)
+        mesh, audit, facade = kinetic_update(request, asset, cancel)
     return published_result(request, asset, previous, mesh, audit, facade)
+
+
+def kinetic_update(request: Any, asset: Any, cancel: Any) -> tuple[Any, Any, Any]:
+    """Predict by bone following, correct with the Kinetic Facade, audit validity and shape."""
+    predicted = transported(request, asset, cancel)
+    facade = guide_kinetic_facade.KineticFacade(request, asset, cancel)
+    predicted = facade.predict(predicted)
+    mesh, audit = guide_buried_sources.audited(request, facade.correct(predicted), asset)
+    updated = guide_attachment_motion.apply(facade.inverse, mesh.array(0))
+    captured, triangles = asset.arrays["vertices"], asset.arrays["triangles"]
+    shape = guide_shape_quality.measured(captured, updated, triangles)
+    return mesh, dict(audit, shape=shape), facade
 
 
 def published_result(request: Any, asset: Any, previous: Any, mesh: Any,

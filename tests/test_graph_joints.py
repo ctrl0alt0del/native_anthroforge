@@ -11,8 +11,10 @@ import pytest
 from anthroforge.application import (
     dependencies,
     graph_editing,
+    graph_frames,
     graph_joints,
     graph_operations,
+    graph_skin_cache,
     joint_operations,
 )
 from anthroforge.application import graph_scp_file as codec
@@ -139,6 +141,50 @@ def test_a_handle_lift_inside_the_branch_does_not_swing_the_joint_frame(session)
     lifted = own_frames(session, entity)
     turn = graph_joints.unit_columns(lifted.axes[end]) @ graph_joints.unit_columns(rest.axes[end]).T
     assert np.degrees(np.arccos(np.clip((np.trace(turn) - 1) / 2, -1, 1))) < 0.5
+
+
+def built_graph(session, entity):
+    item = session.document.entity(entity)
+    asset = session.assets[item.primitive.source]
+    return graph_skin_cache.built(session.engine, asset, item.construction)
+
+
+def frames_at(built, rows):
+    return graph_joints.joint_frames(built, graph_frames.control_frames(built, rows), rows)
+
+
+def turn(degrees, axis):
+    vector = np.zeros(3)
+    vector[axis] = np.radians(degrees)
+    return graph_joints.rotations(vector[None])[0]
+
+
+@pytest.mark.parametrize("degrees, axis", [(10, 0), (10, 1), (10, 2), (25, 0)])
+def test_a_rigid_turn_of_a_branched_graph_turns_every_end_frame_by_it(session, degrees, axis):
+    """The lever swing alone loses the roll about the lever; the off-branch twist restores it."""
+    built = built_graph(session, add_graph(session, "branched"))
+    points = np.asarray(built.arrays["control_points"], float)
+    rest_rows = np.tile(REST, (len(points), 1))
+    rotation, centre = turn(degrees, axis), points.mean(axis=0)
+    rows = rest_rows.copy()
+    rows[:, :3] = (points - centre) @ rotation.T + centre - points
+    rest, turned = frames_at(built, rest_rows), frames_at(built, rows)
+    ends = [i for i, key in enumerate(rest.keys) if key.text()[0] == "k"]
+    for end in ends:
+        expected = rotation @ graph_joints.unit_columns(rest.axes[end])
+        assert np.allclose(graph_joints.unit_columns(turned.axes[end]), expected, atol=1e-9)
+
+
+def test_the_twist_is_zero_at_rest_and_absent_on_a_single_branch(session):
+    built = built_graph(session, add_graph(session, "capsule"))
+    near = graph_frames.control_samples(built.arrays)
+    assert graph_joints.home_branches(built.arrays, near).all()
+    rest_rows = np.tile(REST, (len(near), 1))
+    frames = graph_frames.control_frames(built, rest_rows)
+    swings = graph_joints.rotations(np.random.default_rng(1).normal(size=(len(near), 3)))
+    far = np.zeros(len(near), np.int64)
+    same = graph_joints.twisted(built.arrays, frames, near, far, np.arange(len(near)), swings)
+    assert np.array_equal(same, swings)
 
 
 def test_cpu_and_cuda_place_the_child_identically(session, pair):

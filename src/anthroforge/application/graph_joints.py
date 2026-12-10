@@ -3,10 +3,14 @@
 
 A joint frame sits at a graph control. Its primary axis is the lever arm, from the far end of the
 control's branch to the control. At rest its secondary axis comes from the branch tangent's frame.
-When the graph deforms, the frame turns by the lever's minimal rotation and then by the control's
-own authored turn, so an edit inside the branch, which moves neither end of the lever, does not
-swing it. The 0.5.0 prototype's short-branch tangent turned L4 by 31° for a 5 mm handle lift, and
-an MCS branch's end tangent curls into the cap (76° off the lever on the capsule fixture), so the
+When the graph deforms, the frame turns by the lever's minimal rotation (the swing), then by the
+twist about the deformed lever that best carries the controls off the control's own branch, then
+by the control's own authored turn. An edit inside the branch, which moves neither end of the
+lever, does not swing it; a rigid turn of the whole graph turns the frame by exactly that turn,
+roll included (the swing alone lost the roll: a 10° pelvis turn moved the right hip 1.4°). A
+single-branch graph has no off-branch controls and keeps the swing. The twist is zero at rest.
+The 0.5.0 prototype's short-branch tangent turned L4 by 31° for a 5 mm handle lift, and an MCS
+branch's end tangent curls into the cap (76° off the lever on the capsule fixture), so the
 skinning frame at an end control is not used. The two cross axes carry the control's section
 scale, as the surface does, so a thicker parent pushes its child out.
 
@@ -62,11 +66,54 @@ def joint_frames(graph: BuiltGraph, frames: GraphFrames, values: Any) -> JointFr
     lever = frames.deformed[:, :3, 3] - samples.current[far]
     long = np.linalg.norm(rest_lever, axis=1) > LEVER  # A short lever keeps the skinning frame.
     rest = lever_bases(rest_lever[long], frames.rest[long, :3, 1], frames.rest[long, :3, 2])
-    turns = rotations(np.asarray(values, float)[long, 3:6]) @ minimal(rest_lever[long], lever[long])
+    swings = minimal(rest_lever[long], lever[long])
+    carried = twisted(graph.arrays, frames, near, far, np.flatnonzero(long), swings)
+    turns = rotations(np.asarray(values, float)[long, 3:6]) @ carried
     axes = frames.deformed[:, :3, :3].copy()
     axes[long] = turns @ rest
     axes[:, :, 1:] *= np.sqrt(samples.width[near] * samples.thickness[near])[:, None, None]
     return JointFrames(frames.keys, frames.deformed[:, :3, 3], axes)
+
+
+def twisted(arrays: Any, frames: GraphFrames, near: Any, far: Any, controls: Any,
+            swings: Any) -> NDArray[Any]:
+    """Each control's swing followed by its twist (Q6): offsets from the lever's far end of every
+    control off the control's home branch, rest offsets carried by the swing."""
+    rest, current = frames.rest[:, :3, 3], frames.deformed[:, :3, 3]
+    home = home_branches(arrays, near)
+    carried = np.array(swings, float)
+    for i, c in enumerate(controls):
+        others = np.flatnonzero(~home[c])
+        if len(others):
+            start = (rest[others] - frames.samples.rest[far[c]]) @ swings[i].T
+            end = current[others] - frames.samples.current[far[c]]
+            carried[i] = twist(start, end, current[c] - frames.samples.current[far[c]]) @ swings[i]
+    return carried
+
+
+def home_branches(arrays: Any, near: Any) -> NDArray[np.bool_]:
+    """Per control, which controls lie on the branch that holds its own sample."""
+    offsets, ids = arrays["control_offsets"], arrays["control_ids"]
+    members = np.zeros((len(offsets) - 1, len(near)), bool)
+    for branch in range(len(offsets) - 1):
+        members[branch, ids[offsets[branch] : offsets[branch + 1]]] = True
+    branch = np.searchsorted(arrays["sample_offsets"], near, side="right") - 1
+    home: NDArray[np.bool_] = members[branch]
+    return home
+
+
+def twist(start: Any, end: Any, lever: Any) -> NDArray[Any]:
+    """The rotation about the lever that best turns the start offsets onto the end offsets, both
+    projected across the lever (unweighted least squares; zero when they are collinear)."""
+    length = np.linalg.norm(lever)
+    if length <= LEVER:
+        return np.eye(3)
+    axis = lever / length
+    start = start - np.outer(start @ axis, axis)
+    end = end - np.outer(end @ axis, axis)
+    angle = np.arctan2(np.sum(np.cross(start, end) @ axis), np.sum(start * end))
+    turn: NDArray[Any] = rotations((angle * axis)[None])[0]
+    return turn
 
 
 def far_samples(offsets: Any, rest: Any, near: NDArray[np.int64]) -> NDArray[np.int64]:

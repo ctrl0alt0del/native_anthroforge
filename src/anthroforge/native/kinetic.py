@@ -31,6 +31,14 @@ def validate_positions(points: Any, count: int) -> None:
         raise ValueError("Invalid guide replay coordinates.")
 
 
+def unique_edges(faces: Any, count: int) -> Any:
+    """Each undirected edge once, lower vertex first, in lexicographic order. One int64 code per
+    edge makes this a 1-D unique (milestone 4: row-wise unique took 0.3 s on a 37k-vertex guide)."""
+    edges = np.sort(np.concatenate([faces[:, [i, (i + 1) % 3]] for i in range(3)]), axis=1)
+    codes = np.unique(edges[:, 0].astype(np.int64) * count + edges[:, 1])
+    return np.ascontiguousarray(np.stack((codes // count, codes % count), axis=1), np.int32)
+
+
 @lru_cache(maxsize=2)
 def kernel(backend: str) -> Any:
     library = attachment_executor.library(backend)
@@ -47,8 +55,7 @@ class Facade:
         if not len(faces) or faces.min() < 0 or faces.max() >= count:
             raise ValueError("Invalid Kinetic Facade triangle index.")
         self.faces = np.ascontiguousarray(faces, np.int32)
-        edges = np.concatenate([self.faces[:, [i, (i + 1) % 3]] for i in range(3)])
-        self.edges = np.unique(np.sort(edges, axis=1), axis=0)
+        self.edges = unique_edges(self.faces, count)
         self.guides, self.count, self.cancel = guides, count, cancel
         self.apply = kernel(os.environ.get("ANTHROFORGE_ATTACHMENT_BACKEND", "cuda"))
 

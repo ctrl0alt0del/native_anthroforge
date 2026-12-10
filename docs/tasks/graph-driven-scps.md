@@ -3200,6 +3200,434 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 6. **Milestone 4, fast guide update:** transport the guide with the graph deformation on the
    58-SCP fixture with the same sternum and humerus edits; compare crossings before correction,
    the size of the correction region and the time against the current path.
+   - **Carried into this milestone: joint-frame twist (measured 2026-12-10, not implemented).**
+     The 0.5.2 joint frame turns only by the lever's minimal rotation (A10), so roll about the
+     lever is lost. In the stage F acceptance a hook turned the pelvis 10° but the right hip only
+     1.4°, because the hip's sacrum control sits on a nearly straight branch.
+     - **Proposed fix:** keep the lever swing and add a least-squares twist about the deformed
+       lever, fitted from every control *off* the control's own first branch: project the
+       swung rest offsets and the deformed offsets (both from the lever's far end) onto the plane
+       across the lever, and take θ = atan2(Σ (a × b)·u, Σ a·b). A control with no off-branch
+       controls (a single-branch graph such as the capsule) keeps today's frame. The twist is
+       zero at rest, so undeformed parents place children exactly as in 0.5.2. It changes the
+       joint-frame rule of spec Q6 and architecture A10; both must be updated with it.
+     - **Evidence** (Python probe on the stage F bones; rigid turns of all parent controls by 10°
+       about each axis and 25° about X; one-control 5 mm moves along each axis):
+
+       | Rule | Rigid-turn error at the child joint | Mean / worst joint turn, one-control moves |
+       |---|---|---|
+       | Lever only (0.5.2) | sacrum 24.8°, L4 8.1°, L5 9.7° | sacrum 0.47° / 19.0°, L4 0.77° / 17.0°, L5 0.46° / 8.0° |
+       | **Lever + off-branch twist** | **0.000° on all three** | sacrum 0.66° / 24.9°, L4 1.1° / 17.2°, L5 1.2° / 10.5° |
+
+       Pure translation turns no frame. On the branched fixture, 50 mm mid-handle lifts turn end
+       frames at most 1.2° (lever only: 1.15°); the capsule handle-lift test (< 0.5°) is unaffected.
+     - **Rejected:** a best-fit rotation of the skinned samples near the control (shape matching
+       / ARAP local step, Müller et al. 2005, Sorkine and Alexa 2007): those samples lie along the
+       lever, so the twist stays unobservable (hip 1.4°) and a capsule handle lift turned the end
+       frame 3.7–4.4°. A two-vector frame from the nearest control on another branch was exact for
+       rigid turns but one 5 mm lift near the junction rolled a joint 57°. Gaussian distance
+       weights on the twist fit made L5 more sensitive (worst 17°), so the fit is unweighted.
+     - **Not fixed by it:** the swing for a joint-control move (18.7° for 10 mm on L5) follows
+       from the ~30 mm lever and the branch-edit guarantee; changing it is a separate decision.
+   - **Investigation 2026-12-10: guide transport on graph frames (probe only, no app change).**
+     - **What fast update is today (0.4.6–0.5.2):** an ordinary edit of an existing SCP must not
+       rebuild the skeletal enclosure (the 0.4.5 sternum edit took 165 s, mostly ordered enclosure
+       replay). Instead each layer-0 guide vertex keeps one frame on the closest contributing SCP
+       surface (triangle, barycentric, source-affine offset). An edit resolves those frames
+       through the shared attachment executor, the Kinetic Facade corrects contacts in five swept
+       steps, the strict audit checks the endpoint, and the guide publishes or the last accepted
+       guide is kept. Tree changes and attachment-domain changes rebuild.
+     - **Graph transport tried:** bind each guide vertex to its captured SCP's graph with the same
+       native skinning as the SCP surface (`bone_skin.Binding` in the geometry frame, anchor on the
+       home branch, Gaussian sample weights), deform by the SCP's hooked control values, add the
+       displacement since capture, then apply the instance pose. A second variant blends across
+       neighbouring SCPs: every SCP within d_min + 3σ of the vertex contributes its graph
+       transport, with normalized weights exp(−(d − d_min)²/σ²) (a partition of unity, unlike the
+       0.4.6 multi-frame sums that added displacements and damaged neighbouring regions).
+     - **Fixture and metric:** the stage F bones (sacrum, L1–L5, right hip) with a real guide built
+       by the AVBD runtime: 2,616 vertices, 11 s. Crossings are bone vertices more than 0.2 mm
+       outside the guide plus guide vertices more than 0.2 mm inside a bone (libigl signed
+       distance). The correction is the existing Kinetic Facade on each prediction.
+
+       | Edit | Surface frames (0.5.2) | Graph, per SCP | Graph, blend σ = 2 mm |
+       |---|---|---|---|
+       | Sacrum end control +10 mm | 229 crossings; 549 vertices corrected, max 55 mm | same | **30; 379, max 22 mm** |
+       | Sacrum mid handle +5 mm | 100; 125, max 25 mm | same | **0; 90, max 1.4 mm** |
+       | Sacrum width ×1.15 | 24; 71, max 2.5 mm | 44; 77, max 2.5 mm | 25; 50, max 1.4 mm |
+       | L4 scale ×1.1 | 31; 35, max 3.2 mm | 31; 28, max 3.2 mm | **2; 14, max 1.1 mm** |
+
+       Every variant corrected to zero crossings. σ = 5 and 10 mm blend more vertices (31% and 51%
+       against 14%) and are slightly worse than 2 mm. Prediction took 1–2 ms on graph frames against
+       13–16 ms through the attachment executor (Python wall time); the correction stays at
+       0.3–0.8 s for every variant, so the gain is quality, not speed, on this small guide.
+     - **Findings:** per-SCP graph transport matches surface frames (median difference 0, max 6 mm
+       on the edited bone): binding to the graph alone changes little. The crossings come from the
+       seams between SCPs, where neighbouring guide vertices follow different bones; the end-control
+       move swings the lumbar chain and the guide tears at each joint. The normalized cross-SCP
+       blend removes most of them and shrinks the correction region. The blend weights here use
+       surface distance; the transports use graph skinning.
+     - **Proposed design for this milestone:**
+       1. **Capture** per guide vertex up to a few (SCP instance, weight) supports from the blend
+          rule, and per SCP the guide points in its geometry frame with their graph binding
+          (deterministic from the graph and the points, so only points and owners are stored, as
+          for the surface).
+       2. **Resolve** on control, hook and joint edits by deforming each SCP's bound points with
+          its hooked controls, applying pose, geometry offset and reflection, and blending; then the
+          unchanged Kinetic Facade and audit. Child poses come from joints, so the twist fix above
+          improves guide transport at joints too.
+       3. **Lifecycle:** an SCP surface-resolution change no longer invalidates guide bindings (they
+          name no triangles); a graph-structure change re-binds the stored capture points (AF-45
+          recapture); tree changes still rebuild.
+     - **Open before specifying:** the 58-SCP fixture is a pre-0.5.2 project that 0.5.2 refuses.
+       The measurement uses duplicated real-bone fixtures instead (implementation item 4 below).
+       Also to decide: blend weights by surface
+       distance or by graph distance across joints, the support count per vertex, CUDA execution
+       of the graph deform, and capture at non-rest controls (the probe transports displacement
+       since capture).
+     - **Probe:** `build/fast-guide-study/test_guide_graph_probe.py` (and `test_roll_probe.py`
+       for the twist), run as pytest with `ANTHROFORGE_AVBD_RUNTIME` set to the AVBD worker
+       checkout (`build/application-boundaries`).
+   - **Investigation 2026-12-10, part 2: intersection-free update by construction (rejected).**
+     The question was whether the guide can stay free of self-intersections and crossings by
+     construction, outside the attachment flow, without an optimization solve.
+     - **Idea:** fill the space around the bones once, at capture, with tetrahedra (a box minus
+       the bone union). Move the bone boundary exactly on each edit, move the interior by a direct
+       map, and carry the guide with it. If no tetrahedron inverts, the map is injective (a locally
+       injective piecewise-linear map that is bijective on the boundary is globally bijective:
+       Lipman 2014, Aigerman and Lipman 2013), so the guide could neither cross a bone nor itself.
+     - **Obstacles found on the stage F bones:**
+       - The bones overlap one another at joints: hip and sacrum, L5 and L4, L2 and L1. The hole
+         must therefore be their union (manifold3d).
+       - The accepted guide touches the bones: 99 union vertices lie within 0.01 mm of it. TetGen
+         cannot mesh touching surfaces that share no vertices. Shrinking the hole 0.1–1 mm made
+         the thin bony features self-intersect, and TetGen still failed. Meshing only the box minus
+         the union worked (40,883 tetrahedra in 0.35 s, factorization 0.02 s), with the guide
+         carried as barycentric points; 32 contact vertices fell outside every tetrahedron.
+       - **Every direct map inverts tetrahedra on ordinary edits**, because the bones close the
+         gaps between them:
+
+         | Edit | Harmonic displacement | Graph blend (σ 2 mm) | Blend + harmonic residual |
+         |---|---|---|---|
+         | Sacrum end control +10 mm | 4,225 inverted; 712 crossings | 884; 30 | 913; 52 |
+         | Sacrum end control +20 mm | — | 1,432; 152 | 1,458; 184 |
+         | Sacrum width ×1.4 | — | 206; 52 | 269; 10 |
+         | L4 scale ×1.3 | — | 142; 11 | 181; 14 |
+
+         The update itself costs 8–11 ms. Harmonic interpolation cannot follow the lumbar chain's
+         rotation, and its prediction made the Kinetic Facade fail to converge.
+     - **Why rejected:** restoring injectivity after an inversion needs an injective-mapping
+       solve (bounded-distortion projection, Aigerman and Lipman 2013; Fang et al. 2021), an
+       optimization that is not faster than the current correction. A guarantee also needs positive
+       clearance and non-overlapping bones, which the anatomy does not give. Licensing is a further
+       cost: TetGen is AGPL, CGAL's 3D constrained triangulation GPL or commercial, the Diazzi et al.
+       2023 CDT GPL or LGPL; fTetWild (MPL 2.0) only approximates the input surfaces.
+     - **Not tested:** a time-integrated flow of the blended bone velocities with the weights
+       re-evaluated at each step (von Funck, Theisel and Seidel 2006 show flows of smooth fields
+       cannot self-intersect). Bones would not move exactly along the flow, so the contacts still
+       need swept checks, and each step needs re-binding to every nearby graph.
+     - **Conclusion:** the guarantee stays where it is: swept vertex–face and edge–edge contacts
+       along the motion (the Kinetic Facade) and the strict endpoint audit, publishing only a
+       zero-crossing guide. These are certification and contact handling, not an optimization
+       solve; their cost grows with the contacts, so the speed lever is the prediction. The blended
+       graph transport cut crossings before correction from 229 to 30, 100 to 0 and 31 to 2. It
+       runs as a dedicated guide transport (native skinning per SCP, normalized blend) outside
+       the attachment executor: 1–2 ms against 13–16 ms, with no solver. The remaining crossings
+       come from gaps that close between moving bones (152 for the +20 mm end move), which only
+       contact handling can resolve. The correction took 0.3–0.8 s on this 2,616-vertex guide;
+       its scaling on a full skeleton is the measurement still needed.
+   - **Investigation 2026-12-10, part 3: flow, a fast projection solver and the facade's cost.**
+     The audit is now exact: guide self-intersections and guide–bone face crossings from
+     `igl.predicates.find_self_intersections` on the guide and bones together, plus guide vertices
+     inside a bone (winding number). The accepted guide audits at zero in 54 ms.
+
+     | Edit | Blend prediction | Flow, 16 steps | Blend + projection solver | Blend + Kinetic Facade |
+     |---|---|---|---|---|
+     | Sacrum end +10 mm | 142 crossings, 156 self | 431, 49 (1.2 s) | 125, 164 (4.1 s) | **0, 0 (0.74 s)** |
+     | Sacrum end +20 mm | 817, 360 | 579, 444 | 861, 379 | fails to converge |
+     | Sacrum mid +5 mm | 0, 0 | 257, 0 | 14, 0 | **0, 0 (0.40 s)** |
+     | Sacrum width ×1.4 | 236, 26 | 224, 0 | 102, 26 | **0, 0 (0.32 s)** |
+     | L4 scale ×1.3 | 84, 0 | 109, 0 | 40, 0 | **0, 0 (0.29 s)** |
+
+     - **Flow, rejected:** the guide moved in small steps along the bones' velocities, taken at the
+       closest bone point and blended with weights re-evaluated each step. Closest-point velocity
+       drops each bone's rotation, so offsets drift into the bones; more steps do not help.
+     - **Projection solver, rejected:** each iteration sets targets (guide vertices pushed out of
+       bones to 0.3 mm; faces pushed off bone vertices that poke through) and solves
+       (LᵀL + wI)x = LᵀL·x_pred + w·targets, with the cotangent Laplacian factored once at capture
+       (54 ms). The pushes fight each other and 12 iterations leave crossings; the time is Python
+       signed-distance queries, but it fails on correctness, not only speed.
+     - **Where the facade's time goes:** 94% is the native swept-contact step (six calls of about
+       88 ms on the +10 mm edit). The CPU and CUDA backends take the same time on ordinary edits
+       (L4 ×1.1: 97 against 94 ms with one milestone), so the cost is the host broad phase: each
+       step rebuilds Boost R-trees over every swept vertex, face and edge box, up to 16 passes.
+       CUDA's projection only pays under heavy contact (+10 mm: 0.49 s against 2.2 s on CPU).
+     - **Milestones:** one milestone instead of five reached zero crossings on width ×1.4 and L4
+       ×1.1 in 144 and 94 ms (against 335 and 292 ms) but failed to converge on the +10 mm swing,
+       which needs five. The +20 mm swing fails at 5, 10 and 20 milestones from either prediction;
+       the swing probably closes joint gaps the guide runs through, an infeasible target for a
+       fixed-topology guide (not verified).
+     - **Fastest path found:** the blended graph prediction (1–2 ms), then the Kinetic Facade
+       with adaptive milestones (try one; on rejection retry with five), then the exact audit.
+       Next to measure natively: a retained bounding-volume hierarchy refitted between passes, or a
+       GPU LBVH, in place of the per-pass R-tree rebuild, since the broad phase sets the floor.
+   - **Investigation 2026-12-10, part 4: when the Kinetic Facade fails, and why.**
+     Blend prediction (σ 2 mm), then the unchanged facade (CUDA, five milestones), then the exact
+     audit.
+     - **Case matrix (60 edits):** Sacrum, L4, L3, L1 and the right hip, each with
+       - scale ×0.8, ×0.9, ×1.1 and ×1.25;
+       - a 10 mm shift of all its controls along ±x, ±y and ±z;
+       - its end (joint) control moved ±10 mm in z.
+
+       57 pass with exactly zero crossings, self-intersections and buried vertices: shifts in
+       121–220 ms, scales in 186–355 ms, joint-control moves in 184–605 ms. **All three failures are a
+       joint control moved −10 mm** (Sacrum, L4, L3). Sacrum +20 mm also fails. L1 passes both ways:
+       nothing hangs above it.
+     - **Rule 1, a joint-driven bone collision (confirmed).** Moving a parent's joint control
+       swings the child subtree, and the child drives into a neighbour. In the failures, L3 enters
+       L4 by 278 vertices, L2 enters L3 by 199, and L5 enters the hip by 52, against 0 at rest. The
+       passing joint moves create at most 39. Guide vertices lying on one bone end up inside the
+       other, where the two overlap (11–12 mm deep). The facade cannot move bones, and its
+       per-vertex projection pushes those vertices out of one bone into the other, so it never
+       converges.
+       - **Evidence:** removing the new overlap from the facade's obstacle path makes all three
+         converge (L4 −z 0.63 s, L3 −z 0.29 s, Sacrum −z 1.04 s). The removal translates the incoming
+         subtree (child and descendants) along the static bones' outward normals; for the sacrum
+         the hip is a second group.
+       - **What does not work:** pushing one bone alone fails, because it then collides with its
+         own children. Pushing the static parent away removed the overlap but did not converge
+         (L4).
+     - **Rule 2, a wedge.** L5 is pressed between the sacrum and the hip, so no translation clears
+       both; 26 vertices of overlap remained, yet the facade converged. A deeper wedge needs a
+       rotation or an accepted contact.
+     - **Ruled out as causes:**
+       - Self-intersections in the prediction (seam folds where neighbours follow different
+         bones; 28 at +5 mm, 360 at +20 mm on the sacrum). L4 −z fails with a 20 mm blend that
+         has zero, and passes with 110 once the bones are separated.
+       - Straight-line milestones against the true kinematic path: replaying through real
+         intermediate control values did not rescue any failure.
+       - The endpoint target: projecting buried guide vertices onto the bone union before the
+         facade changed nothing, because the failure is on the path.
+       - Squeezed guide sheets: no guide vertex lies within 3 mm of two bones at rest, and no
+         distant guide sheets meet at the end.
+     - **Unresolved:** Sacrum +z 20 mm (guide travel up to 250 mm) still fails with the new
+       overlap removed. The separated kinematic replay failed at its first milestone, a 2 mm
+       move that passes on its own, so that probe is suspect.
+     - **Dynamic updates to consider (none implemented):**
+       1. **Detect early:** compare bone–bone penetration with its capture-time value (joints touch
+          at rest: 9–24 vertices here) and report a joint-driven collision before the guide job,
+          naming the bones and the depth, instead of a contact solver error.
+       2. **Union obstacle (guide-side, untested):** drop from the facade's contact set the
+          obstacle faces that lie inside another bone at both ends of a step. The guide then reacts
+          only to the union, which encloses both real bones, so the result can still be audited
+          against them. This is the option that keeps the user's skeleton unchanged.
+       3. **Contact-aware joints (skeleton-side):** correct the child's joint placement so the
+          subtree stays out of its neighbour, as the separation test did (5.6–35 mm here). Pushing
+          the static bone is the wrong side in a chain. This changes the bones the user sees, so it
+          is a product decision, not a guide fix: the obstacle-only separation tested above is not
+          publishable, because the guide must enclose the real bones.
+     - **Probe:** `build/fast-guide-study/test_guide_graph_probe.py` (`test_failure_hunt`,
+       `test_separate_all`, `test_sacrum_groups`, `test_blend_width_large`); the matrix results
+       are in `build/fast-guide-study/failure_hunt.json`.
+   - **Investigation 2026-12-10, part 5: the failures from an anatomical point of view.**
+     A body never has to repair bones colliding: its structure stops the collision from happening,
+     and skin is not glued to any one bone. Each anatomical mechanism maps onto a graph or guide
+     change:
+
+     | Anatomy | What it does | Graph or guide counterpart |
+     | --- | --- | --- |
+     | Disc and facet joints | each vertebra pivots near its disc, so neighbours roll rather than collide | joint pivot taken from the rest contact between the bones, not the control point |
+     | Segmental rhythm | bending is a little motion at every level; lumbar levels move about 6–10° in flexion–extension ([in vivo imaging](https://pmc.ncbi.nlm.nih.gov/articles/PMC12077527), [cadaver testing](https://researchdiscovery.drexel.edu/esploro/outputs/journalArticle/Range-of-Motion-of-the-Intact/991021930447304721)) | spread a joint edit across the chain |
+     | Ligaments | stop a joint at its range or on contact | joint limits, contact-aware joints |
+     | Retinacula cutis and superficial fascia | skin hangs off the deep fascia by flexible bands and slides over it ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC4815355)) | a guide that keeps its distance to the bones underneath and slides sideways |
+
+     Two of these were probed on the part 4 cases.
+     - **Contact pivot (mixed, not adopted alone).** The probe kept the centre of the rest contact
+       between parent and child attached to the parent. With the same joint rotation this
+       translates the child chain by P(c) − C(c).
+
+       | Edit | Joint turn | New overlap before → after | Facade |
+       | --- | --- | --- | --- |
+       | L4 joint −10 mm | 37.9° | 278 → 84 | no convergence |
+       | L3 joint −10 mm | 26.2° | 199 → 82 | converges, 248 ms |
+       | Sacrum joint −10 mm | 18.6° | L5 in hip 52 → 36 | no convergence |
+       | Sacrum joint +20 mm | 84.0° | 29 → 273 | no convergence |
+       | L4 joint +10 mm (passed) | 20.9° | 0 → 23 | converges, 243 ms |
+       | Sacrum joint +10 mm (passed) | 41.6° | 20 → 67 | converges, 440 ms |
+
+       It reduces the overlap in every failure but rescues only L3, and it makes overlap worse on
+       the edits that already passed. **The finding is the joint turn:** a 10 mm joint control move
+       turns that joint 19–42°, and 20 mm turns it 84°. That is 2–8 times what a real lumbar level
+       allows. At those angles no pivot placement avoids collision. The cause is the magnitude a
+       single control drives, so shared motion and joint limits are the anatomical fixes, not the
+       pivot. Turn alone does not predict failure, though: Sacrum +10 mm (42°) passes and −10 mm
+       (19°) fails, because what matters is which way the swing closes onto a neighbour.
+     - **Skin sleeve as a predictor (rejected).** Each guide vertex was placed at its rest distance
+       from the end-pose bone union (manifold3d), with 0, 3 or 10 rounds of sliding (smooth, then
+       restore the distance).
+       - **Buried vertices drop:** for example 33 → 2–5 on L4 −10 mm and 124 → 9 on Sacrum +20 mm.
+       - **Crossings rise everywhere, even on a rigid sacrum shift:** 0 for the blend against 119
+         for the sleeve, and 1,352–1,848 after 10 rounds. Self-intersections stay about the same or
+         rise (Sacrum +20 mm: 360 → 2,412–2,808).
+       - **Cost:** 180–225 ms before any sliding.
+       - **Why:** the guide touches the bones at rest. A per-vertex offset keeps vertices outside,
+         but triangle edges then cut across curved bone, and smoothing shrinks the sheet inward.
+         Skin works because it is a volume that slides continuously. A vertex projection is not
+         that, so the sleeve belongs inside the facade's contact model (tangential slip on
+         contact), not in front of it as a predictor.
+     - **Where this leaves part 4's options:**
+       - Early detection still applies.
+       - The union obstacle should be built as sliding contact inside the facade, not as a
+         re-projection.
+       - The contact-aware joint becomes a product question: should one joint control be allowed
+         to turn a level by tens of degrees, or should the edit be shared along the chain and
+         limited?
+     - **Probe:** `test_contact_pivot` and `test_sleeve` in the same probe file.
+   - **Investigation 2026-12-10, part 6: proposed fast update for reasonable edits.**
+     Pipeline: blended graph transport (σ 2 mm) as the prediction, then the unchanged Kinetic
+     Facade (CUDA, five milestones), then the exact audit.
+     - **Broad sweep (36 edits):**
+       - The editor's own Rotate gesture at the joint of Sacrum, L4 and L3, about x and y, by
+         ±10° and ±20°.
+       - 12 random combined edits on all seven bones at once. Each bone gets one shift of up to
+         5 mm, a uniform scale of 0.92–1.08, and an extra end-control move of up to 5 mm.
+
+       35 of 36 came back with exactly zero self-intersections, crossings and buried vertices. Time:
+       prediction 1–2 ms, facade 110–362 ms, audit 38–44 ms, so at most about 0.45 s end to end.
+       The one failure (random edit 7) drives L3 93 vertices into L2 and L5 23 into the sacrum and
+       19 into the hip. Results are in `build/fast-guide-study/reasonable_sweep.json`.
+     - **Across part 4 and part 6:** 92 of 96 edits pass with zero issues. Every failure, and the
+       unresolved Sacrum +20 mm, comes with large new bone–bone collisions. Collisions alone do not
+       predict failure, though: passing edits create up to 83 new overlap vertices.
+     - **Why the joint failures were misleading:** the Rotate gesture turns the subtree about the
+       joint and moves the guide at most 44 mm at 20°, and all of those pass. Translating a joint
+       control 10 mm instead levers the joint through 19–42° (part 5) and moves the guide up to
+       132 mm. That is an amplified edit, not an ordinary one.
+     - **Relation to fast solvers in the literature:** Penetration-free Projective Dynamics on the
+       GPU ([Lan et al. 2022](https://www.math.ucla.edu/multiples/publication/lan2022pdipc.pdf))
+       combines linear local–global solves with a CCD-based reversion, and guarantees
+       intersection-free trajectories only when bodies are apart at rest. The facade has the same
+       structure: linear milestones, swept contact checks and projection. So it is already in the
+       fast linearized family, not a slow optimizer. Its failures match the precondition it shares
+       with that method: two prescribed bones colliding with the guide near them can leave no
+       intersection-free path for any solver. A heavier optimizer would not change that.
+     - **Remaining risk, guide density.** Midpoint subdivision of the same guide (geometry
+       unchanged) on three passing edits:
+
+       | Guide vertices | Facade time |
+       | --- | --- |
+       | 2,616 | 128–279 ms |
+       | 10,458 | 389–964 ms |
+       | 41,826 | 1,375–4,672 ms |
+
+       Time grows somewhat faster than the vertex count. A production guide denser than about
+       10,000 vertices needs one or both of:
+       - **Locality:** replay only the region whose prediction moved, with the rest frozen as a
+         static obstacle.
+       - **A GPU broad phase**, in place of the per-pass host R-tree rebuild (part 3).
+
+       Which one is needed depends on the production guide size, which this fixture cannot show.
+     - **Proposed milestone 4 scope:**
+       1. Replace the closest-contributor surface frames in the attachment executor with blended
+          graph transport, plus the joint-twist fix.
+       2. Keep the facade and the strict audit unchanged as the guarantee.
+       3. When the facade fails, name the colliding bone pairs and their depth from bone overlap
+          against capture, instead of a contact-solver error.
+       4. Measure on a production-size real-bone fixture, then add locality and the GPU broad
+          phase only if the 1–1.5 s target is missed.
+     - **Probe:** `test_reasonable_sweep` and `test_density` in the same probe file.
+   - **Investigation 2026-12-10, part 7: what the app already does (supersedes part 6's scope).**
+     - **The blend fits the existing capture format.** Each guide point already stores
+       `point_ids`, `targets`, `weights` and `references`. The executor's `PointSum` computes
+       baseline + Σ wᵢ·(contributionᵢ − reference), and the metadata already names a
+       `capture_policy`. A blended capture is therefore only a different
+       `guide_attachment_capture.records` policy: all contributors within d_min + 3σ, with
+       normalized Gaussian weights. The executor, facade and audit are untouched.
+       - Measured: 369 blended vertices and 3,184 contributions; capture takes 60 ms and leaves
+         the rest pose unchanged (0.0 mm). Prediction through the executor takes 10–12 ms either
+         way.
+       - Through surface frames it differs from the probe's graph-transport blend by up to 9 mm on
+         scale and joint edits, and is identical on a rigid shift.
+     - **Today's pipeline already passes.** Across the same 97 edits (part 4's 60 plus part 6's 36
+       plus Sacrum +20 mm), the current closest-contributor capture with the unchanged facade
+       gives 92/97 zero-issue, worst facade 702 ms. The blended capture gives 91/97, worst 499 ms;
+       it also fails random edit 11. The failures are the same bone-collision cases in both.
+     - **Correction to part 6:** the blend improves the prediction (for example Sacrum joint
+       +10 mm: crossings before correction 519 → 142, facade 692 → 500 ms), but it is not what
+       makes the update succeed. Releases 0.4.6–0.5.2 already have the working method: capture,
+       the attachment executor, the Kinetic Facade and the strict audit.
+     - **Revised milestone 4 scope (no new pipeline):**
+       1. Keep the capture policy. Revisit the blended policy only if a production-size fixture
+          shows the facade time needs the better prediction.
+       2. When the facade fails, report the colliding bone pairs and their depth instead of a
+          contact-solver error. This belongs in the failure reporting of `guide_attachment_transport.result`.
+       3. Measure on a production-size real-bone fixture. If the 1–1.5 s target is missed, add
+          locality and a GPU broad phase inside the native kinetic module.
+       4. Make the joint-twist fix in the graph joint rule (A10), where joint placement already
+          lives.
+     - **Probe:** `test_blend_as_capture` and `test_sweep_app_paths` in the same probe file.
+   - **Implementation (2026-12-10, in 0.5.2, branch `codex/fast-guide-update`):**
+     1. **Joint twist** (`graph_joints.joint_frames`): swing, then the off-branch twist
+        (`twisted`, `home_branches`, `twist`), then the authored turn. Spec Q6 and
+        architecture §4.2 are updated. The kernel is unchanged; it reads the published frame
+        points.
+        - Tests: a rigid turn of the branched fixture by 10° about each axis and by 25° turns
+          every end frame by exactly that turn (1e-9). Under the old swing-only rule all four
+          cases fail.
+        - On a single-branch graph the twist returns the swings unchanged, and at rest the
+          twist is zero.
+     2. **Bone-collision report** (`guide_bone_collisions`, raised from
+        `KineticFacade.correct`). It replaces a contact rejection with the bone pairs whose
+        shared volume grew since capture, up to three, largest first. Volumes are exact
+        manifold3d intersections of the facade's own closed minimum-thickness surfaces.
+        - Only pairs with a moved bone and overlapping end bounds are measured.
+        - The native volume inspection was rejected for this: it samples at most 512 vertices
+          per bone and missed overlaps that an exact signed distance found (for example 0
+          against 3.4 mm).
+        - On the fixture: L4 joint −10 mm reports "FMA13074 and L4 17.8 cm³; FMA13076 and
+          FMA13074 4.9 cm³; FMA13076 and L4 1.4 cm³". Sacrum −10 mm names the right hip
+          against the sacrum, L5 and L4. The rejection plus the report takes 0.1–0.5 s.
+     3. **Capture policy** unchanged (part 7).
+     4. **Production-size real-bone fixtures** (`build/fast-guide-study`, not committed):
+        - Built from the 7-bone fixture. The bones are wrapped under one root and the sacrum
+          subtree is duplicated on a grid: 3 groups give 21 bones and a 10,642-vertex guide
+          (`skeleton21`, close to the 12–13k of the old 58-SCP guide). 8 groups give 56 bones
+          and a 37,345-vertex guide (`skeleton56`).
+        - Duplicates of real bones replace the export of the 58 surfaces, which needed the
+          deleted SCP types.
+        - Probe: `test_big_sweep` / `test_mid_sweep`. Each edit goes through the shipped stages
+          (capture, predict, facade, audit, publish) with an exact zero-issue audit after each.
+     5. **Speed-ups.** The first measurement at 37k vertices missed the target: rest 2.5 s,
+        single-bone edits 3.5–5.1 s. Three causes were fixed, each with unchanged output:
+        - **Roundoff counted as motion** (`guide_kinetic_facade.unmoved`). Re-evaluating
+          untouched bones and frames leaves changes below 1e-12 m on 28k of 37k guide vertices
+          and 8k bone vertices. The contact search treated that as motion and replayed the
+          whole skeleton. Points within half the existing noise step now return to their
+          capture position exactly. Facade time for a single-bone edit fell from 1.6–5.2 s to
+          0.26–0.71 s.
+        - **Edge deduplication** (`kinetic.unique_edges`). Row-wise `np.unique` took 0.3 s on
+          the 37k guide. One int64 code per edge gives the same edges in the same order in a
+          few milliseconds.
+        - **Publish binding** (native `af_skin_gap.hpp` / `af_skin_bind.hpp`). Each binding pass
+          excludes the bones already chosen but still walked all of their faces. BVH nodes now
+          record a single owning bone, and subtrees of excluded bones are skipped. The bind
+          output is bit-identical on both fixtures. The bind fell from 503 to 260 ms (21 bones)
+          and from 1.68 to 0.75 s (56 bones).
+     6. **Result** (all audits zero-issue; times include capture, prediction, facade, audit and
+        publish):
+
+        | Fixture | Rest | 16 single-bone edits (turn ±20°, scale 0.9/1.1, shift 5 mm) | All bones of a group, random |
+        |---|---|---|---|
+        | 21 bones, 10.6k vertices | 0.71 s | 0.56–0.87 s | 2.3–2.4 s |
+        | 56 bones, 37.3k vertices | 1.85 s | 1.58–2.06 s | 3.4–3.6 s |
+
+        - At production size every single-bone edit meets the 1–1.5 s target. A simultaneous
+          random edit of a whole group exceeds it; there the facade itself takes 1.8–2.2 s.
+        - Of 6 random multi-bone edits per fixture, 3–4 drive bones into each other. These are
+          rejected with the bone report and the accepted guide is retained.
+        - The 37k fixture is about three times the production guide size and stays above the
+          target.
+        - Not done: a GPU broad phase for the facade, the next step if many-bone edits must
+          meet the target.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

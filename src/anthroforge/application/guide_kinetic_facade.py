@@ -8,14 +8,29 @@ import numpy as np
 from anthroforge.native import construction, kinetic
 
 from . import guide_attachment_motion as motion
+from . import guide_bone_collisions as collisions
 from . import guide_contact_surfaces as surfaces
+
+
+def grid(reference: Any) -> float:
+    """The position noise floor: a power of two about 2^-36 of the span, at most a nanometre."""
+    span = np.max(np.ptp(reference, axis=0))
+    return float(min(1e-9, np.ldexp(1.0, int(np.frexp(span)[1]) - 36)))
 
 
 def stable_positions(reference: Any, points: Any) -> Any:
     """Discard sub-nanounit solver noise before auditing the actual publication candidate."""
-    span = np.max(np.ptp(reference, axis=0))
-    grid = min(1e-9, np.ldexp(1.0, int(np.frexp(span)[1]) - 36))
-    return reference + grid * np.rint((points - reference) / grid)
+    step = grid(reference)
+    return reference + step * np.rint((points - reference) / step)
+
+
+def unmoved(reference: Any, points: Any) -> Any:
+    """Points within half a noise step of their capture position return to it exactly. Re-evaluating
+    untouched bones and guide frames leaves roundoff below 1e-12 m on most points, and the contact
+    search treats any change as motion, so without this a local edit replays the whole skeleton
+    (milestone 4: 28k of 37k guide vertices, facade 1.6-5.2 s)."""
+    still = np.all(np.abs(points - reference) < 0.5 * grid(reference), axis=1)
+    return np.where(still[:, None], reference, points)
 
 
 def stabilized(solver: kinetic.Facade, reference: Any, state: Any) -> Any:
@@ -48,6 +63,9 @@ class KineticFacade(GuideEndpoint):
         target = motion.apply(self.inverse, mesh.array(0))
         reference = self.asset.arrays["vertices"]
         start = np.vstack((reference, self.reference.points[ids]))
-        end = np.vstack((target, self.current[ids]))
-        points = stabilized(solver, reference, solver.replay(start, end))
+        end = unmoved(start, np.vstack((target, self.current[ids])))
+        try:
+            points = stabilized(solver, reference, solver.replay(start, end))
+        except kinetic.ContactRejection as error:
+            raise collisions.rejection(self.request, self.reference, self.current, error) from error
         return construction.deformed(mesh, motion.apply(self.frame, points), self.request.cancel)

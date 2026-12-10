@@ -35,7 +35,8 @@ def stage(session):
 
 
 def move(session, root, amount):
-    session.command("scp.transform", entity=root, values=[amount, 0, 0, 0, 0, 0, 1, 1, 1])
+    x, y, z = session.document.entity(root).matrix[3:12:4]
+    session.command("scp.transform", entity=root, values=[x + amount, y, z, 0, 0, 0, 1, 1, 1])
     session.wait()
 
 

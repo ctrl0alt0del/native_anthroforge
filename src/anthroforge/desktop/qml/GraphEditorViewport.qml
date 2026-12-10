@@ -99,25 +99,13 @@ Item {
         DefaultMaterial { id: planeMaterial; diffuseColor: Theme.handleColor; lighting: DefaultMaterial.NoLighting; cullMode: Material.NoCulling }
         DefaultMaterial { id: reflectionMaterial; diffuseColor: "#9aa7b8"; cullMode: Material.NoCulling }
     }
-    View3D {
-        id: overlay; anchors.fill: parent; camera: overlayCamera; visible: viewport.showGraph
-        environment: SceneEnvironment { backgroundMode: SceneEnvironment.Transparent; antialiasingMode: SceneEnvironment.MSAA; antialiasingQuality: SceneEnvironment.High }
-        Node {
-            position: Qt.vector3d(viewport.target[0], viewport.target[2], -viewport.target[1])
-            eulerRotation: Qt.vector3d(viewport.pitch, viewport.yaw, 0)
-            PerspectiveCamera { id: overlayCamera; z: viewport.distance; clipNear: viewport.distance / 1000; clipFar: viewport.distance * 100; fieldOfView: 40 }
-        }
-        Node {
-            eulerRotation.x: -90
-            GraphEditorStroke { points: viewport.scene.lines?.pruned || []; stroke: viewport.size * 0.0012; color: "#7d8a99" }
-            GraphEditorStroke { points: viewport.scene.lines?.branches || []; stroke: viewport.size * 0.0022; color: Theme.controlColor }
-            GraphEditorStroke { points: viewport.scene.lines?.selected || []; stroke: viewport.size * 0.0032; color: Theme.accent }
-            GraphEditorPoints { points: viewport.scene.points?.handles || []; radius: viewport.size * 0.0055; color: Theme.handleColor }
-            GraphEditorPoints { points: viewport.scene.points?.ends || []; radius: viewport.size * 0.0055; color: Theme.controlColor }
-            GraphEditorPoints { points: viewport.scene.points?.junctions || []; radius: viewport.size * 0.008; color: Theme.curvePointColor }
-            GraphEditorPoints { points: viewport.scene.points?.root || []; radius: viewport.size * 0.012; color: Theme.snapColor }
-            GraphEditorPoints { points: viewport.scene.points?.selected || []; radius: viewport.size * 0.011; color: Theme.accent }
-        }
+    GraphOverlay {
+        anchors.fill: parent
+        visible: viewport.showGraph
+        camera: view.camera
+        pixelsAtUnitDepth: 1 / viewport.pixelAtUnitDepth()
+        lines: viewport.scene.lines || ({})
+        points: viewport.scene.points || ({})
     }
     MouseArea {
         id: pointer

@@ -98,13 +98,21 @@ def data_size(size: int, document: Document) -> Workload:
 def publish(session: "Session", entity: SCP, origin: int, asset: Asset) -> None:
     validate_parent(session, entity.parent)
     session.assets[entity.result.asset] = asset  # The primitive's source key (imported_entity).
-    entity = with_construction(entity, asset)
+    entity = with_construction(centered(session, entity, asset), asset)
     authored_jobs.publish(session, origin, partial(merge_entity, entity))
     include_created(session, {entity.id})
     if entity.parent:
         from .evaluation import request
 
         request(session, {entity.id}, {entity.id})
+
+
+def centered(session: "Session", entity: SCP, asset: Asset) -> SCP:
+    """Place the origin on the baked bone while keeping its geometry in source space."""
+    bounds = asset.mesh.bounds
+    center = tuple((low + high) / 2 for low, high in zip(bounds[:3], bounds[3:], strict=True))
+    pose = session.engine.transform((*center, 0, 0, 0, 1, 1, 1))
+    return replace(entity, matrix=pose, geometry_offset=tuple(-value for value in center))
 
 
 def with_construction(entity: SCP, asset: Asset) -> SCP:

@@ -79,6 +79,8 @@ Item {
     readonly property bool navigating: !!(navigation.pressedButtons & (Qt.MiddleButton | Qt.RightButton))
     readonly property var cameraState: [cameraOrigin.x,cameraOrigin.y,cameraOrigin.z,cameraOrigin.eulerRotation.x,cameraOrigin.eulerRotation.y,cameraOrigin.eulerRotation.z,orthographic]
     readonly property real gizmoSize: distance * 1.1 * 90 / Math.max(1,height)
+    readonly property real perspectiveExtent: perspectiveCamera.fieldOfViewOrientation === PerspectiveCamera.Horizontal ? width : height
+    readonly property real perspectivePixels: Math.max(1, perspectiveExtent) / (2 * Math.tan(perspectiveCamera.fieldOfView * Math.PI / 360))
 
     function inspectScene(): string {
         let vertices = 0, finite = true;
@@ -95,8 +97,7 @@ Item {
 
     function cameraPoint(x,y,depth) {
         if(orthographic) return Qt.vector3d((x-width/2)/orthoCamera.horizontalMagnification,(height/2-y)/orthoCamera.verticalMagnification,-depth);
-        const extent=perspectiveCamera.fieldOfViewOrientation===PerspectiveCamera.Horizontal?width:height;
-        const factor=2*depth*Math.tan(perspectiveCamera.fieldOfView*Math.PI/360)/Math.max(1,extent);
+        const factor=depth/perspectivePixels;
         return Qt.vector3d((x-width/2)*factor,(height/2-y)*factor,-depth);
     }
     function worldRay(x,y) {
@@ -118,7 +119,7 @@ Item {
         if(App.tissueInspection.state.active) { App.tissueInspection.probe(origin,direction,select); return {}; }
         if(App.imageTools.state.active) { App.imageTools.probe(origin,direction,select); return {}; }
         if(measuring) { App.inspectionTools.probe(origin,direction,depthIndex,select); return {}; }
-        if(App.graphDisplay.shownIds.length && App.graphDisplay.pick(origin,direction,distance*.012,select)) return {};
+        if(App.graphDisplay.shownIds.length && graphOverlay.pick(ray, select)) return {};
         if(App.authoring.visible) {
             if(App.authoring.pick(origin,direction,distance*.012,depthIndex,select,!!extend,!curveEditor.visible || depthIndex>0) || App.authoring.state.editing) return {};
         }
@@ -143,8 +144,7 @@ Item {
     function formatLength(value) { return (value/App.runtime.state.unit_factor).toFixed(3)+" "+App.runtime.state.display_units; }
     function pixelsPerUnit(depth) {
         if(orthographic) return orthoCamera.verticalMagnification;
-        const extent=perspectiveCamera.fieldOfViewOrientation===PerspectiveCamera.Horizontal?width:height;
-        return extent/(2*Math.max(perspectiveCamera.clipNear,depth)*Math.tan(perspectiveCamera.fieldOfView*Math.PI/360));
+        return perspectivePixels / Math.max(perspectiveCamera.clipNear, depth);
     }
     function cancelTransform() { modalTransform.finish(true); curveEditor.finish(true); gizmo.cancel(); App.viewport.endTransform(true); }
     function confirmTransform() { if(drawing) App.drawingTools.finish(); else if(modalTransforming) modalTransform.finish(false); }
@@ -377,10 +377,21 @@ Item {
         orthographic: viewport.orthographic; distance: viewport.distance
         projectCurves: curveEditor.visible
     }
-    GraphDisplayView {
+    GraphOverlay {
+        id: graphOverlay
+        objectName: "graphDisplayView"
+        readonly property var graph: App.graphDisplay.scene
+        anchors.fill: parent
         visible: !viewport.comparisonBefore && App.graphDisplay.shownIds.length > 0
-        anchors.fill: parent; sourceCamera: view.camera
-        orthographic: viewport.orthographic; distance: viewport.distance
+        camera: view.camera
+        orthographic: viewport.orthographic
+        pixelsAtUnitDepth: orthographic ? orthoCamera.verticalMagnification : viewport.perspectivePixels
+        lines: ({branches: graph.lines})
+        points: graph
+        function pick(ray, select) {
+            const origin = orthographic ? ray.origin : viewport.cameraPosition();
+            return App.graphDisplay.pick(origin, ray.direction, 9 / pixelsAtUnitDepth, select, !orthographic);
+        }
     }
     SelectionOutline {
         id: shortcutOutline; objectName: "shortcutEffectsOutline"; anchors.fill: parent

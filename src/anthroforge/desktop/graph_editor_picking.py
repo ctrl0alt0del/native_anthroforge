@@ -19,7 +19,7 @@ def pick(
     o, d = np.asarray(origin, float), np.asarray(direction, float)
     d = d / np.linalg.norm(d)
     if "control" in kinds:
-        hit = _nearest(_point_ratio(picking.controls, o, d), pixel)
+        hit = _nearest(point_gaps(picking.controls, o, d), pixel)
         if hit is not None:
             return "control", hit
     found = [_segment_hit(name, picking, o, d, pixel) for name in ("branch", "pruned")]
@@ -47,18 +47,22 @@ def _nearest(ratios: NDArray[Any], pixel: float) -> int | None:
     return best if ratios[best] <= PIXELS * pixel else None
 
 
-def _point_ratio(points: NDArray[Any], o: NDArray[Any], d: NDArray[Any]) -> NDArray[Any]:
-    """Distance from each point to the ray divided by its depth; infinite behind the eye."""
+def point_gaps(
+    points: NDArray[Any], o: NDArray[Any], d: NDArray[Any], perspective: bool = True
+) -> NDArray[Any]:
+    """Perpendicular ray distances, normalized by depth for perspective picking."""
     if len(points) == 0:
         return np.empty(0)
     offsets = np.asarray(points, float) - o
     depth = offsets @ d
     distance = np.linalg.norm(offsets - depth[:, None] * d, axis=1)
-    return np.where(depth > 1e-12, distance / np.maximum(depth, 1e-12), np.inf)
+    if perspective:
+        distance = distance / np.maximum(depth, 1e-12)
+    return np.where(depth > 1e-12, distance, np.inf)
 
 
 def _segment_ratio(segments: NDArray[Any], o: NDArray[Any], d: NDArray[Any]) -> NDArray[Any]:
-    """_point_ratio of each segment's point nearest the ray."""
+    """Angular pick distance of each segment's point nearest the ray."""
     if len(segments) == 0:
         return np.empty(0)
     a, b = segments[:, 0], segments[:, 1]
@@ -68,4 +72,4 @@ def _segment_ratio(segments: NDArray[Any], o: NDArray[Any], d: NDArray[Any]) -> 
     denominator = np.maximum(ee - ed * ed, 1e-30)
     t = np.clip((ed * wd - we) / denominator, 0.0, 1.0)
     nearest = a + t[:, None] * edge
-    return _point_ratio(nearest, o, d)
+    return point_gaps(nearest, o, d)

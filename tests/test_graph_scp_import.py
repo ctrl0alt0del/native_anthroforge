@@ -15,7 +15,9 @@ from anthroforge.application import graph_assets, storage
 from anthroforge.application import graph_scp_file as codec
 from anthroforge.native.bone_skin import rest_controls
 from anthroforge.native.mesh import NativeCancellation
+from anthroforge.native.scene import entity_frame
 from tests.conftest import CUBE
+from tests.graph_fixtures import graph_path
 from tests.test_graph_scp_file import document, engine  # noqa: F401 (fixtures)
 
 
@@ -73,6 +75,23 @@ def test_add_to_document_takes_the_root_as_parent_and_reopens_identically(
     session.command("open", path=str(path))
     reopened = session.assets[session.document.entity(added).primitive.source]
     assert reopened.graph == data and reopened.digest == sha256(data).hexdigest()
+
+
+@pytest.mark.parametrize("route", ["graph.add", "import"])
+def test_import_keeps_world_geometry_and_rotates_about_the_bone(session, route):
+    path = graph_path("branched")
+    source = graph_assets.surface(session.engine, codec.load(path))[0]
+    center = (source.max(axis=0) + source.min(axis=0)) / 2
+    args = dict(path=str(path)) if route == "import" else dict(data=path.read_bytes(), name="Bone")
+    target = session.command(route, **args)["entity_id"]
+    session.wait()
+    item = session.document.entity(target)
+    np.testing.assert_allclose(np.reshape(item.matrix, (4, 4))[:3, 3], center)
+    np.testing.assert_allclose(entity_frame(session.engine, item), np.eye(4).ravel(), atol=1e-12)
+    session.command("scp.transform", entity=target, values=[*center, 0, 0, 90, 2, 2, 2])
+    session.wait()
+    frame = entity_frame(session.engine, session.document.entity(target))
+    np.testing.assert_allclose(session.engine.world_point(frame, center), center, atol=1e-12)
 
 
 def test_every_project_is_written_with_the_one_current_version(session, tmp_path):

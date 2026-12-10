@@ -44,6 +44,7 @@ from ui_acceptance import find
 from anthroforge.desktop.app import create_engine, open_controller
 from anthroforge.desktop.qt_profiler import profiler_application
 from anthroforge.desktop.runtime import native_runtime
+from anthroforge.native.scene import entity_frame
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "build" / "graph-scp-document-acceptance"
@@ -140,7 +141,9 @@ def checked(context, label, item, mesh, route):
     controller, parent = context["controller"], dict((b[0], b[3]) for b in BONES)[label]
     assert item.primitive.kind == "GRAPH" and item.result.status == "ready", item.result.error
     assert item.parent == context["ids"].get(parent, ""), (item.parent, parent)
-    assert np.allclose(item.matrix, np.eye(4).ravel()), item.matrix
+    assert np.allclose(entity_frame(controller.session.engine, item), np.eye(4).ravel())
+    points = surface(controller, item)
+    assert np.allclose(item.matrix[3::4][:3], (points.min(0) + points.max(0)) / 2)
     context["ids"][label] = item.id
     offset = placement(controller, item, mesh)
     assert offset < 6, offset

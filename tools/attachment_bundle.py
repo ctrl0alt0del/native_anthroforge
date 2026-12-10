@@ -33,7 +33,33 @@ def copy_runtime(runtime):
     (runtime / "attachment-build.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 
+def cuda_toolkit():
+    cache = source() / "CMakeCache.txt"
+    if cache.is_file():
+        for line in cache.read_text(encoding="utf-8").splitlines():
+            key, _, value = line.partition("=")
+            if key.partition(":")[0] == "CMAKE_CUDA_COMPILER":
+                compiler = Path(value)
+                if not compiler.is_absolute():
+                    raise ValueError(f"Invalid CUDA compiler path in {cache}: {value}")
+                return compiler.parent.parent
+    return Path(os.environ.get("AF_CUDA_ROOT", ROOT / ".tools/cuda-12.8.1/toolkit"))
+
+
+def cuda_license():
+    override = os.environ.get("AF_CUDA_LICENSE")
+    notice = (Path(override) if override else cuda_toolkit() / "LICENSE").resolve()
+    if not notice.is_file():
+        raise FileNotFoundError(f"Missing NVIDIA CUDA license at {notice}. Restore the matching toolkit notice.")
+    return notice
+
+
 def copy_notices(target):
-    default = ROOT / ".tools/cuda-12.8.1/toolkit/LICENSE"
-    license_path = Path(os.environ.get("AF_CUDA_LICENSE", default))
-    shutil.copy2(license_path, target / "NVIDIA-CUDA-LICENSE.txt")
+    shutil.copy2(cuda_license(), target / "NVIDIA-CUDA-LICENSE.txt")
+
+
+if __name__ == "__main__":
+    try:
+        print(cuda_license())
+    except (OSError, ValueError) as error:
+        raise SystemExit(str(error))

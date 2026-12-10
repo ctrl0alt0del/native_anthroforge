@@ -38,8 +38,10 @@ Out of scope for 0.5.1 (milestone 3 or later):
   not apply to them: the file records its own.
 - **Add to document** in the editor window embeds the editor's current state, saved to a file
   or not.
-- **Placement:** the bone lands at its source file's own coordinates, as the file records them,
-  with an identity transform.
+- **Placement:** the bone lands at its source coordinates. On import or Add to document,
+  the new SCP's origin is the bounding-box center of the baked surface shown in the editor.
+  The geometry offset compensates for the translated origin, so the gizmo rotates and
+  scales the bone around its center. Opening a project restores its saved pivot.
 - **Parent:** the document decides, as for an imported mesh (the selected SCP, else the root).
   The file's parent id is not used.
 - **Name:** the source's name, the object or piece the editor recorded, else the file name

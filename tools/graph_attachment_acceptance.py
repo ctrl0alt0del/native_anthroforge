@@ -92,7 +92,7 @@ def origin(context, label):
 def centroid(context, label):
     """The bone's surface centroid in world space, in millimetres."""
     item = entity(context, label)
-    local = base.surface(context["controller"], item).mean(0)
+    local = base.surface(context["controller"], item).mean(0) + item.geometry_offset
     return 1000 * (np.reshape(item.matrix, (4, 4)) @ [*local, 1.0])[:3]
 
 

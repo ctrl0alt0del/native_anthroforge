@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import numpy as np
 
+from anthroforge.native.scene import entity_frame
 from tests.conftest import wait_for_geometry
 
 GRAPHS = Path(__file__).resolve().parent / "data" / "graphs"
@@ -54,7 +55,7 @@ def surface_point(session, entity: str, x: float, y: float) -> np.ndarray:
     an exact face (the box fixture's top lies within 1e-4 of z = 0.5)."""
     item = session.document.entity(entity)
     mesh = session.assets[item.result.asset].mesh
-    hit = session.engine.pick(mesh, item.matrix, [x, y, 100.0], [0, 0, -1])
+    hit = session.engine.pick(mesh, entity_frame(session.engine, item), [x, y, 100.0], [0, 0, -1])
     if hit is None:
         raise ValueError(f"No surface below ({x}, {y}).")
     return np.array(hit[4:7])

@@ -24,6 +24,7 @@ from anthroforge.core.numeric_properties import PropertyRef
 from anthroforge.native import components, scene
 
 from . import graph_editor_gestures as gestures
+from .graph_editor_picking import point_gaps
 
 KINDS = (("ends", 0), ("junctions", 1), ("handles", 2))
 
@@ -95,9 +96,11 @@ class GraphDisplay(QObject):
         self.synchronize(force=True)
 
     @Slot("QVariantList", "QVariantList", float, bool, result=bool)
-    def pick(self, origin: Any, direction: Any, tolerance: float, select: bool) -> bool:
+    @Slot("QVariantList", "QVariantList", float, bool, bool, result=bool)
+    def pick(self, origin: Any, direction: Any, tolerance: float, select: bool,
+             perspective: bool = False) -> bool:
         """Select the shown control nearest the ray within tolerance; a miss clears the choice."""
-        hit = nearest(list(self.graphs.values()), origin, direction, tolerance)
+        hit = nearest(list(self.graphs.values()), origin, direction, tolerance, perspective)
         if select and self.controller.graph_picker.offer(hit):
             return True
         if select and hit != self.selected:
@@ -231,16 +234,14 @@ def scene_data(graphs: list[Shown], selected: tuple[str, str] | None) -> dict[st
 
 
 def nearest(
-    graphs: list[Shown], origin: Any, direction: Any, tolerance: float
+    graphs: list[Shown], origin: Any, direction: Any, tolerance: float, perspective: bool = False
 ) -> tuple[str, str] | None:
     """The control nearest a ray within tolerance, as (entity, key text); in front of the eye."""
     o, d = np.asarray(origin, float), np.asarray(direction, float)
     d = d / np.linalg.norm(d)
     best: tuple[float, tuple[str, str] | None] = (tolerance, None)
     for graph in graphs:
-        offsets = graph.points - o
-        depth = offsets @ d
-        gap = np.where(depth > 0, np.linalg.norm(offsets - depth[:, None] * d, axis=1), np.inf)
+        gap = point_gaps(graph.points, o, d, perspective)
         k = int(np.argmin(gap)) if len(gap) else -1
         if k >= 0 and gap[k] <= best[0]:
             best = (float(gap[k]), (graph.entity, graph.keys[k].text()))

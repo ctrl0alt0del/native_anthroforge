@@ -9,6 +9,7 @@ from anthroforge.native import construction, kinetic
 
 from . import guide_attachment_motion as motion
 from . import guide_bone_collisions as collisions
+from . import guide_bone_following as following
 from . import guide_contact_surfaces as surfaces
 
 
@@ -56,6 +57,15 @@ class GuideEndpoint:
 
 
 class KineticFacade(GuideEndpoint):
+    def predict(self, mesh: Any) -> Any:
+        """The transported guide moved so each point follows the bone surface it wraps."""
+        sections = list(self.reference.slices())
+        parts = [part for part, _ in sections[::2]]  # One raw contact surface per capture source.
+        guide = self.asset.arrays["vertices"]
+        allowed = following.contributors(self.asset.arrays, len(guide), len(parts))
+        points = following.followed(guide, self.reference.points, self.current, parts, allowed)
+        return construction.deformed(mesh, motion.apply(self.frame, points), self.request.cancel)
+
     def correct(self, mesh: Any) -> Any:
         sections = surfaces.unique_parts(self.reference, (self.reference.points, self.current))
         ids, faces = surfaces.geometry(mesh.array(3), mesh.counts[0], sections)

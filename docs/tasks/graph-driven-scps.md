@@ -3370,6 +3370,64 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
        with adaptive milestones (try one; on rejection retry with five), then the exact audit.
        Next to measure natively: a retained bounding-volume hierarchy refitted between passes, or a
        GPU LBVH, in place of the per-pass R-tree rebuild, since the broad phase sets the floor.
+   - **Investigation 2026-12-10, part 4: when the Kinetic Facade fails, and why.**
+     Blend prediction (σ 2 mm), then the unchanged facade (CUDA, five milestones), then the exact
+     audit.
+     - **Case matrix (60 edits):** Sacrum, L4, L3, L1 and the right hip, each with
+       - scale ×0.8, ×0.9, ×1.1 and ×1.25;
+       - a 10 mm shift of all its controls along ±x, ±y and ±z;
+       - its end (joint) control moved ±10 mm in z.
+
+       57 pass with exactly zero crossings, self-intersections and buried vertices: shifts in
+       121–220 ms, scales in 186–355 ms, joint-control moves in 184–605 ms. **All three failures are a
+       joint control moved −10 mm** (Sacrum, L4, L3). Sacrum +20 mm also fails. L1 passes both ways:
+       nothing hangs above it.
+     - **Rule 1, a joint-driven bone collision (confirmed).** Moving a parent's joint control
+       swings the child subtree, and the child drives into a neighbour. In the failures, L3 enters
+       L4 by 278 vertices, L2 enters L3 by 199, and L5 enters the hip by 52, against 0 at rest. The
+       passing joint moves create at most 39. Guide vertices lying on one bone end up inside the
+       other, where the two overlap (11–12 mm deep). The facade cannot move bones, and its
+       per-vertex projection pushes those vertices out of one bone into the other, so it never
+       converges.
+       - **Evidence:** removing the new overlap from the facade's obstacle path makes all three
+         converge (L4 −z 0.63 s, L3 −z 0.29 s, Sacrum −z 1.04 s). The removal translates the incoming
+         subtree (child and descendants) along the static bones' outward normals; for the sacrum
+         the hip is a second group.
+       - **What does not work:** pushing one bone alone fails, because it then collides with its
+         own children. Pushing the static parent away removed the overlap but did not converge
+         (L4).
+     - **Rule 2, a wedge.** L5 is pressed between the sacrum and the hip, so no translation clears
+       both; 26 vertices of overlap remained, yet the facade converged. A deeper wedge needs a
+       rotation or an accepted contact.
+     - **Ruled out as causes:**
+       - Self-intersections in the prediction (seam folds where neighbours follow different
+         bones; 28 at +5 mm, 360 at +20 mm on the sacrum). L4 −z fails with a 20 mm blend that
+         has zero, and passes with 110 once the bones are separated.
+       - Straight-line milestones against the true kinematic path: replaying through real
+         intermediate control values did not rescue any failure.
+       - The endpoint target: projecting buried guide vertices onto the bone union before the
+         facade changed nothing, because the failure is on the path.
+       - Squeezed guide sheets: no guide vertex lies within 3 mm of two bones at rest, and no
+         distant guide sheets meet at the end.
+     - **Unresolved:** Sacrum +z 20 mm (guide travel up to 250 mm) still fails with the new
+       overlap removed. The separated kinematic replay failed at its first milestone, a 2 mm
+       move that passes on its own, so that probe is suspect.
+     - **Dynamic updates to consider (none implemented):**
+       1. **Detect early:** compare bone–bone penetration with its capture-time value (joints touch
+          at rest: 9–24 vertices here) and report a joint-driven collision before the guide job,
+          naming the bones and the depth, instead of a contact solver error.
+       2. **Union obstacle (guide-side, untested):** drop from the facade's contact set the
+          obstacle faces that lie inside another bone at both ends of a step. The guide then reacts
+          only to the union, which encloses both real bones, so the result can still be audited
+          against them. This is the option that keeps the user's skeleton unchanged.
+       3. **Contact-aware joints (skeleton-side):** correct the child's joint placement so the
+          subtree stays out of its neighbour, as the separation test did (5.6–35 mm here). Pushing
+          the static bone is the wrong side in a chain. This changes the bones the user sees, so it
+          is a product decision, not a guide fix: the obstacle-only separation tested above is not
+          publishable, because the guide must enclose the real bones.
+     - **Probe:** `build/fast-guide-study/test_guide_graph_probe.py` (`test_failure_hunt`,
+       `test_separate_all`, `test_sacrum_groups`, `test_blend_width_large`); the matrix results
+       are in `build/fast-guide-study/failure_hunt.json`.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

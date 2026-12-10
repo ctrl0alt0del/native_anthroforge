@@ -8,8 +8,9 @@ twist about the deformed lever that best carries the controls off the control's 
 by the control's own authored turn. An edit inside the branch, which moves neither end of the
 lever, does not swing it; a rigid turn of the whole graph turns the frame by exactly that turn,
 roll included (the swing alone lost the roll: a 10° pelvis turn moved the right hip 1.4°). A
-single-branch graph has no off-branch controls and keeps the swing. The twist is zero at rest. The 0.5.0 prototype's short-branch tangent turned L4 by 31° for a 5 mm handle lift, and
-an MCS branch's end tangent curls into the cap (76° off the lever on the capsule fixture), so the
+single-branch graph has no off-branch controls and keeps the swing. The twist is zero at rest.
+The 0.5.0 prototype's short-branch tangent turned L4 by 31° for a 5 mm handle lift, and an MCS
+branch's end tangent curls into the cap (76° off the lever on the capsule fixture), so the
 skinning frame at an end control is not used. The two cross axes carry the control's section
 scale, as the surface does, so a thicker parent pushes its child out.
 
@@ -96,7 +97,9 @@ def home_branches(arrays: Any, near: Any) -> NDArray[np.bool_]:
     members = np.zeros((len(offsets) - 1, len(near)), bool)
     for branch in range(len(offsets) - 1):
         members[branch, ids[offsets[branch] : offsets[branch + 1]]] = True
-    return members[np.searchsorted(arrays["sample_offsets"], near, side="right") - 1]
+    branch = np.searchsorted(arrays["sample_offsets"], near, side="right") - 1
+    home: NDArray[np.bool_] = members[branch]
+    return home
 
 
 def twist(start: Any, end: Any, lever: Any) -> NDArray[Any]:
@@ -109,7 +112,8 @@ def twist(start: Any, end: Any, lever: Any) -> NDArray[Any]:
     start = start - np.outer(start @ axis, axis)
     end = end - np.outer(end @ axis, axis)
     angle = np.arctan2(np.sum(np.cross(start, end) @ axis), np.sum(start * end))
-    return rotations((angle * axis)[None])[0]
+    turn: NDArray[Any] = rotations((angle * axis)[None])[0]
+    return turn
 
 
 def far_samples(offsets: Any, rest: Any, near: NDArray[np.int64]) -> NDArray[np.int64]:

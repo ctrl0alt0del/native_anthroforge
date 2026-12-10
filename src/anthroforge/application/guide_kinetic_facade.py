@@ -8,6 +8,7 @@ import numpy as np
 from anthroforge.native import construction, kinetic
 
 from . import guide_attachment_motion as motion
+from . import guide_bone_collisions as collisions
 from . import guide_contact_surfaces as surfaces
 
 
@@ -49,5 +50,8 @@ class KineticFacade(GuideEndpoint):
         reference = self.asset.arrays["vertices"]
         start = np.vstack((reference, self.reference.points[ids]))
         end = np.vstack((target, self.current[ids]))
-        points = stabilized(solver, reference, solver.replay(start, end))
+        try:
+            points = stabilized(solver, reference, solver.replay(start, end))
+        except kinetic.ContactRejection as error:
+            raise collisions.rejection(self.request, self.reference, self.current, error) from error
         return construction.deformed(mesh, motion.apply(self.frame, points), self.request.cancel)

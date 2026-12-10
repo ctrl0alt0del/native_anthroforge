@@ -13,8 +13,8 @@ from anthroforge.application import (
     graph_editing,
     graph_frames,
     graph_joints,
-    graph_skin_cache,
     graph_operations,
+    graph_skin_cache,
     joint_operations,
 )
 from anthroforge.application import graph_scp_file as codec
@@ -145,7 +145,8 @@ def test_a_handle_lift_inside_the_branch_does_not_swing_the_joint_frame(session)
 
 def built_graph(session, entity):
     item = session.document.entity(entity)
-    return graph_skin_cache.built(session.engine, session.assets[item.primitive.source], item.construction)
+    asset = session.assets[item.primitive.source]
+    return graph_skin_cache.built(session.engine, asset, item.construction)
 
 
 def frames_at(built, rows):

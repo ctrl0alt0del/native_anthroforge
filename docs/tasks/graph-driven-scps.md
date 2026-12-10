@@ -3482,6 +3482,59 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
          to turn a level by tens of degrees, or should the edit be shared along the chain and
          limited?
      - **Probe:** `test_contact_pivot` and `test_sleeve` in the same probe file.
+   - **Investigation 2026-12-10, part 6: proposed fast update for reasonable edits.**
+     Pipeline: blended graph transport (σ 2 mm) as the prediction, then the unchanged Kinetic
+     Facade (CUDA, five milestones), then the exact audit.
+     - **Broad sweep (36 edits):**
+       - The editor's own Rotate gesture at the joint of Sacrum, L4 and L3, about x and y, by
+         ±10° and ±20°.
+       - 12 random combined edits on all seven bones at once. Each bone gets one shift of up to
+         5 mm, a uniform scale of 0.92–1.08, and an extra end-control move of up to 5 mm.
+
+       35 of 36 came back with exactly zero self-intersections, crossings and buried vertices. Time:
+       prediction 1–2 ms, facade 110–362 ms, audit 38–44 ms, so at most about 0.45 s end to end.
+       The one failure (random edit 7) drives L3 93 vertices into L2 and L5 23 into the sacrum and
+       19 into the hip. Results are in `build/fast-guide-study/reasonable_sweep.json`.
+     - **Across part 4 and part 6:** 92 of 96 edits pass with zero issues. Every failure, and the
+       unresolved Sacrum +20 mm, comes with large new bone–bone collisions. Collisions alone do not
+       predict failure, though: passing edits create up to 83 new overlap vertices.
+     - **Why the joint failures were misleading:** the Rotate gesture turns the subtree about the
+       joint and moves the guide at most 44 mm at 20°, and all of those pass. Translating a joint
+       control 10 mm instead levers the joint through 19–42° (part 5) and moves the guide up to
+       132 mm. That is an amplified edit, not an ordinary one.
+     - **Relation to fast solvers in the literature:** Penetration-free Projective Dynamics on the
+       GPU ([Lan et al. 2022](https://www.math.ucla.edu/multiples/publication/lan2022pdipc.pdf))
+       combines linear local–global solves with a CCD-based reversion, and guarantees
+       intersection-free trajectories only when bodies are apart at rest. The facade has the same
+       structure: linear milestones, swept contact checks and projection. So it is already in the
+       fast linearized family, not a slow optimizer. Its failures match the precondition it shares
+       with that method: two prescribed bones colliding with the guide near them can leave no
+       intersection-free path for any solver. A heavier optimizer would not change that.
+     - **Remaining risk, guide density.** Midpoint subdivision of the same guide (geometry
+       unchanged) on three passing edits:
+
+       | Guide vertices | Facade time |
+       | --- | --- |
+       | 2,616 | 128–279 ms |
+       | 10,458 | 389–964 ms |
+       | 41,826 | 1,375–4,672 ms |
+
+       Time grows somewhat faster than the vertex count. A production guide denser than about
+       10,000 vertices needs one or both of:
+       - **Locality:** replay only the region whose prediction moved, with the rest frozen as a
+         static obstacle.
+       - **A GPU broad phase**, in place of the per-pass host R-tree rebuild (part 3).
+
+       Which one is needed depends on the production guide size, which this fixture cannot show.
+     - **Proposed milestone 4 scope:**
+       1. Replace the closest-contributor surface frames in the attachment executor with blended
+          graph transport, plus the joint-twist fix.
+       2. Keep the facade and the strict audit unchanged as the guarantee.
+       3. When the facade fails, name the colliding bone pairs and their depth from bone overlap
+          against capture, instead of a contact-solver error.
+       4. Measure on a production-size real-bone fixture, then add locality and the GPU broad
+          phase only if the 1–1.5 s target is missed.
+     - **Probe:** `test_reasonable_sweep` and `test_density` in the same probe file.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

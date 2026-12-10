@@ -8,6 +8,7 @@ struct GapScene {
     std::unique_ptr<TriangleSnapshot> mesh;
     std::shared_ptr<::af::skin::Centerlines> lines;
     std::vector<int> owners;
+    std::vector<int> node_owners; // Per BVH node: the one owner of all its faces, or -1 if mixed.
     std::vector<int> local_faces;
     std::vector<unsigned char> used_vertices;
     std::vector<double> limits, strengths;
@@ -17,6 +18,20 @@ struct GapScene {
     std::atomic<int> stage{0},done{0},total{0};
     std::string error;
 };
+// Lets owner-excluding searches skip whole subtrees of an excluded source (bone): bones are
+// spatially separate, so most subtrees hold one owner and later binding queries otherwise walk
+// every face of the nearer, already-chosen bones.
+inline int label_node_owners(GapScene& s,int index) {
+    const auto& node=s.mesh->nodes[size_t(index)]; int owner=-2;
+    if(node.left>=0) {
+        const int a=label_node_owners(s,node.left),b=label_node_owners(s,node.right);
+        owner=a==b?a:-1;
+    } else for(int i=node.begin;i<node.end;++i) {
+        const int face=s.owners[size_t(s.mesh->faces[size_t(i)].index)];
+        owner=owner==-2||owner==face?face:-1;
+    }
+    s.node_owners[size_t(index)]=owner<0?-1:owner; return s.node_owners[size_t(index)];
+}
 inline Hit face_hit(const TriangleSnapshot& mesh, Vec p, int index) {
     Vec t[3]; snapshot_face(mesh,index,t); Vec q=af_closest_triangle(p,t);
     return {q,unit(cross(sub(t[1],t[0]),sub(t[2],t[0]))),norm(sub(p,q)),index};
@@ -141,6 +156,8 @@ AF_EXPORT void* af_skin_gap_create(const double* vertices,int nv,const int64_t* 
         s->used_vertices.resize(s->mesh->vertices.size());
         for(int i=0;i<3*nf;++i)s->used_vertices[size_t(faces[i])]=1;
         s->owners.assign(owners,owners+nf);
+        s->node_owners.assign(s->mesh->nodes.size(),-1);
+        if(!s->mesh->nodes.empty())af_skin::label_node_owners(*s,0);
         std::vector<int> counts(ns,0); for(int i=0;i<nf;++i)s->local_faces.push_back(counts[owners[i]]++);
         for(int i=0;i<ns;++i) { s->limits.push_back(policies[3*i]); s->strengths.push_back(policies[3*i+1]);
             s->skeletal.push_back(policies[3*i+2]!=0); }

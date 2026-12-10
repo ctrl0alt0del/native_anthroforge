@@ -3,6 +3,8 @@ namespace af_skin {
 inline void nearest_owner(const GapScene& scene,Vec p,int node_id,const std::vector<int>& excluded,Hit& hit) {
     if(scene.mesh->nodes.empty())return;
     const auto& node=scene.mesh->nodes[node_id]; if(af_bounds_distance(p,node.bounds)>hit.distance)return;
+    const int only=scene.node_owners.empty()?-1:scene.node_owners[size_t(node_id)];
+    if(only>=0&&std::find(excluded.begin(),excluded.end(),only)!=excluded.end())return;
     if(node.left>=0) {
         int a=node.left,b=node.right;
         if(af_bounds_distance(p,scene.mesh->nodes[a].bounds)>af_bounds_distance(p,scene.mesh->nodes[b].bounds))std::swap(a,b);

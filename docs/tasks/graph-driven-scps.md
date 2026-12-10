@@ -3335,6 +3335,41 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
        come from gaps that close between moving bones (152 for the +20 mm end move), which only
        contact handling can resolve. The correction took 0.3–0.8 s on this 2,616-vertex guide;
        its scaling on a full skeleton is the measurement still needed.
+   - **Investigation 2026-12-10, part 3: flow, a fast projection solver and the facade's cost.**
+     The audit is now exact: guide self-intersections and guide–bone face crossings from
+     `igl.predicates.find_self_intersections` on the guide and bones together, plus guide vertices
+     inside a bone (winding number). The accepted guide audits at zero in 54 ms.
+
+     | Edit | Blend prediction | Flow, 16 steps | Blend + projection solver | Blend + Kinetic Facade |
+     |---|---|---|---|---|
+     | Sacrum end +10 mm | 142 crossings, 156 self | 431, 49 (1.2 s) | 125, 164 (4.1 s) | **0, 0 (0.74 s)** |
+     | Sacrum end +20 mm | 817, 360 | 579, 444 | 861, 379 | fails to converge |
+     | Sacrum mid +5 mm | 0, 0 | 257, 0 | 14, 0 | **0, 0 (0.40 s)** |
+     | Sacrum width ×1.4 | 236, 26 | 224, 0 | 102, 26 | **0, 0 (0.32 s)** |
+     | L4 scale ×1.3 | 84, 0 | 109, 0 | 40, 0 | **0, 0 (0.29 s)** |
+
+     - **Flow, rejected:** the guide moved in small steps along the bones' velocities, taken at the
+       closest bone point and blended with weights re-evaluated each step. Closest-point velocity
+       drops each bone's rotation, so offsets drift into the bones; more steps do not help.
+     - **Projection solver, rejected:** each iteration sets targets (guide vertices pushed out of
+       bones to 0.3 mm; faces pushed off bone vertices that poke through) and solves
+       (LᵀL + wI)x = LᵀL·x_pred + w·targets, with the cotangent Laplacian factored once at capture
+       (54 ms). The pushes fight each other and 12 iterations leave crossings; the time is Python
+       signed-distance queries, but it fails on correctness, not only speed.
+     - **Where the facade's time goes:** 94% is the native swept-contact step (six calls of about
+       88 ms on the +10 mm edit). The CPU and CUDA backends take the same time on ordinary edits
+       (L4 ×1.1: 97 against 94 ms with one milestone), so the cost is the host broad phase: each
+       step rebuilds Boost R-trees over every swept vertex, face and edge box, up to 16 passes.
+       CUDA's projection only pays under heavy contact (+10 mm: 0.49 s against 2.2 s on CPU).
+     - **Milestones:** one milestone instead of five reached zero crossings on width ×1.4 and L4
+       ×1.1 in 144 and 94 ms (against 335 and 292 ms) but failed to converge on the +10 mm swing,
+       which needs five. The +20 mm swing fails at 5, 10 and 20 milestones from either prediction;
+       the swing probably closes joint gaps the guide runs through, an infeasible target for a
+       fixed-topology guide (not verified).
+     - **Fastest path found:** the blended graph prediction (1–2 ms), then the Kinetic Facade
+       with adaptive milestones (try one; on rejection retry with five), then the exact audit.
+       Next to measure natively: a retained bounding-volume hierarchy refitted between passes, or a
+       GPU LBVH, in place of the per-pass R-tree rebuild, since the broad phase sets the floor.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

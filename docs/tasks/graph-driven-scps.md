@@ -3287,6 +3287,54 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
      - **Probe:** `build/fast-guide-study/test_guide_graph_probe.py` (and `test_roll_probe.py`
        for the twist), run as pytest with `ANTHROFORGE_AVBD_RUNTIME` set to the AVBD worker
        checkout (`build/application-boundaries`).
+   - **Investigation 2026-12-10, part 2: intersection-free update by construction (rejected).**
+     The question was whether the guide can stay free of self-intersections and crossings by
+     construction, outside the attachment flow, without an optimization solve.
+     - **Idea:** fill the space around the bones once, at capture, with tetrahedra (a box minus
+       the bone union). Move the bone boundary exactly on each edit, move the interior by a direct
+       map, and carry the guide with it. If no tetrahedron inverts, the map is injective (a locally
+       injective piecewise-linear map that is bijective on the boundary is globally bijective:
+       Lipman 2014, Aigerman and Lipman 2013), so the guide could neither cross a bone nor itself.
+     - **Obstacles found on the stage F bones:**
+       - The bones overlap one another at joints: hip and sacrum, L5 and L4, L2 and L1. The hole
+         must therefore be their union (manifold3d).
+       - The accepted guide touches the bones: 99 union vertices lie within 0.01 mm of it. TetGen
+         cannot mesh touching surfaces that share no vertices. Shrinking the hole 0.1–1 mm made
+         the thin bony features self-intersect, and TetGen still failed. Meshing only the box minus
+         the union worked (40,883 tetrahedra in 0.35 s, factorization 0.02 s), with the guide
+         carried as barycentric points; 32 contact vertices fell outside every tetrahedron.
+       - **Every direct map inverts tetrahedra on ordinary edits**, because the bones close the
+         gaps between them:
+
+         | Edit | Harmonic displacement | Graph blend (σ 2 mm) | Blend + harmonic residual |
+         |---|---|---|---|
+         | Sacrum end control +10 mm | 4,225 inverted; 712 crossings | 884; 30 | 913; 52 |
+         | Sacrum end control +20 mm | — | 1,432; 152 | 1,458; 184 |
+         | Sacrum width ×1.4 | — | 206; 52 | 269; 10 |
+         | L4 scale ×1.3 | — | 142; 11 | 181; 14 |
+
+         The update itself costs 8–11 ms. Harmonic interpolation cannot follow the lumbar chain's
+         rotation, and its prediction made the Kinetic Facade fail to converge.
+     - **Why rejected:** restoring injectivity after an inversion needs an injective-mapping
+       solve (bounded-distortion projection, Aigerman and Lipman 2013; Fang et al. 2021), an
+       optimization that is not faster than the current correction. A guarantee also needs positive
+       clearance and non-overlapping bones, which the anatomy does not give. Licensing is a further
+       cost: TetGen is AGPL, CGAL's 3D constrained triangulation GPL or commercial, the Diazzi et al.
+       2023 CDT GPL or LGPL; fTetWild (MPL 2.0) only approximates the input surfaces.
+     - **Not tested:** a time-integrated flow of the blended bone velocities with the weights
+       re-evaluated at each step (von Funck, Theisel and Seidel 2006 show flows of smooth fields
+       cannot self-intersect). Bones would not move exactly along the flow, so the contacts still
+       need swept checks, and each step needs re-binding to every nearby graph.
+     - **Conclusion:** the guarantee stays where it is: swept vertex–face and edge–edge contacts
+       along the motion (the Kinetic Facade) and the strict endpoint audit, publishing only a
+       zero-crossing guide. These are certification and contact handling, not an optimization
+       solve; their cost grows with the contacts, so the speed lever is the prediction. The blended
+       graph transport cut crossings before correction from 229 to 30, 100 to 0 and 31 to 2. It
+       runs as a dedicated guide transport (native skinning per SCP, normalized blend) outside
+       the attachment executor: 1–2 ms against 13–16 ms, with no solver. The remaining crossings
+       come from gaps that close between moving bones (152 for the +20 mm end move), which only
+       contact handling can resolve. The correction took 0.3–0.8 s on this 2,616-vertex guide;
+       its scaling on a full skeleton is the measurement still needed.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

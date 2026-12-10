@@ -209,6 +209,13 @@ Curves are purple, control points gold, and handle points/links blue. Selected a
 components retain their type colors with larger markers. The help menu lists the defaults;
 modifier choices are owned by the keyboard manager, alongside existing shortcut bindings.
 
+### Edit a graph SCP
+
+- In **Preparation**, use **Mesh** for working resolution, **Mirror** for symmetry and **Repair** for the mesh report. **Extract graph** stays at the foot of the inspector.
+- In **Graph**, pick a branch on the bone to see its available action. **Detail** adjusts pruning and mirroring. **Statistics** shows the resulting counts.
+- In **Shape**, pick a control and choose **Move**, **Rotate** or **Scale** beneath the viewport (W, E or R). Type precise values in **Control**. Scale exposes width and thickness. **Rotation mode** holds Local, FK and the root choice. **Surface** holds face count and smoothing.
+- Drag the inspector's right edge to resize it. The menu beside the selected control contains the separate resets for that control and for the whole bone.
+
 ## Inspecting issues
 
 Open **Issues** below the viewport. Select a finding for its evidence and related

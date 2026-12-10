@@ -162,6 +162,11 @@ def preparation(window, panel, mesh):
         "new from mesh", faces=state["preparation"]["faces"], closed=state["preparation"]["closed"]
     )
     capture(window, "01-preparation")
+    fit_plane(window, panel)
+
+
+def fit_plane(window, panel):
+    press(window, "Mirror")
     press(window, "Fit plane")
     wait_idle(panel)
     residual = panel.state["preparation"]["residual"]

@@ -11,16 +11,16 @@ ColumnLayout {
     readonly property var info: service.state.preparation || ({})
     readonly property var mirror: info.mirror || null
     readonly property bool idle: !service.state.busy
-    spacing: Theme.gap
+    spacing: Theme.inset
 
-    UiSection {
-        title: "Bone"; stateKey: "graphEditor.bone"
-        GraphEditorFact { label: "Source file"; value: pane.info.file || "" }
-        RowLayout {
-            Layout.fillWidth: true; spacing: Theme.gap; visible: (pane.info.pieces || 1) > 1
+    GraphEditorGroup {
+        title: pane.info.file || "Source mesh"
+        GridLayout {
+            columns: pane.width < 230 ? 1 : 2
+            Layout.fillWidth: true; columnSpacing: Theme.gap; rowSpacing: Theme.compactGap; visible: (pane.info.pieces || 1) > 1
             Label { text: "Connected piece"; color: Theme.muted; font.pixelSize: 11; Layout.fillWidth: true }
             UiCombo {
-                Layout.preferredWidth: 150; enabled: pane.idle
+                Layout.preferredWidth: 118; Layout.fillWidth: pane.width < 230; enabled: pane.idle
                 model: Array.from({length: pane.info.pieces || 1}, (_, i) => i === 0 ? "Largest" : "Piece " + (i + 1))
                 currentIndex: pane.info.identity?.piece || 0
                 hint: "Pieces after repair, largest area first"
@@ -28,28 +28,22 @@ ColumnLayout {
             }
         }
         GraphEditorFact {
-            label: "Check"
+            label: "Mesh check"
             value: pane.info.closed ? "Closed manifold" : "Not closed manifold"
             valueColor: pane.info.closed ? Theme.success : Theme.danger
         }
         Label {
             visible: pane.info.closed === false; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; font.pixelSize: 11
-            text: "MCS needs one closed, consistently oriented piece. Repair could not fix what is listed below; the bone stays in Preparation."
+            text: "Choose a closed piece or open Repair to inspect the mesh."
         }
     }
-    UiSection {
-        title: "Repair report"; stateKey: "graphEditor.repair"; expanded: pane.info.closed === false
-        Repeater {
-            model: pane.info.report || []
-            GraphEditorFact {
-                required property var modelData
-                label: modelData.label; value: String(modelData.value)
-                valueColor: modelData.value > 0 && modelData.label.endsWith("left") ? Theme.danger : Theme.text
-            }
-        }
+    ShortcutPages {
+        id: topics; objectName: "preparationTopics"; Accessible.name: "Preparation settings"
+        topics: ["Mesh", "Mirror", "Repair"]
+        Component.onCompleted: index = pane.info.closed === false ? 2 : 0
     }
-    UiSection {
-        title: "Working mesh"; stateKey: "graphEditor.working"
+    GraphEditorGroup {
+        title: "Working mesh"; visible: topics.index === 0
         GraphEditorValue {
             label: "Target faces"; value: pane.info.target || 9000; decimals: 0; step: 100; minimum: 500; maximum: 200000
             hint: "The quadric reduction keeps the working mesh closed and manifold. Changing it resets the graph."
@@ -62,8 +56,8 @@ ColumnLayout {
             value: pane.info.volumeChange === null || pane.info.volumeChange === undefined ? "–" : pane.info.volumeChange.toFixed(3) + " %"
         }
     }
-    UiSection {
-        title: "Mirror plane"; stateKey: "graphEditor.mirror"
+    GraphEditorGroup {
+        title: "Mirror plane"; visible: topics.index === 1
         hint: "One plane per bone, shared by mirror half and graph mirroring. Drag the gizmo in the viewport to move or tilt it."
         RowLayout {
             Layout.fillWidth: true; spacing: Theme.gap
@@ -79,19 +73,17 @@ ColumnLayout {
         }
         ColumnLayout {
             visible: !!pane.mirror; Layout.fillWidth: true; spacing: Theme.gap
-            GraphEditorFact { label: "Residual, overall"; value: pane.info.residual ? pane.info.residual.rms.toFixed(3) + " mm" : "–" }
-            GraphEditorFact { label: "Residual, along normal"; value: pane.info.residual ? pane.info.residual.positive.toFixed(3) + " mm" : "–" }
-            GraphEditorFact { label: "Residual, opposite"; value: pane.info.residual ? pane.info.residual.negative.toFixed(3) + " mm" : "–" }
             GraphEditorValue {
                 label: "Shift along normal"; unit: "mm"; value: 0; decimals: 2; step: 0.05; enabled: pane.idle
                 hint: "Move the plane along its normal; the residual updates when the shift is applied"
                 onEdited: v => { if (v !== 0) pane.service.gesture.setPlane(v, pane.mirror.side); }
             }
-            RowLayout {
-                Layout.fillWidth: true; spacing: Theme.gap
+            GridLayout {
+            columns: pane.width < 230 ? 1 : 2
+                Layout.fillWidth: true; columnSpacing: Theme.gap; rowSpacing: Theme.compactGap
                 Label { text: "Source side"; color: Theme.muted; font.pixelSize: 11; Layout.fillWidth: true }
                 UiCombo {
-                    Layout.preferredWidth: 150; enabled: pane.idle
+                    Layout.preferredWidth: 130; Layout.fillWidth: pane.width < 230; enabled: pane.idle
                     model: ["Along normal", "Opposite"]
                     currentIndex: pane.mirror && pane.mirror.side < 0 ? 1 : 0
                     hint: "The authoritative side for mirror half and graph mirroring"
@@ -106,16 +98,21 @@ ColumnLayout {
             }
         }
     }
-    UiSection {
-        title: "Graph"; stateKey: "graphEditor.extract"
-        Label {
-            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; font.pixelSize: 11
-            text: pane.info.ready ? "Mean Curvature Skeletons run on the working mesh. Running again replaces the graph." : "Extraction needs a working mesh that passed the check."
-        }
-        UiButton {
-            text: pane.service.state.stages?.Graph ? "Extract again" : "Extract graph"; primary: true; Layout.fillWidth: true
-            enabled: pane.idle && pane.info.ready
-            onClicked: pane.service.request("extract", {})
+    GraphEditorGroup {
+        title: "Fit residuals"; visible: topics.index === 1 && !!pane.mirror
+        GraphEditorFact { label: "Residual, overall"; value: pane.info.residual ? pane.info.residual.rms.toFixed(3) + " mm" : "–" }
+        GraphEditorFact { label: "Residual, along normal"; value: pane.info.residual ? pane.info.residual.positive.toFixed(3) + " mm" : "–" }
+        GraphEditorFact { label: "Residual, opposite"; value: pane.info.residual ? pane.info.residual.negative.toFixed(3) + " mm" : "–" }
+    }
+    GraphEditorGroup {
+        title: "Repair report"; visible: topics.index === 2
+        Repeater {
+            model: pane.info.report || []
+            GraphEditorFact {
+                required property var modelData
+                label: modelData.label; value: String(modelData.value)
+                valueColor: modelData.value > 0 && modelData.label.endsWith("left") ? Theme.danger : Theme.text
+            }
         }
     }
 }

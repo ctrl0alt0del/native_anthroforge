@@ -11,19 +11,38 @@ ColumnLayout {
     readonly property var info: service.state.shape || ({})
     readonly property var control: info.selection || null
     readonly property bool idle: !service.state.busy
-    spacing: Theme.gap
+    required property string toolMode
+    function showControl() { topics.index = 0 }
+    spacing: Theme.inset
 
-    UiSection {
-        title: "Control"; stateKey: "graphEditor.control"
+    RowLayout {
+        Layout.fillWidth: true
         Label {
-            visible: !pane.control; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; font.pixelSize: 11
-            text: "Click a control in the viewport to shape the bone there. W, E and R switch the gizmo between move, rotate and scale."
+            text: pane.control ? pane.control.label + " " + (pane.control.index + 1) : "Shape control"
+            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.text
+            font.pixelSize: 16; font.weight: Font.DemiBold
         }
+        ToolIcon {
+            id: resets; text: "Reset shape controls"; glyph: "more"
+            enabled: pane.idle && (!!pane.control || !!pane.info.edited)
+            onClicked: resetMenu.popup()
+            UiMenu {
+                id: resetMenu
+                UiMenuItem { text: "Reset control"; enabled: pane.idle && !!pane.control; onTriggered: pane.service.gesture.resetControl() }
+                UiMenuItem { text: "Reset all controls"; enabled: pane.idle && !!pane.info.edited; onTriggered: pane.service.gesture.resetAll() }
+            }
+        }
+    }
+    ShortcutPages {
+        id: topics; objectName: "shapeTopics"; Accessible.name: "Shape settings"
+        topics: ["Control", "Rotation mode", "Surface"]
+    }
+    GraphEditorGroup {
+        title: pane.toolMode === "Scale" ? "Cross-section" : pane.toolMode === "Rotate" ? "Rotation" : "Position offset"; visible: topics.index === 0 && !!pane.control
         ColumnLayout {
             visible: !!pane.control; Layout.fillWidth: true; spacing: Theme.gap
-            Label { text: (pane.control?.label || "") + " " + ((pane.control?.index ?? 0) + 1); color: Theme.text; font.weight: Font.DemiBold }
             Repeater {
-                model: [["Offset X", 0], ["Offset Y", 1], ["Offset Z", 2]]
+                model: pane.toolMode !== "Move" ? [] : [["Offset X", 0], ["Offset Y", 1], ["Offset Z", 2]]
                 GraphEditorValue {
                     required property var modelData
                     label: modelData[0]; unit: "mm"; decimals: 2; step: 0.05; enabled: pane.idle
@@ -32,7 +51,7 @@ ColumnLayout {
                 }
             }
             Repeater {
-                model: [["Rotation X", 3], ["Rotation Y", 4], ["Rotation Z", 5]]
+                model: pane.toolMode !== "Rotate" ? [] : [["Rotation X", 3], ["Rotation Y", 4], ["Rotation Z", 5]]
                 GraphEditorValue {
                     required property var modelData
                     label: modelData[0]; unit: "°"; decimals: 1; step: 0.5; enabled: pane.idle
@@ -42,7 +61,7 @@ ColumnLayout {
                 }
             }
             Repeater {
-                model: [["Scale", 6, "Uniform cross-section scale"], ["Width", 7, "Scale along the section's major axis"], ["Thickness", 8, "Scale along the section's minor axis"]]
+                model: pane.toolMode !== "Scale" ? [] : [["Scale", 6, "Uniform cross-section scale"], ["Width", 7, "Scale along the section's major axis"], ["Thickness", 8, "Scale along the section's minor axis"]]
                 GraphEditorValue {
                     required property var modelData
                     label: modelData[0]; unit: "×"; decimals: 3; step: 0.01; minimum: 0.05; maximum: 20; enabled: pane.idle
@@ -51,17 +70,16 @@ ColumnLayout {
                     onEdited: v => pane.service.gesture.setValue(modelData[1], v)
                 }
             }
-            UiButton { text: "Reset control"; Layout.fillWidth: true; enabled: pane.idle; onClicked: pane.service.gesture.resetControl() }
         }
-        UiButton { text: "Reset all controls"; Layout.fillWidth: true; enabled: pane.idle && !!pane.info.edited; onClicked: pane.service.gesture.resetAll() }
     }
-    UiSection {
-        title: "Rotation"; stateKey: "graphEditor.rotation"
-        RowLayout {
-            Layout.fillWidth: true; spacing: Theme.gap
+    GraphEditorGroup {
+        title: "Rotation behaviour"; visible: topics.index === 1
+        GridLayout {
+            columns: pane.width < 230 ? 1 : 2
+            Layout.fillWidth: true; columnSpacing: Theme.gap; rowSpacing: Theme.compactGap
             Label { text: "Mode"; color: Theme.muted; font.pixelSize: 11; Layout.fillWidth: true }
             UiCombo {
-                Layout.preferredWidth: 150; enabled: pane.idle
+                Layout.preferredWidth: 135; Layout.fillWidth: pane.width < 230; enabled: pane.idle
                 model: ["Local", "FK"]
                 currentIndex: pane.info.rotation === "fk" ? 1 : 0
                 hint: "Local turns the control alone; FK carries the part of the graph downstream of it"
@@ -89,8 +107,8 @@ ColumnLayout {
             }
         }
     }
-    UiSection {
-        title: "Surface"; stateKey: "graphEditor.surface"
+    GraphEditorGroup {
+        title: "Surface mesh"; visible: topics.index === 2
         GraphEditorValue {
             label: "Faces"; value: pane.info.faces || 1500; decimals: 0; step: 50; minimum: 100; maximum: 60000; enabled: pane.idle
             hint: "Face count of the deformed surface. Shape edits stay."

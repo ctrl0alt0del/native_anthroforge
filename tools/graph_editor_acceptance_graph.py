@@ -19,6 +19,8 @@ from graph_editor_acceptance import (
 from PySide6.QtCore import QPointF, Qt, QUrl
 from PySide6.QtTest import QTest
 
+from anthroforge.application import graph_control_keys
+
 
 def exercise(window, panel, output):
     detail(window, panel)
@@ -29,6 +31,7 @@ def exercise(window, panel, output):
     junction_stays(window, panel)
     capture(window, "05-graph-refined")
     shape(window, panel)
+    narrow_shape(window, panel)
     reset_confirmation(window, panel)
     files(window, panel, output)
     unsaved_prompt(window, panel)
@@ -191,6 +194,23 @@ def shape(window, panel):
     capture(window, "06-shape")
 
 
+def narrow_shape(window, panel):
+    window.resize(1050, 680)
+    grip = named(window, "graphEditorSplitter")
+    start = grip.mapToScene(QPointF(grip.width() / 2, grip.height() / 2))
+    drag(window, start, start - QPointF(165, 0))
+    assert abs(named(window, "graphEditorInspector").width() - 202) <= 1
+    select_control(window, panel)
+    for mode, field in (("Move", "Offset X"), ("Rotate", "Rotation X"), ("Scale", "Width")):
+        press(window, mode)
+        fields = [i.property("label") for i in items(window) if i.isVisible()]
+        assert {"Offset X", "Rotation X", "Width"}.intersection(fields) == {field}
+    capture(window, "06-narrow-control")
+    start = grip.mapToScene(QPointF(grip.width() / 2, grip.height() / 2))
+    drag(window, start, start + QPointF(128, 0))
+    window.resize(1440, 900)
+
+
 def controls(panel):
     return np.asarray(panel.current.document.shape.controls)
 
@@ -247,6 +267,7 @@ def gizmo_scale(window, panel, control):
 
 
 def fk(window, panel, control):
+    press(window, "Rotation mode")
     choose_rotation(window, "FK")
     assert panel.current.document.shape.rotation == "fk", panel.state["error"]
     QTest.keyClick(window, Qt.Key_E)
@@ -279,19 +300,25 @@ def history(window, panel):
     record("undo and redo", restored=True)
 
 
+def assert_surviving_edits(panel, before):
+    current = dict(zip(graph_control_keys.keys(arrays(panel)), controls(panel), strict=True))
+    shared = before.keys() & current.keys()
+    assert shared and all(np.allclose(current[key], before[key]) for key in shared)
+
+
 def reset_confirmation(window, panel):
-    """A graph change after shape edits warns, resets them on confirmation, and undoes as one."""
-    edited = controls(panel).copy()
+    before = dict(zip(graph_control_keys.keys(arrays(panel)), controls(panel).copy(), strict=True))
     press(window, "Graph")
     type_value(window, "Detail level", 2.0)
     pending = panel.state["pending"]
-    assert pending and "shape edits" in pending["resets"], pending
+    assert pending and "edits of the controls it removes" in pending["resets"], pending
     capture(window, "06d-reset-warning")
     press(window, "Reset and apply")
-    assert panel.state["pending"] is None and not panel.state["shape"]["edited"]
+    assert panel.state["pending"] is None
+    assert_surviving_edits(panel, before)
     QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
     QTest.qWait(150)
-    assert np.array_equal(controls(panel), edited)
+    assert np.array_equal(controls(panel), list(before.values()))
     record("reset warning", resets=pending["resets"], undo_restored_edits=True)
     press(window, "Shape")
 

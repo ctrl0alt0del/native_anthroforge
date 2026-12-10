@@ -94,8 +94,7 @@ ApplicationWindow {
         }
     }
 
-    RowLayout {
-        anchors.fill: parent; spacing: 0
+    Item {
         // Shortcuts live in the window's content so they belong to this window, not the main one.
         Repeater {
             model: [["Ctrl+N", newAction], ["Ctrl+O", openAction], ["Ctrl+S", saveAction], ["Ctrl+Shift+S", saveAsAction],
@@ -113,19 +112,48 @@ ApplicationWindow {
                 Shortcut { sequence: modelData; enabled: editor.idle && editorState.active; onActivated: viewport.key(modelData) }
             }
         }
+    }
+    SplitView {
+        anchors.fill: parent
+        handle: Rectangle {
+            objectName: "graphEditorSplitter"; implicitWidth: 6
+            color: SplitHandle.hovered || SplitHandle.pressed ? Theme.accent : Theme.background
+        }
         Rectangle {
-            Layout.preferredWidth: 330; Layout.fillHeight: true; color: Theme.panel
+            objectName: "graphEditorInspector"
+            SplitView.preferredWidth: 330; SplitView.minimumWidth: 202
+            SplitView.maximumWidth: Math.min(480, editor.width * .45)
+            color: Theme.panel
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: Theme.inset; spacing: Theme.gap
                 visible: editorState.active
-                Label { text: editorState.stage || ""; font.pixelSize: 15; font.weight: Font.DemiBold; color: Theme.text }
                 UiScrollView {
                     id: paneScroll; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     contentWidth: availableWidth
                     Loader {
                         width: paneScroll.availableWidth
-                        source: editorState.active ? "GraphEditor" + (editorState.stage || "Preparation") + ".qml" : ""
+                        id: stageLoader
+                        sourceComponent: !editorState.active ? null : viewport.stage === "Shape" ? shapePane
+                                         : viewport.stage === "Graph" ? graphPane : preparationPane
+                        Component { id: shapePane; GraphEditorShape { toolMode: viewport.toolMode } }
+                        Component { id: graphPane; GraphEditorGraph {} }
+                        Component { id: preparationPane; GraphEditorPreparation {} }
+                        Connections {
+                            target: viewport
+                            function onTransformRequested() {
+                                if (viewport.stage === "Shape" && stageLoader.item) stageLoader.item.showControl()
+                            }
+                        }
                     }
+                }
+                UiButton {
+                    objectName: "graphEditorExtract"
+                    visible: viewport.stage === "Preparation"
+                    Layout.fillWidth: true; primary: true
+                    text: editorState.stages?.Graph ? "Extract again" : "Extract graph"
+                    enabled: editor.idle && !!editorState.preparation?.ready
+                    hint: editorState.stages?.Graph ? "Replace the existing graph from the working mesh" : "Build a graph from the prepared mesh"
+                    onClicked: editor.service.request("extract", {})
                 }
             }
             ColumnLayout {
@@ -139,9 +167,9 @@ ApplicationWindow {
             Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.divider }
         }
         ColumnLayout {
-            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
-            GraphEditorToolbar { Layout.fillWidth: true; viewport: viewport }
+            SplitView.fillWidth: true; spacing: 0
             GraphEditorViewport { id: viewport; Layout.fillWidth: true; Layout.fillHeight: true; focus: true }
+            GraphEditorToolbar { Layout.fillWidth: true; viewport: viewport; visible: !!editorState.active }
         }
     }
 

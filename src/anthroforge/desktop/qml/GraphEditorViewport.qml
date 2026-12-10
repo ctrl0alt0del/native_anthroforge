@@ -21,6 +21,13 @@ Item {
     property bool xray: true
     property bool showGraph: true
     property string toolMode: "Move"
+    signal transformRequested()
+    function chooseTool(mode) {
+        if (!dragging && (editorState.gizmo?.modes || []).includes(mode)) {
+            toolMode = mode;
+            transformRequested();
+        }
+    }
     readonly property real size: scene.size || 1
     readonly property real gizmoSize: distance * 1.1 * 90 / Math.max(1, height)
     readonly property bool dragging: gizmo.dragging || pointer.restDragging
@@ -154,7 +161,7 @@ Item {
         const mode = {W: "Move", E: "Rotate", R: "Scale"}[name];
         if (name === "F") frame();
         else if (name === "Delete" && stage === "Graph") deleteSelection();
-        else if (mode && (editorState.gizmo?.modes || []).includes(mode) && !dragging) toolMode = mode;
+        else if (mode) chooseTool(mode);
     }
     function deleteSelection() {
         const selection = editorState.graph?.selection;

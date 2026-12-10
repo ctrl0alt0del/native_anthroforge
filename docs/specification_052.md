@@ -123,7 +123,11 @@ policies are removed.
     control frame.
 - **The joint frame comes from the lever arm (Q6).** It uses the graph point to joint
   direction, with the branch tangent as the secondary axis, so a small handle edit no longer
-  swings a bone.
+  swings a bone. When the graph deforms, the frame turns by the lever's minimal rotation and
+  then by a twist about the deformed lever: the least-squares turn that best carries the
+  controls off the control's own branch, measured from the lever's far end. A rigid turn of the
+  parent therefore turns the child by exactly that turn, roll included. A single-branch graph
+  has no off-branch controls and keeps the lever turn; the twist is zero at rest.
 - **Override (Q9, Q20).**
   - The Attachment inspector's Anchors page becomes two fields, **Parent node** and **Child
     node**, each with a Blender-style eyedropper.

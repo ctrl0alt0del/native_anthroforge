@@ -176,6 +176,10 @@ built + binding + values ──► af_bone_skin_frames ──► graph port (con
 - **The native attachment kernel gets a graph frame rule (A10).** Each parent publishes its
   control frames into a frame buffer, beside the existing pose slots. Placement is
   `parent × Fp × relative × Fc⁻¹`, in CPU and CUDA paths with parity tests.
+- **The published control frame carries the twist (Q6).** `graph_joints.joint_frames` turns
+  each frame by the lever's minimal rotation, then by the least-squares twist about the
+  deformed lever fitted from the controls off the control's home branch, then by the authored
+  turn. The kernel is unchanged: it reads the frame points the parent publishes.
 - **The record fits the existing 28 doubles.** It holds the two control indices, resolved from
   `ControlKey` in Python at dispatch, so the kernel never sees identities. It also holds the
   16-double relative transform. The indices are stored as integral doubles, as the kernel

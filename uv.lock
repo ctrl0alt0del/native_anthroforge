@@ -10,6 +10,8 @@ dependencies = [
     { name = "manifold3d" },
     { name = "numpy" },
     { name = "pillow" },
+    { name = "scipy" },
+    { name = "zstandard" },
 ]
 
 [package.optional-dependencies]
@@ -18,11 +20,9 @@ desktop = [
 ]
 numerics = [
     { name = "libigl" },
-    { name = "numpy" },
     { name = "pyinstantmeshes" },
     { name = "pytetwild", extra = ["all"] },
     { name = "scikit-image" },
-    { name = "scipy" },
     { name = "warp-lang" },
 ]
 
@@ -53,14 +53,14 @@ requires-dist = [
     { name = "libigl", marker = "extra == 'numerics'", specifier = "==2.6.3" },
     { name = "manifold3d", specifier = "==3.5.5" },
     { name = "numpy", specifier = "==1.26.4" },
-    { name = "numpy", marker = "extra == 'numerics'", specifier = "==1.26.4" },
     { name = "pillow", specifier = "==12.3.0" },
     { name = "pyinstantmeshes", marker = "extra == 'numerics'", specifier = "==1.0.0" },
     { name = "pyside6", marker = "extra == 'desktop'", specifier = "==6.12.0" },
     { name = "pytetwild", extras = ["all"], marker = "extra == 'numerics'", specifier = "==0.4.2" },
     { name = "scikit-image", marker = "extra == 'numerics'", specifier = "==0.25.2" },
-    { name = "scipy", marker = "extra == 'numerics'", specifier = "==1.15.3" },
+    { name = "scipy", specifier = "==1.15.3" },
     { name = "warp-lang", marker = "extra == 'numerics'", specifier = "==1.20.0" },
+    { name = "zstandard", specifier = "==0.25.0" },
 ]
 provides-extras = ["desktop", "numerics"]
 

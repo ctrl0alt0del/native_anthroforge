@@ -3,6 +3,7 @@
 import json
 from typing import Any
 
+from . import packed_project
 from .skin_assets import SkinAsset, create
 
 
@@ -21,6 +22,12 @@ def write(archive: Any, assets: dict[str, SkinAsset]) -> None:
     from .resource_storage import write_array
 
     for key, asset in assets.items():
+        if (
+            isinstance(archive, packed_project.Writer)
+            and json.loads(asset.metadata).get("kind") == "builder_checkpoint"
+        ):
+            archive.checkpoint(key, asset)
+            continue
         for name, array in asset.arrays.items():
             write_array(archive, f"skin/{key}/{name}.npy", array)
 
@@ -32,6 +39,9 @@ def read(archive: Any, values: dict[str, Any]) -> dict[str, SkinAsset]:
 def read_asset(archive: Any, key: str, row: dict[str, Any]) -> SkinAsset:
     from .resource_storage import read_array
 
+    if isinstance(archive, packed_project.Reader) and archive.packed:
+        if row["metadata"].get("kind") == "builder_checkpoint":
+            return packed_project.PackedCheckpoint.from_record(archive, key, row)
     asset = create(
         {name: read_array(archive, f"skin/{key}/{name}.npy") for name in row["arrays"]},
         row["metadata"],

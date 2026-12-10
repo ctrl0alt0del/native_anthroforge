@@ -143,3 +143,21 @@ the distribution directory. It uses explicit low-cost demonstration settings, cr
 skin and a one-bone fit, and writes `skin.anthroforge` and `skin.obj`. These settings do
 not change the application's defaults. See the [authoring API](authoring_api.md) for the
 same operations used by the desktop.
+
+### Full-history project storage
+
+Saving an extended project (`.anthroforgex`) writes format 17. Each durable
+checkpoint keeps its original builder version, source, prefix, state and file
+checksums. Raw restart files are stored once per SHA-256 digest in independently
+compressed Zstandard frames. The embedded source member of each graph is shared
+by digest, with the original archive bytes reconstructed for graph editing and
+export. Ordinary projects keep the format 16 save policy. This build reads both.
+
+The reader checks checkpoint references at open, pins that archive generation
+while the document or its snapshots use it, and validates the restored bytes
+before handing a checkpoint to the worker. An atomic save can copy unchanged
+compressed checkpoint records. On the 205-contributor BodyParts3D anatomical
+tree this reduced the archive from 9,443,281,021 to 2,639,182,022 bytes while
+retaining all 120 checkpoints. Contact byte shuffling increased the size in a
+full-history experiment, so the writer compresses the original records directly.
+

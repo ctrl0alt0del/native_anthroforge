@@ -10,7 +10,7 @@ import numpy as np
 
 from anthroforge.core.skin_checkpoints import Checkpoint
 
-from . import skin_assets
+from . import packed_project, skin_assets
 
 
 @dataclass(frozen=True)
@@ -43,24 +43,38 @@ def validate(asset: skin_assets.SkinAsset) -> dict[str, Any]:
     info = json.loads(asset.metadata)
     if info.get("kind") != "builder_checkpoint" or not info.get("files"):
         raise ValueError("Missing skin construction checkpoint files.")
+    if {row["array"] for row in info["files"].values()} != set(asset.arrays):
+        raise ValueError("Invalid checkpoint buffer index.")
     for name, row in info["files"].items():
         relative_name(name)
-        array = asset.arrays[row["array"]]
-        if array.dtype != np.uint8 or array.ndim != 1:
-            raise ValueError("Invalid checkpoint byte buffer.")
-        if hashlib.sha256(array).hexdigest() != row["checksum"]:
+        if buffer_checksum(asset, row["array"]) != row["checksum"]:
             raise ValueError("Skin checkpoint file checksum mismatch.")
     return dict(info["state"])
+
+
+def buffer_checksum(asset: skin_assets.SkinAsset, name: str) -> str:
+    if isinstance(asset.arrays, packed_project.CheckpointArrays):
+        return str(asset.arrays.files[name])
+    array = asset.arrays[name]
+    if array.dtype != np.uint8 or array.ndim != 1:
+        raise ValueError("Invalid checkpoint byte buffer.")
+    return hashlib.sha256(array).hexdigest()
 
 
 def restore(asset: skin_assets.SkinAsset, folder: Path) -> dict[str, Any]:
     state = validate(asset)
     folder.mkdir(parents=True, exist_ok=False)
     info = json.loads(asset.metadata)
-    for name, row in info["files"].items():
+    digest = hashlib.sha256(asset.metadata)
+    for name, row in sorted(info["files"].items(), key=lambda entry: entry[1]["array"]):
         target = folder / relative_name(name)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(asset.arrays[row["array"]].tobytes())
+        array = asset.arrays[row["array"]]
+        digest.update(json.dumps([row["array"], array.dtype.str, array.shape]).encode())
+        digest.update(array)
+        target.write_bytes(array)
+    if digest.hexdigest() != asset.digest:
+        raise ValueError("Skin checkpoint resource checksum mismatch.")
     return state
 
 

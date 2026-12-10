@@ -76,3 +76,37 @@ def test_only_complete_matching_prefix_can_be_reused(session):
     assert matching((other, row), (row.prefix, other.prefix), "AVBD", 3) == (row, other)
     assert matching((other,), (row.prefix, other.prefix), "AVBD", 3) == ()
     assert matching((row,), (row.prefix,), "AVBD", 4) == ()
+
+def test_lazy_checkpoint_survives_atomic_replacement(session, tmp_path, monkeypatch):
+    from anthroforge.application import packed_project
+
+    row = checkpoint(session)
+    path = tmp_path / "snapshot.anthroforgex"
+    storage.atomic_save(path, session.document, session.resources)
+    reads = []
+    real = packed_project.Reader.blob
+    monkeypatch.setattr(packed_project.Reader, "blob", lambda reader, key: reads.append(key) or real(reader, key))
+    doc, resources = storage.read_package(path, session.engine)
+    asset = resources.skin[row.resource]
+    assert asset.bytes and not reads
+    storage.atomic_save(path, doc, resources)
+    assert not reads
+    assert asset.arrays["file_0"].tobytes() == b"1234" and len(reads) == 1
+
+
+def test_graph_payload_keeps_exact_archive_bytes(tmp_path):
+    from io import BytesIO
+    from anthroforge.application import packed_project
+
+    path = tmp_path / "graphs.zip"
+    with packed_project.Writer(path, "w") as writer:
+        for name in ("one", "two"):
+            output = BytesIO()
+            with ZipFile(output, "w") as graph:
+                graph.writestr("source/bones.obj", b"skeleton")
+                graph.writestr("graph_scp.json", name)
+            writer.graph(name, output.getvalue())
+    with packed_project.Reader(path) as reader:
+        assert reader.graph("two") == output.getvalue()
+        assert json.loads(reader.read("one.parts"))[1] == json.loads(reader.read("two.parts"))[1]
+

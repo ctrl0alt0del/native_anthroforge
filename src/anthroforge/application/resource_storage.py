@@ -21,7 +21,7 @@ from anthroforge.native.binding_batches import BindingBatch
 from anthroforge.native.mesh import GeometryEngine
 from anthroforge.native.routing import Report
 
-from . import attachment_storage, image_assets, object_codec, skin_storage
+from . import attachment_storage, image_assets, object_codec, packed_project, skin_storage
 from .assets import Asset
 from .fiber_trace import Trace
 from .path_assets import PathAsset
@@ -105,7 +105,12 @@ def write_mesh(archive: zipfile.ZipFile, key: str, asset: Asset) -> None:
         write_array(archive, f"assets/{key}/{label}.npy", values)
     write_basis(archive, key, asset)
     if asset.graph:
-        archive.writestr(f"assets/{key}/{GRAPH_SOURCE}", asset.graph)
+        write_graph(archive, key, asset.graph)
+
+
+def write_graph(archive: zipfile.ZipFile, key: str, data: bytes) -> None:
+    write = archive.graph if isinstance(archive, packed_project.Writer) else archive.writestr
+    write(f"assets/{key}/{GRAPH_SOURCE}", data)
 
 
 def write_basis(archive: zipfile.ZipFile, key: str, asset: Asset) -> None:
@@ -141,7 +146,8 @@ def read_graph(archive: zipfile.ZipFile, key: str, source: dict[str, Any]) -> by
     """A graph SCP asset's embedded document, checked against the asset's digest."""
     if not source.get("graph", False):
         return b""
-    data = archive.read(f"assets/{key}/{GRAPH_SOURCE}")
+    read = archive.graph if isinstance(archive, packed_project.Reader) and archive.packed else archive.read
+    data = read(f"assets/{key}/{GRAPH_SOURCE}")
     if hashlib.sha256(data).hexdigest() != source["digest"]:
         raise ValueError("Embedded graph SCP does not match its asset digest.")
     return data

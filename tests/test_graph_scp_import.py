@@ -98,7 +98,7 @@ def test_every_project_is_written_with_the_one_current_version(session, tmp_path
     session.command("scp.empty", name="Root")
     path = tmp_path / "groups.anthroforge"
     session.command("save", path=str(path), blocked_policy="wait")
-    assert _version(path) == storage.VERSION == 16 and storage.READ_VERSIONS == (16,)
+    assert _version(path) == storage.VERSION == 16 and 16 in storage.READ_VERSIONS
 
 
 def test_a_graph_scp_source_is_replaced_only_by_a_graph_scp_file(session, afgraph):

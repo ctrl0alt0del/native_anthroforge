@@ -21,6 +21,8 @@ from . import (
     assembly_codec,
     attachment_storage,
     object_codec,
+    packed_project,
+    project_files,
     reconstruction_codec,
     resource_storage,
     shortcut_codec,
@@ -36,7 +38,8 @@ from .resources import Resources
 
 FORMAT = "anthroforge-project"
 VERSION = 16  # 0.5.2: graph SCPs only; curves, goals and regions attach to guide layers.
-READ_VERSIONS = (VERSION,)
+FULL_HISTORY_VERSION = 17
+READ_VERSIONS = (VERSION, FULL_HISTORY_VERSION)
 LAST_READER = "0.5.1"  # The last build that opens projects saved before version 16.
 STATE_RECORDS = (
     "entities",
@@ -139,21 +142,29 @@ def write_package(
     format_extended = skin_checkpoint_storage.extended(path) if extended is None else extended
     document = skin_checkpoint_storage.project(document, format_extended)
     resources = resources.selected(document)
-    write_archive(path, document, resources, cancel, recovery)
+    write_archive(path, document, resources, cancel, recovery, format_extended)
 
 
 def write_archive(
-    path: Path, document: Document, resources: Resources, cancel: Any, recovery: Any
+    path: Path, document: Document, resources: Resources, cancel: Any, recovery: Any, extended: bool
 ) -> None:
     from .cancellable_stream import CancellableStream
 
-    data = manifest(document, resources)
+    writer = packed_project.Writer if extended else zipfile.ZipFile
+    compression = zipfile.ZIP_DEFLATED if extended else zipfile.ZIP_STORED
     with path.open("w+b") as stream:
-        with zipfile.ZipFile(CancellableStream(stream, cancel), "w", allowZip64=True) as archive:
-            archive.writestr("manifest.json", json.dumps(data, indent=2, allow_nan=False))
-            if recovery is not None:
-                archive.writestr("recovery.json", json.dumps(recovery, allow_nan=False))
-            resource_storage.write(archive, resources)
+        with writer(CancellableStream(stream, cancel), "w", compression) as archive:
+            write_contents(archive, document, resources, recovery)
+
+
+def write_contents(archive: Any, document: Document, resources: Resources, recovery: Any) -> None:
+    data = manifest(document, resources)
+    if isinstance(archive, packed_project.Writer):
+        data["version"] = FULL_HISTORY_VERSION
+    archive.writestr("manifest.json", json.dumps(data, indent=2, allow_nan=False))
+    if recovery is not None:
+        archive.writestr("recovery.json", json.dumps(recovery, allow_nan=False))
+    resource_storage.write(archive, resources)
 
 
 def atomic_save(
@@ -186,7 +197,7 @@ def commit_archive(path: Path, temporary: Path, cancel: Any) -> None:
         raise ValueError("Project save cancelled.")
     with temporary.open("r+b") as stream:
         os.fsync(stream.fileno())
-    os.replace(temporary, path)
+    project_files.replace(temporary, path)
 
 
 def decode_entity(data: dict[str, Any]) -> SCP:
@@ -286,16 +297,21 @@ def decode_layers(state: dict[str, Any]) -> tuple[GuideLayer, ...]:
 
 
 def read_package(path: Path, engine: GeometryEngine) -> tuple[Document, Resources]:
+    archive = packed_project.Reader(path)
+    data = json.loads(archive.read("manifest.json"))
+    require_version(data)
+    archive.packed = data["version"] == FULL_HISTORY_VERSION
+    vcp_format.require(data["document"])
+    document = decode_document(data["document"])
+    resources = resource_storage.read(archive, data, engine)
+    validate_resources(document, resources, engine)
+    return document, resources
+
+
+def validate_resources(document: Document, resources: Resources, engine: GeometryEngine) -> None:
     from .reconstruction_evidence import verify
 
-    with zipfile.ZipFile(path) as archive:
-        data = json.loads(archive.read("manifest.json"))
-        require_version(data)
-        vcp_format.require(data["document"])
-        document = decode_document(data["document"])
-        resources = resource_storage.read(archive, data, engine)
-        resources.require(document)
-        skin_checkpoint_storage.require(document, resources)
-        verify(document, resources)
-        attachment_storage.restore_frame_hints(document, resources, engine)
-        return document, resources
+    resources.require(document)
+    skin_checkpoint_storage.require(document, resources)
+    verify(document, resources)
+    attachment_storage.restore_frame_hints(document, resources, engine)

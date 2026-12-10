@@ -3428,6 +3428,60 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
      - **Probe:** `build/fast-guide-study/test_guide_graph_probe.py` (`test_failure_hunt`,
        `test_separate_all`, `test_sacrum_groups`, `test_blend_width_large`); the matrix results
        are in `build/fast-guide-study/failure_hunt.json`.
+   - **Investigation 2026-12-10, part 5: the failures from an anatomical point of view.**
+     A body never has to repair bones colliding: its structure stops the collision from happening,
+     and skin is not glued to any one bone. Each anatomical mechanism maps onto a graph or guide
+     change:
+
+     | Anatomy | What it does | Graph or guide counterpart |
+     | --- | --- | --- |
+     | Disc and facet joints | each vertebra pivots near its disc, so neighbours roll rather than collide | joint pivot taken from the rest contact between the bones, not the control point |
+     | Segmental rhythm | bending is a little motion at every level; lumbar levels move about 6–10° in flexion–extension ([in vivo imaging](https://pmc.ncbi.nlm.nih.gov/articles/PMC12077527), [cadaver testing](https://researchdiscovery.drexel.edu/esploro/outputs/journalArticle/Range-of-Motion-of-the-Intact/991021930447304721)) | spread a joint edit across the chain |
+     | Ligaments | stop a joint at its range or on contact | joint limits, contact-aware joints |
+     | Retinacula cutis and superficial fascia | skin hangs off the deep fascia by flexible bands and slides over it ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC4815355)) | a guide that keeps its distance to the bones underneath and slides sideways |
+
+     Two of these were probed on the part 4 cases.
+     - **Contact pivot (mixed, not adopted alone).** The probe kept the centre of the rest contact
+       between parent and child attached to the parent. With the same joint rotation this
+       translates the child chain by P(c) − C(c).
+
+       | Edit | Joint turn | New overlap before → after | Facade |
+       | --- | --- | --- | --- |
+       | L4 joint −10 mm | 37.9° | 278 → 84 | no convergence |
+       | L3 joint −10 mm | 26.2° | 199 → 82 | converges, 248 ms |
+       | Sacrum joint −10 mm | 18.6° | L5 in hip 52 → 36 | no convergence |
+       | Sacrum joint +20 mm | 84.0° | 29 → 273 | no convergence |
+       | L4 joint +10 mm (passed) | 20.9° | 0 → 23 | converges, 243 ms |
+       | Sacrum joint +10 mm (passed) | 41.6° | 20 → 67 | converges, 440 ms |
+
+       It reduces the overlap in every failure but rescues only L3, and it makes overlap worse on
+       the edits that already passed. **The finding is the joint turn:** a 10 mm joint control move
+       turns that joint 19–42°, and 20 mm turns it 84°. That is 2–8 times what a real lumbar level
+       allows. At those angles no pivot placement avoids collision. The cause is the magnitude a
+       single control drives, so shared motion and joint limits are the anatomical fixes, not the
+       pivot. Turn alone does not predict failure, though: Sacrum +10 mm (42°) passes and −10 mm
+       (19°) fails, because what matters is which way the swing closes onto a neighbour.
+     - **Skin sleeve as a predictor (rejected).** Each guide vertex was placed at its rest distance
+       from the end-pose bone union (manifold3d), with 0, 3 or 10 rounds of sliding (smooth, then
+       restore the distance).
+       - **Buried vertices drop:** for example 33 → 2–5 on L4 −10 mm and 124 → 9 on Sacrum +20 mm.
+       - **Crossings rise everywhere, even on a rigid sacrum shift:** 0 for the blend against 119
+         for the sleeve, and 1,352–1,848 after 10 rounds. Self-intersections stay about the same or
+         rise (Sacrum +20 mm: 360 → 2,412–2,808).
+       - **Cost:** 180–225 ms before any sliding.
+       - **Why:** the guide touches the bones at rest. A per-vertex offset keeps vertices outside,
+         but triangle edges then cut across curved bone, and smoothing shrinks the sheet inward.
+         Skin works because it is a volume that slides continuously. A vertex projection is not
+         that, so the sleeve belongs inside the facade's contact model (tangential slip on
+         contact), not in front of it as a predictor.
+     - **Where this leaves part 4's options:**
+       - Early detection still applies.
+       - The union obstacle should be built as sliding contact inside the facade, not as a
+         re-projection.
+       - The contact-aware joint becomes a product question: should one joint control be allowed
+         to turn a level by tens of degrees, or should the edit be shared along the chain and
+         limited?
+     - **Probe:** `test_contact_pivot` and `test_sleeve` in the same probe file.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

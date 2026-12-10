@@ -3535,6 +3535,36 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
        4. Measure on a production-size real-bone fixture, then add locality and the GPU broad
           phase only if the 1–1.5 s target is missed.
      - **Probe:** `test_reasonable_sweep` and `test_density` in the same probe file.
+   - **Investigation 2026-12-10, part 7: what the app already does (supersedes part 6's scope).**
+     - **The blend fits the existing capture format.** Each guide point already stores
+       `point_ids`, `targets`, `weights` and `references`. The executor's `PointSum` computes
+       baseline + Σ wᵢ·(contributionᵢ − reference), and the metadata already names a
+       `capture_policy`. A blended capture is therefore only a different
+       `guide_attachment_capture.records` policy: all contributors within d_min + 3σ, with
+       normalized Gaussian weights. The executor, facade and audit are untouched.
+       - Measured: 369 blended vertices and 3,184 contributions; capture takes 60 ms and leaves
+         the rest pose unchanged (0.0 mm). Prediction through the executor takes 10–12 ms either
+         way.
+       - Through surface frames it differs from the probe's graph-transport blend by up to 9 mm on
+         scale and joint edits, and is identical on a rigid shift.
+     - **Today's pipeline already passes.** Across the same 97 edits (part 4's 60 plus part 6's 36
+       plus Sacrum +20 mm), the current closest-contributor capture with the unchanged facade
+       gives 92/97 zero-issue, worst facade 702 ms. The blended capture gives 91/97, worst 499 ms;
+       it also fails random edit 11. The failures are the same bone-collision cases in both.
+     - **Correction to part 6:** the blend improves the prediction (for example Sacrum joint
+       +10 mm: crossings before correction 519 → 142, facade 692 → 500 ms), but it is not what
+       makes the update succeed. Releases 0.4.6–0.5.2 already have the working method: capture,
+       the attachment executor, the Kinetic Facade and the strict audit.
+     - **Revised milestone 4 scope (no new pipeline):**
+       1. Keep the capture policy. Revisit the blended policy only if a production-size fixture
+          shows the facade time needs the better prediction.
+       2. When the facade fails, report the colliding bone pairs and their depth instead of a
+          contact-solver error. This belongs in the failure reporting of `guide_attachment_transport.result`.
+       3. Measure on a production-size real-bone fixture. If the 1–1.5 s target is missed, add
+          locality and a GPU broad phase inside the native kinetic module.
+       4. Make the joint-twist fix in the graph joint rule (A10), where joint placement already
+          lives.
+     - **Probe:** `test_blend_as_capture` and `test_sweep_app_paths` in the same probe file.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

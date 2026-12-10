@@ -2,8 +2,8 @@
 
 Each shape is a closed signed-distance surface meshed by marching cubes, written as an OBJ, then
 taken through the editor exactly as "New SCP from mesh" does: prepare, MCS, the default detail
-level and rules, and the default rest surface. The identity is derived from the shape's name, so
-rebuilding gives identical files. Rebuild whenever the `.afgraph` format changes:
+level and rules, and explicit working and surface budgets for reproducible geometry. The identity is
+derived from the shape's name. Rebuild whenever the `.afgraph` format changes:
 
     uv run --no-sync python tools/make_graph_fixtures.py
 """
@@ -22,6 +22,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from anthroforge.application import graph_editor  # noqa: E402
 from anthroforge.application import graph_editor_preparation as preparation  # noqa: E402
+from anthroforge.application import graph_editor_shape as shape  # noqa: E402
+from anthroforge.application.graph_shape import SurfaceSettings  # noqa: E402
 from anthroforge.native.mesh import GeometryEngine  # noqa: E402
 
 OUTPUTS = (ROOT / "tests" / "data" / "graphs", ROOT / "examples" / "graphs")
@@ -92,7 +94,9 @@ def build(engine: GeometryEngine, name: str, folder: Path) -> graph_editor.Edito
     vertices, triangles = surface(SHAPES[name](grid(low, -low)), low)
     write_obj(path, vertices * SCALES[name], triangles)
     session, state = graph_editor.start(engine, path)
+    state = preparation.reprepare(session, state, target=9000)
     state = preparation.extract(session, state)
+    state = shape.set_surface(session, state, SurfaceSettings(faces=1500))
     identity = replace(state.document.identity, uuid=str(uuid.uuid5(NAMESPACE, name)))
     return replace(state, document=replace(state.document, identity=identity))
 

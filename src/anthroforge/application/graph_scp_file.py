@@ -130,12 +130,16 @@ def _preparation(state: scp.PreparationState) -> dict[str, Any]:
         "repair": asdict(state.repair),
         "report": asdict(state.report),
         "target": state.target,
-        "keep_percent": state.keep_percent,
+        **_retention_fields(state.keep_percent),
         "reduction": None if state.reduction is None else asdict(state.reduction),
         "working": state.working is not None,
         "mirror": None if mirror is None else {**asdict(mirror.plane), "side": mirror.side},
         "mirror_half": state.mirror_half,
     }
+
+
+def _retention_fields(percent: float | None) -> dict[str, float]:
+    return {} if percent is None else {"keep_percent": percent}
 
 
 def _graph(state: scp.GraphState) -> dict[str, Any]:
@@ -161,7 +165,13 @@ def _shape(document: scp.GraphScp) -> dict[str, Any]:
         raise ValueError("A graph SCP shape needs its graph.")
     values = control_keys.sparse(control_keys.keys(graph.built), state.controls)
     controls = {key.text(): list(row) for key, row in values}
-    return {"rotation": state.rotation, "surface": asdict(state.surface), "controls": controls}
+    settings = state.surface
+    surface = {
+        "faces": settings.faces,
+        "smooth": settings.smooth,
+        **_retention_fields(settings.keep_percent),
+    }
+    return {"rotation": state.rotation, "surface": surface, "controls": controls}
 
 
 def _arrays(document: scp.GraphScp) -> dict[str, NDArray[Any]]:

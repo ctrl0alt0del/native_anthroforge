@@ -3200,6 +3200,93 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
 6. **Milestone 4, fast guide update:** transport the guide with the graph deformation on the
    58-SCP fixture with the same sternum and humerus edits; compare crossings before correction,
    the size of the correction region and the time against the current path.
+   - **Carried into this milestone: joint-frame twist (measured 2026-12-10, not implemented).**
+     The 0.5.2 joint frame turns only by the lever's minimal rotation (A10), so roll about the
+     lever is lost. In the stage F acceptance a hook turned the pelvis 10° but the right hip only
+     1.4°, because the hip's sacrum control sits on a nearly straight branch.
+     - **Proposed fix:** keep the lever swing and add a least-squares twist about the deformed
+       lever, fitted from every control *off* the control's own first branch: project the
+       swung rest offsets and the deformed offsets (both from the lever's far end) onto the plane
+       across the lever, and take θ = atan2(Σ (a × b)·u, Σ a·b). A control with no off-branch
+       controls (a single-branch graph such as the capsule) keeps today's frame. The twist is
+       zero at rest, so undeformed parents place children exactly as in 0.5.2. It changes the
+       joint-frame rule of spec Q6 and architecture A10; both must be updated with it.
+     - **Evidence** (Python probe on the stage F bones; rigid turns of all parent controls by 10°
+       about each axis and 25° about X; one-control 5 mm moves along each axis):
+
+       | Rule | Rigid-turn error at the child joint | Mean / worst joint turn, one-control moves |
+       |---|---|---|
+       | Lever only (0.5.2) | sacrum 24.8°, L4 8.1°, L5 9.7° | sacrum 0.47° / 19.0°, L4 0.77° / 17.0°, L5 0.46° / 8.0° |
+       | **Lever + off-branch twist** | **0.000° on all three** | sacrum 0.66° / 24.9°, L4 1.1° / 17.2°, L5 1.2° / 10.5° |
+
+       Pure translation turns no frame. On the branched fixture, 50 mm mid-handle lifts turn end
+       frames at most 1.2° (lever only: 1.15°); the capsule handle-lift test (< 0.5°) is unaffected.
+     - **Rejected:** a best-fit rotation of the skinned samples near the control (shape matching
+       / ARAP local step, Müller et al. 2005, Sorkine and Alexa 2007): those samples lie along the
+       lever, so the twist stays unobservable (hip 1.4°) and a capsule handle lift turned the end
+       frame 3.7–4.4°. A two-vector frame from the nearest control on another branch was exact for
+       rigid turns but one 5 mm lift near the junction rolled a joint 57°. Gaussian distance
+       weights on the twist fit made L5 more sensitive (worst 17°), so the fit is unweighted.
+     - **Not fixed by it:** the swing for a joint-control move (18.7° for 10 mm on L5) follows
+       from the ~30 mm lever and the branch-edit guarantee; changing it is a separate decision.
+   - **Investigation 2026-12-10: guide transport on graph frames (probe only, no app change).**
+     - **What fast update is today (0.4.6–0.5.2):** an ordinary edit of an existing SCP must not
+       rebuild the skeletal enclosure (the 0.4.5 sternum edit took 165 s, mostly ordered enclosure
+       replay). Instead each layer-0 guide vertex keeps one frame on the closest contributing SCP
+       surface (triangle, barycentric, source-affine offset). An edit resolves those frames
+       through the shared attachment executor, the Kinetic Facade corrects contacts in five swept
+       steps, the strict audit checks the endpoint, and the guide publishes or the last accepted
+       guide is kept. Tree changes and attachment-domain changes rebuild.
+     - **Graph transport tried:** bind each guide vertex to its captured SCP's graph with the same
+       native skinning as the SCP surface (`bone_skin.Binding` in the geometry frame, anchor on the
+       home branch, Gaussian sample weights), deform by the SCP's hooked control values, add the
+       displacement since capture, then apply the instance pose. A second variant blends across
+       neighbouring SCPs: every SCP within d_min + 3σ of the vertex contributes its graph
+       transport, with normalized weights exp(−(d − d_min)²/σ²) (a partition of unity, unlike the
+       0.4.6 multi-frame sums that added displacements and damaged neighbouring regions).
+     - **Fixture and metric:** the stage F bones (sacrum, L1–L5, right hip) with a real guide built
+       by the AVBD runtime: 2,616 vertices, 11 s. Crossings are bone vertices more than 0.2 mm
+       outside the guide plus guide vertices more than 0.2 mm inside a bone (libigl signed
+       distance). The correction is the existing Kinetic Facade on each prediction.
+
+       | Edit | Surface frames (0.5.2) | Graph, per SCP | Graph, blend σ = 2 mm |
+       |---|---|---|---|
+       | Sacrum end control +10 mm | 229 crossings; 549 vertices corrected, max 55 mm | same | **30; 379, max 22 mm** |
+       | Sacrum mid handle +5 mm | 100; 125, max 25 mm | same | **0; 90, max 1.4 mm** |
+       | Sacrum width ×1.15 | 24; 71, max 2.5 mm | 44; 77, max 2.5 mm | 25; 50, max 1.4 mm |
+       | L4 scale ×1.1 | 31; 35, max 3.2 mm | 31; 28, max 3.2 mm | **2; 14, max 1.1 mm** |
+
+       Every variant corrected to zero crossings. σ = 5 and 10 mm blend more vertices (31% and 51%
+       against 14%) and are slightly worse than 2 mm. Prediction took 1–2 ms on graph frames against
+       13–16 ms through the attachment executor (Python wall time); the correction stays at
+       0.3–0.8 s for every variant, so the gain is quality, not speed, on this small guide.
+     - **Findings:** per-SCP graph transport matches surface frames (median difference 0, max 6 mm
+       on the edited bone): binding to the graph alone changes little. The crossings come from the
+       seams between SCPs, where neighbouring guide vertices follow different bones; the end-control
+       move swings the lumbar chain and the guide tears at each joint. The normalized cross-SCP
+       blend removes most of them and shrinks the correction region. The blend weights here use
+       surface distance; the transports use graph skinning.
+     - **Proposed design for this milestone:**
+       1. **Capture** per guide vertex up to a few (SCP instance, weight) supports from the blend
+          rule, and per SCP the guide points in its geometry frame with their graph binding
+          (deterministic from the graph and the points, so only points and owners are stored, as
+          for the surface).
+       2. **Resolve** on control, hook and joint edits by deforming each SCP's bound points with
+          its hooked controls, applying pose, geometry offset and reflection, and blending; then the
+          unchanged Kinetic Facade and audit. Child poses come from joints, so the twist fix above
+          improves guide transport at joints too.
+       3. **Lifecycle:** an SCP surface-resolution change no longer invalidates guide bindings (they
+          name no triangles); a graph-structure change re-binds the stored capture points (AF-45
+          recapture); tree changes still rebuild.
+     - **Open before specifying:** the 58-SCP fixture is a pre-0.5.2 project that 0.5.2 refuses, so
+       the milestone's own measurement needs it rebuilt as graph SCPs (export the 58 evaluated
+       surfaces from 0.5.1, rebuild graphs, same tree). Also to decide: blend weights by surface
+       distance or by graph distance across joints, the support count per vertex, CUDA execution
+       of the graph deform, and capture at non-rest controls (the probe transports displacement
+       since capture).
+     - **Probe:** `build/fast-guide-study/test_guide_graph_probe.py` (and `test_roll_probe.py`
+       for the twist), run as pytest with `ANTHROFORGE_AVBD_RUNTIME` set to the AVBD worker
+       checkout (`build/application-boundaries`).
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

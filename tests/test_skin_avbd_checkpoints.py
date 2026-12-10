@@ -189,3 +189,23 @@ def test_runtime_environment_version_change_invalidates_checkpoint_identity(tmp_
     before = identity.runtime(tmp_path)
     metadata.write_text("Version: 20")
     assert identity.runtime(tmp_path) != before
+
+
+@pytest.mark.parametrize(
+    ("override", "expected"),
+    [({}, 4096), ({"contact_cache_slots": 0}, 0), ({"contact_cache_slots": 2048}, 2048)],
+)
+def test_guide_build_cache_override(session, monkeypatch, override, expected):
+    imported(session, monkeypatch)
+    session.command("preferences.set", contact_cache_slots=4096)
+    captured = []
+
+    def builder(request):
+        captured.append(request.contact_cache_slots)
+        return successful_stage(request)
+
+    install_builder(monkeypatch, builder)
+    session.command("guide.layer.build", layer="root", **override)
+    session.wait()
+    assert captured == [expected]
+    assert session.preferences.value.contact_cache_slots == 4096

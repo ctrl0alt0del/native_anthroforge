@@ -31,10 +31,6 @@ class PreferenceControls(QObject):
     def setGuideUpdate(self, value):
         self.set_preference(guide_update=value)
 
-    @Slot(str)
-    def setSkinTissueSurface(self, value):
-        self.set_preference(skin_tissue_surface=value)
-
     @Slot(float)
     def setScpMinimumThickness(self, value):
         self.set_preference(scp_minimum_thickness=value)
@@ -42,6 +38,10 @@ class PreferenceControls(QObject):
     @Slot(bool)
     def setAutosaveEnabled(self, value):
         self.set_preference(autosave_enabled=value)
+
+    @Slot(int)
+    def setContactCacheSlots(self, value):
+        self.set_preference(contact_cache_slots=value)
 
     @Slot(int)
     def setAutosaveMinutes(self, value):

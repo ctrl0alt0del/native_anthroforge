@@ -7,6 +7,7 @@ from typing import Any
 from uuid import uuid4
 
 from anthroforge.core.jobs import Job, ObsoleteInputs
+from anthroforge.core.preferences import validate_cache_slots
 from anthroforge.core.results import Port
 from anthroforge.core.skin import SkinStage
 from anthroforge.core.skin_draft import AppliedDraftConfiguration
@@ -26,13 +27,16 @@ from .skin_draft_build import CheckpointFailure
 from .skin_results import IncompleteBuild
 
 
-def build(session: Any, stage: str = "construction") -> str:
+def build(session: Any, stage: str = "construction", contact_cache_slots: int | None = None) -> str:
     if not stage.startswith("layer_") and stage not in skin_stages.POLICIES:
         raise ValueError("Unknown skin build stage.")
     if not stage.startswith("layer_"):
         session.skin_status.require("build" if stage == "construction" else stage)
-    session.skin_pipeline.explicit(stage)
     intent = skin_job_intents.capture(session, stage)
+    if contact_cache_slots is not None:
+        validate_cache_slots(contact_cache_slots)
+        intent = replace(intent, contact_cache_slots=contact_cache_slots)
+    session.skin_pipeline.explicit(stage)
     return authored_jobs.begin(session, partial(enqueue_requested, session, stage, intent=intent))
 
 

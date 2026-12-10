@@ -51,6 +51,11 @@ def complete(run: Any, output: Path, settings: Any) -> None:
 
 def options(route: str, settings: Any) -> None:
     worker.module("skin_run_settings").options(True, hand=route == "region")
+    slots = settings.get("contact_cache_slots", 0)
+    if slots:
+        os.environ["AF_CONTACT_BATCH_SLOTS"] = str(slots)
+    else:
+        os.environ.pop("AF_CONTACT_BATCH_SLOTS", None)
     os.environ["AF_TIGHTENING_STOP_MOTION"] = str(settings.get("stop_motion", 0.01))
     os.environ["AF_PARENT_REFINE_QUALITY_PASSES"] = str(settings.get("remesh_quality_passes", 3))
 

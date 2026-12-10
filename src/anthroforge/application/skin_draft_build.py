@@ -24,6 +24,7 @@ class DraftRequest:
     skeletal: bool = False
     minimum_thickness: float = DEFAULT_SCP_THICKNESS
     guide_update: str = "KINETIC"
+    contact_cache_slots: int = 0
 
 
 @dataclass(frozen=True)

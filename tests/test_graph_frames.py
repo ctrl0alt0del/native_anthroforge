@@ -11,6 +11,7 @@ from anthroforge.application import graph_frames, graph_skin_cache
 from anthroforge.application import graph_scp_file as codec
 from anthroforge.application.graph_editor import prepared_graph
 from anthroforge.core.graph_controls import KeyControl, MidControl
+from anthroforge.native import bone_graph
 from anthroforge.native.bone_skin import rest_controls
 from anthroforge.native.mesh import GeometryEngine
 from tests.graph_fixtures import add_graph, graph_path
@@ -103,3 +104,14 @@ def test_an_scp_publishes_the_frames_of_its_stored_control_values(session):
     assert np.allclose(
         frames.frame(key)[:3, 3], frames.frame(key, deformed=False)[:3, 3] + (1, 2, 3)
     )
+
+
+def test_coincident_branch_samples_have_rigid_frames_at_rest():
+    doc = codec.load(graph_path("branched"))
+    graph, working = doc.graph, doc.preparation.working
+    mesh = (working.vertices, working.triangles)
+    arrays = dict(graph.built, tangents=np.zeros_like(graph.built["tangents"]))
+    restored = bone_graph.restore(GeometryEngine(), arrays, mesh, graph.twins)
+    frames = graph_frames.control_frames(restored, rest_controls(len(arrays["control_kind"])))
+    assert np.allclose(frames.rest[:, :3, :3], np.eye(3))
+    assert np.allclose(frames.deformed, frames.rest)

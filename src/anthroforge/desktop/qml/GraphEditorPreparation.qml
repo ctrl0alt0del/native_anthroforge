@@ -45,6 +45,7 @@ ColumnLayout {
     GraphEditorGroup {
         title: "Working mesh"; visible: topics.index === 0
         GraphEditorRetention {
+            inputVertices: pane.info.inputVertices || 0; inputFaces: pane.info.inputFaces || 0
             enabled: pane.idle; percent: pane.info.keepPercent; target: pane.info.target || 0
             onEdited: v => pane.service.request("target", {keep_percent: v})
         }

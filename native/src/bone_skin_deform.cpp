@@ -31,6 +31,7 @@ Matrix half_turn(const Point& a) {
 // within about 1e-6 rad of -a; only there, where any perpendicular axis is equally minimal, it
 // takes a half turn instead (it used to snap to no turn from 177 degrees on).
 Matrix minimal_rotation(const Point& a,const Point& b) {
+    if(a==Point{} || b==Point{}) return matrix(identity); // Coincident samples define no bend.
     const Point v=cross(a,b);
     const double c=dot(a,b);
     if(1+c<1e-12) return half_turn(a);

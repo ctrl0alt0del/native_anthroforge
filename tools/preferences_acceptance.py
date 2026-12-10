@@ -50,6 +50,7 @@ def exercise(controller, window):
     assert QMetaObject.invokeMethod(find(window, "preferencesMenu"), "triggered")
     QTest.qWait(100)
     assert window.property("modalOpen")
+    click(window, "preferencesCategory2")
     choose(window, 1)
     execution_choices(controller, window)
     assert controller.session.document is before and controller.session.history.cursor == history

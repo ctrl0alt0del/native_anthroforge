@@ -4349,3 +4349,25 @@ Across 205 BodyParts3D pieces, both stages met the floor and produced closed
 surfaces. The right femur went from 6,497 vertices to 977 and then 300. The 22
 inputs below the floor retained every vertex. This check measures topology and
 counts. It does not quantify loss of anatomical detail.
+
+
+### Guide-0 CUDA contact cache selection
+
+The worker previously reserved 2,097,152 contact records for ordinary bone routes
+and 2,800,000 for region routes. A BodyParts3D run exhausted its workspace after
+191 of 205 contributors. Automatic mode clears that reservation before each worker
+launch, allowing the native planner to fit the cache to the available workspace.
+The 3,000,000-record streaming page, contact equations, owned-memory cap and
+geometric acceptance checks retain their existing behavior.
+
+Preferences > Skeletal guide > CUDA contact cache defaults to Automatic. Custom
+capacity accepts 1,024 through 4,194,304 contact records. The authoring command
+`guide.layer.build` with `layer="root"` inherits the saved preference. It accepts
+`contact_cache_slots=0` for automatic sizing or a valid integer capacity for
+that build and its retries. Preference and per-build overrides affect execution
+only. Existing compatible enclosure checkpoints remain reusable.
+
+When a stored graph has coincident samples, its zero tangent supplies no rest
+orientation for a joint. The control uses the SCP's local coordinate axes at that
+sample and still applies its native skinning rotation. This avoids a division by
+zero when graph bones such as the axis or fifth lumbar vertebra acquire children.

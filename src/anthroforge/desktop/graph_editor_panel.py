@@ -13,6 +13,7 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from anthroforge.application import graph_assets, graph_editor, graph_scp_file
 from anthroforge.application import graph_preparation as prep
 from anthroforge.application.graph_editor import EditorState, History, Session
+from anthroforge.core.bone_resolution import face_target
 
 from . import graph_editor_status as status
 from .graph_editor_actions import ACTIONS
@@ -44,6 +45,10 @@ class GraphEditorPanel(QObject):
         self.scene = EditorScene(controller.session.engine)
         self.gestures = GestureState(self)
         self._scene: dict[str, Any] = self.scene.project(None, self.view)
+
+    @Slot(int, int, float, result=int)
+    def targetVertices(self, vertices: int, faces: int, percent: float) -> int:
+        return vertices - (faces - face_target(vertices, faces, percent)) // 2
 
     # Window ---------------------------------------------------------------------------------
 

@@ -110,6 +110,7 @@ ColumnLayout {
     GraphEditorGroup {
         title: "Surface mesh"; visible: topics.index === 2
         GraphEditorRetention {
+            inputVertices: pane.info.inputVertices || 0; inputFaces: pane.info.inputFaces || 0
             enabled: pane.idle; percent: pane.info.keepPercent; target: pane.info.faces || 0
             onEdited: v => pane.service.request("surface", {keep_percent: v})
         }

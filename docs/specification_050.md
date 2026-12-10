@@ -242,7 +242,7 @@ surface follows.
 - **Rest surface** (as the prototype does): the working mesh gets the smoothing passes (Taubin,
   λ 0.5, μ −0.53) and the quadric reduction once, at rest. Each rest-surface vertex is skinned
   through the corner nearest it of the nearest working-mesh triangle, so a shape update deforms
-  only the reduced surface. The default is 12 passes and 15% of the prepared working mesh’s faces, retaining at least 300 vertices when available. Smaller inputs keep their vertex count. Older saved absolute targets remain effective until the author chooses a percentage.
+  only the reduced surface. The default is 12 passes and 15% of the prepared working mesh’s faces, retaining at least 300 vertices when available. Both stage sliders show the percentage and the vertex target for the selected mesh as the handle moves. Releasing the slider commits one edit. Smaller inputs keep their vertex count. Older saved absolute targets remain effective until the author chooses a percentage.
 - Skinning binds each vertex through its MCS correspondence and blends samples with Gaussian
   weights of graph-geodesic distance (prototype defaults: σ = 0.035 × diagonal, cut-off 3σ),
   with minimal-rotation frames (no twist).

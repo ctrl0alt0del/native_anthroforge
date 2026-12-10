@@ -115,13 +115,15 @@ def build_terminal(session: Any) -> str:
     return build(session, session.document.guiding_surface.layers[-1].id)
 
 
-def build(session: Any, layer: str) -> str:
+def build(session: Any, layer: str, contact_cache_slots: int | None = None) -> str:
     from . import skin_jobs
 
     doc = session.document
     if layer != ROOT and not current(doc, session.resources, parent(doc, layer).id):
         raise ValueError("Wait for the preceding guide layer to finish.")
-    return skin_jobs.build(session, doc.guiding_surface.layer(layer).output)
+    if contact_cache_slots is not None and layer != ROOT:
+        raise ValueError("The contact cache applies to the skeletal guide.")
+    return skin_jobs.build(session, doc.guiding_surface.layer(layer).output, contact_cache_slots)
 
 
 def describe(session: Any, doc: Any, row: Any, number: int) -> dict[str, Any]:

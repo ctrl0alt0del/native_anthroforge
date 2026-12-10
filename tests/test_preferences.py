@@ -1,7 +1,7 @@
 """User settings never become authored edits or alter existing calculation snapshots."""
 
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -118,16 +118,7 @@ def test_preference_file_contains_only_settings(session):
     result = session.command("preferences.set", routing_backend="PIQP")
     assert json.loads(Path(result["path"]).read_text()) == {
         "schema": 1,
-        "values": {
-            "routing_backend": "PIQP",
-            "routing_conversion_points": "ENDPOINTS",
-            "fiber_propagation": "SMOOTH_SHAPE",
-            "autosave_enabled": True,
-            "autosave_minutes": 5,
-            "skin_tissue_surface": "FINISHED",
-            "guide_update": "KINETIC",
-            "scp_minimum_thickness": 0.01,
-        },
+        "values": asdict(Preferences(routing_backend="PIQP")),
     }
 
 
@@ -165,3 +156,14 @@ def test_backend_failure_retains_accepted_geometry_without_fallback(session, mon
 def fail_backend(engine, inputs, cancel=0):
     assert inputs.backend == "PIQP"
     raise ValueError("PIQP routing subproblem failed (status -8).")
+
+
+def test_contact_cache_preference_is_validated_and_persisted(tmp_path):
+    store = PreferenceStore(tmp_path / "prefs.json")
+    assert store.value.contact_cache_slots == 0
+    for slots in (1024, 4194304, 0):
+        store.update(contact_cache_slots=slots)
+        assert PreferenceStore(store.path).value.contact_cache_slots == slots
+    for invalid in (True, 1, 1023, 4194305, 2048.5):
+        with pytest.raises(ValueError, match="contact cache"):
+            store.update(contact_cache_slots=invalid)

@@ -190,4 +190,4 @@ def recipe_settings(request: DraftRequest) -> Stage:
     settings = decode(request.document.guiding_surface.draft_settings.configuration("AVBD"))
     return dict(frame="frame.bin", meshes="bones.bin", root_vertices=settings.root_vertices,
                 bending_multiplier=settings.bending_multiplier, stop_motion=settings.stop_motion,
-                remesh_quality_passes=settings.remesh_quality_passes)
+                remesh_quality_passes=settings.remesh_quality_passes, contact_cache_slots=request.contact_cache_slots)

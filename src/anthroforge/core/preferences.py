@@ -16,6 +16,7 @@ class Preferences:
     skin_tissue_surface: str = "FINISHED"
     scp_minimum_thickness: float = DEFAULT_SCP_THICKNESS
 
+    contact_cache_slots: int = 0  # Zero selects the native CUDA planner.
     guide_update: str = "KINETIC"
 
     def __post_init__(self) -> None:
@@ -24,6 +25,7 @@ class Preferences:
         value = self.scp_minimum_thickness
         if type(value) not in (int, float) or not isfinite(value) or value <= 0:
             raise ValueError("Minimum SCP enclosure thickness must be a finite positive length.")
+        validate_cache_slots(self.contact_cache_slots)
         self.validate_choices()
 
     def validate_choices(self) -> None:
@@ -39,3 +41,8 @@ class Preferences:
             raise ValueError("Autosave interval must be a whole number from 1 to 1440 minutes.")
         if self.skin_tissue_surface not in ("FINISHED", "INFLATED_REST"):
             raise ValueError("Skin tissue surface must be FINISHED or INFLATED_REST.")
+
+
+def validate_cache_slots(value: int) -> None:
+    if type(value) is not int or (value != 0 and not 1024 <= value <= 4194304):
+        raise ValueError("Use 0 for automatic contact cache sizing or 1024 to 4194304 records.")

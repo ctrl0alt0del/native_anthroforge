@@ -120,7 +120,7 @@ def preparation_state(
 
 
 def open_file(engine: GeometryEngine, path: Path) -> tuple[Session, EditorState]:
-    """Open a graph SCP file; only the skinning is recomputed."""
+    """Open a graph SCP file with the repaired source counts for the resolution controls."""
     document = codec.load(path)
     session = Session(engine, embedded_source(engine, document.inputs))
     return session, derive(session, document)
@@ -132,12 +132,15 @@ def save(state: EditorState, path: Path) -> None:
 
 def derive(session: Session, document: scp.GraphScp) -> EditorState:
     """The native results of a document, restoring its built graph instead of rebuilding it."""
+    from .graph_editor_preparation import with_preparation
+
+    state = with_preparation(session, EditorState(document))
     if document.graph is None or document.preparation.working is None:
-        return EditorState(document)
+        return state
     working, graph = document.preparation.working, document.graph
     mesh = (working.vertices, working.triangles)
     built = bone_graph.restore(session.engine, graph.built, mesh, graph.twins)
-    state = EditorState(document, None, prepared_graph(session.engine, document), built)
+    state = replace(state, graph=prepared_graph(session.engine, document), built=built)
     return bound(state) if document.shape is not None else state
 
 

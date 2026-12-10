@@ -1,6 +1,6 @@
 """Captured skin intent is independent of pending settings and later UI changes."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from anthroforge.core.jobs import ObsoleteInputs
@@ -16,6 +16,7 @@ class Intent:
     epoch: int
     automatic: bool = False
     operation: str = "build"
+    contact_cache_slots: int = 0
 
     def project(self, document: Any) -> Any:
         return builders.projected(document, self.configuration)
@@ -31,7 +32,8 @@ def capture(session: Any, stage: str, automatic: bool = False, config: Any = Non
 
     document = builders.projected(session.document, config)
     action = operation(document, session.resources) if automatic and stage == "scp_guide" else "build"
-    return Intent(config, session.skin_pipeline.epoch, automatic, action)
+    slots = session.preferences.value.contact_cache_slots
+    return Intent(config, session.skin_pipeline.epoch, automatic, action, slots)
 
 
 def require(session: Any, intent: Intent, stage: str) -> None:
@@ -43,7 +45,8 @@ def require(session: Any, intent: Intent, stage: str) -> None:
 
 def prepare(session: Any, intent: Intent, stage: str, document: Any) -> tuple[Any, Any, Any]:
     require(session, intent, stage)
-    return document, session.resources.snapshot(), session.preferences.value
+    options = replace(session.preferences.value, contact_cache_slots=intent.contact_cache_slots)
+    return document, session.resources.snapshot(), options
 
 
 def inputs(intent: Intent, policy: Any, document: Any) -> Any:

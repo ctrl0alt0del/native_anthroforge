@@ -51,6 +51,8 @@ def _source(state: EditorState) -> dict[str, Any]:
     return dict(
         file=inputs.file_name,
         identity=dict(kind=inputs.source.kind, name=inputs.source.name, piece=inputs.source.piece),
+        inputVertices=state.preparation.bone.counts[0] if state.preparation else 0,
+        inputFaces=state.preparation.bone.counts[3] if state.preparation else 0,
         pieces=state.preparation.pieces if state.preparation is not None else 1,
     )
 
@@ -132,8 +134,7 @@ def shape(state: EditorState, view: View) -> dict[str, Any]:
         rotation=document.shape.rotation,
         rootChosen=document.graph is not None and document.graph.fk_root is not None,
         root=shape_stage.fk_root(state),
-        faces=document.shape.surface.faces,
-        keepPercent=document.shape.surface.keep_percent,
+        **_surface_size(document),
         smooth=document.shape.surface.smooth,
         edited=_edited(document.shape.controls),
         selection=_control(state, view),
@@ -164,3 +165,10 @@ def _values(values: Any) -> dict[str, list[float]]:
 def _controls(state: EditorState) -> Any:
     assert state.document.shape is not None
     return state.document.shape.controls
+
+
+def _surface_size(document: Any) -> dict[str, Any]:
+    working = document.preparation.working
+    settings = document.shape.surface
+    return dict(inputVertices=len(working.vertices), inputFaces=len(working.triangles),
+                faces=settings.faces, keepPercent=settings.keep_percent)

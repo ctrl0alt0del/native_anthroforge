@@ -69,7 +69,10 @@ def _nearest(arrays: dict[str, Any], branch: int, arc: float) -> int:
 
 def basis(tangent: Any) -> NDArray[Any]:
     """Columns: the unit tangent and two unit axes across it, right-handed and deterministic."""
-    x = np.asarray(tangent, float) / np.linalg.norm(tangent)
+    length = np.linalg.norm(tangent)
+    if length == 0:
+        return np.eye(3)  # Coincident samples have no preferred rest orientation.
+    x = np.asarray(tangent, float) / length
     reference = np.eye(3)[int(np.argmin(np.abs(x)))]
     y = np.cross(x, reference)
     y /= np.linalg.norm(y)

@@ -19,9 +19,10 @@ class Policy:
 def skeletal(engine: Any, document: Any, resources: Any, cancel: Any, options: Any = None) -> Any:
     from anthroforge.core.preferences import Preferences
 
+    options = options or Preferences()
     result = skin_evaluation.evaluate(engine, document, resources, cancel.handle, skeletal=True,
-                                      minimum_thickness=(options or Preferences()).scp_minimum_thickness,
-                                      guide_update=(options or Preferences()).guide_update)
+                                      minimum_thickness=options.scp_minimum_thickness,
+                                      guide_update=options.guide_update, contact_cache_slots=options.contact_cache_slots)
     return {"scp_guide": result}
 
 

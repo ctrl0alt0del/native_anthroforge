@@ -30,7 +30,6 @@ try {
     & "$PSScriptRoot/build-native.ps1" -SourceRoot $ProjectRoot -BuildDirectory $env:AF_NATIVE_BUILD -CTestReport (Join-Path $rc 'native.xml') -CompileOnly:$Quick
     Write-Output 'AF_PROGRESS attachments'
     if (Test-Path -LiteralPath "$ProjectRoot/native/attachment_math") {
-        $env:AF_CUDA_LICENSE = Join-Path $env:AF_CUDA_ROOT 'LICENSE'
         $headers = $env:AF_AVBD_SOURCE
         if ($Quick -and (Test-Path "$env:AF_ATTACHMENT_BUILD/CMakeCache.txt")) {
             Invoke-Checked cmake @('-S', 'native/attachment_math', '-B', $env:AF_ATTACHMENT_BUILD, '-DAF_ATTACHMENT_CUDA=ON')
@@ -43,6 +42,7 @@ try {
             }
             & "$ProjectRoot/tools/build-attachments.ps1" -CudaRoot $env:AF_CUDA_ROOT -AvbdSource $headers -Output $env:AF_ATTACHMENT_BUILD
         }
+        $env:AF_CUDA_LICENSE = Invoke-Checked $python @("$PSScriptRoot/attachment_bundle.py")
     }
     Write-Output 'AF_PROGRESS package'
     & "$PSScriptRoot/stage-portable.ps1" -SourceRoot $ProjectRoot

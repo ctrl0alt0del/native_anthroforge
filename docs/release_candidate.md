@@ -12,6 +12,8 @@ Both sources use the nearest published release tag on main’s first-parent hist
 
 Quick and Full use an explicit `AF_AVBD_BUNDLE` or `AF_AVBD_SOURCE` when provided. Otherwise Branch Builds looks for the solver in the selected version’s installed portable. On the first build of a version, it searches earlier published releases on main’s first-parent history, starting with the nearest. Packaging checks the previous bundle’s manifest and file hashes before reuse. A machine with no installed solver needs one of the two explicit inputs.
 
+Install CUDA 12.8.1 with its top-level `LICENSE` in the primary checkout’s `.tools/cuda-12.8.1/toolkit`, or point `AF_CUDA_ROOT` at that SDK for fresh builds. Quick can reuse a CMake cache configured with a different toolkit location. Both modes now use the CUDA compiler path recorded by the attachment build to locate the matching notice. The previous lookup always used the requested SDK directory, which could disagree with the cache. A missing notice stops the build before portable app compilation and reports the expected path.
+
 `tools/package.ps1` runs Quick from published main. For a formal main-only RC with qualification and promotion as separate commands, use the procedure below.
 
 ## Cut and qualify a candidate

@@ -71,6 +71,9 @@ policies are removed.
   - The bone re-skins live during a drag. Graph-attached children move live. Surface
     dependents (guides) update according to the SCP's update mode.
   - Several SCPs can show their graphs at once.
+  - The main viewport and the graph editor draw branches and controls at constant screen
+    sizes. Zoom changes the distance between projected controls. Ordinary branches are
+    two logical pixels wide and ordinary control markers have a 3.5-pixel radius.
   - Graph-stage work (detail, pins, removes, merges) stays in the editor window.
 - **One writer (Q18).** While the editor holds a bone, viewport editing of that bone is
   disabled.

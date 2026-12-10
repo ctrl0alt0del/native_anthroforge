@@ -48,7 +48,8 @@ def test_the_tree_toggle_shows_the_graph_where_the_bone_is(controller):
     item = session.document.entity(entity)
     asset = session.assets[item.primitive.source]
     built = graph_skin_cache.built(session.engine, asset, item.construction)
-    assert np.allclose(graph.points - (1, 2, 3), built.arrays["control_points"])
+    local = built.arrays["control_points"] + item.geometry_offset
+    assert np.allclose(graph.points - (1, 2, 3), local)
     assert np.allclose(graph.linear, np.eye(3)) and display.scene["lines"]
     display.toggle(entity)
     assert display.shownIds == [] and display.scene["lines"] == []

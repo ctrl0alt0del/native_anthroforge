@@ -3278,9 +3278,9 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
        3. **Lifecycle:** an SCP surface-resolution change no longer invalidates guide bindings (they
           name no triangles); a graph-structure change re-binds the stored capture points (AF-45
           recapture); tree changes still rebuild.
-     - **Open before specifying:** the 58-SCP fixture is a pre-0.5.2 project that 0.5.2 refuses, so
-       the milestone's own measurement needs it rebuilt as graph SCPs (export the 58 evaluated
-       surfaces from 0.5.1, rebuild graphs, same tree). Also to decide: blend weights by surface
+     - **Open before specifying:** the 58-SCP fixture is a pre-0.5.2 project that 0.5.2 refuses.
+       The measurement uses duplicated real-bone fixtures instead (implementation item 4 below).
+       Also to decide: blend weights by surface
        distance or by graph distance across joints, the support count per vertex, CUDA execution
        of the graph deform, and capture at non-rest controls (the probe transports displacement
        since capture).
@@ -3565,6 +3565,69 @@ against the files in `build/bone-graph-editor` as of 2026-12-07:
        4. Make the joint-twist fix in the graph joint rule (A10), where joint placement already
           lives.
      - **Probe:** `test_blend_as_capture` and `test_sweep_app_paths` in the same probe file.
+   - **Implementation (2026-12-10, in 0.5.2, branch `codex/fast-guide-update`):**
+     1. **Joint twist** (`graph_joints.joint_frames`): swing, then the off-branch twist
+        (`twisted`, `home_branches`, `twist`), then the authored turn. Spec Q6 and
+        architecture §4.2 are updated. The kernel is unchanged; it reads the published frame
+        points.
+        - Tests: a rigid turn of the branched fixture by 10° about each axis and by 25° turns
+          every end frame by exactly that turn (1e-9). Under the old swing-only rule all four
+          cases fail.
+        - On a single-branch graph the twist returns the swings unchanged, and at rest the
+          twist is zero.
+     2. **Bone-collision report** (`guide_bone_collisions`, raised from
+        `KineticFacade.correct`). It replaces a contact rejection with the bone pairs whose
+        shared volume grew since capture, up to three, largest first. Volumes are exact
+        manifold3d intersections of the facade's own closed minimum-thickness surfaces.
+        - Only pairs with a moved bone and overlapping end bounds are measured.
+        - The native volume inspection was rejected for this: it samples at most 512 vertices
+          per bone and missed overlaps that an exact signed distance found (for example 0
+          against 3.4 mm).
+        - On the fixture: L4 joint −10 mm reports "FMA13074 and L4 17.8 cm³; FMA13076 and
+          FMA13074 4.9 cm³; FMA13076 and L4 1.4 cm³". Sacrum −10 mm names the right hip
+          against the sacrum, L5 and L4. The rejection plus the report takes 0.1–0.5 s.
+     3. **Capture policy** unchanged (part 7).
+     4. **Production-size real-bone fixtures** (`build/fast-guide-study`, not committed):
+        - Built from the 7-bone fixture. The bones are wrapped under one root and the sacrum
+          subtree is duplicated on a grid: 3 groups give 21 bones and a 10,642-vertex guide
+          (`skeleton21`, close to the 12–13k of the old 58-SCP guide). 8 groups give 56 bones
+          and a 37,345-vertex guide (`skeleton56`).
+        - Duplicates of real bones replace the export of the 58 surfaces, which needed the
+          deleted SCP types.
+        - Probe: `test_big_sweep` / `test_mid_sweep`. Each edit goes through the shipped stages
+          (capture, predict, facade, audit, publish) with an exact zero-issue audit after each.
+     5. **Speed-ups.** The first measurement at 37k vertices missed the target: rest 2.5 s,
+        single-bone edits 3.5–5.1 s. Three causes were fixed, each with unchanged output:
+        - **Roundoff counted as motion** (`guide_kinetic_facade.unmoved`). Re-evaluating
+          untouched bones and frames leaves changes below 1e-12 m on 28k of 37k guide vertices
+          and 8k bone vertices. The contact search treated that as motion and replayed the
+          whole skeleton. Points within half the existing noise step now return to their
+          capture position exactly. Facade time for a single-bone edit fell from 1.6–5.2 s to
+          0.26–0.71 s.
+        - **Edge deduplication** (`kinetic.unique_edges`). Row-wise `np.unique` took 0.3 s on
+          the 37k guide. One int64 code per edge gives the same edges in the same order in a
+          few milliseconds.
+        - **Publish binding** (native `af_skin_gap.hpp` / `af_skin_bind.hpp`). Each binding pass
+          excludes the bones already chosen but still walked all of their faces. BVH nodes now
+          record a single owning bone, and subtrees of excluded bones are skipped. The bind
+          output is bit-identical on both fixtures. The bind fell from 503 to 260 ms (21 bones)
+          and from 1.68 to 0.75 s (56 bones).
+     6. **Result** (all audits zero-issue; times include capture, prediction, facade, audit and
+        publish):
+
+        | Fixture | Rest | 16 single-bone edits (turn ±20°, scale 0.9/1.1, shift 5 mm) | All bones of a group, random |
+        |---|---|---|---|
+        | 21 bones, 10.6k vertices | 0.71 s | 0.56–0.87 s | 2.3–2.4 s |
+        | 56 bones, 37.3k vertices | 1.85 s | 1.58–2.06 s | 3.4–3.6 s |
+
+        - At production size every single-bone edit meets the 1–1.5 s target. A simultaneous
+          random edit of a whole group exceeds it; there the facade itself takes 1.8–2.2 s.
+        - Of 6 random multi-bone edits per fixture, 3–4 drive bones into each other. These are
+          rejected with the bone report and the accepted guide is retained.
+        - The 37k fixture is about three times the production guide size and stays above the
+          target.
+        - Not done: a GPU broad phase for the facade, the next step if many-bone edits must
+          meet the target.
 7. **Qualification fixture for milestones 2–3:** sacrum + L5–L1 + both hips; reproduce the
    acceptance numbers in the app. For 0.5.2 this is the nine-step acceptance in
    [specification_052.md](../specification_052.md) §11.

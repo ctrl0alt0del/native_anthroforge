@@ -1,5 +1,5 @@
 [
-  {"id":"bone","operation":"import","arguments":{"path":"examples/primitives/cube.obj","units":1}},
+  {"id":"bone","operation":"import","arguments":{"path":"examples/graphs/box.afgraph"}},
   {"operation":"wait"},
   {"operation":"skin.collagen.fill","arguments":{"owner":"$bone.entity_id","value":0}},
   {"operation":"painting.describe","arguments":{"consumer":"collagen","target":"$bone.entity_id"}},

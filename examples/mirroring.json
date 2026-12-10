@@ -1,6 +1,6 @@
 [
   {"id":"root","operation":"scp.empty","arguments":{"name":"Mirror source"}},
-  {"id":"bone","operation":"import","arguments":{"path":"examples/primitives/cube.obj","units":0.2,"parent":"$root","name":"Source cube"}},
+  {"id":"bone","operation":"import","arguments":{"path":"examples/graphs/small_box.afgraph","parent":"$root","name":"Source box"}},
   {"operation":"wait"},
   {"operation":"scp.transform","arguments":{"entity":"$bone.entity_id","values":[0.5,0,0,0,0,0,1,1,1]}},
   {"operation":"mirror.configure","arguments":{"target":"$root","enabled":true,"axis":"X","shift":0}},
@@ -8,7 +8,6 @@
   {"id":"instances","operation":"mirror.list","arguments":{"source":"$bone.entity_id"}},
   {"operation":"mirror.inspect","arguments":{"target":"$instances.0.id"}},
   {"id":"point","operation":"construction.point.create","arguments":{"name":"Placement witness","position":[-0.7,0,0]}},
-  {"operation":"anchor.create","arguments":{"source":"$point","parent":"$instances.0.id"}},
   {"operation":"wait"},
   {"id":"half","operation":"curve.create","arguments":{"name":"Editable half","engine":"POLYLINE","points":[{"position":[0,-0.4,0.3]},{"position":[0.3,0,0.3]},{"position":[0,0.4,0.3]}]}},
   {"operation":"wait"},

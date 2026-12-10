@@ -71,10 +71,19 @@ def changed(session: Any, item: Any, updates: Any) -> Any:
 
 
 def equivalent(before: Any, after: Any) -> bool:
-    """Ignore decomposition roundoff, without an absolute geometric tolerance."""
-    if isinstance(before, tuple):
+    """Ignore decomposition roundoff, without an absolute geometric tolerance. A flat tuple's
+    entries share the roundoff of its largest entry: a resolved matrix's zero rotation terms
+    carry about 1e-16 once its frame is rotated."""
+    if isinstance(before, tuple) and before and isinstance(before[0], tuple):
         return all(equivalent(a, b) for a, b in zip(before, after, strict=True))
-    return bool(abs(before - after) <= 8 * max(ulp(before), ulp(after)))
+    if isinstance(before, tuple):
+        scale = max((abs(v) for v in (*before, *after)), default=0.0)
+        return all(close(a, b, scale) for a, b in zip(before, after, strict=True))
+    return close(before, after, 0.0)
+
+
+def close(before: float, after: float, scale: float) -> bool:
+    return bool(abs(before - after) <= 8 * max(ulp(before), ulp(after), ulp(scale)))
 
 
 def edited_matrix(session: Any, item: Any, updates: Any) -> tuple[float, ...]:

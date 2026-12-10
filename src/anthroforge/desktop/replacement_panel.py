@@ -11,10 +11,10 @@ class ReplacementPanel(QObject):
     reviewRequested = Signal()
     finished = Signal()
 
-    def __init__(self, controller, slot, prefix, heading):
+    def __init__(self, controller, slot, prefix, heading, confirm="Apply replacement"):
         super().__init__(controller)
         self.controller, self.slot, self.prefix = controller, slot, prefix
-        self.target, self.shown, self._heading = "", "", heading
+        self.target, self.shown, self._heading, self._confirm = "", "", heading, confirm
         self.active, self.signature = False, None
         self._state, self.arguments = {}, {}
         self._eligibility, self._eligibility_key, self._eligibility_document = {}, None, None
@@ -26,6 +26,10 @@ class ReplacementPanel(QObject):
     @Property(str, constant=True)
     def heading(self):
         return self._heading
+
+    @Property(str, constant=True)
+    def confirmText(self):
+        return self._confirm
 
     @Property("QVariantMap", notify=changed)
     def eligibility(self):
@@ -116,8 +120,12 @@ class ReplacementPanel(QObject):
         result = self.controller.run(self.prefix + ".apply", args)
         if result:
             self.finished.emit()
+            self.applied(result)
         else:
             self.active = True
+
+    def applied(self, result):
+        """What an applied review returned, for producers that report it."""
 
     @Slot()
     def cancel(self):

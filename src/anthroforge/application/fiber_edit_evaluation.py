@@ -15,6 +15,7 @@ from . import (
     fiber_deformation,
     fiber_retention,
     fiber_supports,
+    guide_bindings,
 )
 from .fiber_offset_evaluation import prepare as prepare_offsets
 from .path_assets import PathAsset
@@ -114,6 +115,7 @@ def recapture(
     field, captures = (capture or capture_edit)(engine, item, resources, document, geometry, cancel)
     asset = fiber_retention.retain(item, field, captures)
     changed = edited_fiber(item, geometry.records, asset)
+    changed = guide_bindings.with_landmarks(document, resources, changed)
     return PathAsset(geometry.path, changed), changed, asset
 
 
@@ -156,5 +158,5 @@ def captured(before: FiberBinding, index: int, asset: Any) -> FiberBinding:
         role=target.reference.role,
         instance=target.reference.instance,
         material_asset=target.material_asset,
-        attachment=Attachment(child_mode="OBJECT_ORIGIN", binding=binding),
+        attachment=Attachment(binding=binding),
     )

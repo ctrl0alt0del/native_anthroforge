@@ -25,7 +25,6 @@ class ComponentRead:
     buffers: tuple[ComponentBuffer, ...]
     provenance: tuple[tuple[str, Any], ...]
     reason: str = ""
-    weight_binding: Any = None
     writers: tuple[tuple[Any, str], ...] = ()
 
 

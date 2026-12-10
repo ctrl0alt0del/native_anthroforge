@@ -1,6 +1,7 @@
 // Per-sample frames from control values, and the blended deformation of bound points.
 #include "bone_skin.hpp"
 #include "bone_skin_rotation.hpp"
+#include <cmath>
 #include <stdexcept>
 
 namespace af::bone_skin {
@@ -12,10 +13,27 @@ using skeleton::mul;
 using skeleton::sub;
 
 namespace {
-Matrix minimal_rotation(const Point& a,const Point& b) { // Takes unit a to unit b.
+// A half turn about a unit axis perpendicular to unit a: 2 n n^T - I.
+Matrix half_turn(const Point& a) {
+    const size_t least=std::fabs(a[0])<=std::fabs(a[1])&&std::fabs(a[0])<=std::fabs(a[2])?0
+        :(std::fabs(a[1])<=std::fabs(a[2])?1:2);
+    Point e{0,0,0};
+    e[least]=1;
+    const Point w=cross(a,e);
+    const Point n=mul(w,1/skeleton::length(w));
+    Matrix out{};
+    for(size_t i=0;i<3;++i)
+        for(size_t j=0;j<3;++j) out[i][j]=2*n[i]*n[j]-(i==j?1.0:0.0);
+    return out;
+}
+
+// Takes unit a to unit b. The closed form is accurate (error about eps/sqrt(1+c)) until b is
+// within about 1e-6 rad of -a; only there, where any perpendicular axis is equally minimal, it
+// takes a half turn instead (it used to snap to no turn from 177 degrees on).
+Matrix minimal_rotation(const Point& a,const Point& b) {
     const Point v=cross(a,b);
     const double c=dot(a,b);
-    if(c<-0.999) return {Point{1,0,0},Point{0,1,0},Point{0,0,1}};
+    if(1+c<1e-12) return half_turn(a);
     const double k=1/(1+c);
     return {Point{v[0]*v[0]*k+c,v[0]*v[1]*k-v[2],v[0]*v[2]*k+v[1]},
         Point{v[1]*v[0]*k+v[2],v[1]*v[1]*k+c,v[1]*v[2]*k-v[0]},

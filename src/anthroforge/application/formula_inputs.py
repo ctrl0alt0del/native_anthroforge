@@ -35,14 +35,20 @@ def property_revision(document: Any, port: Port) -> ReadRevision:
     item = document.registry.records.get(port.owner)
     reference = property_reference(port)
     try:
-        value = (
-            item.matrix
-            if reference.path[0] in ("transform", "world_transform")
-            else numeric.read(item, reference)
-        )
+        value = authored_value(item, reference)
     except (ValueError, AttributeError):
         value = None
     return ReadRevision(port.owner, port.output, 0, 0, (repr(value),))
+
+
+def authored_value(item: Any, reference: Any) -> Any:
+    from . import property_graph_controls as graph_controls
+
+    if reference.path[0] in ("transform", "world_transform"):
+        return item.matrix
+    if graph_controls.owns(reference.path):
+        return graph_controls.read(item, reference)
+    return numeric.read(item, reference)
 
 
 def revision(document: Any, port: Port) -> ReadRevision | None:

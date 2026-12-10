@@ -2,14 +2,20 @@
 
 from anthroforge.core.units import convert
 
-from .. import importing, operations, presentation, projects
+from .. import graph_editing, graph_replacement, importing, operations, presentation, projects
 from ..application_evaluation import evaluate
 from ..command_contracts import direct, edit, method
 
 COMMANDS = (
     edit("update_mode", operations.update_mode),
-    edit("import", importing.import_mesh),
+    edit("import", importing.import_graph),
     edit("graph.add", importing.add_graph),
+    edit("graph.apply", graph_editing.apply),
+    edit("graph.replace.apply", graph_replacement.apply),
+    direct("graph.replace.assess", lambda session, **a: graph_replacement.assess(session, **a)),
+    direct("graph.replace.status", lambda session: graph_replacement.status(session)),
+    direct("graph.replace.cancel", lambda session: graph_replacement.cancel(session)),
+    direct("graph.release", graph_editing.release, journal=False),
     direct("inspect", method("describe")),
     direct("wait", method("wait")),
     direct("tick", method("scheduler.tick")),

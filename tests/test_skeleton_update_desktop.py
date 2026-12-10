@@ -3,11 +3,10 @@ from tests.test_tissue_interaction import controller as controller
 
 
 def inspect(controller, tmp_path):
-    from tests.conftest import CUBE
+    from tests.graph_fixtures import add_graph
 
     session = controller.session
-    key = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
-    session.wait()
+    key = add_graph(session, "box")
     panel = controller.skeleton_panel
     panel.inspect(str(replacement(session, key, tmp_path)))
     session.wait()

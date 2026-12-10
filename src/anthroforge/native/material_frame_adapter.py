@@ -11,27 +11,24 @@ from anthroforge.core.entities import IDENTITY
 from . import material_bindings
 
 
-def frame_points(mesh: Any, reference: Any, binding: Any, flow: bool, cancel: int) -> Any:
-    rows = np.array([binding, binding] if flow else [binding], dtype=np.float64)
+def frame_points(mesh: Any, reference: Any, binding: Any, cancel: int) -> Any:
+    rows = np.array([binding], dtype=np.float64)
     rows[:, 15:18] = 0
-    if flow:
-        rows[1, :6] = rows[0, 6:12]
     frames = material_bindings.frames(reference, mesh, IDENTITY, rows, cancel).reshape(-1, 4, 4)
     origin = frames[0, :3, 3]
-    triangle = [origin, origin + frames[0, :3, 0], origin + frames[0, :3, 1]]
-    return np.array(triangle + ([frames[1, :3, 3]] if flow else []))
+    return np.array([origin, origin + frames[0, :3, 0], origin + frames[0, :3, 1]])
 
 
 def describe(support: Any, consumer: Any, mesh: Any, reference: Any, cancel: int) -> Any:
+    """The retained frame as a triangle whose first edge is its tangent (EDGE)."""
     binding = np.array(consumer.records[0])
-    flow = consumer.rule == FrameRule.FLOW and binding[6] >= 0
-    points = frame_points(mesh, reference, binding, flow, cancel)
-    binding[:12] = (0, 1, 2, 1, 0, 0, 3, 3, 3, 1, 0, 0)
-    rule = FrameRule.EDGE_FLOW if flow else FrameRule.EDGE
+    points = frame_points(mesh, reference, binding, cancel)
+    binding[:6] = (0, 1, 2, 1, 0, 0)
+    rule = FrameRule.EDGE
     return replace(support, vertices=points), replace(consumer, rule=rule, records=[binding])
 
 
-def outputs(reference, current, world, records, cancel):
+def outputs(reference: Any, current: Any, world: Any, records: Any, cancel: Any) -> Any:
     from . import surface_poses
 
     rows = np.array(records, dtype=float, copy=True).reshape(-1, 28)

@@ -6,7 +6,9 @@ from types import MappingProxyType
 from typing import Any
 
 from . import attachment_references
+from .construction import Control
 from .entities import SCP
+from .hooks import bound_targets
 from .junctions import members
 from .mirroring import MirrorInstance, MirrorRule, source
 from .reference_images import ReferenceImage
@@ -32,6 +34,8 @@ def dependencies(item: Any) -> frozenset[str]:
     refs.update(attachment_references.targets(item))
     refs.update(guide_supports(item))
     refs.update(use.curve for use in getattr(item, "guide_boundaries", ()))
+    if isinstance(item, Control):
+        refs.update(bound_targets(item.bindings))  # A hook joins its targets' mirror rule.
     if isinstance(item, TissueVCP):
         refs.add(item.source)
     return frozenset(refs)
@@ -49,9 +53,6 @@ def required(item: Any) -> frozenset[str]:
     if isinstance(item, TissueVCP):
         refs.add(item.source)
     refs.update(use.curve for use in getattr(item, "guide_boundaries", ()))
-    for binding in getattr(item, "deformers", ()):
-        if binding.control:
-            refs.add(binding.control)
     return frozenset(refs)
 
 

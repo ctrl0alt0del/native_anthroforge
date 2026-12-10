@@ -74,17 +74,6 @@ def test_closed_conversion_retains_start_without_duplicate_endpoint(session):
     assert candidate.points[-1].position != candidate.points[0].position
 
 
-def test_shared_topology_lock_applies_to_conversion_and_unlocks(session):
-    key = source(session)
-    consumer = session.command("primitive.from_curves", curves=[key], kind="BODY")
-    child = session.command("scp.empty", name="Attached child", parent=consumer)
-    session.wait(5)
-    with pytest.raises(ValueError, match=child):
-        preview(session, key)
-    session.command("scp.delete", entity=child)
-    preview(session, key)
-
-
 @pytest.mark.routed
 def test_routing_defaults_to_endpoints(session):
     key = source(session)

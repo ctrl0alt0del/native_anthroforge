@@ -37,7 +37,6 @@ def install(session: Any, item: SCP | Surface, result: Any) -> None:
 def anatomical_result(item: SCP, result: Any) -> SCP:
     return replace(
         item,
-        asset=result.asset,
         result=result,
         result_generation=item.result_generation + 1,
         status=result.status,

@@ -5,10 +5,9 @@ import QtQuick.Layouts
 ColumnLayout {
     id: inspector
     required property var adapter
-    property string attachmentKey: ""
     property int formulaIndex: -1
     readonly property string shortcut: adapter.shortcutKey
-    onShortcutChanged: { topics.index = 0; attachmentKey = ""; formulaIndex = -1 }
+    onShortcutChanged: { topics.index = 0; formulaIndex = -1 }
     onVisibleChanged: adapter.activate(visible)
     Component.onCompleted: adapter.activate(visible)
     spacing: Theme.gap
@@ -16,13 +15,13 @@ ColumnLayout {
         Layout.fillWidth: true; spacing: Theme.compactGap
         ShortcutPages {
             id: topics; objectName: "evidenceTopics"; Accessible.name: "Shortcut report"
-            topics: ["Anatomy", "Attachments", "Formulas", "Compare", "Updates"]
+            topics: ["Anatomy", "Formulas", "Compare", "Updates"]
             onCurrentChanged: if (reportScroll.contentItem) reportScroll.contentItem.contentY = 0
         }
         ToolIcon {
             objectName: "shortcutShowEffects"; text: "Show effects"; glyph: checked ? "eye" : "eye-off"
             visible: topics.current === "Anatomy"; checked: !!inspector.adapter.state.showEffects
-            hint: "Gold: direct · Cyan: downstream · Green: authored anchors · Pink: effective anchors"
+            hint: "Gold: direct · Cyan: downstream"
             onClicked: inspector.adapter.showEffects(!checked)
         }
     }
@@ -69,31 +68,6 @@ ColumnLayout {
                         required property var modelData
                         value: modelData; adapter: inspector.adapter; width: ListView.view.width - Theme.inset
                         expanded: index === inspector.formulaIndex; onToggled: inspector.formulaIndex = expanded ? -1 : index
-                    }
-                }
-            }
-            UiSection {
-                title: "Attachment effects"; inlineContent: true; visible: topics.current === "Attachments"
-                ShortcutDetail { label: "Policy"; value: inspector.adapter.state.policy?.captured ? "Captured for the active edit" : "Prospective · no temporary anchors" }
-                ShortcutDetail { label: "Backsolve"; value: inspector.adapter.state.policy?.policy?.backsolve ? "Preserve owner anchor by translation" : "Off · existing bindings still retained" }
-                Label { visible: !(inspector.adapter.state.policy?.rows || []).length; text: "No descendant attachments in scope."; color: Theme.muted }
-                ListView {
-                    visible: count > 0; Layout.fillWidth: true; Layout.preferredHeight: Math.max(110, reportScroll.availableHeight - 98); clip: true
-                    model: inspector.adapter.state.policy?.rows || []; ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOn }
-                    delegate: ColumnLayout {
-                        required property var modelData
-                        width: ListView.view.width-14; height: implicitHeight; spacing: Theme.compactGap
-                        UiButton {
-                            text: modelData.name; checked: inspector.attachmentKey === modelData.target
-                            flatStyle: true; alignLeft: true; Layout.fillWidth: true
-                            glyph: checked ? "chevron-down" : "chevron-right"
-                            onClicked: inspector.attachmentKey = inspector.attachmentKey === modelData.target ? "" : modelData.target
-                        }
-                        ShortcutDetail { visible: inspector.attachmentKey === modelData.target; label: "Authored"; value: [modelData.authored.parent_mode,modelData.authored.child_mode,modelData.authored.follow_rotation ? "Follow rotation" : "No rotation",modelData.authored.strategy].join(" · ") }
-                        ShortcutDetail { visible: inspector.attachmentKey === modelData.target; label: "Override"; value: modelData.override ? [modelData.override.parent_anchor,modelData.override.child_anchor,modelData.override.follow_rotation,modelData.override.strategy].join(" · ") : "Keep authored settings" }
-                        ShortcutDetail { visible: inspector.attachmentKey === modelData.target; label: "Binding"; value: modelData.effective ? "Effective binding captured" : modelData.binding_available ? "Authored binding retained" : "No authored binding" }
-                        ShortcutDetail { visible: inspector.attachmentKey === modelData.target; label: "Effective"; value: modelData.effective ? [modelData.effective.parent_mode,modelData.effective.child_mode,modelData.effective.follow_rotation ? "Follow rotation" : "No rotation",modelData.effective.strategy].join(" · ") : "Unavailable until captured" }
-                        UiButton { visible: inspector.attachmentKey === modelData.target; text: "Locate"; onClicked: inspector.adapter.navigate(modelData.target,true) }
                     }
                 }
             }

@@ -21,6 +21,10 @@ AF_API int af_bone_skin_axes(uint64_t binding,double* output);
    thickness factors along the node frame. Scales must be positive. output: packed XYZ. */
 AF_API int af_bone_skin_deform(uint64_t binding,const double* controls,int64_t control_count,double* output);
 AF_API void af_bone_skin_release(uint64_t binding);
+/* Graph frames on a built graph for control values (rows as af_bone_skin_deform): 17 doubles per
+   global sample, in samples order: rest point, deformed point, rotation from rest to deformed
+   (3x3, rows), effective width and thickness factors. */
+AF_API int af_bone_skin_frames(uint64_t built,const double* controls,int64_t control_count,double* output);
 /* FK on a built graph. The default root is the control at the graph centre: its farthest control
    along the graph is nearest; ties go to the control carrying more surface, then the lower id. */
 AF_API int af_bone_skin_fk_root(uint64_t built,int64_t* root);

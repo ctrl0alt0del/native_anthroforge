@@ -41,7 +41,7 @@ def setup_creation(controller):
     controller.selection_view.select(source)
     controller.authoring.setEditing(True)
     points = controller.session.document.object(source).points
-    bindings = [dict(point=p.id, target=target) for p in (points[0], points[-1])]
+    bindings = [dict(point=p.id, target="root") for p in (points[0], points[-1])]
     return dict(curve=source, bindings=bindings)
 
 

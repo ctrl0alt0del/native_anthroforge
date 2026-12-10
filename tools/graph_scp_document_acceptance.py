@@ -16,6 +16,7 @@ ANTHROFORGE_ATTACHMENT_LIBRARY_DIR at a runtime that does, built from the same n
 
 import json
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
@@ -40,8 +41,6 @@ from PySide6.QtTest import QTest
 from shiboken6 import delete
 from ui_acceptance import find
 
-from anthroforge.application import graph_assets
-from anthroforge.application import graph_scp_file as codec
 from anthroforge.desktop.app import create_engine, open_controller
 from anthroforge.desktop.qt_profiler import profiler_application
 from anthroforge.desktop.runtime import native_runtime
@@ -87,15 +86,12 @@ def add_from_menu(editor, panel):
     assert panel.state["notice"].startswith("Added"), panel.state["error"]
 
 
-def import_by_dialog(main, panel, path):
-    """Save the bone as .afgraph, then Import mesh with it; the dialog asks no units."""
-    assert panel.saveAs(QUrl.fromLocalFile(str(path)).toString()), panel.state["error"]
-    main.setProperty("chosenImport", QUrl.fromLocalFile(str(path)).toString())
-    assert QMetaObject.invokeMethod(find(main, "importOptions"), "open", Qt.DirectConnection)
-    QTest.qWait(400)
-    units = [i for i in items(main) if i.property("text") == "Source units (required)"]
-    assert units and not any(i.isVisible() for i in units), "A graph SCP asked for units"
-    press(main, "Import")
+def import_by_dialog(controller, panel, path):
+    """Save the bone as .afgraph, then Import graph SCP with it, as the file dialog does: since
+    0.5.2 the file records its units, so no options dialog follows (stage D part 3)."""
+    url = QUrl.fromLocalFile(str(path)).toString()
+    assert panel.saveAs(url), panel.state["error"]
+    controller.project_view.importGraph(url, controller.selection_view.selectedId)
 
 
 def new_entity(controller, before):
@@ -131,11 +127,11 @@ def bring_in(context, index, bone):
     build(editor, panel, mesh, symmetric)
     if parent:
         controller.selection_view.select(context["ids"][parent])
-    route = "Add to document" if index % 2 else "Import mesh"
+    route = "Add to document" if index % 2 else "Import graph SCP"
     if index % 2:
         add_from_menu(editor, panel)
     else:
-        import_by_dialog(context["main"], panel, OUTPUT / f"{label}.afgraph")
+        import_by_dialog(controller, panel, OUTPUT / f"{label}.afgraph")
     settle(controller)
     checked(context, label, new_entity(controller, before), mesh, route)
 
@@ -174,22 +170,8 @@ def pick_control(editor, panel):
     return control
 
 
-def anchor(context, edited):
-    """Attach a point to L3 at the vertex the edit moves most."""
-    controller = context["controller"]
-    item = controller.session.document.entity(context["ids"]["L3"])
-    before = surface(controller, item)
-    after = graph_assets.surface(controller.session.engine, codec.load(edited))[0]
-    vertex = int(np.argmax(np.linalg.norm(after - before, axis=1)))
-    point = controller.run("construction.point.create", dict(position=before[vertex].tolist()))
-    run = dict(source=point, parent=item.id)
-    key = controller.run("construction.point.attach", run)["object_id"]
-    settle(controller)
-    return key, vertex
-
-
-def replace_source(context, edited, key, vertex):
-    """Replace source through the inspector button; the anchor follows the reshaped surface."""
+def replace_source(context, edited):
+    """Replace source through the inspector button; the joint child follows the reshaped bone."""
     controller, main = context["controller"], context["main"]
     controller.selection_view.select(context["ids"]["L3"])
     settle(controller)
@@ -200,7 +182,7 @@ def replace_source(context, edited, key, vertex):
     assert QMetaObject.invokeMethod(dialog, "reject", Qt.DirectConnection)
     controller.mesh_replacement.assess(str(edited))
     settle(controller)
-    followed(context, edited, key, vertex)
+    followed(context, edited)
 
 
 def press_replace(main):
@@ -222,18 +204,15 @@ def show_topic(main, topic):
     QTest.qWait(300)
 
 
-def followed(context, edited, key, vertex):
+def followed(context, edited):
+    """Points no longer attach to SCP surfaces (0.5.2, part 5); the joint child shows the follow."""
     controller = context["controller"]
     item = controller.session.document.entity(context["ids"]["L3"])
     assets = controller.session.assets
     assert assets[item.primitive.source].graph == edited.read_bytes(), "Source not replaced"
-    target = surface(controller, item)[vertex]
-    point = np.asarray(controller.session.document.object(key).resolved_position)
     child = controller.session.document.entity(context["ids"]["L2"])
     assert child.result.status == "ready", child.result.error
-    miss = 1000 * float(np.linalg.norm(point - target))
-    assert miss < 0.01, miss
-    record("replace source", anchor_miss_mm=miss, child_ready=True)
+    record("replace source", child_ready=True)
 
 
 def mirror_hip(context):
@@ -258,16 +237,30 @@ def geometry(controller):
 
 def save_and_reopen(context):
     controller, project = context["controller"], OUTPUT / "lumbar pelvis.anthroforge"
+    entities = reopened_identically(controller, project)
+    facts = dict(entities=entities, identical=True)
+    record("save and reopen", version=version(project), **facts)
+    return project
+
+
+def reopened_identically(controller, project):
     before = geometry(controller)
     controller.run("save", dict(path=str(project), blocked_policy="wait"))
     controller.run("open", dict(path=str(project)))
     settle(controller)
     after = geometry(controller)
     assert before.keys() == after.keys()
-    same = all(np.array_equal(before[k], after[k]) for k in before)
-    assert same, "Reopened geometry differs"
-    record("save and reopen", entities=len(after), identical=same, version=version(project))
-    return project
+    assert all(np.array_equal(before[k], after[k]) for k in before), "Reopened geometry differs"
+    return len(after)
+
+
+def reopens_cleanly(project):
+    """A fresh source process opens the project with every SCP and no evaluation warning."""
+    command = [sys.executable, "-m", "anthroforge.desktop.app", "--smoke-test", "--project"]
+    result = subprocess.run([*command, str(project)], capture_output=True, text=True, timeout=600)
+    report = json.loads(next(t for t in result.stdout.splitlines() if t.startswith("{")))
+    assert not report["warnings"] and report["entities"] == len(BONES), report["warnings"]
+    record("fresh reopen", entities=report["entities"], warnings=0)
 
 
 def version(project):
@@ -290,8 +283,7 @@ def exercise(context):
         bring_in(context, index, bone)
         if bone[0] == "L3":
             context["edited"] = reshape_l3(context)
-    key, vertex = anchor(context, context["edited"])
-    replace_source(context, context["edited"], key, vertex)
+    replace_source(context, context["edited"])
     mirror_hip(context)
     return save_and_reopen(context)
 
@@ -309,7 +301,8 @@ def run():
     finally:
         controller.close()
         delete(engine)
-    previous_build_refuses(project)  # Once this app has released the project.
+    reopens_cleanly(project)  # Both once this app has released the project.
+    previous_build_refuses(project)
 
 
 def main():

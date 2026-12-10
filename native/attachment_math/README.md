@@ -1,6 +1,11 @@
 # Shared attachment numerical runtime
 
-ABI 6 adds interpolated surface normals to the smooth-edge frame rule. The compiler packs indexed tables for surfaces, frame pairs,
+ABI 7 adds the graph frame rule (6) for graph-to-graph joints. A graph source's vertex block
+holds four points per control: its origin and the tips of its three scaled axes. The record names
+the control in double 0 and holds the joint point in those axes in doubles 15–17; the support is
+that point through the source's pose, reflection and geometry offset, with the orthonormalized
+axes. The anchor and the follow rows are the ordinary pair fields. ABI 6 added interpolated
+surface normals to the smooth-edge frame rule. The compiler packs indexed tables for surfaces, frame pairs,
 pins, reductions and dependency waves. Each pair carries a source, seed pose or
 identity, destination slot, frame rule and orientation-follow flag. Each reduction
 has a destination, a rest point and a range of input slots with fixed references

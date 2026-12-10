@@ -30,9 +30,8 @@ def inspect(controller, window):
 
 
 def new_anchor(controller):
-    parent = controller.session.document.entities[0].id
-    point = controller.run("construction.point.create", dict(position=[0, 0, 0.7]))
-    result = controller.run("anchor.create", dict(source=point, parent=parent))
+    point = controller.run("construction.point.create", dict(position=[0, 0, 0.7], guided=True))
+    result = controller.run("anchor.create", dict(source=point))
     settle(controller)
     return result["object_id"]
 

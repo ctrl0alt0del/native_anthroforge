@@ -7,8 +7,8 @@ from pathlib import Path
 from time import perf_counter, process_time, thread_time
 
 import numpy as np
+from acceptance_support import graph_subject, settle
 from curve_interaction_acceptance import LEFT, move, screen
-from primitive_acceptance import settle
 from PySide6.QtCore import QEvent, QEventLoop, QObject, QPoint, QPointF, Qt, QTimer, Slot
 from PySide6.QtGui import QGuiApplication, QMouseEvent
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -36,10 +36,9 @@ def summary(values):
 
 
 def fixture_entities(controller, height):
-    path = str(Path("examples/primitives/cube.obj").resolve())
-    root = controller.run("import", dict(path=path, units=1))["entity_id"]
+    root = graph_subject(controller.session, fixture="box")
     settle(controller)
-    body = controller.run("primitive.create", dict(kind="BODY", parent=root))
+    body = graph_subject(controller.session, parent=root)
     controller.run("scp.transform", dict(entity=body, values=[0, 0, height, 0, 0, 0, 1, 1, 1]))
     settle(controller)
     return body

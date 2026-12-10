@@ -34,7 +34,8 @@ def test_current_bound_goal_is_distinct_from_manual_accepted_geometry(session):
     row = explain(session, target)["constraints"][0]
     assert row["residual"] < 1e-10
     session.command("update_mode", entity=target, mode="MANUAL")
-    session.command("scp.transform", entity=parent, values=[2.2, 0, 0, 0, 0, 0, 1, 1, 1])
+    bone = session.document.entities[0].id  # The guide layer follows it (0.5.2).
+    session.command("scp.transform", entity=bone, values=[0.2, 0, 0, 0, 0, 0, 1, 1, 1])
     session.wait()
     changed = explain(session, target)["constraints"][0]
     assert changed["goal_basis"] == "current retained target binding"

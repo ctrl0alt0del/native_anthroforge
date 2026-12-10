@@ -56,20 +56,8 @@ def reference(value: PropertyRef, mapping: dict[str, str]) -> PropertyRef:
     return replace(value, target=mapping[value.target], path=path)
 
 
-def policy(value: Any, mapping: dict[str, str]) -> Any:
-    return replace(
-        value,
-        scope=mapping.get(value.scope, value.scope),
-        descendants=tuple(
-            replace(p, target=mapping.get(p.target, p.target)) for p in value.descendants
-        ),
-    )
-
-
 def wrapper(value: Any, mapping: dict[str, str]) -> Any:
-    return replace(
-        value, reference=reference(value.reference, mapping), policy=policy(value.policy, mapping)
-    )
+    return replace(value, reference=reference(value.reference, mapping))
 
 
 def driver(value: Any, mapping: dict[str, str]) -> Any:
@@ -77,7 +65,6 @@ def driver(value: Any, mapping: dict[str, str]) -> Any:
         value,
         id=mapping[value.id],
         formulas=tuple(formula(f, mapping) for f in value.formulas),
-        policy=policy(value.policy, mapping),
     )
 
 

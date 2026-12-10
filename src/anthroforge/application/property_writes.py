@@ -7,7 +7,7 @@ from anthroforge.core.entities import SCP
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
 
-from . import control_operations, object_operations, primitive_operations, tissue_operations
+from . import control_operations, object_operations, tissue_operations
 from .construction_policy import require_topology_edit
 
 
@@ -23,13 +23,17 @@ def editable(session: Any, target: str) -> Any:
 
 
 def prepare(session: Any, target: str, updates: Any) -> tuple[Any, Any]:
+    from . import property_graph_controls as graph_controls
     from .property_geometry import changed as geometry_changed
     from .property_transforms import changed as transform_changed
 
     before = editable(session, target)
     transforms = tuple(v for v in updates if v[0].path[0] == "transform")
-    fields = tuple(v for v in updates if v not in transforms)
+    controls = tuple(v for v in updates if graph_controls.owns(v[0].path))
+    fields = tuple(v for v in updates if v not in transforms and v not in controls)
     after = geometry_changed(session, before, fields)
+    if controls:
+        after = graph_controls.changed(session, after, controls)
     if transforms:
         after = transform_changed(session, after, transforms)
     validate(session, before, after)
@@ -40,8 +44,6 @@ def validate(session: Any, before: Any, after: Any) -> None:
     from .parametric_policy import require_change
 
     require_change(session.document, before, after)
-    if isinstance(before, SCP):
-        validate_scp(session, before, after)
     if isinstance(before, TissueVCP):
         from anthroforge.core.tissue_policy import validate as tissue_validate
 
@@ -77,30 +79,13 @@ def install(session: Any, before: Any, after: Any) -> None:
 
 def install_scp(session: Any, before: SCP, after: SCP) -> None:
     from . import construction_tasks
+    from .entity_revisions import GEOMETRY_FIELDS, differs
 
     session.replace_entities({after.id: after})
-    if (before.primitive, before.deformers, before.thickness) != (
-        after.primitive,
-        after.deformers,
-        after.thickness,
-    ):
+    if differs(before, after, GEOMETRY_FIELDS):
         construction_tasks.edited(session, {after.id})
     if (before.matrix, before.geometry_offset) != (after.matrix, after.geometry_offset):
         schedule_pose(session, after.id)
-
-
-def validate_scp(session: Any, before: SCP, after: SCP) -> None:
-    from . import curve_sources, geometry_modifiers
-
-    geometry_modifiers.validate_change(session.document, before, after.deformers)
-    if before.primitive != after.primitive:
-        previous = curve_sources.resolve(session.engine, session.document, before)
-        candidate = curve_sources.resolve(session.engine, session.document, after)
-        if primitive_operations.topology_signature(
-            previous
-        ) != primitive_operations.topology_signature(candidate):
-            require_topology_edit(session.document, before.id)
-        primitive_operations.require_source_topology(session, candidate)
 
 
 def schedule_pose(session: Any, target: str) -> None:

@@ -1,13 +1,13 @@
 from anthroforge.application.storage import write_package
 from anthroforge.native.topology import same_content
+from tests.graph_fixtures import add_graph
 from tests.test_skeleton_update_commands import prepare
 
 
-def test_unchanged_boolean_construction_keeps_saved_connectivity(session, tmp_path, monkeypatch):
+def test_unchanged_construction_keeps_saved_connectivity(session, tmp_path, monkeypatch):
     from anthroforge.application import construction_tasks
 
-    key = session.command("primitive.create", kind="SEGMENT_CHAIN")
-    session.wait()
+    key = add_graph(session, "branched")
     mesh = accepted_mesh(session, key)
     path = tmp_path / "unchanged.anthroforge"
     write_package(path, session.document, session.resources)
@@ -24,7 +24,7 @@ def unexpected_rebuild(*args):
 
 
 def accepted_mesh(context, key):
-    return context.resources.meshes[context.document.entity(key).asset].mesh
+    return context.resources.meshes[context.document.entity(key).result.asset].mesh
 
 
 def test_unchanged_bone_attachment_is_not_recaptured(session, assembly, tmp_path):

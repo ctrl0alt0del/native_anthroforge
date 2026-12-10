@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 
 from anthroforge.application import guide_attachment_audit, guide_layers
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_skin_jobs import captured_draft, mock_builder
 
 
@@ -24,7 +24,7 @@ def built(session, monkeypatch):
         return captured_shell(request)
 
     mock_builder(monkeypatch, build)
-    root = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    root = add_graph(session, "box")
     session.wait()
     assert guide_layers.current(session.document, session.resources, "root")
     return root, calls
@@ -62,7 +62,7 @@ def assert_coordinates(session, expected):
 def test_tree_change_reconstructs_and_new_definition_records_added_source(session, monkeypatch):
     root, calls = built(session, monkeypatch)
     previous = stage(session)
-    session.command("import", path=str(CUBE), units=0.2, parent=root)
+    add_graph(session, "small_box", parent=root)
     session.wait()
     assert len(calls) == 2
     assert guide_layers.current(session.document, session.resources, "root")

@@ -59,7 +59,7 @@ def profiling(executable, cwd, invoke):
 def capture_headless(executable, cwd, invoke):
     requests = [
         dict(operation="profile.start", arguments={}),
-        dict(operation="primitive.create", arguments=dict(kind="BODY")),
+        dict(operation="import", arguments=dict(path="examples/graphs/capsule.afgraph")),
         dict(operation="wait", arguments={}),
         dict(operation="profile.stop", arguments=dict(path="headless.afprofile.zip", wait=True)),
     ]

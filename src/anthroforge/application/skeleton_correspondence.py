@@ -6,7 +6,7 @@ from anthroforge.core import graph_records
 from anthroforge.core.results import geometry_asset
 from anthroforge.native import topology
 
-from . import curve_sources, primitive_operations, skeleton_matching
+from . import skeleton_matching
 
 
 def identities(source: Any, destination: Any) -> dict[str, str]:
@@ -46,22 +46,8 @@ def construction_lineage(context: Any, p: Any, before: Any, original: Any) -> bo
     a, b = before.primitive, original.primitive
     if a is None or b is None or a.kind != b.kind:
         return False
-    if a.from_mesh:
-        first, second = context.assets[a.source], context.assets[p.assets[b.source]]
-        return topology.same_content(first.mesh, second.mesh, context.cancel.handle)
-    return generated_lineage(context, p, before, original)
-
-
-def generated_lineage(context: Any, p: Any, before: Any, original: Any) -> bool:
-    mapping = identities(p.source.document, context.baseline)
-    if mapping.get(original.id) != before.id:
-        return False
-    old = curve_sources.resolve(context.engine, context.baseline, before)
-    new = curve_sources.resolve(context.engine, p.source.document, original)
-    mapped = graph_records.rewritten(new, mapping)
-    return primitive_operations.topology_signature(old) == primitive_operations.topology_signature(
-        mapped
-    )
+    first, second = context.assets[a.source], context.assets[p.assets[b.source]]
+    return topology.same_content(first.mesh, second.mesh, context.cancel.handle)
 
 
 def property_identities(p: Any) -> dict[str, str]:

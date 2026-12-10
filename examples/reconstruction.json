@@ -1,5 +1,5 @@
 [
-  {"id": "bone", "operation": "import", "arguments": {"path": "examples/primitives/cube.obj", "units": 1.0}},
+  {"id": "bone", "operation": "import", "arguments": {"path": "examples/graphs/box.afgraph"}},
   {"operation": "wait", "arguments": {}},
   {"id": "kind", "operation": "catalogue.type.create", "arguments": {"name": "Example bone", "category": "SCP"}},
   {"operation": "catalogue.assign", "arguments": {"target": "$bone.entity_id", "type_id": "$kind", "side": "LEFT"}},

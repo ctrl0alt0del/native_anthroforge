@@ -3,43 +3,27 @@
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from .entities import SCP, Attachment
-from .shortcuts import AttachmentPolicy
+from .entities import Attachment
 
 
 @dataclass(frozen=True, slots=True)
 class OverrideBinding:
-    """Effective edit binding: retained authored attachment or a temporary override."""
+    """The attachment one controlled SCP had when the edit began."""
 
     target: str
     attachment: Attachment
 
 
 @dataclass(frozen=True, slots=True)
-class OwnerAnchor:
-    mode: str
-    index: int
-    fallback: tuple[float, ...]
-    parent_local: tuple[float, ...]
-    material_asset: str = ""
-    material_binding: tuple[float, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
 class ShortcutEdit:
+    """One shortcut gesture's retained bindings (CH-067), ready as soon as it opens."""
+
     shortcut: str
     owner: str
-    policy: AttachmentPolicy
     targets: tuple[str, ...]
-    opening: tuple[SCP, ...]
     id: str = field(default_factory=lambda: str(uuid4()))
     bindings: tuple[OverrideBinding, ...] = ()
-    anchor: OwnerAnchor | None = None
-    status: str = "pending"
-    error: str = ""
 
     def __post_init__(self) -> None:
-        if not self.shortcut or self.status not in ("pending", "ready", "failed"):
+        if not self.shortcut:
             raise ValueError("Invalid pending shortcut edit context.")
-        if not self.owner and (self.policy.backsolve or self.policy.descendants):
-            raise ValueError("Shortcut attachment overrides require an owning SCP or scope.")

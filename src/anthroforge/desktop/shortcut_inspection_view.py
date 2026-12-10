@@ -3,13 +3,10 @@
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from anthroforge.application import (
-    shortcut_anchor_query,
     shortcut_effects,
     shortcut_formula_inspection,
-    shortcut_policy_inspection,
     shortcut_progress,
 )
-from anthroforge.application import tissue_inspection as queries
 
 from .record_model import RecordModel
 from .values import qml
@@ -31,7 +28,7 @@ class ShortcutInspectionView(QObject):
     def __init__(self, editor):
         super().__init__(editor)
         self.editor, self.enabled, self.shown = editor, False, False
-        self.signature, self.anchor_stamp, self.session = None, None, None
+        self.signature, self.session = None, None
         self.value, self.search, self.offset = {}, "", 0
         self.effects = RecordModel(self, ("key", "label", "detail", "target", "direct"), "key")
 
@@ -65,9 +62,7 @@ class ShortcutInspectionView(QObject):
     @Slot(bool)
     def showEffects(self, enabled):
         self.shown = enabled
-        self.anchor_stamp = self.signature = None
-        if not enabled:
-            queries.cancel(self.controller.session, "shortcut")
+        self.signature = None
         self.synchronize()
 
     @property
@@ -87,9 +82,6 @@ class ShortcutInspectionView(QObject):
 
     def clear(self):
         self.shown = False
-        self.anchor_stamp = None
-        if self.session is not None:
-            queries.cancel(self.session, "shortcut")
         self.value = {}
         self.signature = None
         self.effects.synchronize_records([])
@@ -103,8 +95,6 @@ class ShortcutInspectionView(QObject):
         if not self.enabled or not self.editor.selected():
             return
         self.refresh_if_changed(session)
-        if self.shown:
-            self.refresh_anchors()
 
     def refresh_if_changed(self, session):
         signature = (
@@ -133,19 +123,7 @@ class ShortcutInspectionView(QObject):
             progress=progress,
             status=badge(self.editor.panel, key) or LABELS[progress["state"]],
             formulas=shortcut_formula_inspection.inspect(session, key)["rows"],
-            policy=shortcut_policy_inspection.inspect(session, key),
         )
-
-    def refresh_anchors(self):
-        session, key = self.controller.session, self.editor.key
-        stamp = shortcut_anchor_query.signature(session, key, {})
-        if stamp != self.anchor_stamp:
-            self.anchor_stamp = stamp
-            queries.start(session, "shortcut", key)
-        status = queries.status(session, "shortcut")
-        if status != self.value.get("anchors"):
-            self.value["anchors"] = status
-            self.changed.emit()
 
     @Slot(str, bool)
     def navigate(self, target, frame):

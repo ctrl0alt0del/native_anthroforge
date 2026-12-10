@@ -1,10 +1,10 @@
 """Explicit editing operations, independent of viewport selection."""
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from anthroforge.core.entities import SCP, Attachment, descendants
-from anthroforge.core.results import Port, geometry_asset
+from anthroforge.core.results import Port
 
 from . import evaluation
 from .presentation import include_created
@@ -35,7 +35,7 @@ def empty(session: "Session", name: str, parent: str = "") -> str:
     entity = SCP(
         require_name(name),
         parent=parent,
-        attachment=Attachment(parent_mode="OBJECT_ORIGIN", child_mode="OBJECT_ORIGIN"),
+        attachment=Attachment(),
     )
     session.replace_document(entities=(*session.document.entities, entity))
     include_created(session, {entity.id})
@@ -77,17 +77,9 @@ def reparent(session: "Session", entity: str, parent: str) -> None:
     parent_for(session, parent)
     if parent in descendants(session.document.entities, entity):
         raise ValueError("Reparenting would create a cycle.")
-    settings = replace(origin_if_empty(session, parent, item.attachment), parent_instance=instance)
+    settings = replace(item.attachment, parent_instance=instance)
     session.replace_entities({entity: replace(item, parent=parent, attachment=settings)})
     evaluation.request(session, descendants(session.document.entities, entity), {entity})
-
-
-def origin_if_empty(session: "Session", parent: str, settings: Attachment) -> Attachment:
-    return parent_anchor(session.document.entity(parent), settings)
-
-
-def parent_anchor(parent: SCP, settings: Attachment) -> Attachment:
-    return settings if geometry_asset(parent) else replace(settings, parent_mode="OBJECT_ORIGIN")
 
 
 def wrap_root(session: "Session", name: str = "Assembly") -> str:
@@ -96,9 +88,7 @@ def wrap_root(session: "Session", name: str = "Assembly") -> str:
     root = next(item for item in session.document.entities if not item.parent)
     session.editable(root.id)
     group = make_group(name)
-    changed = replace(
-        root, parent=group.id, attachment=replace(root.attachment, parent_mode="OBJECT_ORIGIN")
-    )
+    changed = replace(root, parent=group.id)
     entities = tuple(changed if item.id == root.id else item for item in session.document.entities)
     session.replace_document(entities=(group, *entities))
     include_created(session, {group.id})
@@ -107,8 +97,7 @@ def wrap_root(session: "Session", name: str = "Assembly") -> str:
 
 
 def make_group(name: str) -> SCP:
-    settings = Attachment(parent_mode="OBJECT_ORIGIN", child_mode="OBJECT_ORIGIN")
-    return SCP(require_name(name), attachment=settings)
+    return SCP(require_name(name))
 
 
 def transform(session: "Session", entity: str, values: list[float]) -> None:
@@ -188,32 +177,17 @@ def release_attachments(session: "Session") -> None:
         )
 
 
-def attachment(session: "Session", entity: str, **options: Any) -> None:
+def attachment(session: "Session", entity: str, follow_rotation: bool) -> None:
+    """Whether the child turns with its parent; the only attachment setting since 0.5.2."""
     item = session.editable(entity)
-    settings = replace(item.attachment, **options)
-    validate_attachment(settings)
     if not item.parent:
         raise ValueError("The root has no parent attachment.")
-    if settings.parent_mode == "SURFACE_NEAREST" and not geometry_asset(
-        session.document.entity(item.parent)
-    ):
-        raise ValueError("Parent has no surface; choose Object Origin.")
-    if settings.child_mode != "OBJECT_ORIGIN" and not geometry_asset(item):
-        raise ValueError("Child has no geometry; choose Object Origin.")
+    if type(follow_rotation) is not bool:
+        raise ValueError("Follow rotation must be Boolean.")
+    settings = replace(item.attachment, follow_rotation=follow_rotation)
     changed = remember_parent(session, replace(item, attachment=settings, status="edited"))
     session.replace_entities({entity: changed})
     evaluation.request(session, descendants(session.document.entities, entity), {entity})
-
-
-def validate_attachment(settings: Attachment) -> None:
-    if settings.parent_mode not in ("SURFACE_NEAREST", "OBJECT_ORIGIN"):
-        raise ValueError("Invalid parent anchor mode.")
-    if settings.child_mode not in ("FACE_CENTER", "VERTEX_NEAREST", "OBJECT_ORIGIN"):
-        raise ValueError("Invalid child anchor mode.")
-    if settings.strategy not in ("AUTO", "STABLE_SURFACE", "DEFORMATION_FLOW"):
-        raise ValueError("Invalid rotation strategy.")
-    if settings.face_lock < -1 or settings.vertex_lock < -1:
-        raise ValueError("Anchor lock must be -1 or a valid element index.")
 
 
 def recapture(session: "Session", entity: str) -> str:
@@ -228,11 +202,25 @@ def move_origin(session: "Session", entity: str) -> None:
     from .origin_rebasing import relocate
 
     before = session.editable(entity)
-    item = native_origin(session.engine, before)
+    item = replace(
+        native_origin(session.engine, anchored(session, before)), attachment=before.attachment
+    )
     relocate(session, before, item)
     transform_dependents(session, entity)
     targets = descendants(session.document.entities, entity)
     evaluation.request(session, targets, targets)
+
+
+def anchored(session: "Session", item: SCP) -> SCP:
+    """The binding whose anchor the origin moves to: a joint's lives in its control frame."""
+    from anthroforge.core.joints import graph_pair
+
+    from .joint_operations import located
+
+    parent = session.document.entity(item.parent) if item.parent else None
+    if parent is None or item.joint is None or not graph_pair(item, parent):
+        return item
+    return located(session.engine, item, parent, session.assets)
 
 
 def toggle_attachments(session: "Session", enabled: bool) -> None:

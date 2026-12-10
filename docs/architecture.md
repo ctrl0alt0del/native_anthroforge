@@ -131,17 +131,15 @@ Surface Nearest overrides cannot create artificial waits inside a joint pose bat
 The [confirmed shortcut/Parametric contract](specification_030.md) and
 [implementation plan](implementation_030.md) govern this extension. Lower-level
 numerical properties remain independent of shortcut wrappers. A property catalogue maps
-stable references to existing semantic edit operations; wrappers own exposure and optional
-attachment-edit policy. Direct property editing does not activate wrapper policy, while
+stable references to existing semantic edit operations; wrappers own exposure. (Optional
+attachment-edit policies were removed in 0.5.2, stage D part 4.) Direct property editing does not activate wrapper policy, while
 shared validation still protects driven, read-only and topology-locked targets.
 
 Shortcut edit contexts also retain existing bindings for controlled SCP transform
-properties before writes. Attachment evaluation composes temporary overrides over
-those bindings, then resolves them without recapture. Default retention is ready
-immediately and uses no extra preparation job. Context ownership already spans delayed
+properties before writes. Attachment evaluation resolves those bindings without
+recapture. Retention is ready immediately and uses no preparation job. Context ownership already spans delayed
 formula publication, update modes, history and persistence; direct property edits and
-explicit rebinding supersede it. Retention does not imply optional owner backsolve or
-assign a policy scope to multi-owner drivers (CH-067).
+explicit rebinding supersede it (CH-067).
 
 Driving ownership is inferred from controlled properties, chains and shared construction.
 Only the initiating wrapper contributes temporary attachment policies. The current graph
@@ -426,6 +424,10 @@ membership, weights and settings. CURVE, BASE, GEOMETRY and LATTICE targets expl
 identify the stage and optional owned component. Stable point IDs resolve to native
 Bézier triple indices only when preparing evaluation. Lattice and mesh indices refer
 to their canonical authored target, not a render triangle or temporary buffer.
+Since 0.5.2 (milestone 3) SCPs are graph SCPs only: curve/body/loft SCP construction,
+Lattice, Thickness, Shrinkwrap, Subdivision and Displace are removed, and this paragraph and
+the stage estimates above describe the construction objects that remain. See
+[architecture_052.md](architecture_052.md).
 
 core/results.py holds accepted geometry/control output and input revision provenance.
 Authored SCP generations, construction revisions, pose revisions and accepted-result
@@ -925,7 +927,8 @@ independent required source graph for `membrane.create` and generic `tissue.crea
 The existing coordinator reserves all new object IDs. Owned worker snapshots use native
 binding capture and surface evaluation; one publication installs the graph and its resources
 into the initiating history action. Downstream tissue jobs are registered before creation
-finishes. `attachment_defaults` owns nearest-SCP policy for Points and Fibers. Internal
+finishes. `attachment_defaults` owns the nearest-guide-layer policy for Curves (0.5.2; SCP surfaces are
+read-only for attachment). Internal
 junctions and existing Fiber bindings are retained by shared copy infrastructure.
 
 `UiNotice` is nonvisual feedback, delivered to a bounded `ToastBus` and bottom-right
@@ -1017,23 +1020,14 @@ edits still invalidate the conservative read set. Large overlay arrays cross the
 through `ViewSnapshot` on change. Small status properties exclude geometry; this avoids QML
 reference-sequence getters copying thousands of points repeatedly during bindings/rendering.
 
-## Target-driven deformation and parameter-driven segment construction
+## Target-driven deformation
 
-`core/segment_chain.py` owns anatomy-neutral parameters; `native/segment_chain.cpp`
-constructs capped profiles and uses the existing exact exterior union. Per-triangle
-source identities and corner barycentrics preserve material locations when union
-triangulation changes. Attachment captures own their reference resource through normal
-history/checkpoint/job leases. A newly covered material location follows the same
-union's nearest exterior in its retained construction chart, then the selected triangle
-carries that location through downstream deformation. The original reference and
-offset remain unchanged, so an exposed-again patch resolves to its original material.
-The native chart retains untrimmed source triangle positions; shell layers are isolated,
-and the chart participates in persistence, equivalence and resource accounting.
-Legacy accepted surfaces remain readable; a new construction evaluation supplies the
-chart without blanket startup recomputation. Unstable generated vertex memberships
-are rejected by shared construction validation; cage controls remain independent.
+The parameter-driven Segment Chain SCP (`core/segment_chain.py`, `native/segment_chain.cpp`,
+an exact exterior union with retained construction charts) was removed in 0.5.2 with the
+other non-graph SCP kinds; see the milestone 3 task record. Cage controls remain independent.
 
-Shrinkwrap bindings reference surface roles rather than dummy controls. Reference
+Before 0.5.2, Shrinkwrap bindings referenced surface roles rather than dummy controls (the
+SCP deformer stack was removed in 0.5.2). Reference
 queries, deletion/copy policies and the dependency graph consume those relationships;
 workers use dispatch-time owned target geometry and target-local frames. Numeric work
 runs in the existing native library; no Blender runtime or new worker pool is introduced.

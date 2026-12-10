@@ -10,7 +10,7 @@ import pytest
 from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.curve_engines import RoutingSettings
 from anthroforge.native import path_collisions, paths, routing
-from tests.test_fiber_creation import CUBE
+from tests.graph_fixtures import add_graph
 
 pytestmark = pytest.mark.routed
 
@@ -76,7 +76,7 @@ def test_explicit_binding_contact_is_not_silently_changed(session):
 
 
 def scene(session):
-    root = session.command("import", path=str(CUBE), units=1)["entity_id"]
+    root = add_graph(session, "box")
     session.wait(10)
     child = import_child(session, root)
     curve = session.command(
@@ -91,7 +91,7 @@ def scene(session):
 
 
 def import_child(session, root):
-    child = session.command("import", path=str(CUBE), units=1, parent=root)["entity_id"]
+    child = add_graph(session, "box", parent=root)
     session.wait(10)
     values = session.engine.decompose(CASE["surfaces"][1]["matrix"])
     session.command("scp.transform", entity=child, values=values)

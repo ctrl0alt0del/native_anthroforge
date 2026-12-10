@@ -5,6 +5,7 @@ changes reset later work and say what they discard; mirrored editing stays exact
 import numpy as np
 import pytest
 
+from anthroforge.application import graph_control_keys as control_keys
 from anthroforge.application import graph_editor as editor
 from anthroforge.application import graph_editor_graph as graph_ops
 from anthroforge.application import graph_editor_preparation as preparation_ops
@@ -101,17 +102,19 @@ def test_merging_joins_the_two_junctions_of_a_branch(extracted):
         graph_ops.merge_branch(session, full, int(np.flatnonzero(built["branch_kind"] == 0)[0]))
 
 
-def test_a_graph_change_resets_shape_edits_and_names_them(extracted):
+def test_a_graph_change_keeps_surviving_shape_edits_by_identity(extracted):
+    """Codex review: a detail edit keeps each surviving control's values (architecture_052 A2);
+    a Prepare change still resets them."""
     session, state = extracted
     controls = state.document.shape.controls.copy()
     controls[0, :3] = 0.05
     edited = shape_ops.set_controls(state, controls)
-    assert graph_ops.resets(edited) == ("shape edits",)
+    assert graph_ops.edit_resets(edited) == ("edits of the controls it removes",)
     assert preparation_ops.resets(edited) == ("graph", "shape edits")
     changed = graph_ops.set_threshold(session, edited, 1.0)
-    assert np.array_equal(
-        changed.document.shape.controls[:, :3], 0 * changed.document.shape.controls[:, :3]
-    )
+    key = control_keys.keys(edited.built.arrays)[0]
+    index = control_keys.keys(changed.built.arrays).index(key)
+    assert np.allclose(changed.document.shape.controls[index, :3], 0.05)
     assert changed.document.shape.rest is edited.document.shape.rest
 
 
@@ -208,3 +211,20 @@ def _paired_handle(state):
     graph = state.document.graph
     paired = (graph.twins != np.arange(len(graph.twins))) & (graph.built["control_kind"] == 2)
     return int(np.flatnonzero(paired)[0])
+
+
+def test_a_property_write_on_a_mirrored_bone_moves_the_twin_too(mirrored, session, tmp_path):
+    """Codex review: properties and drivers write control values through the same symmetric
+    rule as the editor and `graph.controls.set`."""
+    _, state = mirrored
+    path = tmp_path / "mirrored.afgraph"
+    editor.save(state, path)
+    entity = session.command("import", path=str(path))["entity_id"]
+    session.wait()
+    control, twins = _paired_handle(state), state.document.graph.twins
+    keys = session.document.entity(entity).construction.keys
+    path_of = ["construction", "controls", keys[control].text(), "dz"]
+    session.command("property.set", reference=dict(target=entity, path=path_of), value=0.02)
+    rows = dict(session.document.entity(entity).construction.controls)
+    reflected = mirroring.reflect_row(PLANE, np.asarray(rows[keys[control]]))
+    np.testing.assert_allclose(rows[keys[int(twins[control])]], reflected, atol=1e-12)

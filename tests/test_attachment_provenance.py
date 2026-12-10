@@ -60,11 +60,12 @@ def test_binding_settings_and_failed_parent_invalidate_receipt(session, assembly
     assert result[-1].status == "failed"
 
 
-def test_new_parent_geometry_and_explicit_recapture_are_evaluated(session, assembly):
+def test_new_parent_graph_and_explicit_recapture_are_evaluated(session, assembly):
     root, child = assembly
     parent, item = session.document.entity(root), session.document.entity(child)
-    result = replace(parent.result, asset="new-geometry")
-    assert attachment_provenance.required([replace(parent, result=result), item], {child})
+    assert item.joint is not None  # Graph fixtures join graph-to-graph; the mesh is not read.
+    graph = replace(parent.construction, threshold=parent.construction.threshold + 1)
+    assert attachment_provenance.required([replace(parent, construction=graph), item], {child})
     with patch.object(executor, "evaluate", wraps=executor.evaluate) as native:
         evaluation.request(session, {child}, {child})
         session.wait(10)

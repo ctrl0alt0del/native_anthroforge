@@ -19,11 +19,13 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from anthroforge.core.graph_controls import parse
 from anthroforge.native import bone_graph
 from anthroforge.native.bone_mesh import RepairSettings, Report
 from anthroforge.native.bone_mirror import Plane
 from anthroforge.native.skeleton import RawGraph
 
+from . import graph_control_keys as control_keys
 from . import graph_scp as scp
 from .graph_preparation import ImportSettings, Mirror, SourceIdentity
 from .graph_shape import RestSurface, SurfaceSettings
@@ -111,7 +113,7 @@ def _manifest(document: scp.GraphScp) -> dict[str, Any]:
         "inputs": _inputs(document.inputs),
         "preparation": _preparation(document.preparation),
         "graph": None if document.graph is None else _graph(document.graph),
-        "shape": None if document.shape is None else _shape(document.shape),
+        "shape": None if document.shape is None else _shape(document),
         "joint": {},  # Reserved: joint point and optional lock.
         "mirror_of": {},  # Reserved: UUID and plane.
     }
@@ -142,13 +144,23 @@ def _graph(state: scp.GraphState) -> dict[str, Any]:
         "threshold": state.threshold,
         "rules": asdict(state.rules),
         "mirrored": state.mirrored,
-        "fk_root": state.fk_root,
+        "fk_root": None if state.fk_root is None else _key_text(state, state.fk_root),
         "twins": state.twins is not None,
     }
 
 
-def _shape(state: scp.ShapeState) -> dict[str, Any]:
-    return {"rotation": state.rotation, "surface": asdict(state.surface)}
+def _key_text(state: scp.GraphState, control: int) -> str:
+    return control_keys.keys(state.built)[control].text()
+
+
+def _shape(document: scp.GraphScp) -> dict[str, Any]:
+    """Control values are sparse and keyed by control identity (version 3)."""
+    state, graph = document.shape, document.graph
+    if state is None or graph is None:
+        raise ValueError("A graph SCP shape needs its graph.")
+    values = control_keys.sparse(control_keys.keys(graph.built), state.controls)
+    controls = {key.text(): list(row) for key, row in values}
+    return {"rotation": state.rotation, "surface": asdict(state.surface), "controls": controls}
 
 
 def _arrays(document: scp.GraphScp) -> dict[str, NDArray[Any]]:
@@ -159,7 +171,6 @@ def _arrays(document: scp.GraphScp) -> dict[str, NDArray[Any]]:
     if document.graph is not None:
         arrays.update(_graph_arrays(document.graph))
     if document.shape is not None:
-        arrays["shape/controls"] = document.shape.controls
         arrays.update(_prefixed("rest", vars(document.shape.rest)))
     return arrays
 
@@ -183,11 +194,19 @@ def _read_manifest(archive: zipfile.ZipFile) -> dict[str, Any]:
     manifest: dict[str, Any] = json.loads(archive.read(MANIFEST).decode("utf-8"))
     if manifest.get("format") != scp.FORMAT:
         raise ValueError("Not a graph SCP file.")
-    major = int(manifest["version"][0])
-    if major > scp.VERSION[0]:
-        raise ValueError(f"Graph SCP version {major} is newer than this application reads.")
+    _check_version(int(manifest["version"][0]))
     _check_file_name(manifest["inputs"]["file_name"])
     return manifest
+
+
+def _check_version(major: int) -> None:
+    if major > scp.VERSION[0]:
+        raise ValueError(f"Graph SCP version {major} is newer than this application reads.")
+    if major < scp.VERSION[0]:
+        raise ValueError(
+            f"This graph SCP is version {major}, from before persistent control identities; "
+            "0.5.1 is the last build that opens it."
+        )
 
 
 def _read_arrays(archive: zipfile.ZipFile) -> dict[str, NDArray[Any]]:
@@ -204,7 +223,7 @@ def _document(
 ) -> scp.GraphScp:
     preparation = _read_preparation(manifest["preparation"], arrays)
     graph = None if manifest["graph"] is None else _read_graph(manifest["graph"], arrays)
-    shape = None if manifest["shape"] is None else _read_shape(manifest["shape"], arrays)
+    shape = None if manifest["shape"] is None else _read_shape(manifest["shape"], arrays, graph)
     identity = _read_identity(manifest["identity"])
     return scp.GraphScp(
         identity, _read_inputs(manifest["inputs"], source), preparation, graph, shape
@@ -258,11 +277,19 @@ def _read_graph(data: dict[str, Any], arrays: dict[str, NDArray[Any]]) -> scp.Gr
     raw = RawGraph(nodes, edges, offsets, correspondence, *statistics)
     built = {name: arrays[f"built/{name}"] for name in bone_graph.ARRAYS}
     twins = arrays["graph/control_twins"] if data["twins"] else None
-    fk_root = None if data["fk_root"] is None else int(data["fk_root"])
+    fk_root = None if data["fk_root"] is None else _key_index(built, data["fk_root"])
     rules = _read_rules(data["rules"])
     return scp.GraphState(
         raw, float(data["threshold"]), rules, bool(data["mirrored"]), fk_root, built, twins
     )
+
+
+def _key_index(built: dict[str, NDArray[Any]], text: str) -> int:
+    identities = control_keys.keys(built)
+    key = parse(text)
+    if key not in identities:
+        raise ValueError(f"The FK root {text} is not in the built graph.")
+    return identities.index(key)
 
 
 def _read_rules(data: dict[str, Any]) -> bone_graph.Rules:
@@ -275,26 +302,30 @@ def _read_rules(data: dict[str, Any]) -> bone_graph.Rules:
 
 
 def _read_slides(data: dict[str, Any]) -> tuple[bone_graph.Slide, ...]:
-    """Version 1 files stored free rest moves, which no longer exist; one without any reads."""
-    if data.get("moves"):
-        raise ValueError(
-            "This graph SCP has free rest moves from the first 0.5.0 build, which this build "
-            "replaces with handles that slide along their branches. Open it in that build to keep "
-            "it as it is."
-        )
-    return tuple((_edge(at), _edge(home)) for at, home in data.get("slides", ()))
+    return tuple((_edge(at), _edge(home)) for at, home in data["slides"])
 
 
 def _edge(data: Any) -> bone_graph.Edge:
     return int(data[0]), int(data[1]), float(data[2])
 
 
-def _read_shape(data: dict[str, Any], arrays: dict[str, NDArray[Any]]) -> scp.ShapeState:
+def _read_shape(
+    data: dict[str, Any], arrays: dict[str, NDArray[Any]], graph: scp.GraphState | None
+) -> scp.ShapeState:
     if data["rotation"] not in (scp.LOCAL, scp.FK):
         raise ValueError(f"Unknown rotation mode {data['rotation']!r}.")
+    if graph is None:
+        raise ValueError("A graph SCP shape needs its graph.")
     rest = RestSurface(*(arrays[f"rest/{name}"] for name in ("vertices", "triangles", "sources")))
     surface = SurfaceSettings(**data["surface"])
-    return scp.ShapeState(arrays["shape/controls"], data["rotation"], surface, rest)
+    return scp.ShapeState(_read_controls(data, graph), data["rotation"], surface, rest)
+
+
+def _read_controls(data: dict[str, Any], graph: scp.GraphState) -> NDArray[Any]:
+    values = tuple(
+        (parse(text), tuple(float(v) for v in row)) for text, row in data["controls"].items()
+    )
+    return control_keys.dense(control_keys.keys(graph.built), values)
 
 
 def _vector(values: Any) -> tuple[float, float, float]:

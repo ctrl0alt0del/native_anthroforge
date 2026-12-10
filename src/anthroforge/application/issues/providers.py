@@ -15,7 +15,7 @@ from ..changes import DocumentChanges
 from . import dependency_reports
 
 GRAPH_FIELDS = frozenset(
-    {"@membership", "parent", "follow", "deformers", "attachment", "curves"}
+    {"@membership", "parent", "follow", "attachment", "curves"}
     | {"engine_settings", "bindings", "supports", "edit"}
 )
 EVALUATION_FIELDS = {
@@ -114,7 +114,6 @@ def evaluation(document: Document, scope: str, cancel: Event) -> tuple[Issue, ..
         return ()
     rows = list(evaluation_state(document, scope, value))
     rows.extend(pending_support(document, scope, value))
-    rows.extend(missing_surface(document, scope, value))
     rows.extend(convergence(document, scope, value))
     return tuple(rows)
 
@@ -213,33 +212,6 @@ def pending_support(document: Document, scope: str, value: Any) -> tuple[Issue, 
         evidence=evidence(pending=list(pending)),
     )
     return (issue,)
-
-
-def missing_surface(document: Document, scope: str, value: Any) -> tuple[Issue, ...]:
-    if not isinstance(value, SCP):
-        return ()
-    support = getattr(value, "parent", "")
-    if not support or value.attachment.parent_mode != "SURFACE_NEAREST":
-        return ()
-    if scope in document.index.entities and not document.attachments_enabled:
-        return ()
-    parent = document.index.entities.get(support)
-    if parent is None or geometry_asset(parent):
-        return ()
-    return (surface_issue(document, scope, support),)
-
-
-def surface_issue(document: Document, scope: str, support: str) -> Issue:
-    return finding(
-        document,
-        scope,
-        "ATTACHMENT_SURFACE_MISSING",
-        "Attachment has no accepted surface",
-        stage="attachment",
-        severity="error",
-        related=(support,),
-        details="Evaluate the support or explicitly choose an object-origin attachment.",
-    )
 
 
 def graph_changes(document: Document, changes: DocumentChanges) -> set[str]:

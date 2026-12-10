@@ -1,25 +1,23 @@
 from dataclasses import replace
 
 from anthroforge.application import assembly_graph, assembly_selection
-from anthroforge.core.construction import Curve, CurvePoint, Primitive
-from anthroforge.core.curve_uses import CurveUse
+from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.junctions import Junction, PointRef
 
 
 def graph_document():
-    a = Curve((CurvePoint(id="p"), CurvePoint(id="q")), id="a")
-    b = Curve((CurvePoint(id="r"), CurvePoint(id="s")), id="b")
+    a = Curve((CurvePoint(id="p"), CurvePoint(id="q")), id="a", parent="child")
+    b = Curve((CurvePoint(id="r"), CurvePoint(id="s")), id="b", parent="child")
     root = SCP("Root", id="root")
-    loft = Primitive("LOFT", curves=(CurveUse("a"), CurveUse("b")))
-    child = SCP("Loft", id="child", parent="root", primitive=loft)
+    child = SCP("Child", id="child", parent="root")
     return Document(entities=(root, child), objects=(a, b))
 
 
-def test_selection_copies_required_sources_without_the_external_skeleton():
+def test_selection_copies_the_selection_without_the_external_skeleton():
     document = graph_document()
-    selected = assembly_selection.expand(document, ["child"])
+    selected = assembly_selection.expand(document, ["child", "a", "b"])
     assert set(selected.records) == {"child", "a", "b"}
     assert assembly_graph.roots(selected) == ("child",)
     assert assembly_graph.boundaries(document, selected) == ()

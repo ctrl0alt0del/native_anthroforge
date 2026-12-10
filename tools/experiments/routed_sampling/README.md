@@ -1,8 +1,11 @@
 # Routed surface sampling comparison
 
 This preserves the isolated comparison used to choose the repair. The experiment helper
-does not implement production attachments. Production qualification now lives in
-`tools/routed_material_acceptance.py` and the adaptive-material/routed-surface tests.
+does not implement production attachments. Production qualification lived in
+`tools/routed_material_acceptance.py`, removed in 0.5.2 with Points attached to surfaces, and lives
+in the adaptive-material/routed-surface tests (opt-in, `-m routed`). Since 0.4.7 a tissue needs an
+Anchor, guide Fiber or Membrane source, so the scene's tissues no longer build; the experiment and
+those tests wait for a guided source.
 
 The real API creates two routed Fibers with preferred density 3 between two cube
 supports. A third cube enters/leaves their route. Both paths grow 3 → 4 → 3.
@@ -50,11 +53,9 @@ JSON reports include collisions, sample counts, corner error and transport probe
 positions. PNG figures use matched cameras/scales and are not application screenshots.
 
 `exact_limit.py` is the regression for the former production failure: it now requires
-the retained Base attachment to survive the exact-surface connectivity change. The
-comparison figures remain explicitly labeled as experiment data. Run
-`python tools/routed_material_acceptance.py` for real Base/Final attachments, a downstream
-Fiber, saved projects, hidden GPU views and a runtime profile. On Windows this texture
-renderer uses the Windows Qt platform without showing a native window.
+a tissue goal bound to the target's Base surface to survive the exact-surface connectivity
+change (an attached Point until 0.5.2). The comparison figures remain explicitly labeled as
+experiment data.
 
 The prior [OMPL interpolation reference](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathGeometric.html)
 informed the route-corner contract; the experiment's actual native outputs determine

@@ -63,8 +63,8 @@ def selected_surface(controller, keys):
 
 def membrane(controller, surface):
     session = controller.session
-    cube = str(Path("examples/primitives/cube.obj").resolve())
-    bone = session.command("import", path=cube, units=1.0)["entity_id"]
+    cube = str(Path("examples/graphs/box.afgraph").resolve())
+    bone = session.command("import", path=cube)["entity_id"]
     session.wait()
     job = session.command("membrane.create", source=surface.id)
     session.wait()

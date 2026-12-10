@@ -65,7 +65,8 @@ respond differently. Migration also recaptured rather than preserving the source
 the earlier source-hint experiment remains a separate, larger contribution to displacement.
 Welding alone has not been proved to explain the complete mismatch.
 
-Read-only reproduction: tools/qualify_ribs_attachment_surface.py takes the paired capture
+Read-only reproduction (removed in 0.5.2 with SCP surface attachment, milestone 3 stage D
+part 3): tools/qualify_ribs_attachment_surface.py took the paired capture
 root and an output JSON. It records input SHA256s, face/layer, barycentrics, fresh confirmed
 capture, first-hit visibility and native nearest-rim queries. Local output:
 build/parity-workflows-034/ribs-attachment-surface.json. The current repaired assembly's
@@ -119,7 +120,8 @@ actual attachment-wave operations, effective policy, face membership and fixed-c
 mesh comparisons. The maintained entry points are
 [app capture](../tools/shortcut_attachment_probe.py),
 [Blender capture](../tools/shortcut_attachment_blender_probe.py) and
-[native replay](../tools/shortcut_attachment_counterfactual.py).
+native replay (tools/shortcut_attachment_counterfactual.py, removed in 0.5.2 with SCP surface
+attachment).
 
 Distances use the recorded common scene-coordinate scale. Blender has no declared
 physical-unit contract in this fixture; these numbers must not be interpreted as

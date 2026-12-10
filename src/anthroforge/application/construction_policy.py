@@ -10,8 +10,8 @@ from anthroforge.core.tissues import TissueVCP
 
 
 def topology_dependents(document: Document, entity: str) -> tuple[str, ...]:
-    children = [e.id for e in document.entities if e.parent == entity]
-    return tuple((*children, *bound_fibers(document, entity)))
+    """Records bound to the surface; SCP children follow by joint or origin (0.5.2, C8)."""
+    return bound_fibers(document, entity)
 
 
 def bound_fibers(document: Document, entity: str) -> tuple[str, ...]:
@@ -38,7 +38,7 @@ def require_topology_edit(document: Document, entity: str) -> None:
     dependents = sorted({row["id"] for row in topology_locks(document, entity)})
     if dependents:
         raise ValueError(
-            "Topology is locked by children or surface attachments: " + ", ".join(dependents)
+            "Topology is locked by surface attachments: " + ", ".join(dependents)
         )
 
 

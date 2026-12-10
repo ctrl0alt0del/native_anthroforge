@@ -4,8 +4,8 @@ from dataclasses import asdict
 
 from anthroforge.application import workspace_policy
 from anthroforge.core import presentation
-from anthroforge.core.mirroring import MirrorRule
 from anthroforge.core.entities import IDENTITY
+from anthroforge.core.mirroring import MirrorRule
 from anthroforge.core.tissues import TissueVCP
 from anthroforge.native import components, construction, scene
 
@@ -134,7 +134,7 @@ def visibility(session, source, instance):
 
 def category_for(row):
     if row.get("is_control"):
-        return "cages" if row.get("kind") == "LATTICE" else "hooks"
+        return "hooks"
     return "curves" if row.get("kind") in ("CURVE", "FIBER", "POINT", "ANCHOR") else "geometry"
 
 

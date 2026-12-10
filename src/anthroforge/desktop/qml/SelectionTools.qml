@@ -9,31 +9,26 @@ RowLayout {
     readonly property var selected: App.selection.selectedData
     readonly property var editor: strip.editor
     readonly property var viewport: strip.viewport
-    readonly property bool body: editor.primitive?.kind === "BODY"
     readonly property bool curve: selected.kind === "CURVE"
     readonly property var guide: editor.curves?.[0] || ({})
     readonly property bool geodesic: guide.engine === "GEODESIC"
     readonly property bool writable: !!selected.id && !selected.readonly && !App.runtime.state.waiting
-    readonly property string anchor: selected.attachment?.child_mode || "FACE_CENTER"
     readonly property var fields: strip.tissue.item.fields || []
-    readonly property bool hasActions: strip.hasTools || body || curve || !!selected.is_tissue || selected.kind === "IMAGE" ||
-        (!!selected.parent && !!selected.attachment && anchor !== "OBJECT_ORIGIN") || strip.splitComplete
+    readonly property bool hookable: App.hookTools.elements.length > 0
+    readonly property bool hasActions: strip.hasTools || curve || hookable || !!selected.is_tissue || selected.kind === "IMAGE"
     spacing: 3
 
     ToolIcon {
         objectName: "editPrimitive"; visible: context.strip.hasTools
-        text: context.editor.standalone ? "Edit curve" : context.editor.kind === "LATTICE" ? "Edit cage points" :
-              context.editor.curves?.length ? "Edit guide" : "Edit vertices"
-        glyph: context.editor.kind === "LATTICE" ? "grid" : "curve-points"
+        text: context.editor.standalone ? "Edit curve" : context.editor.curves?.length ? "Edit guide" : "Edit vertices"
+        glyph: "curve-points"
         onClicked: context.strip.editSelection()
     }
-    SplitAction { knife: context.viewport.splitTool; visible: context.body || context.curve; enabled: context.writable }
     ToolIcon {
         objectName: "branchSelection"; visible: context.curve; text: "Branch"; glyph: "curve-branch"
         enabled: context.writable; onClicked: context.strip.beginDrawing("BRANCH")
     }
     ToolDivider { visible: context.curve }
-    BodyFromGuide { selected: context.selected; enabled: context.writable }
     ToolIcon {
         visible: context.curve && (context.geodesic || !context.guide.bindings)
         objectName: context.geodesic ? "createFiberFromGuide" : "attachGuideCurve"
@@ -51,9 +46,11 @@ RowLayout {
         }
     }
     ToolIcon {
-        visible: !!context.selected.parent && !!context.selected.attachment && context.anchor !== "OBJECT_ORIGIN"
-        enabled: context.writable; text: "Pick anchor"; glyph: "target"
-        onClicked: { context.viewport.anchorMode = context.anchor; context.viewport.forceActiveFocus() }
+        objectName: "hookTool"; visible: context.hookable; enabled: !App.runtime.state.waiting
+        ToolTip.visible: (hovered || visualFocus) && !hookPanel.visible
+        text: "Hook…"; glyph: "target"; hint: "Move the selection with a new or existing hook"
+        onClicked: hookPanel.open()
+        HookPanel { id: hookPanel; y: -height - Theme.gap; maximumHeight: context.viewport.height }
     }
     ToolIcon {
         visible: !!context.selected.is_tissue; enabled: context.writable
@@ -101,11 +98,6 @@ RowLayout {
         visible: context.selected.kind === "IMAGE"; objectName: "calibrateImage"; text: "Calibrate distance…"; glyph: "ruler"
         enabled: context.writable && !App.runtime.state.editing; onClicked: App.imageTools.start()
     }
-    ToolIcon {
-        visible: context.strip.splitComplete; text: "Undo split"; glyph: "undo"
-        onClicked: { context.viewport.splitTool.receipt = ""; App.runtime.run("undo", {}) }
-    }
-    Label { visible: context.strip.splitComplete; text: "Ends connected by a Hook"; color: Theme.text }
-    Label { visible: context.strip.created && !context.strip.splitComplete; text: "Curve created"; color: Theme.muted }
+    Label { visible: context.strip.created; text: "Curve created"; color: Theme.muted }
     Item { Layout.fillWidth: true }
 }

@@ -115,6 +115,20 @@ int af_bone_skin_axes(uint64_t handle,double* output) {
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
 }
 
+int af_bone_skin_frames(uint64_t built,const double* controls,int64_t count,double* output) {
+    try {
+        if(!output) throw std::runtime_error("Missing graph frames output.");
+        for(const Frame& f:frames(*af::bone_graph::built_graph(built),values(controls,count))) {
+            output=std::copy(f.rest.begin(),f.rest.end(),output);
+            output=std::copy(f.current.begin(),f.current.end(),output);
+            for(const Point& row:f.rotation) output=std::copy(row.begin(),row.end(),output);
+            *output++=f.width;
+            *output++=f.thickness;
+        }
+        return 0;
+    } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
+}
+
 int af_bone_skin_fk_root(uint64_t built,int64_t* root) {
     try {
         if(!root) throw std::runtime_error("Missing FK root output.");

@@ -64,9 +64,7 @@ def equivalent(context: Any, p: Any, port: Port) -> bool:
 
 
 def scp_equivalent(expected: Any, current: Any, kind: str) -> bool:
-    names = (
-        ("matrix", "geometry_offset") if kind == "pose" else ("primitive", "deformers", "thickness")
-    )
+    names = ("matrix", "geometry_offset") if kind == "pose" else ("primitive",)
     return all(getattr(expected, n) == getattr(current, n) for n in names) and (
         kind == "pose" or geometry_asset(expected) == geometry_asset(current)
     )

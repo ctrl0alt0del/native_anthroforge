@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from time import perf_counter
 
-from standalone_audit import measure
+from acceptance_support import measure
 
 from anthroforge.application.coordinator import TaskCoordinator
 from anthroforge.core.document import Document

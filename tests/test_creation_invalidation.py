@@ -7,6 +7,7 @@ import pytest
 from anthroforge.application import fiber_tasks, surface_jobs
 from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.surfaces import Surface
+from tests.graph_fixtures import attach_target
 from tests.test_fiber_creation import scene
 from tests.test_path_lifecycle import point
 from tests.test_surface_workflow import curve
@@ -30,7 +31,8 @@ def create(session, kind):
         return a, lambda: session.command("surface.create", curves=[a, b]), Surface
     target, source = scene(session)
     item = session.document.object(source)
-    bindings = [dict(point=p.id, target=target) for p in (item.points[0], item.points[-1])]
+    ends = (item.points[0], item.points[-1])
+    bindings = [dict(point=p.id, target=attach_target(session, target)) for p in ends]
     return source, lambda: session.command("construction.curve.attach", curve=source, bindings=bindings), AttachedCurve
 
 

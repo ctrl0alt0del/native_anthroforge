@@ -430,7 +430,8 @@ has been removed by welding. This verifies the rim-location hypothesis in the so
 rejecting an accidental rim-face-normal explanation. Source-point/tangent recapture remains
 a separate migration fidelity defect; topology acceptance does not prove it is harmless.
 
-Maintained read-only reproducer: tools/qualify_ribs_attachment_surface.py. Local pinned
+Read-only reproducer: tools/qualify_ribs_attachment_surface.py (removed in 0.5.2 with SCP
+surface attachment). Local pinned
 results and input hashes: build/parity-workflows-034/ribs-attachment-surface.json. It uses
 native confirmed capture, native ray tests and native nearest-rim geometry queries.
 Ruff/format and both architecture checks pass. Runtime rebuild/full suite were not repeated

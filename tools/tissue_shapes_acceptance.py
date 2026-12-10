@@ -48,11 +48,8 @@ def sweep(controller, renderer, app):
 
 
 def radial(controller, renderer, app):
-    bone = controller.session.document.entities[0].id
-    point = controller.run("construction.point.create", dict(position=[0, 0, 0.7]))
-    controller.construction_view.createConstruction(
-        "anchor.create", dict(source=point, parent=bone)
-    )
+    point = controller.run("construction.point.create", dict(position=[0, 0, 0.7], guided=True))
+    controller.construction_view.createConstruction("anchor.create", dict(source=point))
     settle(controller)
     target = controller.construction_view.createConstruction(
         "tissue.create", dict(source=controller.selection, preset="CUSTOM")

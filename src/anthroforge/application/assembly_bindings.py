@@ -8,16 +8,16 @@ from anthroforge.core import anatomical_surfaces
 from anthroforge.core.entities import SCP
 from anthroforge.core.results import geometry_asset
 from anthroforge.core.surface_references import SurfaceReference
-from anthroforge.native import attachments, topology
+from anthroforge.native import topology
 
 from . import (
     assembly_evidence,
     assembly_graph,
-    replacement_bindings,
+    graph_hooks,
+    reconciliation,
     resource_storage,
     surface_providers,
 )
-from .operations import parent_anchor
 
 
 class Bindings:
@@ -148,16 +148,10 @@ class Bindings:
     def rebound(self, item: Any, target: str) -> Any:
         from .assembly_capture import Capture
 
-        inputs = (
-            self.p.engine,
-            self.document,
-            self.document,
-            self.resources,
-            item,
-            target,
-            self.cancel,
+        context = reconciliation.Recapture(
+            self.p.engine, self.document, self.document, self.resources, self.cancel, Capture(self)
         )
-        return replacement_bindings.rebound(*inputs, Capture(self))
+        return reconciliation.rebound(context, item, target)
 
     def record_evidence(self, before: Any, after: Any, target: str) -> None:
         original = next(key for key, value in self.p.ids.items() if value == before.id)
@@ -213,16 +207,14 @@ class Bindings:
         self.record_evidence(item, changed, parent.id)
 
     def capture_root(self, item: SCP, parent: SCP) -> SCP:
-        meshes = {k: a.mesh for k, a in self.resources.meshes.items()}
-        return attachments.capture(
-            self.p.engine, anchored(item, parent), parent, meshes, self.cancel
-        )
+        args = self.p.engine, self.document, item, parent
+        return graph_hooks.capture_child(*args, self.resources.meshes, self.cancel)
 
     def root_equivalent(self, source: SCP, parent: SCP) -> bool:
         previous = self.p.source.document.entity(source.parent)
         if previous.matrix != parent.matrix or previous.geometry_offset != parent.geometry_offset:
             return False
-        if source.attachment.parent_mode == "OBJECT_ORIGIN":
+        if source.joint is None:  # An origin binding reads only the parent's pose.
             return True
         return self.equivalent(SurfaceReference(source.parent), SurfaceReference(parent.id))
 
@@ -252,13 +244,6 @@ def retained_root(source: SCP, item: SCP, ids: Any, assets: Any) -> SCP:
         capture_parent_matrix=source.capture_parent_matrix,
         capture_parent_offset=source.capture_parent_offset,
     )
-
-
-def anchored(item: SCP, parent: SCP) -> SCP:
-    settings = parent_anchor(parent, item.attachment)
-    if not geometry_asset(item):
-        settings = replace(settings, child_mode="OBJECT_ORIGIN")
-    return replace(item, attachment=settings)
 
 
 def assess(preparation: Any, candidate: Any) -> tuple[dict[str, Any], ...]:

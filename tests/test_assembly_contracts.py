@@ -5,23 +5,30 @@ import pytest
 from anthroforge.application.storage import decode_document, document_state
 from anthroforge.core.assembly import ExternalReference, ImportProvenance, ReferenceUse
 from anthroforge.core.construction import Curve, CurvePoint
-from anthroforge.core.document import Document
 from anthroforge.core.graph_records import owned, references, rewritten
 from anthroforge.core.numeric_properties import PropertyRef
-from anthroforge.core.points import AttachedPoint
-from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
+from anthroforge.core.surface_references import SurfaceReference
+from anthroforge.core.tissue_constraints import TissueConstraint
+from tests.test_tissue_contracts import membrane_document
 
 
 def declared_document():
-    anchor = AttachedPoint(id="anchor", binding=SurfaceBinding(SurfaceReference("external")))
-    use = ReferenceUse(anchor.id, "support", "point", "SCP_GEOMETRY")
-    ref = ExternalReference("external", "project", "bone", 3, "Bone", "SCP", (use,))
-    return Document(objects=(anchor,), external_references=(ref,))
+    """A tissue whose goal reads the Final surface of a tissue another project owns."""
+    document, tissue = membrane_document()
+    capture = dict(binding_asset="binding", material_asset="material", topology="topology")
+    final = SurfaceReference("external", "TISSUE_FINAL")
+    goal = TissueConstraint(id="goal", mask="ALL", reference=final, **capture)
+    tissue = replace(tissue, id="anchor", constraints=(goal,))
+    use = ReferenceUse(tissue.id, "constraint", "final", "TISSUE_FINAL", ("constraints", "@goal"))
+    ref = ExternalReference("external", "project", "muscle", 3, "Muscle", "TISSUE", (use,))
+    guides = document.guiding_surface.with_successor(document.guiding_surface.layers[-1].id)
+    objects = (*document.objects[:-1], tissue)
+    return replace(document, objects=objects, external_references=(ref,), guiding_surface=guides)
 
 
 def test_declared_external_is_not_a_placeholder_scene_object():
     document = declared_document()
-    assert set(document.registry.records) == {"anchor"}
+    assert "anchor" in document.registry.records and "external" not in document.registry.records
     with pytest.raises(ValueError, match="Resolve imported reference"):
         document.object("external")
     with pytest.raises(ValueError):

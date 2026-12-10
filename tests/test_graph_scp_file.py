@@ -10,6 +10,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from anthroforge.application import graph_control_keys as control_keys
 from anthroforge.application import graph_mirroring as mirroring
 from anthroforge.application import graph_preparation as prep
 from anthroforge.application import graph_scp as scp
@@ -19,6 +20,8 @@ from anthroforge.native import bone_graph, bone_skin, skeleton
 from anthroforge.native.mesh import GeometryEngine
 from tests.test_graph_mirroring import PLANE, SOURCE, _bone
 from tests.test_graph_preparation import _stl
+
+CHANGED = (0.1, 0.0, 0.05, 0.0, 0.2, 0.0, 1.1, 1.2, 0.9)
 
 
 @pytest.fixture(scope="module")
@@ -86,7 +89,7 @@ def test_a_preparation_file_has_no_later_stages(document):
 def test_newer_damaged_and_foreign_files_are_refused(document):
     data = codec.encode(document)
     with pytest.raises(ValueError, match="newer"):
-        codec.decode(_rewrite(data, lambda manifest: manifest.update(version=[3, 0])))
+        codec.decode(_rewrite(data, lambda manifest: manifest.update(version=[4, 0])))
     with pytest.raises(ValueError, match="graph SCP file"):
         codec.decode(_rewrite(data, lambda manifest: manifest.update(format="other")))
     with pytest.raises(ValueError, match="content hash"):
@@ -97,21 +100,27 @@ def test_newer_damaged_and_foreign_files_are_refused(document):
         codec.encode(replace(document, inputs=replace(document.inputs, file_name="../bone.stl")))
 
 
-def test_a_version_1_file_with_rest_moves_is_refused_and_one_without_opens(document):
+def test_files_from_before_control_identities_are_refused(document):
     data = codec.encode(document)
-    assert document.graph.rules.slides
+    for version in ([1, 0], [2, 0]):
+        with pytest.raises(ValueError, match="0.5.1 is the last build"):
+            codec.decode(_rewrite(data, lambda manifest: manifest.update(version=version)))
 
-    def version_1(moves):
-        def change(manifest):
-            manifest["version"] = [1, 0]
-            del manifest["graph"]["rules"]["slides"]
-            manifest["graph"]["rules"]["moves"] = moves
 
-        return change
+def test_control_values_and_the_fk_root_are_stored_by_identity(document):
+    manifest = json.loads(zipfile.ZipFile(io.BytesIO(codec.encode(document))).read(codec.MANIFEST))
+    identities = control_keys.keys(document.graph.built)
+    assert manifest["shape"]["controls"] == {identities[2].text(): list(CHANGED)}
+    assert manifest["graph"]["fk_root"] == identities[3].text()
+    assert codec.decode(codec.encode(document)).graph.fk_root == 3
 
-    with pytest.raises(ValueError, match="free rest moves from the first 0.5.0 build"):
-        codec.decode(_rewrite(data, version_1([[5, [0.1, 0.0, 0.0]]])))
-    assert codec.decode(_rewrite(data, version_1([]))).graph.rules.slides == ()
+
+def test_a_control_value_for_a_missing_control_is_refused(document):
+    def unknown(manifest):
+        manifest["shape"]["controls"]["k999999"] = list(CHANGED)
+
+    with pytest.raises(ValueError, match="k999999 is not in the built graph"):
+        codec.decode(_rewrite(codec.encode(document), unknown))
 
 
 def test_a_failed_save_keeps_the_previous_file(document, tmp_path):
@@ -149,13 +158,13 @@ def _graph(engine, working):
     move = (graph, 1.0, bone_graph.Rules(), PLANE, twins, control, points[control] + 0.1)
     rules = mirroring.mirrored_slide(*move)
     built = graph.build(1.0, rules)
-    state = scp.GraphState(raw, 1.0, rules, True, None, built.arrays, built.control_twins())
+    state = scp.GraphState(raw, 1.0, rules, True, 3, built.arrays, built.control_twins())
     return state, built
 
 
 def _shape(working, built):
     controls = bone_skin.rest_controls(len(built.arrays["control_kind"]))
-    controls[2] = (0.1, 0.0, 0.05, 0.0, 0.2, 0.0, 1.1, 1.2, 0.9)
+    controls[2] = CHANGED
     rest = graph_shape.rest_surface(working, graph_shape.SurfaceSettings(800, 12))
     return scp.ShapeState(controls, scp.FK, graph_shape.SurfaceSettings(800, 12), rest)
 

@@ -24,24 +24,22 @@ def invoke(directory, *arguments):
 
 
 def verify(state):
-    assert state["entity_count"] == 4 and len(state["controls"]) == 2
+    assert state["entity_count"] == 3 and len(state["controls"]) == 1
     assert not state["save_blocked"]
     assert all(item["result"]["status"] == "ready" for item in state["entities"])
-    primitives = [item for item in state["entities"] if item["primitive"]]
-    assert {item["primitive"]["kind"] for item in primitives} == {"IMPORTED", "LOFT", "BODY"}
-    assert all(item["result"]["asset"] for item in primitives)
+    graphs = [item for item in state["entities"] if item["primitive"]]
+    assert {item["primitive"]["kind"] for item in graphs} == {"GRAPH"}
+    assert all(item["result"]["asset"] for item in graphs)
 
 
 def main():
     with tempfile.TemporaryDirectory(prefix="anthroforge-workshop-") as temporary:
         directory = Path(temporary)
         shutil.copytree(ROOT / "examples", directory / "examples")
-        records = invoke(directory, "run", "examples/primitives.json").splitlines()
+        records = invoke(directory, "run", "examples/graph_scps.json").splitlines()
         assert records and all(json.loads(line)["ok"] for line in records)
-        verify(json.loads(invoke(directory, "inspect", "primitives.anthroforge")))
-    print(
-        "Headless workshop: imported mesh, loft, body, Hook/lattice, thickness, save/reopen passed."
-    )
+        verify(json.loads(invoke(directory, "inspect", "graph-scps.anthroforge")))
+    print("Headless workshop: graph bones, a child bone, a point Hook, save/reopen passed.")
 
 
 if __name__ == "__main__":

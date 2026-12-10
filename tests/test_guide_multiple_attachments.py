@@ -26,7 +26,7 @@ from tests.test_guide_attachment_transport import model
 def two_bones(session):
     original, shell = model(session)
     original.scene.close()
-    first = replace(original.document.entities[0], primitive=Primitive('IMPORTED', source='bone'))
+    first = replace(original.document.entities[0], primitive=Primitive('GRAPH', source='bone'))
     second = replace(first, id="second", parent=first.id)
     document = replace(original.document, entities=(first, second))
     captured = guiding_surface.capture(session.engine, document, session.resources, 0)

@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 
 from anthroforge.application import storage
-from tests.test_fiber_creation import CUBE, bind, path, scene
+from tests.graph_fixtures import add_graph
+from tests.test_fiber_creation import bind, path, scene
 
 pytestmark = pytest.mark.routed
 
@@ -56,8 +57,7 @@ def test_curve_only_route_uses_worker_and_roundtrips_without_rerouting(session, 
 
 
 def test_obstacle_motion_invalidates_route_and_failure_retains_accepted_path(session):
-    target = session.command("import", path=str(CUBE), units=0.6)["entity_id"]
-    session.wait()
+    target = add_graph(session, "small_box")
     key = create(session, (target,))
     before = accepted(session, key)
     session.command("scp.transform", entity=target, values=[2, 0, 0, 0, 0, 0, 1, 1, 1])

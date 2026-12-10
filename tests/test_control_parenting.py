@@ -43,19 +43,14 @@ def test_deleting_control_preserves_parented_curve_and_undo(session):
     assert session.document.object(source).parent == control and not session.scheduler.errors
 
 
-def test_origin_relocation_preserves_child_curve_and_consumer(session, assembly):
+def test_origin_relocation_preserves_child_curve(session, assembly):
     _, child = assembly
     source = session.command("curve.create", parent=child)
-    body = session.command("primitive.from_curves", curves=[source], kind="BODY", parent=child)
     session.wait()
-    frame, vertices = (
-        world(session.engine, session.document, source),
-        mesh(session, body).array(0).copy(),
-    )
+    frame = world(session.engine, session.document, source)
     session.command("scp.origin", entity=child)
     session.wait()
     np.testing.assert_allclose(world(session.engine, session.document, source), frame)
-    np.testing.assert_allclose(mesh(session, body).array(0), vertices)
     assert not session.scheduler.errors
 
 

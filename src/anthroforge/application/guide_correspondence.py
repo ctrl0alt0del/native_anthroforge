@@ -130,7 +130,7 @@ def generation(stage):
     return getattr(stage, "construction_generation", "") or getattr(stage, "attachment", "") or stage.asset
 
 
-def captured(stage, mesh, payload, corners, weights, layer):
+def captured(stage: Any, mesh: Any, payload: Any, corners: Any, weights: Any, layer: str) -> Any:
     from .fiber_trace import domain
 
     value = identified(stage.asset, mesh, payload, corners, weights, layer)

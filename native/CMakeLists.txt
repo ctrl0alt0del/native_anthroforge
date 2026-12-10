@@ -26,10 +26,10 @@ add_library(af_native SHARED src/api.cpp src/mesh_io.cpp src/mesh_build.cpp
     src/inspection_goals.cpp src/inspection_metrics.cpp src/inspection_placement.cpp src/inspection_volume.cpp
     src/surface_query.cpp src/surface_query_closure.cpp src/surface_query_reuse.cpp
     src/mesh_registry.cpp src/transforms.cpp src/spatial.cpp src/ray_queries.cpp src/surface_snap.cpp src/attachment.cpp src/material_domain.cpp src/material_axes.cpp
-    src/construction_mesh.cpp src/curves.cpp src/loft.cpp src/curve_body.cpp src/segment_chain.cpp
-    src/hooks.cpp src/lattices.cpp src/shrinkwrap.cpp src/simple_subdivision.cpp src/solidify.cpp src/component_queries.cpp src/curve_deform.cpp
-    src/mesh_topology.cpp src/mesh_equivalence.cpp src/curve_frames.cpp src/curve_mapping.cpp src/component_index.cpp
-    src/curve_queries.cpp src/influence.cpp src/control_geometry.cpp src/measurement.cpp
+    src/construction_mesh.cpp src/curves.cpp
+    src/hooks.cpp src/solidify.cpp src/component_queries.cpp
+    src/mesh_topology.cpp src/mesh_equivalence.cpp src/curve_frames.cpp src/component_index.cpp
+    src/curve_queries.cpp src/control_geometry.cpp src/measurement.cpp
     src/path_registry.cpp src/path_presentation.cpp src/path_symmetry.cpp src/path_tube.cpp src/image.cpp src/image_placement.cpp
     src/curve_fit.cpp src/drawing.cpp src/placement.cpp src/attachment_weights.cpp src/path_editing.cpp
     src/routing.cpp src/routing_world.cpp src/routing_scene.cpp src/routing_reference.cpp src/routing_solve.cpp
@@ -60,7 +60,7 @@ add_library(af_native SHARED src/api.cpp src/mesh_io.cpp src/mesh_build.cpp
 
 target_sources(af_native PRIVATE src/expression_lexer.cpp src/expression_types.cpp
     src/expression_parser.cpp src/expression_values.cpp src/expression_evaluation.cpp src/expression_api.cpp
-    src/shortcut_attachments.cpp src/parametric.cpp)
+    src/parametric.cpp)
 target_sources(af_native PRIVATE src/skin_symmetry.cpp src/skin_symmetry_cut.cpp)
 target_sources(af_native PRIVATE src/guided_geodesic.cpp src/guided_route_history.cpp src/guided_path.cpp src/guided_patch.cpp src/guided_patch_selection.cpp src/guided_displacement.cpp src/guided_clearance.cpp src/guided_face_contacts.cpp src/guided_landmark.cpp src/guided_chart.cpp src/guided_refinement.cpp src/guided_rectangle.cpp)
 target_sources(af_native PRIVATE src/skin_topology_quality.cpp)

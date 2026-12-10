@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from math import isfinite
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from .fiber_presentation import FiberPresentation
@@ -13,33 +13,39 @@ from .results import EvaluationResult
 from .units import factor
 
 if TYPE_CHECKING:
-    from .construction import Deformer, Primitive, ResolvedPrimitive, Thickness
+    from .construction import Primitive
+    from .graph_construction import GraphConstruction
+    from .joints import Joint
 
 IDENTITY = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
 
 
 @dataclass(frozen=True, slots=True)
 class Attachment:
-    parent_mode: str = "SURFACE_NEAREST"
-    child_mode: str = "FACE_CENTER"
+    """How a child follows its parent: a graph joint (`SCP.joint`) or the parent's origin, from
+    the 28-double `binding` captured where the child stood. Points, curves and tissue goals that
+    bind a surface keep their surface record in `binding` too. Surface anchors for SCPs (modes,
+    locks, the rotation strategy, material domains) left in 0.5.2, milestone 3 stage D part 3."""
+
     follow_rotation: bool = True
-    strategy: str = "AUTO"
-    face_lock: int = -1
-    vertex_lock: int = -1
     binding: tuple[float, ...] = ()
-    material_asset: str = ""
     parent_instance: str = ""
-    material_domain: str = field(default="", repr=False)
 
     def __post_init__(self) -> None:
-        if self.parent_mode not in ("SURFACE_NEAREST", "OBJECT_ORIGIN"):
-            raise ValueError("Invalid parent anchor mode.")
-        if self.child_mode not in ("FACE_CENTER", "VERTEX_NEAREST", "OBJECT_ORIGIN"):
-            raise ValueError("Invalid child anchor mode.")
-        if self.strategy not in ("AUTO", "STABLE_SURFACE", "DEFORMATION_FLOW"):
-            raise ValueError("Invalid rotation strategy.")
         if self.binding and (len(self.binding) != 28 or not all(map(isfinite, self.binding))):
             raise ValueError("Invalid attachment binding.")
+
+
+LEGACY_ATTACHMENT = (
+    "parent_mode", "child_mode", "strategy", "face_lock", "vertex_lock", "material_asset",
+    "material_domain",
+)
+
+
+def attachment_from(data: dict[str, Any]) -> Attachment:
+    """An attachment read from a saved project, without the settings removed in 0.5.2."""
+    kept = {k: v for k, v in data.items() if k not in LEGACY_ATTACHMENT}
+    return Attachment(**dict(kept, binding=tuple(kept.get("binding", ()))))
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +67,6 @@ class SCP:
     name: str
     id: str = field(default_factory=lambda: str(uuid4()))
     parent: str = ""
-    asset: str = ""
     matrix: tuple[float, ...] = IDENTITY
     geometry_offset: tuple[float, ...] = (0.0, 0.0, 0.0)
     attachment: Attachment = field(default_factory=Attachment)
@@ -72,9 +77,9 @@ class SCP:
     error: str = ""
     capture_parent_matrix: tuple[float, ...] = ()
     capture_parent_offset: tuple[float, ...] = (0.0, 0.0, 0.0)
-    primitive: "Primitive | ResolvedPrimitive | None" = None
-    deformers: tuple["Deformer", ...] = ()
-    thickness: "Thickness | None" = None
+    primitive: "Primitive | None" = None
+    construction: "GraphConstruction | None" = None  # A graph SCP's authored work (0.5.2).
+    joint: "Joint | None" = None  # Its graph-to-graph joint on a graph SCP parent (0.5.2).
     result: EvaluationResult = field(default_factory=EvaluationResult)
     result_generation: int = 0
     pose_revision: int = 0
@@ -91,6 +96,10 @@ class SCP:
             raise ValueError("Invalid geometry offset.")
         if self.update_mode not in ("INHERIT", "LIVE", "ON_RELEASE", "MANUAL"):
             raise ValueError("Invalid SCP update mode.")
+        if self.construction is not None and getattr(self.primitive, "kind", "") != "GRAPH":
+            raise ValueError("Only a graph SCP has a graph construction.")
+        if self.joint is not None and self.construction is None:
+            raise ValueError("Only a graph SCP has a graph joint.")
 
 
 @dataclass(frozen=True, slots=True)

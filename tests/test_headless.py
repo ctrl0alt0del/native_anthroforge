@@ -4,6 +4,8 @@ import sys
 
 import pytest
 
+from tests.graph_fixtures import graph_path
+
 
 def test_headless_core_does_not_import_qt_or_blender():
     code = "from anthroforge.cli import main; import sys; main(['new']); "
@@ -44,9 +46,10 @@ def test_cli_rejects_invalid_document():
 def test_issue_workflow_does_not_import_qt_or_blender():
     code = (
         "import sys; from anthroforge.application.session import Session; "
-        "s=Session(); e=s.command('primitive.create',kind='BODY'); s.wait(); "
-        "s.command('update_mode',mode='MANUAL'); "
-        "s.command('primitive.update',entity=e,samples=40); "
+        f"s=Session(); e=s.command('import',path={str(graph_path())!r},units=1)['entity_id']; "
+        "s.wait(); s.command('update_mode',mode='MANUAL'); "
+        "k=s.document.entity(e).construction.keys[0].text(); "
+        "s.command('graph.controls.set',entity=e,controls={k:(0,0,0.08,0,0,0,1,1,1)}); "
         "s.wait(); row=s.command('issues.list')['records'][0]; "
         "s.command('issues.fix',identity=row['id'],name='evaluate'); s.wait(); "
         "assert s.command('issues.repairs')[-1]['state']=='DONE'; s.close(); "

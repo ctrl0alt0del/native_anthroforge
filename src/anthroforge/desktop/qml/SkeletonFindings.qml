@@ -21,11 +21,6 @@ ColumnLayout {
                 checked: !!panel.viewState.options.rebind?.[modelData.key] || modelData.acknowledge
                 onClicked: panel.service.decision("rebind",modelData.key,checked)
             }
-            UiCheck {
-                text: "Clear incompatible anchor lock"; visible: modelData.key.startsWith("lock:")
-                checked: !!panel.viewState.options.clear_locks?.[modelData.owner]
-                onClicked: panel.service.decision("clear_locks",modelData.owner,checked)
-            }
             RowLayout {
                 visible: modelData.kind === "conflict"
                 UiButton { text: "Keep accepted"; onClicked: panel.service.decision("choices",modelData.owner,"ACCEPTED") }

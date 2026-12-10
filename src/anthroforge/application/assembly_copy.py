@@ -42,8 +42,8 @@ def accepted_supports(source: Any) -> dict[str, set[str]]:
 
 def source_records(document: Any, selection: Any) -> dict[str, tuple[Any, ...]]:
     picked = set(selection.records)
-    values = {
-        name: tuple(v for v in getattr(document, name) if v.id in picked)
+    values = {  # The selection's records: a copied hook keeps only its selected bindings.
+        name: tuple(selection.records[v.id] for v in getattr(document, name) if v.id in picked)
         for name in ("entities", "objects", "controls")
     }
     values.update(junctions=selection.junctions, driving_shortcuts=selection.drivers)

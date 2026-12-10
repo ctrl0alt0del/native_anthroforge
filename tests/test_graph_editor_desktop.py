@@ -61,7 +61,8 @@ def test_a_reset_waits_for_confirmation_and_undo_restores(panel):
     panel.request("controls", dict(values=controls.tolist()))
     edited = panel.current.document
     panel.request("threshold", dict(value=0.0))
-    assert panel.state["pending"] == dict(action="threshold", resets=["shape edits"])
+    removed = ["edits of the controls it removes"]
+    assert panel.state["pending"] == dict(action="threshold", resets=removed)
     panel.cancelPending()
     assert panel.current.document is edited and panel.state["pending"] is None
     panel.request("threshold", dict(value=0.0))

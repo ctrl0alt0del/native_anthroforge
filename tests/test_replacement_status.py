@@ -2,8 +2,7 @@
 
 import pytest
 
-from tests.conftest import CUBE
-from tests.test_mesh_replacement import assessment, source
+from tests.test_mesh_replacement import SAME, assessment, source
 
 
 def status(session, target):
@@ -22,7 +21,7 @@ def assert_blocked(session, target):
     result = status(session, target)["start"]
     assert not result["available"]
     with pytest.raises(ValueError) as error:
-        session.command("scp.mesh.replace.assess", target=target, path=str(CUBE))
+        session.command("scp.mesh.replace.assess", target=target, path=str(SAME))
     assert str(error.value) == result["reason"]
 
 
@@ -43,7 +42,7 @@ def test_start_tracks_gesture_save_and_workspace(session, assembly):
 def test_apply_status_tracks_review_and_staleness(session):
     target = source(session)
     assert not status(session, target)["apply"]["available"]
-    token, _ = assessment(session, target, CUBE)
+    token, _ = assessment(session, target, SAME)
     assert status(session, target)["apply"]["available"]
     session.command("scp.rename", entity=target, name="Changed")
     result = status(session, target)["apply"]

@@ -93,7 +93,6 @@ def query_evidence(session: Any, shortcut: str) -> dict[str, Any]:
         in (
             "shortcut.effects",
             "shortcut.formulas",
-            "shortcut.attachment_policy",
             "shortcut.progress",
         )
     }

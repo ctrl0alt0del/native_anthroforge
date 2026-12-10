@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from anthroforge.application.changes import DocumentChanges
-from anthroforge.application.primitive_operations import straight_curve
+from anthroforge.application.object_operations import straight_curve
 from anthroforge.core.construction import Control
 from anthroforge.core.document import Document
 from anthroforge.core.entities import IDENTITY, SCP

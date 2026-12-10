@@ -6,9 +6,9 @@ import pytest
 from anthroforge.application import assembly_candidate, assembly_source, storage
 from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.jobs import ObsoleteInputs
-from tests.test_assembly_bindings import changed_target
+from tests.graph_fixtures import add_graph
 from tests.test_assembly_mapping import captured, prepared
-from tests.test_fiber_creation import CUBE, scene
+from tests.test_fiber_creation import scene
 
 
 def test_mapped_target_edits_obsolete_the_prepared_graph(session, tmp_path):
@@ -22,7 +22,7 @@ def test_mapped_target_edits_obsolete_the_prepared_graph(session, tmp_path):
 
 def double_support(session, tmp_path):
     first, curve = scene(session)
-    second = session.command("import", path=str(CUBE), units=1, parent=first)["entity_id"]
+    second = add_graph(session, "box", parent=first)
     session.wait()
     item = session.document.object(curve)
     bindings = [
@@ -37,23 +37,10 @@ def double_support(session, tmp_path):
     return first, second, fiber, assembly_source.inspect(str(path), Event())
 
 
-def test_rebinding_one_support_keeps_other_unresolved_binding(session, tmp_path):
-    first, second, fiber, source = double_support(session, tmp_path)
-    destination = changed_target(session, first)
-    options = dict(mappings={first: dict(action="map", target=first, rebind=True)})
-    candidate = prepared(session, source, [fiber.id], options, destination)
-    assert candidate.ready, candidate.findings
-    item = candidate.merge(destination).object(candidate.identities[fiber.id])
-    assert item.bindings[1].attachment.binding == fiber.bindings[1].attachment.binding
-    assert item.result.status == "invalid"
-    assert any(r.source_entity == second and not r.target for r in candidate.references)
-    assert candidate.evidence[0]["before"] and candidate.evidence[0]["after"]
-
-
 def test_inherited_mirror_rule_is_editable_without_anatomical_placeholder(session, tmp_path):
     from tests.test_assembly_mirrors import mirrored_source
 
-    candidate = prepared(session, mirrored_source(session, tmp_path), ["child"])
+    candidate = prepared(session, mirrored_source(session, tmp_path), ["child", "a", "b"])
     session.begin()
     assembly_candidate.install(session, candidate)
     session.commit()

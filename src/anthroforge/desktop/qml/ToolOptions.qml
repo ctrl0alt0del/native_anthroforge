@@ -25,13 +25,6 @@ Popup {
                 onMoveChanged: if (!move.phase || move.phase === "idle") corrections = ({})
             }
             TissueBrushOptions { visible: options.mode === "WEIGHTS" }
-            ColumnLayout {
-                visible: options.mode === "SPLIT"; Layout.fillWidth: true
-                Label { text: "Split at an exact position"; font.weight: Font.DemiBold; color: Theme.text }
-                NumericSetting { id: segment; label: "Guide segment"; value: 1; decimals: 0; minimum: 1; maximum: Math.max(1,options.viewport.splitTool.segmentCount); onEdited: number => value = Math.round(number) }
-                NumericSetting { id: fraction; label: "Position on segment · %"; value: 50; minimum: 0; maximum: 100; onEdited: number => value = number }
-                UiButton { text: "Split here"; enabled: (segment.value > 1 || fraction.value > 0) && (segment.value < options.viewport.splitTool.segmentCount || fraction.value < 100); onClicked: options.viewport.splitTool.cut(segment.value-1,fraction.value/100) }
-            }
         }
     }
 }

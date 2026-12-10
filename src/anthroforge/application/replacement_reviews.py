@@ -1,19 +1,17 @@
 """Owned replacement candidates share revision checks and coherent batch publication."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from anthroforge.core import anatomical_surfaces
-from anthroforge.core.attachment_references import targets
 from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import AttachedCurve
-from anthroforge.core.points import AttachedPoint
 from anthroforge.core.replacement_reviews import Change
 from anthroforge.core.results import Port
 from anthroforge.core.snapshot_definitions import same
-from anthroforge.core.tissues import TissueVCP
 
 from . import dependencies, dependent_tasks, object_revisions, previews, surface_providers
+from .reconciliation import dependents
 from .resources import Resources
 
 
@@ -28,6 +26,7 @@ class Candidate:
     incoming: frozenset[str]
     members: frozenset[str] = frozenset()
     prepared: frozenset[Port] = frozenset()
+    report: dict[str, Any] = field(default_factory=dict)  # What the producer's apply reports.
 
 
 def bundle(
@@ -53,8 +52,10 @@ def with_baseline(
     changes: Any,
     matching: bool,
 ) -> Candidate:
-    baseline = {key: document.object(key) for key in entities.keys() | objects.keys()}
-    references = frozenset(item.id for item in incoming(document, target))
+    # Each listed record; a region to redefine is project metadata, not a document record.
+    keys = entities.keys() | objects.keys() | {r.target for r in changes if r.action != "REDEFINE"}
+    baseline = {key: document.object(key) for key in keys}
+    references = frozenset(item.id for item in dependents(document, target))
     members = frozenset(document.registry.records)
     return Candidate(entities, objects, resources, changes, matching, baseline, references, members)
 
@@ -72,7 +73,8 @@ def additions(before: Resources, after: Resources) -> Resources:
     )
 
 
-def install_records(session: Any, candidate: Candidate) -> None:
+def install_records(session: Any, candidate: Candidate, **fields: Any) -> None:
+    """The candidate's records, and any other document `fields` that must change with them."""
     entities = session.authored_entities(candidate.entities)
     objects = {
         key: object_revisions.authored(session.document.object(key), item)
@@ -83,6 +85,7 @@ def install_records(session: Any, candidate: Candidate) -> None:
     session.replace_document(
         entities=replaced(session.document.entities, entities),
         objects=replaced(session.document.objects, objects),
+        **fields,
     )
     publish_changes(session, candidate, ports)
 
@@ -99,7 +102,7 @@ def require_unchanged(session: Any, target: str, candidate: Candidate) -> None:
         for key, before in candidate.baseline.items()
     ):
         raise ValueError("Replacement definitions changed; assess again.")
-    references = frozenset(item.id for item in incoming(session.document, target))
+    references = frozenset(item.id for item in dependents(session.document, target))
     if references != candidate.incoming:
         raise ValueError("Incoming relationships changed; assess again.")
 
@@ -125,27 +128,20 @@ def current(session: Any, value: Any) -> bool:
 
 
 def change_rows(session: Any, candidate: Candidate) -> list[dict[str, Any]]:
-    return [
-        dict(asdict(row), name=candidate.baseline[row.target].name) for row in candidate.changes
-    ]
+    def name(row: Any) -> str:  # A region to redefine has no document record.
+        return str(getattr(candidate.baseline.get(row.target), "name", "Catalogue region"))
 
-
-def incoming(document: Any, target: str) -> tuple[Any, ...]:
-    return tuple(
-        item
-        for item in document.registry.records.values()
-        if (isinstance(item, SCP) and item.parent == target) or target in targets(item)
-    )
+    return [dict(asdict(row), name=name(row)) for row in candidate.changes]
 
 
 def input_ports(document: Any, target: str, source: str = "") -> set[Port]:
-    dependents = incoming(document, target)
-    owners = {target, source, *(item.id for item in dependents)}
-    bones = (item for item in (document.object(target), *dependents) if isinstance(item, SCP))
+    bound = dependents(document, target)
+    owners = {target, source, *(item.id for item in bound)}
+    bones = (item for item in (document.object(target), *bound) if isinstance(item, SCP))
     owners.update(bone.parent for bone in bones if bone.parent)
     graph = dependencies.graph(document)
     seeds = {port for port in graph if port.owner in owners}
-    if any(isinstance(item, AttachedCurve) for item in dependents):
+    if any(isinstance(item, AttachedCurve) for item in bound):
         for ref in surface_providers.references(document):
             seeds.update(anatomical_surfaces.inputs(ref))
     reads = dependencies.closure(graph, seeds)
@@ -162,28 +158,6 @@ def publish_changes(session: Any, candidate: Candidate, ports: set[Port]) -> Non
         changed(session, set(candidate.prepared), ports)
     else:
         dependent_tasks.changed(session, ports, published=False)
-
-
-def description(item: Any) -> str:
-    if isinstance(item, AttachedCurve):
-        return "Recapture this Fiber's deformation supports and pins from its accepted shape."
-    if isinstance(item, AttachedPoint):
-        return "Recapture this Anchor on the same target from its accepted position."
-    if isinstance(item, TissueVCP):
-        return "Recapture target-relative tissue region goals on the same target."
-    return "Recapture this child SCP's attachment while preserving its current pose."
-
-
-def requires_rebind(item: Any) -> bool:
-    return not isinstance(item, SCP) or item.attachment.parent_mode == "SURFACE_NEAREST"
-
-
-def binding_changes(document: Any, target: str) -> list[Change]:
-    return [
-        Change("rebind:" + item.id, item.id, "REBIND", description(item))
-        for item in incoming(document, target)
-        if requires_rebind(item)
-    ]
 
 
 def require_members(session: Any, candidate: Candidate) -> None:

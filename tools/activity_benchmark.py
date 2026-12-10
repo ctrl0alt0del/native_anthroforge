@@ -1,8 +1,8 @@
 """Modal G-transform counterpart of the drag benchmark; uses production input paths."""
 
 import numpy as np
+from acceptance_support import settle
 from curve_interaction_acceptance import screen
-from primitive_acceptance import settle
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from snap_drag_diagnostic import DragTrial

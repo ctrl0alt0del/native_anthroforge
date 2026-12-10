@@ -40,7 +40,8 @@ def set_region(session: Any, name: str, target: str, triangles: Any, **options: 
     role, variant, region = (
         options.get(k, d) for k, d in (("role", "SCP_GEOMETRY"), ("variant", ""), ("region", ""))
     )
-    records.subject(session, target, variant)
+    if role != "GUIDE_LAYER":
+        records.subject(session, target, variant)
     surface = provider(session, target, role, variant)
     selected = validate_triangles(surface, triangles)
     _, topology = mesh_domain(surface.resource.mesh)
@@ -80,20 +81,22 @@ def inspect(session: Any, region: str) -> dict[str, Any]:
 def lineage(session: Any, target: str, variant: str) -> dict[str, Any]:
     from anthroforge.core.tissues import TissueVCP
 
-    item = records.scene(session, variant).object(target)
+    document = records.scene(session, variant)
+    if target in {row.id for row in document.guiding_surface.layers}:
+        return dict(construction="GUIDE_LAYER", sources=(), source_asset="")
+    item = document.object(target)
     if isinstance(item, TissueVCP):
         return dict(construction="TISSUE", sources=(item.source,), source_asset="")
     primitive = item.primitive
     if primitive is None:
         raise ValueError("This object has no material construction.")
-    sources = tuple(c.curve for c in primitive.curves) + tuple(p.id for p in primitive.pieces)
-    if primitive.chain:
-        sources += tuple(s.id for s in primitive.chain.segments)
-    return dict(construction=primitive.kind, sources=sources, source_asset=primitive.source)
+    return dict(construction=primitive.kind, sources=(), source_asset=primitive.source)
 
 
 def compatible(session: Any, row: SurfaceRegion, surface: Any) -> bool:
+    """Same topology and construction; a replaced source asset alone changes nothing (AF-45)."""
     current = lineage(session, row.target, row.variant)
+    current.pop("source_asset")
     return mesh_domain(surface.resource.mesh)[1] == row.topology and all(
         getattr(row, key) == value for key, value in current.items()
     )

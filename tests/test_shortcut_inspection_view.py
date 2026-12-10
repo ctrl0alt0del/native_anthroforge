@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from anthroforge.application import shortcut_effects, tissue_inspection
+from anthroforge.application import shortcut_effects
 from anthroforge.desktop.shortcut_inspection_view import badge
 from tests.test_driving_formulas import curve, driver, reference
 from tests.test_shortcut_copy import hierarchy
@@ -20,23 +20,16 @@ def select(controller, target):
     return key, panel.editor.inspection
 
 
-def test_show_effects_queries_only_on_request_and_hides_on_editor_exit(controller):
+def test_show_effects_writes_nothing_and_hides_on_editor_exit(controller):
     _, child = hierarchy(controller.session)
     _, view = select(controller, child)
-    assert tissue_inspection.status(controller.session, "shortcut")["state"] == "idle"
     before = controller.session.document
     view.showEffects(True)
     controller.session.wait(5)
     controller.shortcut_panel.synchronize()
-    assert view.value["anchors"]["state"] == "ready"
-    assert view.value["anchors"]["report"]["rows"][0]["authored_anchors"]["available"]
-    assert controller.session.document is before
+    assert view.snapshot()["colors"] and controller.session.document is before
     controller.shortcut_panel.configure(False, True, "")
-    assert not view.snapshot() and anchor_state(controller) == "idle"
-
-
-def anchor_state(controller):
-    return tissue_inspection.status(controller.session, "shortcut")["state"]
+    assert not view.snapshot()
 
 
 def test_cancel_badge_does_not_reuse_completed_result_label(controller):

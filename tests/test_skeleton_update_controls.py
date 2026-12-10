@@ -10,10 +10,11 @@ from tests.test_skeleton_update_commands import prepare
 
 
 def conflicting_source(session, bone, tmp_path):
-    key, formula = driver(session, bone, "64", path=reference(bone, ("primitive", "samples")))
+    offset = reference(bone, ("geometry_offset",), 0)
+    key, formula = driver(session, bone, "0.064*m", path=offset)
     session.wait()
     item = session.document.entity(bone)
-    changed = replace(item, primitive=replace(item.primitive, samples=96))
+    changed = replace(item, geometry_offset=(0.096, 0.0, 0.0))
     source = replace(
         session.document,
         entities=tuple(changed if e.id == bone else e for e in session.document.entities),
@@ -42,7 +43,7 @@ def test_formula_value_conflict_requires_choice(session, assembly, tmp_path):
     state = prepare(session, path, {bone: bone}, use_formula_values=[formula])
     assert state["ready"], state["findings"]
     apply(session, state)
-    assert session.document.entity(bone).primitive.samples == 64
+    assert session.document.entity(bone).geometry_offset[0] == pytest.approx(0.064)
     assert len(session.document.driving_shortcuts) == 1
 
 
@@ -53,5 +54,5 @@ def test_explicit_disabling_preserves_replacement_value(session, assembly, tmp_p
     assert state["ready"], state["findings"]
     apply(session, state)
     session.wait()
-    assert session.document.entity(bone).primitive.samples == 96
+    assert session.document.entity(bone).geometry_offset[0] == pytest.approx(0.096)
     assert not session.document.formula_index.drivers[key].formulas[0].enabled

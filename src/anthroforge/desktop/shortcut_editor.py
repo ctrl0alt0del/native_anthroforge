@@ -14,7 +14,6 @@ from anthroforge.core.units import factor
 
 from .record_model import RecordModel
 from .shortcut_inspection_view import ShortcutInspectionView
-from .shortcut_policy_editor import ShortcutPolicyEditor
 from .values import qml
 
 
@@ -24,7 +23,6 @@ class ShortcutEditor(QObject):
     def __init__(self, panel):
         super().__init__(panel)
         self.panel, self.key, self.state = panel, "", {}
-        self.policy_editor = ShortcutPolicyEditor(self)
         self.inspection = ShortcutInspectionView(self)
         self.choices = RecordModel(self, ("key", "label", "reference", "driver"), "key")
         self.rows = RecordModel(
@@ -44,10 +42,6 @@ class ShortcutEditor(QObject):
     @Property(QObject, constant=True)
     def formulas(self):
         return self.rows
-
-    @Property(QObject, constant=True)
-    def policies(self):
-        return self.policy_editor
 
     @Property(QObject, constant=True)
     def inspectionView(self):
@@ -102,7 +96,6 @@ class ShortcutEditor(QObject):
         self.rows.synchronize_records(
             self.formula_rows(value) if updated.get("kind") == "DRIVER" else []
         )
-        self.policy_editor.synchronize()
         self.inspection.synchronize()
 
     def formula_rows(self, value):

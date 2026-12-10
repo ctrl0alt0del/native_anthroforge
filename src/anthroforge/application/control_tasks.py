@@ -53,7 +53,8 @@ def request(session: "Session", control: str) -> str:
 
 
 def prepare(session: "Session", document: Document) -> Any:
-    return document
+    """The document, and the graph assets a hook following a graph control reads."""
+    return document, dict(session.assets)
 
 
 def workload(session: "Session", control: str, document: Document) -> Workload:
@@ -62,10 +63,10 @@ def workload(session: "Session", control: str, document: Document) -> Workload:
 
 
 def compute(session: "Session", control: str, payload: Any, cancel: Any) -> Any:
-    document = payload
+    document, assets = payload
     if dep.Port(control, "control") in dep.blocked(dep.graph(document)):
         raise ValueError("Cyclic or missing control dependency; last accepted frame retained.")
-    matrix = Frames(session.engine, document).world(control)
+    matrix = Frames(session.engine, document, assets).world(control)
     return document, matrix
 
 

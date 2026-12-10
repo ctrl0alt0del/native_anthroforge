@@ -17,15 +17,15 @@ def propagation(session, request):
     session.command("preferences.set", fiber_propagation=request.param)
 
 
-def test_support_policy_preserves_pins_and_filters_automatic_candidates():
+def test_support_policy_keeps_bound_surfaces_and_applies_overrides():
     parent, other, tissue = (
         SurfaceReference("p"),
         SurfaceReference("o"),
         SurfaceReference("t", "TISSUE_FINAL"),
     )
     policy = FiberSupportPolicy(included=(tissue,), excluded=(other,))
-    assert set(selected_targets((parent, other), (parent,), policy)) == {parent, tissue}
-    assert selected_targets((parent, other), (parent,), FiberSupportPolicy(False)) == (parent,)
+    assert set(selected_targets((parent,), policy)) == {parent, tissue}
+    assert selected_targets((parent,), FiberSupportPolicy(excluded=(parent,))) == (parent,)
     with pytest.raises(ValueError, match="included and excluded"):
         FiberSupportPolicy(included=(parent,), excluded=(parent,))
 

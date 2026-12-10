@@ -1,7 +1,7 @@
 from dataclasses import replace
 from types import SimpleNamespace
 
-from anthroforge.application.primitive_operations import straight_curve
+from anthroforge.application.object_operations import straight_curve
 from anthroforge.core.entities import IDENTITY
 from anthroforge.desktop import comparison_picking
 from anthroforge.native import paths

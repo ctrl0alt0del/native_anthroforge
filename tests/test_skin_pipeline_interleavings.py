@@ -7,7 +7,7 @@ import pytest
 
 from anthroforge.application import skin_stages
 from anthroforge.desktop.skin_scene import displayed
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph, graph_path
 from tests.test_skin_automatic_pipeline import final_outputs, move, pipeline_jobs
 from tests.test_skin_pipeline_repair import ready_final
 
@@ -27,7 +27,8 @@ def hold_repair(monkeypatch):
 
 
 def start_repair(session, entered, previous):
-    session.command("import", path=str(CUBE), units=1, parent=session.document.entities[0].id)
+    parent = session.document.entities[0].id
+    session.command("import", path=str(graph_path("box")), parent=parent)
     for _ in range(100):
         session.scheduler.tick()
         if entered.wait(0.05):
@@ -80,7 +81,7 @@ def test_contributor_add_and_remove_request_required_construction(session, monke
     previous = session.document.skin
     _, release = hold_repair(monkeypatch)
     release.set()
-    child = session.command("import", path=str(CUBE), units=1, parent=owner)["entity_id"]
+    child = add_graph(session, "box", parent=owner)
     session.wait()
     added = session.document.skin
     assert added.reference != previous.reference and added.update_mode == "FINAL"

@@ -7,7 +7,7 @@ from tests.test_tissue_interaction import controller as controller
 
 def test_history_obeys_geometry_and_curve_visibility(controller):
     session, view = controller.session, controller.shortcut_comparison
-    create(session, kind="BODY")
+    create(session)
     baseline(session)
     view.synchronize()
     view.setMode("Before")

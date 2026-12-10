@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from . import attachment_references
 from .guiding_surface import ROOT
 from .results import Port
 from .tissues import TissueVCP
@@ -12,6 +13,14 @@ def witnesses(item: Any) -> tuple[Any, ...]:
     if getattr(item, "engine", "") == "GEODESIC":
         hits.extend(point.guide for point in item.points)
     return tuple(hit for hit in hits if hit)
+
+
+def on_layer(item: Any, layer: str) -> bool:
+    """Whether a construction reads the layer, through a landmark or a GUIDE_LAYER reference."""
+    refs = attachment_references.references(item)
+    if any(r.role == "GUIDE_LAYER" and r.target == layer for r in refs):
+        return True
+    return any(hit.layer == layer for hit in witnesses(item))
 
 
 def identity(item: Any, default: str = ROOT) -> str:

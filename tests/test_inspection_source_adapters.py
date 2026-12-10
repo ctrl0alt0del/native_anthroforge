@@ -5,13 +5,12 @@ import json
 import numpy as np
 
 from anthroforge.application import inspection_snapshots
-from tests.conftest import CUBE
-from tests.test_mesh_replacement import assessment, mirrored_scene
+from tests.test_mesh_replacement import SAME, assessment, mirrored_scene
 from tests.test_skeleton_update_commands import prepare, replacement
 from tests.test_tissue_preview import ready
 from tests.test_tissue_retarget import assess
-from tests.test_tissue_workflow import footprint
 from tests.test_tissue_workflow import assembly as tissue_assembly
+from tests.test_tissue_workflow import footprint
 
 
 def captured(session, kind, token):
@@ -34,7 +33,7 @@ def test_inflation_captures_only_computed_rest_with_material_baseline(session):
 
 def test_replacement_captures_mirrors_with_shared_buffers(session):
     _, target = mirrored_scene(session)
-    token, _ = assessment(session, target, CUBE)
+    token, _ = assessment(session, target, SAME)
     result = captured(session, "mesh_replacement", token)
     original = next(r for r in result.layers if r.subject == target and r.side == "after")
     mirrored = next(

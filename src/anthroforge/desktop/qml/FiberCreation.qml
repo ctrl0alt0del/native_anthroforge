@@ -27,7 +27,7 @@ ColumnLayout {
     UiButton { visible: ["BEZIER","POLYLINE","ROUTED","PARAMETRIC"].includes(panel.curve.engine) && !panel.curve.bindings; objectName:"attachConstructionCurve"; property string sourceId: panel.sourceId; text:"Attach Curve"; Layout.fillWidth:true; enabled:!!panel.sourceId; hint:"Attach the existing Curve at its chosen control points"; onClicked:panel.createFiber() }
     UiSection {
         visible: ["BEZIER","POLYLINE","ROUTED","PARAMETRIC"].includes(panel.curve.engine) && !panel.curve.bindings; title:"Curve attachment points"; expanded:false
-        Label { text:panel.curve.closed ? "First point binds by default. Choose any additional anchors." : "Endpoints bind to nearest SCP surfaces. Override only where needed."; color:Theme.muted; Layout.fillWidth:true; wrapMode:Text.WordWrap }
+        Label { text:panel.curve.closed ? "First point binds by default. Choose any additional anchors." : "Endpoints bind to the nearest guide layer. Override only where needed."; color:Theme.muted; Layout.fillWidth:true; wrapMode:Text.WordWrap }
         UiCheck { id:allPoints; objectName:"fiberAllPoints"; text:"Show all points"; hint:"Add or remove optional anatomical bindings" }
         UiField { id:search; objectName:"fiberPointSearch"; placeholderText:"Find a point…"; Layout.fillWidth:true }
         ListView {

@@ -4,7 +4,7 @@ FK edits turn a control and everything downstream of it, away from the bone's FK
 plain control values like any other edit."""
 
 import ctypes as c
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -17,6 +17,18 @@ from .mesh import INT64, D, GeometryEngine, U, doubles, pointer
 CONTROL_FIELDS = ("dx", "dy", "dz", "rx", "ry", "rz", "scale", "width", "thickness")
 REST_CONTROL = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
 BYTES = c.POINTER(c.c_uint8)
+FRAME_DOUBLES = 17  # Rest point, deformed point, rotation (3 x 3 rows), width, thickness.
+
+
+class SampleFrames(NamedTuple):
+    """Graph frames per global sample: rest and deformed points, the rotation from rest to
+    deformed (applied as rotation @ vector) and the effective width and thickness factors."""
+
+    rest: NDArray[Any]
+    current: NDArray[Any]
+    rotation: NDArray[Any]
+    width: NDArray[Any]
+    thickness: NDArray[Any]
 
 
 def rest_controls(count: int) -> NDArray[Any]:
@@ -30,10 +42,23 @@ def configure(engine: GeometryEngine) -> None:
     engine.bind("af_bone_skin_axes", [U, D])
     engine.bind("af_bone_skin_deform", [U, D, c.c_int64, D])
     engine.bind("af_bone_skin_release", [U], None)
+    engine.bind("af_bone_skin_frames", [U, D, c.c_int64, D])
     engine.bind("af_bone_skin_fk_root", [U, INT64])
     engine.bind("af_bone_skin_in_loop", [U, BYTES])
     fk_arguments = [U, D, c.c_int64, c.c_int64, c.c_int64, D, D]
     engine.bind("af_bone_skin_fk_rotate", fk_arguments)
+
+
+def frames(graph: BuiltGraph, controls: Any) -> SampleFrames:
+    """The graph frames the skinning uses, per global sample, for control values."""
+    values = doubles(controls).reshape(-1, len(CONTROL_FIELDS))
+    output = np.empty((len(graph.arrays["samples"]), FRAME_DOUBLES))
+    status = graph.engine.library.af_bone_skin_frames(
+        graph.handle, pointer(values), len(values), pointer(output)
+    )
+    graph.engine.check(status)
+    rotation = output[:, 6:15].reshape(-1, 3, 3)
+    return SampleFrames(output[:, :3], output[:, 3:6], rotation, output[:, 15], output[:, 16])
 
 
 def fk_root(graph: BuiltGraph) -> int:

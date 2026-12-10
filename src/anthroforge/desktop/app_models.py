@@ -8,6 +8,11 @@ from .assembly_panel import AssemblyPanel
 from .authoring import Authoring
 from .drawing_tools import DrawingTools
 from .feedback_editor import FeedbackEditor
+from .graph_display import GraphDisplay
+from .graph_editor_panel import GraphEditorPanel
+from .graph_picker import GraphPicker
+from .graph_replacement_panel import GraphReplacementPanel
+from .hook_tools import HookTools
 from .image_tools import ImageTools
 from .input_state import InputState
 from .inspection_export import InspectionExport
@@ -23,7 +28,6 @@ from .profile_controls import ProfileControls
 from .project_library import ProjectLibrary
 from .qml_model_types import register
 from .reconstruction_compare_panel import ReconstructionComparePanel
-from .graph_editor_panel import GraphEditorPanel
 from .reconstruction_panel import ReconstructionPanel
 from .report_browser import ReportBrowser
 from .route_inspection_tools import RouteInspectionTools
@@ -160,6 +164,22 @@ class App(QObject):
     @Property(GraphEditorPanel, constant=True)
     def graphEditor(self):
         return self.controller.graph_editor
+
+    @Property(GraphDisplay, constant=True)
+    def graphDisplay(self):
+        return self.controller.graph_display
+
+    @Property(GraphPicker, constant=True)
+    def graphPicker(self):
+        return self.controller.graph_picker
+
+    @Property(HookTools, constant=True)
+    def hookTools(self):
+        return self.controller.hook_tools
+
+    @Property(GraphReplacementPanel, constant=True)
+    def graphReplacement(self):
+        return self.controller.graph_replacement
 
     @Property(VariantPanel, constant=True)
     def variantPanel(self):

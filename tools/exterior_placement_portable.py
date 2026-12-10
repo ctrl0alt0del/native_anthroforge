@@ -7,24 +7,9 @@ from zipfile import ZipFile
 from construction_portable import request
 
 
-def cavity(cwd):
-    rows = (cwd / "examples/primitives/cube.obj").read_text().splitlines()
-    vertices = [[float(v) for v in row.split()[1:]] for row in rows if row.startswith("v ")]
-    faces = [[int(v) for v in row.split()[1:]] for row in rows if row.startswith("f ")]
-    output = [
-        "v " + " ".join(str(v * scale) for v in row) for scale in (1, 0.5) for row in vertices
-    ]
-    output += [
-        "f " + " ".join(str(v + offset) for v in row[::direction])
-        for offset, direction in ((0, 1), (8, -1))
-        for row in faces
-    ]
-    (cwd / "placement-cavity.obj").write_text("\n".join(output) + "\n")
-
-
-def commands(target="placement-cavity.obj"):
+def commands(target="examples/graphs/box.afgraph"):
     return [
-        dict(id="bone", **request("import", path=target, units=1)),
+        dict(id="bone", **request("import", path=target)),
         request("wait"),
         placed_curve(),
         request("wait"),
@@ -51,9 +36,8 @@ def placed_curve():
 
 
 def exterior_placement(executable, cwd, invoke):
-    cavity(cwd)
-    for target in ("placement-cavity.obj", "examples/primitives/cube.obj"):
-        qualify_placement(executable, cwd, invoke, target)
+    # Since 0.5.2 only graph SCPs exist, so the cavity mesh case went (stage D part 3).
+    qualify_placement(executable, cwd, invoke, "examples/graphs/box.afgraph")
 
 
 def recorded_commands(target):
@@ -89,7 +73,8 @@ def verify_profile(path):
 def verify(state):
     objects = {row["kind"]: row["state"] for row in state["objects"]}
     curve, fiber, anchor = (objects[k] for k in ("curve", "fiber", "anchor"))
-    assert all(0.5 < p["position"][2] < 0.500001 for p in curve["points"])
+    # The box graph SCP's top lies within 1e-4 of z = 0.5.
+    assert all(abs(p["position"][2] - 0.5) < 1e-4 for p in curve["points"])
     records = [b["attachment"]["binding"] for b in fiber["bindings"]]
     records.append(anchor["binding"]["attachment"]["binding"])
     assert all(record and max(record[:3]) < 8 for record in records)

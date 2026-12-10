@@ -1,13 +1,15 @@
+from tests.graph_fixtures import add_graph
 from tests.test_tissue_interaction import controller as controller
 
 
 def hidden_scene(controller):
     session = controller.session
-    body = session.command("primitive.create", kind="BODY")
+    body = add_graph(session)
+    curve = session.command("curve.create", name="Guide")
     session.wait()
     session.command("workspace.update", hidden_categories=["curves"])
     controller.refresh()
-    return body, session.document.entity(body).primitive.curves[0].curve
+    return body, curve
 
 
 def test_only_selected_curve_shows_through_hidden_scene(controller):

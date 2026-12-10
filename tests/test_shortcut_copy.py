@@ -5,7 +5,6 @@ from dataclasses import asdict
 import pytest
 
 from tests.test_driving_formulas import driver, reference
-from tests.test_parametric_curves import circle_settings, create
 from tests.test_tissue_parts_workflow import branched_tissue
 
 
@@ -87,39 +86,6 @@ def test_duplicate_retains_explicit_external_virtual_input(session):
     assert session.command("property.get", reference=ref)["value"] == 3.0
 
 
-def test_parametric_consumer_independence_copies_variable_control(session):
-    source = create(session, **circle_settings())
-    body = session.command("primitive.from_curves", curves=[source], kind="BODY")
-    variable = session.document.object(source).engine_settings.variables[0].id
-    ref = reference(source, ("engine_settings", "variables", "@" + variable, "value"))
-    driver(session, source, "value*m", value=0.4, path=ref)
-    session.wait(5)
-    copied = session.command("primitive.make_independent", entity=body, curve=source)
-    session.wait(5)
-    clone = copied_driver(session, copied)
-    copied_variable = session.document.object(copied).engine_settings.variables[0].id
-    assert copied_variable != variable
-    assert clone.formulas[0].target.path[2] == "@" + copied_variable
-    copied_ref = asdict(clone.formulas[0].target)
-    assert session.command("property.get", reference=copied_ref)["value"] == 0.4
-
-
-def test_independence_retargets_existing_consumer_property_addresses(session):
-    source = create(session)
-    body = session.command("primitive.from_curves", curves=[source], kind="BODY")
-    session.command("consumer.sampling", entity=body, curve=source, samples=12)
-    ref = reference(body, ("primitive", "curves", "@" + source, "samples"))
-    session.command("shortcut.expose", reference=ref, label="Body samples")
-    key, _ = driver(session, body, "12", path=ref)
-    session.wait(5)
-    copied = session.command("primitive.make_independent", entity=body, curve=source)
-    session.wait(5)
-    updated = reference(body, ("primitive", "curves", "@" + copied, "samples"))
-    assert session.command("shortcut.inspect", reference=updated)["label"] == "Body samples"
-    current = next(d for d in session.document.driving_shortcuts if d.id == key)
-    assert asdict(current.formulas[0].target) == updated
-
-
 def controlled_tree(session, virtual):
     _, child = hierarchy(session)
     leaf = session.command("scp.empty", name="Leaf", parent=child)
@@ -161,17 +127,12 @@ def test_duplicate_excludes_outputs_outside_copied_construction(session):
     assert session.command("property.get", reference=dict(ref, target=root))["value"] == 0.25
 
 
-def test_duplicate_remaps_descendant_policy_and_preserves_control_order(session):
+def test_duplicate_preserves_control_order(session):
     _, child, ref, wrapper, key, _ = controlled_child(session)
-    leaf = session.command("scp.empty", name="Leaf", parent=child)
-    policy = dict(descendants=[dict(target=leaf, follow_rotation="DISABLED")])
-    session.command("shortcut.configure", reference=ref, policy=policy)
     session.command("shortcut.reorder", identities=[key, wrapper])
     copied = duplicate(session, child)
-    new_leaf = next(e.id for e in session.document.entities if e.parent == copied)
     clone = copied_driver(session, copied)
     control = session.command("shortcut.inspect", reference=dict(ref, target=copied))
-    assert control["policy"]["descendants"][0]["target"] == new_leaf
     assert session.document.shortcut_order == (key, wrapper, clone.id, control["id"])
 
 

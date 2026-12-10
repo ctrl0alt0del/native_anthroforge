@@ -1,12 +1,11 @@
 import json
 
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_tissue_interaction import controller as controller
 
 
 def imported(controller):
-    key = controller.session.command("import", path=str(CUBE), units=1.0)["entity_id"]
-    controller.session.wait()
+    key = add_graph(controller.session, "box")
     controller.refresh()
     controller.selection_view.select(key)
     return key
@@ -38,10 +37,9 @@ def test_panel_idle_does_not_rebuild_metadata(controller, monkeypatch):
 
 
 def control_project(session, path):
-    bone = session.command("primitive.create", kind="BODY")
-    session.wait()
-    cage = session.command("control.create", kind="LATTICE", entity=bone)
-    session.command("deformer.add", control=cage, target=dict(owner=bone))
+    bone = add_graph(session)
+    key = session.document.entity(bone).construction.keys[0].text()
+    cage = session.command("hook.create", elements=[dict(kind="GRAPH", target=bone, part=key)])
     session.wait()
     session.command("save", path=str(path), blocked_policy="wait")
     session.file_lock.close()

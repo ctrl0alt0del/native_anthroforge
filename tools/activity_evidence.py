@@ -100,7 +100,7 @@ def selected_durations(summary):
 
 def methodology():
     return dict(
-        fixture="examples/primitives/cube.obj plus Body primitive; 120 moves per gesture",
+        fixture="examples/graphs/box.afgraph plus Body primitive; 120 moves per gesture",
         sequence="Serial baseline/candidate/candidate/baseline for each unrecorded condition",
         sources="0.1.4 at 3fa664d; 0.1.5 production at a4501be; same native binaries",
         recordings="One baseline and candidate recording per condition; order alternates",

@@ -1,11 +1,11 @@
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pytest
 from PySide6.QtCore import QCoreApplication, QUrl
 from PySide6.QtQml import QQmlComponent, QQmlEngine
 
-from anthroforge.application.primitive_operations import default_primitive
+from anthroforge.application.object_operations import straight_curve
 from anthroforge.desktop.property_projection import PropertyProjection
 
 OBSERVER = b"""import QtQml
@@ -30,7 +30,7 @@ def observer(projection):
 @pytest.mark.parametrize("number", [float, np.float64, np.float32])
 def test_point_edit_updates_value_without_replacing_curve_choices(number):
     app = QCoreApplication.instance() or QCoreApplication([])
-    curve = default_primitive("BODY", "CAPSULE").curves[0]
+    curve = straight_curve()
     projection = PropertyProjection()
     projection.synchronize(dict(curves=(curve,)))
     engine, component, value = observer(projection)
@@ -56,9 +56,17 @@ def test_reordering_and_removing_records_preserves_retained_identity():
     assert app
 
 
-def test_unidentified_typed_value_records_reach_qml_as_owned_values():
-    from anthroforge.core.segment_chain import Segment, SegmentChain
+@dataclass(frozen=True)
+class Segment:
+    length: float
 
+
+@dataclass(frozen=True)
+class SegmentChain:
+    segments: tuple[Segment, ...]
+
+
+def test_unidentified_typed_value_records_reach_qml_as_owned_values():
     app = QCoreApplication.instance() or QCoreApplication([])
     projection = PropertyProjection()
     projection.synchronize(dict(chain=SegmentChain((Segment(length=0.7),))))

@@ -28,9 +28,9 @@ def invoke(executable, cwd, name, commands, runtime="", project=""):
 
 
 def source(executable):
-    cube = str(executable.parent / "examples/primitives/cube.obj")
+    cube = str(executable.parent / "examples/graphs/box.afgraph")
     return [
-        request("import", "bone", path=cube, units=1),
+        request("import", "bone", path=cube),
         request("wait"),
         request("skin.inspect", "field"),
         request("skin.configure", section="draft_settings", values=dict(backend="AVBD")),

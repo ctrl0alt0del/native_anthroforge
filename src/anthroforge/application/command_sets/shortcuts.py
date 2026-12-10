@@ -16,7 +16,6 @@ COMMANDS = (
     edit("driver.formula.remove", driving_operations.remove_formula),
     edit("property.set", property_operations.set_value),
     edit("shortcut.expose", shortcut_operations.expose),
-    edit("shortcut.configure", shortcut_operations.configure),
     edit("shortcut.set", shortcut_operations.set_value),
     edit("shortcut.reorder", shortcut_operations.reorder),
     direct("driver.inspect", lambda session, **a: driving_operations.inspect(session, **a)),

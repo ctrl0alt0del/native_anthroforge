@@ -70,7 +70,8 @@ def draft(session: Any, item: Any) -> dict[str, Any]:
 
 def auto_dimensions(session: Any, item: Any) -> dict[str, Any]:
     try:
-        radius = skin_limb_geometry.dimensions(session.engine, item, session.resources.meshes)
+        meshes = session.resources.meshes
+        radius = skin_limb_geometry.dimensions(session.engine, session.document, item, meshes)
         return dict(auto_rest=radius, auto_boundary=0.75 * radius)
     except (ValueError, KeyError) as error:
         return dict(radius_reason=str(error))

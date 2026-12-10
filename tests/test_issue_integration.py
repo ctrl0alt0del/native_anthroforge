@@ -7,6 +7,7 @@ import pytest
 
 from anthroforge.application.issues.providers import Provider
 from anthroforge.core.issues import Issue
+from tests.graph_fixtures import bend
 from tests.test_construction_contracts import create, hook
 
 
@@ -25,11 +26,11 @@ def test_clean_check_does_not_change_document_or_checkpoint(session):
 def test_cycle_is_reported_then_cleared_without_losing_accepted_geometry(session):
     entity = create(session)
     control = hook(session, entity)
-    asset = session.document.entity(entity).asset
+    asset = session.document.entity(entity).result.asset
     session.command("control.follow", control=control, entity=control)
     session.wait(5)
     assert records(session, code="DEPENDENCY_BLOCKED")
-    assert session.document.entity(entity).asset == asset
+    assert session.document.entity(entity).result.asset == asset
     session.command("control.follow", control=control, entity=entity)
     session.wait(5)
     assert not records(session, code="DEPENDENCY_BLOCKED")
@@ -38,7 +39,7 @@ def test_cycle_is_reported_then_cleared_without_losing_accepted_geometry(session
 def test_manual_pending_has_explicit_verified_recalculate(session):
     entity = create(session)
     session.command("update_mode", mode="MANUAL")
-    session.command("primitive.update", entity=entity, samples=40)
+    bend(session, entity)
     session.wait(5)
     row = records(session, code="OUTPUT_PENDING")[0]
     session.command("issues.fix", identity=row["id"], name="evaluate")
@@ -51,7 +52,7 @@ def test_manual_pending_has_explicit_verified_recalculate(session):
 def test_readonly_workspace_and_edit_transaction_prohibit_repairs(session):
     entity = create(session)
     session.command("update_mode", mode="MANUAL")
-    session.command("primitive.update", entity=entity, samples=40)
+    bend(session, entity)
     session.wait(5)
     row = records(session, code="OUTPUT_PENDING")[0]
     session.begin()

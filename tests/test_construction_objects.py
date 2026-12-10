@@ -158,14 +158,17 @@ def test_construction_changes_are_incremental_and_distinct_from_anatomy():
     assert not delta.entities and not delta.controls
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, max(storage.READ_VERSIONS) + 1])
-def test_other_project_schemas_rejected_before_loading_assets(tmp_path, session, version):
+@pytest.mark.parametrize(
+    ("version", "message"),
+    [(1, "0.5.1"), (15, "0.5.1"), (storage.VERSION + 1, "Unsupported"), ("16", "Unsupported")],
+)
+def test_other_project_schemas_rejected_before_loading_assets(tmp_path, session, version, message):
     path = tmp_path / "unsupported.anthroforge"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr(
             "manifest.json", json.dumps({"format": storage.FORMAT, "version": version})
         )
-    with pytest.raises(ValueError, match="Unsupported AnthroForge project"):
+    with pytest.raises(ValueError, match=message):
         storage.read_package(path, session.engine)
 
 

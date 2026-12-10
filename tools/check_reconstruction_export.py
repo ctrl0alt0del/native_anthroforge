@@ -41,7 +41,7 @@ def run():
 
 
 def fixture(session):
-    key = session.command("import", path="examples/primitives/cube.obj", units=0.1)["entity_id"]
+    key = session.command("import", path="examples/graphs/small_box.afgraph")["entity_id"]
     session.wait()
     return key
 

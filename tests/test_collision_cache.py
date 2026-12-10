@@ -12,7 +12,7 @@ from anthroforge.native.mesh import NativeCancellation, doubles
 
 
 def fixture(session, assembly):
-    mesh = session.assets[session.document.entity(assembly[0]).asset].mesh
+    mesh = session.assets[session.document.entity(assembly[0]).result.asset].mesh
     curve = Curve(
         tuple(CurvePoint(position=(x, 0, 0)) for x in (-2, 2)), engine_settings=PolylineSettings()
     )

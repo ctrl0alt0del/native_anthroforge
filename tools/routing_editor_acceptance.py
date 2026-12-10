@@ -21,7 +21,7 @@ def settle(controller):
 
 
 def setup(controller):
-    controller.run("import", dict(path="examples/primitives/cube.obj", units=0.3))
+    controller.run("import", dict(path="examples/graphs/small_box.afgraph"))
     settle(controller)
     curve = controller.run(
         "curve.create",

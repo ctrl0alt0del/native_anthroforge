@@ -41,7 +41,7 @@ struct Capture {
     std::shared_ptr<Mesh> child,parent,query_mesh;
     M4 child_world,parent_world,child_geometry,parent_geometry;
     std::shared_ptr<Surface> surface,query_surface;
-    int parent_mode,child_mode,locked,flow,index=-1;
+    int parent_mode,child_mode,locked,index=-1;
     V3 anchor=V3::Zero(); Hit hit;
     double* output;
 };
@@ -103,28 +103,13 @@ static M3 initial_basis(const Capture& capture) {
     const V3 c=capture.surface->vertices.row(tri[2]);
     return basis(b-a,(b-a).cross(c-a));
 }
-static M3 capture_flow(Capture& capture,const M3& stable) {
-    if(!capture.flow||!capture.surface) return stable;
-    const V3 normal=stable.col(2), axis=rotation(capture.parent_world).col(0);
-    V3 tangent=axis-normal*normal.dot(axis);
-    tangent=tangent.norm()>1e-6?V3(tangent.normalized()):V3(stable.col(0));
-    const double size=(capture.surface->vertices.colwise().maxCoeff()-capture.surface->vertices.colwise().minCoeff()).maxCoeff();
-    for(double factor:{0.02,0.05,0.1}) {
-        const Hit probe=capture_nearest(capture,capture.hit.point+tangent*size*factor);
-        if((probe.point-capture.hit.point).norm()<=1e-6) continue;
-        store_hit(capture.output+6,*capture.parent,probe);
-        V3 delta=probe.point-capture.hit.point; delta-=normal*delta.dot(normal);
-        return basis(delta,normal);
-    }
-    return stable;
-}
 static void write_capture(Capture& capture) {
     std::fill(capture.output,capture.output+28,0.);
     std::fill(capture.output,capture.output+3,-1.); std::fill(capture.output+6,capture.output+9,-1.);
     const M3 stable=initial_basis(capture);
     const V3 hint=rotation(capture.parent_world).transpose()*stable.col(0);
     if(capture.surface) store_hit(capture.output,*capture.parent,capture.hit);
-    const M3 frame=capture_flow(capture,stable), child_rotation=rotation(capture.child_world);
+    const M3& frame=stable; const M3 child_rotation=rotation(capture.child_world);
     store_vector(capture.output+12,hint);
     store_vector(capture.output+15,frame.transpose()*(capture.anchor-capture.hit.point));
     store_vector(capture.output+18,point(capture.child_world.inverse(),capture.anchor));
@@ -140,118 +125,25 @@ static void initialize_surface(Capture& capture) {
     capture.query_surface=capture.query_mesh==capture.parent?capture.surface:
         std::make_shared<Surface>(*capture.query_mesh,capture.parent_geometry);
 }
-static AfAttachmentScpOp operation(const double* binding,const M4& child,int mode,int follows,int flow) {
-    AfAttachmentScpOp op{}; op.parent=0; op.child=1; op.surface=mode?0:-1;
-    op.follow=follows; op.mode=flow;
-    for(int i=0;i<3;++i) { op.tri[i]=int64_t(binding[i]); op.flow_tri[i]=int64_t(binding[6+i]); }
-    std::copy(binding+3,binding+6,op.weights); std::copy(binding+9,binding+12,op.flow_weights);
-    std::copy(binding+12,binding+15,op.hint); std::copy(binding+15,binding+18,op.offset);
-    std::copy(binding+18,binding+21,op.origin); std::copy(binding+21,binding+24,op.child_tangent);
-    std::copy(binding+24,binding+27,op.child_normal);
-    const V3 scale=scales(child); std::copy(scale.data(),scale.data()+3,op.scale);
-    return op;
-}
 static AfAttachmentSurface parent_surface(const std::shared_ptr<Mesh>& mesh,const double* offset) {
     AfAttachmentSurface surface{}; surface.owner=0; surface.vertex_count=mesh?int(mesh->vertices.rows()):0;
     const M4 identity=M4::Identity(); std::copy(identity.data(),identity.data()+16,surface.relative);
     surface.relative[3]=offset[0]; surface.relative[7]=offset[1]; surface.relative[11]=offset[2];
     surface.rotation[0]=surface.rotation[4]=surface.rotation[8]=1.; return surface;
 }
-static bool apply_one(const Mesh* parent,const AfAttachmentSurface& surface,const AfAttachmentScpOp& op,
-                       const M4& parent_world,double* child_world) {
-    double matrices[32], rotations[18]; const int status[2]{0,0};
-    std::copy(parent_world.data(),parent_world.data()+16,matrices);
-    std::copy(child_world,child_world+16,matrices+16);
-    Eigen::Map<Eigen::Matrix<double,3,3,Eigen::RowMajor>> rp(rotations),rc(rotations+9);
-    rp=rotation(parent_world); rc=rotation(Eigen::Map<const M4>(child_world));
-    const bool ok=af_run_scp(op,&surface,parent?parent->vertices.data():nullptr,matrices,rotations,status);
-    if(ok) std::copy(matrices+16,matrices+32,child_world);
-    return ok;
-}
-static M4 retained_frame(uint64_t reference,uint64_t current,const M4& world,const double* record,bool flow,uint64_t cancel) {
-    double input[28]; std::copy_n(record,28,input); std::fill_n(input+15,3,0.0); M4 frame;
-    if(af_material_binding_frames(reference,current,world.data(),1,input,frame.data(),cancel)) throw std::runtime_error(af_last_error());
-    if(flow&&record[6]>=0) {
-        std::copy_n(record+6,6,input); M4 secondary;
-        if(af_material_binding_frames(reference,current,world.data(),1,input,secondary.data(),cancel)) throw std::runtime_error(af_last_error());
-        const V3 normal=frame.block<3,1>(0,2),delta=secondary.block<3,1>(0,3)-frame.block<3,1>(0,3);
-        const V3 tangent=delta-normal*delta.dot(normal);
-        if(tangent.norm()>1e-12) frame.block<3,3>(0,0)=basis(tangent,normal);
-    }
-    return frame;
-}
-static bool apply_retained(uint64_t reference,uint64_t current,const AfAttachmentScpOp& original,
-                           const M4& parent,const double* offset,const double* record,double* child,uint64_t cancel) {
-    try {
-        const M4 world=geometry_matrix(parent.data(),offset);
-        const M4 frame=retained_frame(reference,current,world,record,original.mode!=0,cancel);
-        auto op=original; op.surface=-1;
-        return apply_one(nullptr,AfAttachmentSurface{},op,frame,child);
-    } catch(const std::exception&) { check_cancel(cancel); return false; }
-}
-static bool propagate_one(uint64_t current,uint64_t reference,const double* binding,int mode,int follow,int flow,
-                          const double* parent,const double* offset,double* child,uint64_t cancel) {
-    const auto mesh=current?af::mesh(current):nullptr;
-    if(mode&&!mesh) return false;
-    const auto op=operation(binding,Eigen::Map<const M4>(child),mode,follow,flow);
-    const M4 frame=Eigen::Map<const M4>(parent);
-    if(mode&&reference&&(mesh->triangle_material.source_count||af::mesh(reference)->triangle_material.source_count))
-        return apply_retained(reference,current,op,frame,offset,binding,child,cancel);
-    return apply_one(mesh.get(),parent_surface(mesh,offset),op,frame,child);
-}
-static V3 anchor_target(uint64_t current,uint64_t reference,const double* world,const double* offset,const double* record) {
-    const M4 parent=Eigen::Map<const M4>(world);
-    if(record[0]<0) return parent.block<3,1>(0,3);
-    const auto mesh=af::mesh(current);
-    if(reference&&(mesh->triangle_material.source_count||af::mesh(reference)->triangle_material.source_count))
-        return retained_frame(reference,current,geometry_matrix(world,offset),record,false,0).block<3,1>(0,3);
-    return point(parent,binding_point(*mesh,record)+V3(offset));
-}
 }
 int af_capture(uint64_t child,uint64_t parent,const double* cw,const double* pw,const double* co,
-               const double* po,int parent_mode,int child_mode,int locked,int flow,double* binding) {
+               const double* po,int parent_mode,int child_mode,int locked,double* binding) {
     try {
         af::Capture capture;
         capture.child=child?af::mesh(child):nullptr; capture.parent=parent?af::mesh(parent):nullptr;
         capture.child_world=Eigen::Map<const af::M4>(cw); capture.parent_world=Eigen::Map<const af::M4>(pw);
         capture.child_geometry=af::geometry_matrix(cw,co); capture.parent_geometry=af::geometry_matrix(pw,po);
         capture.parent_mode=parent_mode; capture.child_mode=child_mode; capture.locked=locked;
-        capture.flow=flow; capture.output=binding;
+        capture.output=binding;
         af::initialize_surface(capture); af::select_anchor(capture); af::write_capture(capture); return 0;
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
 }
-int af_anchor_points(uint64_t parent,const double* cw,const double* pw,const double* po,
-                     const double* binding,double* output,uint64_t reference) {
-    try {
-        const af::V3 target=af::anchor_target(parent,reference,pw,po,binding);
-        af::store_vector(output,af::point(Eigen::Map<const af::M4>(cw),Eigen::Map<const af::V3>(binding+18)));
-        af::store_vector(output+3,target);
-        return 0;
-    } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
-}
-static af::M4 propagation_parent(const double* matrices,int parent,const double* reflections,int child) {
-    const af::M4 world=Eigen::Map<const af::M4>(matrices+16*parent);
-    return reflections?af::M4(Eigen::Map<const af::M4>(reflections+16*child)*world):world;
-}
-int af_propagate_spatial(int count,const uint64_t* meshes,const int* parents,double* matrices,const double* offsets,
-    const double* bindings,const int* modes,const int* follows,const int* flows,const int* active,int* status,uint64_t cancel,const uint64_t* references,const double* reflections) {
-    try {
-        for(int i=0;i<count;++i) {
-            af::check_cancel(cancel); const int p=parents[i];
-            if(p<0||!active[i]) continue;
-            if(p>=i||status[p]) { status[i]=1; continue; }
-            const auto frame=propagation_parent(matrices,p,reflections,i);
-            status[i]=!af::propagate_one(meshes[p],references?references[i]:0,bindings+28*i,modes[i],follows[i],flows[i],
-                frame.data(),offsets+3*p,matrices+16*i,cancel);
-        }
-        return 0;
-    } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
-}
-int af_propagate(int count,const uint64_t* meshes,const int* parents,double* matrices,const double* offsets,
-    const double* bindings,const int* modes,const int* follows,const int* flows,const int* active,int* status,uint64_t cancel,const uint64_t* references) {
-    return af_propagate_spatial(count,meshes,parents,matrices,offsets,bindings,modes,follows,flows,active,status,cancel,references,nullptr);
-}
-
 namespace af {
 static Capture point_surface(uint64_t handle,const double* frame,bool prepare) {
     Capture value;
@@ -259,7 +151,7 @@ static Capture point_surface(uint64_t handle,const double* frame,bool prepare) {
     if(!value.parent_world.allFinite()||!value.parent_world.fullPivLu().isInvertible())
         throw std::runtime_error("Invalid anatomical surface transform.");
     value.parent_geometry=value.parent_world; value.parent_mode=1; value.child_mode=2;
-    value.child_world=M4::Identity(); value.flow=0; value.locked=-1;
+    value.child_world=M4::Identity(); value.locked=-1;
     if(prepare) initialize_surface(value);
     else value.parent=query::original(value.parent);
     return value;

@@ -57,7 +57,7 @@ def test_imported_members_are_read_only_and_keep_native_owner(session, assembly)
     )
     assert not value.buffers[0].world.flags.writeable
     assert all(not row["position_editable"] for row in result["components"])
-    assert result["topology_locks"]
+    assert not result["topology_locks"]  # Children follow by joint (0.5.2).
 
 
 def test_manual_fiber_query_retains_accepted_revision_and_pending_parents(session):

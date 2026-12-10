@@ -78,18 +78,6 @@ class CurveInteraction(QObject):
             return self.query.closest(origin, direction)
         return {}
 
-    @Slot(str, str, int, float, result=bool)
-    def splitBody(self, entity, curve, segment, parameter):
-        controller = self.editor.controller
-        if entity != controller.selection or controller.selection_view.selectedData.get("readonly"):
-            return False
-        args = dict(entity=entity, curve=curve, segment=segment, parameter=parameter)
-        result = controller.run("scp.split_at", args)
-        if result:
-            self.editor.setEditing(False)
-            controller.selection_view.select(result["controls"][0])
-        return bool(result)
-
     @Slot(result=bool)
     def insert(self):
         if not self.preview or self.context != authoring_state.cache_key(self.editor):
@@ -253,11 +241,4 @@ def make_query(session, entity, curves):
 
 def insert_point(controller, preview):
     args = {key: preview[key] for key in ("curve", "segment", "parameter")}
-    operation = (
-        "curve.subdivide"
-        if controller.selection_view.selectedData.get("is_construction")
-        else "curve.split"
-    )
-    if operation == "curve.split":
-        args["entity"] = controller.selection
-    return controller.session.command(operation, **args)
+    return controller.session.command("curve.subdivide", **args)

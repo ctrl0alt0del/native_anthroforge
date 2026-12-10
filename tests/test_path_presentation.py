@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from anthroforge.application.primitive_operations import straight_curve
+from anthroforge.application.object_operations import straight_curve
 from anthroforge.core.construction import CurvePoint
 from anthroforge.core.curve_engines import decode
 from anthroforge.core.entities import IDENTITY

@@ -7,7 +7,6 @@ from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.guide_landmarks import physical_contributors
 from anthroforge.core.mirroring import MirrorInstance, parse
-from anthroforge.core.points import AttachedPoint
 from anthroforge.core.skin_sources import Source
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
@@ -56,10 +55,19 @@ def targets(
     document: Any, owner: str, rule: str, warnings: set[str]
 ) -> tuple[tuple[str, str], ...]:
     item = document.object(owner)
-    if not isinstance(item, (AttachedCurve, AttachedPoint)):
+    if not isinstance(item, AttachedCurve):
         return tuple((key, rule) for key in construction(item)) + guided_targets(document, item, rule)
+    return guided_targets(document, item, rule) + bound_targets(document, item, rule, warnings)
+
+
+def bound_targets(
+    document: Any, item: AttachedCurve, rule: str, warnings: set[str]
+) -> tuple[tuple[str, str], ...]:
+    """Bindings on objects; those on a guide layer own through their landmarks' bones."""
     result = []
     for key, ref in mirror_bindings.references(item):
+        if ref.role == "GUIDE_LAYER":
+            continue
         try:
             mapped = mapped_reference(document, item, rule, key, ref)
             result.append((mapped.target, mapped.instance))

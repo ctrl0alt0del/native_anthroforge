@@ -102,7 +102,7 @@ class Resources:
             if self.observing:
                 self.groups.remember(job, value)
 
-    def cache(self, action, cache="body_base", **metadata):
+    def cache(self, action, cache, **metadata):
         self.profiler.event(
             "cache", action, cache=cache, job=getattr(self.local, "job", ""), **metadata
         )

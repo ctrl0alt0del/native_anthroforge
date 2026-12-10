@@ -80,7 +80,7 @@ def test_failed_capture_does_not_discard_previous_baseline(session):
 
 def test_geometry_queries_accept_controls_without_surface_results(session):
     hook = session.command("control.create")
-    cage = session.command("control.create", kind="LATTICE")
+    cage = session.command("control.create", name="Second")
     baseline(session)
     result = session.command("shortcut.comparison.inspect", wait=True)
     assert result["state"] == "succeeded", result["error"]

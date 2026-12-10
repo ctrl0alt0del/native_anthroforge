@@ -1,45 +1,9 @@
-"""Shortcut field transport, controlling-driver navigation and scoped policy editing."""
+"""Shortcut field transport and controlling-driver navigation."""
 
 import pytest
 
 from tests.test_driving_formulas import curve, driver, reference
-from tests.test_shortcut_copy import hierarchy
 from tests.test_tissue_interaction import controller as controller
-
-
-def policy_editor(controller):
-    root, child = hierarchy(controller.session)
-    ref = reference(root, ("transform", "rotation"), 2)
-    key = controller.session.command("shortcut.expose", reference=ref)
-    panel = controller.shortcut_panel
-    panel.configure(True, True, "")
-    panel.editor.select(key)
-    return panel.editor.policy_editor, root, child, ref
-
-
-def test_policy_editor_search_and_configuration_do_not_move_anatomy(controller):
-    editor, root, child, ref = policy_editor(controller)
-    before = controller.session.document.entities
-    assert editor.ownerName == "Root"
-    editor.filter("child")
-    assert [row["target"] for row in editor.rows.rows] == [child]
-    editor.override(child, "follow_rotation", "DISABLED")
-    state = controller.session.command("shortcut.inspect", reference=ref)
-    assert state["policy"]["descendants"][0]["follow_rotation"] == "DISABLED"
-    assert controller.session.document.entities == before
-    editor.override(child, "follow_rotation", "KEEP")
-    assert (
-        controller.session.command("shortcut.inspect", reference=ref)["policy"]["descendants"] == ()
-    )
-
-
-def test_policy_editor_rejects_override_outside_owner_descendants(controller):
-    editor, root, _, ref = policy_editor(controller)
-    editor.override(root, "follow_rotation", "DISABLED")
-    assert (
-        controller.session.command("shortcut.inspect", reference=ref)["policy"]["descendants"] == ()
-    )
-    assert "descendants" in controller.message
 
 
 @pytest.mark.parametrize("kind", ["PROPERTY", "DRIVER"])
@@ -97,10 +61,10 @@ def test_target_picker_matches_display_label_and_keeps_axis_identity(controller)
     session, editor = controller.session, controller.shortcut_panel.editor
     key, scale_x = upper_ribs(session)
     editor.discover("UPPER RIBS / Transform scale · X", "TARGET")
-    row, = editor.targets.rows
+    (row,) = editor.targets.rows
     assert row["reference"] == scale_x
     editor.discover("Upper ribs Scale Y", "TARGET")
-    row, = editor.targets.rows
+    (row,) = editor.targets.rows
     assert row["reference"] == reference(key, ("transform", "scale"), 1)
 
 

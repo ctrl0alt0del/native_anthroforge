@@ -7,21 +7,17 @@ import numpy as np
 import pytest
 
 from anthroforge.application.resources import referenced
-from tests.test_tissue_anchor_material import bound_to_second_side
+from tests.test_tissue_fiber_material import second_side
 from tests.test_tissue_routing import radial
 from tests.test_tissue_workflow import roundtrip
 
 
 def region_scene(session):
+    """A tissue whose goal region targets the root guide layer (spec 8: never an SCP)."""
     bone, tissue = radial(session)
-    other = session.command("import", path="examples/primitives/cube.obj", units=1.0, parent=bone)[
-        "entity_id"
-    ]
-    session.wait()
-    session.command("scp.transform", entity=other, values=[2, 0, 0, 0, 0, 0, 1, 1, 1])
     region = session.command("tissue.constraint.add", target=tissue, mask="ALL")
     session.wait()
-    return tissue, region, other
+    return tissue, region, "root"
 
 
 def bind_region(session, tissue, region, parent, role=""):
@@ -55,20 +51,32 @@ def assert_small_support_change(before, after):
     assert np.linalg.norm(rest - old_rest, axis=1).max() < 0.01
 
 
-def test_scp_target_motion_preserves_material_direction_and_binding(session, tmp_path):
-    tissue, region, parent = region_scene(session)
-    source = session.document.object(session.document.object(tissue).source)
-    opening, cursor = positions(session, tissue), session.history.cursor
-    binding = bind_region(session, tissue, region, parent)
-    assert session.history.cursor == cursor + 1
-    before = material_frame_and_rest(session, tissue)
-    np.testing.assert_allclose(positions(session, tissue), opening, atol=1e-10)
-    session.command("scp.transform", entity=parent, values=[2.2, 0, 0, 0, 0, 0, 1, 1, 1])
+def test_goal_refuses_an_scp_target(session):
+    tissue, region, _ = region_scene(session)
+    bone, before = session.document.entities[0].id, session.document
+    with pytest.raises(ValueError, match="SCP surfaces are read-only"):
+        session.command("tissue.constraint.bind", target=tissue, constraint=region, parent=bone)
+    assert session.document == before
+
+
+def test_goal_follows_a_remeshed_guide_layer(session, monkeypatch):
+    from tests.test_guide_bindings import coarse
+    from tests.test_skin_jobs import mock_builder
+
+    tissue, region, layer = region_scene(session)
+    binding, opening = bind_region(session, tissue, region, layer), positions(session, tissue)
+    assert (binding.reference.target, binding.reference.role) == (layer, "GUIDE_LAYER")
+    mock_builder(monkeypatch, coarse)
+    session.command("guide.layer.build", layer=layer)
     session.wait()
-    np.testing.assert_allclose(positions(session, tissue), opening + [0.2, 0, 0], atol=1e-10)
-    assert_small_support_change(before, material_frame_and_rest(session, tissue))
-    assert session.document.object(source.id) == source
-    saved_binding(session, tissue, binding, tmp_path)
+    stage = session.document.guiding_surface.layers[0].stage
+    old, new = (session.assets[k].mesh.counts for k in (binding.material_asset, stage.asset))
+    assert old != new and binding in session.document.object(tissue).constraints
+    np.testing.assert_allclose(positions(session, tissue), opening, atol=0.05)
+
+
+def landmark(anchor):
+    return anchor.id, anchor.guide.corners, anchor.guide.weights, anchor.guide.position
 
 
 def saved_binding(session, tissue, binding, location):
@@ -148,30 +156,6 @@ def test_incompatible_rest_domain_fails_without_implicit_rebind(session):
     assert rebound.topology != binding.topology and rebound.binding_asset != binding.binding_asset
 
 
-def test_target_region_cannot_move_exact_structural_backing(session):
-    from tests.test_tissue_relaxation import shell
-
-    tissue = shell(session)
-    parent = other_cube(session)
-    session.wait()
-    region = session.command("tissue.constraint.add", target=tissue, mask="BACKING")
-    session.wait()
-    bind_region(session, tissue, region, parent)
-    before = session.document.object(tissue).intrinsic_result.asset
-    session.command("scp.transform", entity=parent, values=[0.2, 0, 0, 0, 0, 0, 1, 1, 1])
-    session.wait()
-    result = session.document.object(tissue).intrinsic_result
-    assert result.status == "failed" and "Contradictory" in result.error
-    assert result.asset == before
-
-
-def other_cube(session):
-    root = session.document.entities[0].id
-    return session.command("import", path="examples/primitives/cube.obj", units=1.0, parent=root)[
-        "entity_id"
-    ]
-
-
 def held_capture(monkeypatch):
     from anthroforge.application import tissue_region_goals
 
@@ -205,8 +189,10 @@ def test_undo_cancels_capture_and_redo_restarts_one_authored_binding(session, mo
 
 
 def test_constraint_target_material_survives_tissue_compaction(session):
-    parent, anchor = bound_to_second_side(session)
-    tissue = session.command("tissue.create", source=anchor.id, preset="CUSTOM")
+    parent, position = second_side(session)
+    point = session.command("construction.point.create", position=position.tolist(), guided=True)
+    source = session.command("anchor.create", source=point)["object_id"]
+    tissue = session.command("tissue.create", source=source, preset="CUSTOM")
     session.wait()
     region = session.command("tissue.constraint.add", target=tissue, mask="ALL")
     session.wait()
@@ -219,11 +205,10 @@ def test_constraint_target_material_survives_tissue_compaction(session):
 
 
 def captured_normals(session, binding, target):
-    from anthroforge.native.scene import entity_frame
 
     records = session.resources.bindings[binding.binding_asset].records
     local = session.assets[binding.material_asset].mesh.array(0)[records[:, :3].astype(int)]
-    frame = np.array(entity_frame(session.engine, session.document.entity(target))).reshape(4, 4)
+    frame = np.eye(4)  # A guide layer's surface is in world space.
     corners = local @ frame[:3, :3].T
     normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
     return normals / np.linalg.norm(normals, axis=1, keepdims=True)
@@ -231,8 +216,6 @@ def captured_normals(session, binding, target):
 
 def test_target_offset_uses_captured_surface_normal(session):
     tissue, region, parent = region_scene(session)
-    session.command("scp.transform", entity=parent, values=[2, 0, 2, 0, 0, 0, 1, 1, 1])
-    session.wait()
     binding = bind_region(session, tissue, region, parent)
     before = positions(session, tissue)
     session.command(
@@ -242,40 +225,6 @@ def test_target_offset_uses_captured_surface_normal(session):
     delta = positions(session, tissue) - before
     np.testing.assert_allclose(np.linalg.norm(delta, axis=1), 0.1, atol=1e-10)
     np.testing.assert_allclose(delta, 0.1 * captured_normals(session, binding, parent), atol=1e-10)
-
-
-def capture_across_parent_edit(session, monkeypatch):
-    tissue, region, parent = region_scene(session)
-    before = positions(session, tissue)
-    _, release = held_capture(monkeypatch)
-    session.command("tissue.constraint.bind", target=tissue, constraint=region, parent=parent)
-    origin = session.history.cursor
-    try:
-        session.command("scp.transform", entity=parent, values=[2.2, 0, 0, 0, 0, 0, 1, 1, 1])
-    finally:
-        release.set()
-    session.wait()
-    return tissue, parent, origin, before
-
-
-def test_historical_binding_captures_its_own_parent_pose(session, monkeypatch):
-    tissue, parent, origin, before = capture_across_parent_edit(session, monkeypatch)
-    old = session.history.entries[origin].document.object(tissue)
-    assert old.constraints[0].reference is None
-    session.navigate(-1)
-    session.wait()
-    assert session.document.object(tissue).constraints[0].reference.target == parent
-    np.testing.assert_allclose(positions(session, tissue), before, atol=1e-10)
-    session.navigate(1)
-    session.wait()
-    np.testing.assert_allclose(positions(session, tissue), before, atol=1e-10)
-    verify_future_capture(session, tissue, parent, before)
-
-
-def verify_future_capture(session, tissue, parent, before):
-    session.command("scp.transform", entity=parent, values=[2.3, 0, 0, 0, 0, 0, 1, 1, 1])
-    session.wait()
-    np.testing.assert_allclose(positions(session, tissue), before + [0.1, 0, 0], atol=1e-10)
 
 
 def test_region_binding_memory_has_document_and_history_owners(session, tmp_path):

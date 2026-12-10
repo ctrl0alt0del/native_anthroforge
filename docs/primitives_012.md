@@ -1,5 +1,9 @@
 # AnthroForge 0.1.2: primitives and deformers
 
+> **Superseded for SCPs by [0.5.2](specification_052.md).** Curve-built SCP primitives,
+> SCP deformers and SCP surface attachment were removed in 0.5.2; every SCP with geometry is
+> a graph SCP.
+
 Historical release contract. For current development, the
 [0.2.0 specification](specification_020.md) supersedes embedded curve ownership,
 direct anatomical attachments on controls and older-schema compatibility. Primitives

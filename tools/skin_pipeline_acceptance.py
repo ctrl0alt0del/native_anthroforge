@@ -39,7 +39,7 @@ def configure(controller, section, **values):
 def setup(controller, window):
     assert controller.session.document.skin.draft_settings.backend == "AVBD"
     result = controller.run(
-        "import", dict(path=str(Path("examples/primitives/cube.obj").resolve()), units=1)
+        "import", dict(path=str(Path("examples/graphs/box.afgraph").resolve()))
     )
     settle(controller)
     skin = controller.session.document.skin

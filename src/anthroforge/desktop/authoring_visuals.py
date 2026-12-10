@@ -29,9 +29,7 @@ def layers(editor):
 
 
 def link_category(editor):
-    owner = editor.controller
-    control = owner.session.document.index.controls.get(owner.selection)
-    return "cages" if control and control.kind == "LATTICE" else "handles"
+    return "handles"
 
 
 def highlights(editor):

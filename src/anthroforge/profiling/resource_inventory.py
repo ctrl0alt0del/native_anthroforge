@@ -178,7 +178,7 @@ def preview_owners(session, output):
 
 
 def replacement_owners(session, output):
-    for name in ("mesh_replacement", "tissue_retarget"):
+    for name in ("mesh_replacement", "tissue_retarget", "graph_replacement"):
         candidate = getattr(session, name).asset
         if candidate:
             output["replacement_preview"].update(owned_resources(candidate.resources))

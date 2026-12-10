@@ -5,7 +5,7 @@ from dataclasses import replace
 from anthroforge.core.entities import SCP
 from anthroforge.core.results import Port
 
-GEOMETRY_FIELDS = ("primitive", "deformers", "thickness")
+GEOMETRY_FIELDS = ("primitive", "construction")
 POSE_FIELDS = ("matrix", "geometry_offset", "parent", "attachment")
 
 

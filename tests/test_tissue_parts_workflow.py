@@ -2,16 +2,14 @@
 
 import numpy as np
 
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_junction_workflow import reference
-from tests.test_tissue_workflow import geodesic
 from tests.test_tissue_workflow import assembly as ordinary
-from tests.test_tissue_workflow import mesh, roundtrip
+from tests.test_tissue_workflow import geodesic, mesh, roundtrip
 
 
 def attached_curves(session):
-    session.command("import", path=str(CUBE), units=1.0)
-    session.wait()
+    add_graph(session, "box")
     keys = [geodesic(session, row) for row in branch_rails()]
     session.wait()
     for index, key in enumerate(keys[2:], 1):

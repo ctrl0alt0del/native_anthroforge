@@ -5,11 +5,12 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .entities import Workspace
 
-CATEGORIES = ("geometry", "curves", "points", "handles", "hooks", "cages", "anchors", "images")
+CATEGORIES = ("geometry", "curves", "points", "handles", "hooks", "anchors", "images")
+REMOVED = ("cages",)  # Lattice cages left in 0.5.2; saved views may still name them.
 PRESETS = {
     "all": ((), ()),
     "shape": (("anchors",), ("geometry",)),
-    "surface": (("curves", "points", "handles", "hooks", "cages", "anchors"), ()),
+    "surface": (("curves", "points", "handles", "hooks", "anchors"), ()),
     "attachments": (("curves", "points", "handles"), ("geometry",)),
 }
 

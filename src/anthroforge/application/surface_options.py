@@ -15,6 +15,10 @@ def rows(session: Any) -> list[dict[str, Any]]:
 
 
 def row(document: Any, ref: Any) -> dict[str, Any]:
+    return layer_row(document, ref) if ref.role == "GUIDE_LAYER" else object_row(document, ref)
+
+
+def object_row(document: Any, ref: Any) -> dict[str, Any]:
     item = document.object(ref.target)
     result = anatomical_surfaces.result(item, ref.role)
     label = {"SCP_GEOMETRY": "Surface", "TISSUE_BASE": "Base", "TISSUE_FINAL": "Final"}[ref.role]
@@ -28,6 +32,19 @@ def row(document: Any, ref: Any) -> dict[str, Any]:
         ready=available and result.status not in ("failed", "invalid", "cancelled"),
         status=result.status,
         reason=result.error,
+    )
+
+
+def layer_row(document: Any, ref: Any) -> dict[str, Any]:
+    stage = document.guiding_surface.layer(ref.target).stage
+    return dict(
+        id=ref.target,
+        role=ref.role,
+        key=ref.target + ":" + ref.role,
+        name=surface_providers.name(document, ref),
+        ready=anatomical_surfaces.usable(stage),
+        status=stage.status,
+        reason=stage.error or ("" if stage.asset else "Build this guide layer first."),
     )
 
 

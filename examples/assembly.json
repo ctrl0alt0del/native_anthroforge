@@ -1,7 +1,7 @@
 [
-  {"id":"root", "operation":"import", "arguments":{"path":"examples/primitives/cube.obj","units":1,"name":"Root cube"}},
+  {"id":"root", "operation":"import", "arguments":{"path":"examples/graphs/box.afgraph","name":"Root box"}},
   {"operation":"wait"},
-  {"id":"child", "operation":"import", "arguments":{"path":"examples/primitives/cube.obj","units":1,"parent":"$root.entity_id","name":"Child cube"}},
+  {"id":"child", "operation":"import", "arguments":{"path":"examples/graphs/box.afgraph","parent":"$root.entity_id","name":"Child box"}},
   {"operation":"wait"},
   {"operation":"scp.transform", "arguments":{"entity":"$child.entity_id","values":[1,0,0,0,0,0,0.2,0.2,0.2]}},
   {"operation":"wait"},

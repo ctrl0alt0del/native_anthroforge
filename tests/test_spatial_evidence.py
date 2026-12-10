@@ -6,6 +6,7 @@ import pytest
 
 from anthroforge.application import inspection_report, inspection_surfaces
 from anthroforge.core.skin import SkinStage
+from tests.graph_fixtures import mesh_scp
 from tests.test_tissue_interaction import controller as controller
 
 
@@ -14,9 +15,7 @@ def crossing(session, tmp_path):
     path.write_text(
         "v -1 -1 0\nv 1 -1 0\nv 0 1 0\nv 0 -.5 -1\nv 0 -.5 1\nv .5 .5 0\nf 1 2 3\nf 4 5 6\n"
     )
-    target = session.command("import", path=str(path), units=1)["entity_id"]
-    session.wait()
-    return target
+    return mesh_scp(session, path)
 
 
 def finding(session, target):

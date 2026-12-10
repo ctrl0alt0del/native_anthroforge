@@ -2,6 +2,7 @@ from pathlib import Path
 
 from anthroforge.application import storage
 from anthroforge.core.guide_support import support
+from tests.graph_fixtures import add_graph
 
 CUBE = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
 
@@ -16,7 +17,7 @@ def point_tissue(session, name, layer, x):
 
 
 def model(session):
-    session.command("import", path=str(CUBE), units=1.)
+    add_graph(session, "box")
     session.wait()
     low = point_tissue(session, "lower", "root", -.25)
     layer = session.document.guiding_surface.layers[-1].id

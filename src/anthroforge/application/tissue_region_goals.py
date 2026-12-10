@@ -2,7 +2,7 @@
 
 from typing import Any, cast
 
-from anthroforge.native import binding_batches, components, point_attachments
+from anthroforge.native import binding_batches, components, point_attachments, topology
 from anthroforge.native.binding_batches import BindingBatch
 
 from . import surface_providers, surface_queries, tissue_fields
@@ -29,18 +29,41 @@ def resolve(engine: Any, document: Any, resources: Any, item: Any, cancel: int) 
         return {}
     domain = tissue_fields.domain(resources, item, "REST")
     frame = Frames(engine, document).world(item.id)
-    return {r.id: goals(engine, document, resources, r, domain, frame, cancel) for r in rows}
+    args = engine, document, resources, item
+    return {r.id: goals(*args, r, domain, frame, cancel) for r in rows}
 
 
 def goals(
-    engine: Any, document: Any, resources: Any, row: Any, domain: Any, frame: Any, cancel: int
+    engine: Any, document: Any, resources: Any, item: Any, row: Any, domain: Any, frame: Any,
+    cancel: int,
 ) -> Any:
-    batch = required_batch(resources, row, domain)
+    batch, material = required_batch(resources, row, domain), row.material_asset
     provider = surface_providers.get(engine, document, resources.meshes, row.reference)
+    if remeshed_layer(resources, row, provider, cancel):
+        batch, material = relocated(engine, document, resources, item, row, provider, cancel)
     frames = surface_providers.binding_frames(
-        provider, resources.meshes, row.material_asset, batch.records, cancel
+        provider, resources.meshes, material, batch.records, cancel
     )
     return binding_batches.positions(engine, frames, frame, row.offset, cancel)
+
+
+def remeshed_layer(resources: Any, row: Any, provider: Any, cancel: int) -> bool:
+    """A rebuild remeshed the goal's guide layer since the goal was captured."""
+    if row.reference.role != "GUIDE_LAYER" or row.material_asset == provider.asset_id:
+        return False
+    old = resources.meshes[row.material_asset].mesh
+    return not topology.same_topology(old, provider.resource.mesh, cancel)
+
+
+def relocated(
+    engine: Any, document: Any, resources: Any, item: Any, row: Any, provider: Any, cancel: int
+) -> Any:
+    """Recapture from the rest surface, which follows the guide; cached per guide mesh."""
+    key = row.binding_asset + "@" + provider.asset_id
+    if key not in resources.bindings:
+        batch, _, _ = capture(engine, document, resources, item, row.reference, cancel)
+        resources.bindings[key] = batch
+    return resources.bindings[key], provider.asset_id
 
 
 def required_batch(resources: Any, row: Any, domain: Any) -> BindingBatch:

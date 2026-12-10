@@ -2,10 +2,9 @@
 
 from typing import Any
 
-from anthroforge.core.entities import Attachment
-from anthroforge.core.points import Anchor, AttachedPoint, Point
+from anthroforge.core.points import Anchor, Point
 from anthroforge.core.results import EvaluationResult
-from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
+from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.core.tissue_base import TissueBaseState
 from anthroforge.core.tissue_constraints import TissueConstraint, TissueField
 from anthroforge.core.tissue_diagnostics import TissueDiagnostic
@@ -23,13 +22,6 @@ from anthroforge.core.tissues import TissueVCP
 from .construction_codec import result_fields, tuples
 
 
-def binding(data: dict[str, Any]) -> SurfaceBinding:
-    state = dict(data)
-    state["reference"] = SurfaceReference(**state["reference"])
-    state["attachment"] = Attachment(**tuples(state.get("attachment", {})))
-    return SurfaceBinding(**state)
-
-
 def point(kind: str, state: dict[str, Any]) -> Point:
     from anthroforge.core.guide_landmarks import GuideLandmark
 
@@ -37,9 +29,6 @@ def point(kind: str, state: dict[str, Any]) -> Point:
         state["guide"] = GuideLandmark(**tuples(state["guide"]))
     if kind == "guide_anchor":
         return Anchor(**state)
-    if kind == "attached_point":
-        state["binding"] = binding(state["binding"])
-        return AttachedPoint(**state)
     return Point(**state)
 
 

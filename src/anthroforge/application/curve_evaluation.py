@@ -10,6 +10,8 @@ from . import (
     curve_sources,
     fiber_deformation,
     fiber_edit_evaluation,
+    guide_bindings,
+    hookables,
     junction_bindings,
     junction_evaluation,
     parametric_evaluation,
@@ -74,9 +76,10 @@ def resolve(
 ) -> ResolvedCurve:
     if item.engine == "PARAMETRIC":
         return resolve_parametric(engine, document, resources, item, cancel)
-    value = ResolvedCurve(item)
     if isinstance(item, AttachedCurve):
         value = resolve_fiber(engine, document, resources, item, cancel, propagation)
+    else:
+        value = ResolvedCurve(hookables.hooked_curve(engine, document, item, cancel))
     return resolve_junctions(engine, document, resources, value, cancel)
 
 
@@ -103,10 +106,10 @@ def resolve_fiber(
     engine: Any, document: Any, resources: Any, item: AttachedCurve, cancel: int, propagation: str
 ) -> ResolvedCurve:
     item = junction_bindings.resolve(document, resources, item)
-    if item.attachment_asset not in resources.attachments:
-        raise ValueError("Fiber has no captured attachment field.")
-    asset = resources.attachments[item.attachment_asset]
+    asset = captured_field(resources, item)
     world = curve_sources.world(engine, document, item.id)
+    if not item.edit and guide_bindings.remeshed(document, resources, item, cancel):
+        return relocated_fiber(engine, document, resources, item, world, cancel)
     if item.edit:
         return edited_fiber(engine, document, resources, item, world, cancel, propagation)
     positions = fiber_deformation.resolve(
@@ -127,6 +130,24 @@ def edited_fiber(
 ) -> ResolvedCurve:
     path, changed, captured = fiber_edit_evaluation.evaluate(
         engine, item, resources, document, world, cancel, propagation
+    )
+    return ResolvedCurve(changed, path, changed, captured)
+
+
+def captured_field(resources: Any, item: AttachedCurve) -> Any:
+    if item.attachment_asset not in resources.attachments:
+        raise ValueError("Fiber has no captured attachment field.")
+    return resources.attachments[item.attachment_asset]
+
+
+def relocated_fiber(
+    engine: Any, document: Any, resources: Any, item: AttachedCurve, world: Any, cancel: int
+) -> ResolvedCurve:
+    """Rebase the last accepted path onto relocated landmarks and recapture on the layer."""
+    edited = guide_bindings.relocated(document, resources, item, world)
+    accepted = resources.paths[item.result.asset]
+    path, changed, captured = fiber_edit_evaluation.finish_edit(
+        engine, document, resources, edited, accepted.authored, world, cancel, accepted
     )
     return ResolvedCurve(changed, path, changed, captured)
 

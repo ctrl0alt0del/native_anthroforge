@@ -29,11 +29,11 @@ def settle(controller):
 
 
 def scene(controller):
-    target = controller.run("import", dict(path="examples/primitives/cube.obj", units=1))[
+    target = controller.run("import", dict(path="examples/graphs/box.afgraph"))[
         "entity_id"
     ]
     settle(controller)
-    controller.run("import", dict(path="examples/primitives/cube.obj", units=0.1, parent=target))
+    controller.run("import", dict(path="examples/graphs/small_box.afgraph", parent=target))
     settle(controller)
     controller.selection_view.select(target)
     return target

@@ -12,7 +12,13 @@ from tests.test_fiber_creation import bind, scene
 
 
 def captured(session, tmp_path):
-    target, curve = scene(session)
+    """A guide-bound fiber owned by a bone: since 0.5.2 the ownership, not a surface binding,
+    is the fiber's external reference to the bone."""
+    target, _ = scene(session)
+    positions = [[-0.4, 0, 0.7], [0, 0.25, 0.8], [0.4, 0, 0.7]]
+    points = [dict(position=p) for p in positions]
+    curve = session.command("curve.create", points=points, owner=target)
+    session.wait()
     fiber = bind(session, target, curve)
     path = tmp_path / "fiber.anthroforge"
     storage.atomic_save(path, session.document, session.resources)
@@ -27,17 +33,16 @@ def prepared(session, source, keys, options=None, destination=None):
     )
 
 
-def test_missing_fiber_support_is_a_reference_not_anatomy(session, tmp_path):
+def test_missing_owner_is_a_reference_and_guide_bindings_keep_their_layer(session, tmp_path):
     target, fiber, source = captured(session, tmp_path)
     destination = Document()
     value = prepared(session, source, [fiber.id], destination=destination)
     merged = value.merge(destination)
     copied = merged.object(value.identities[fiber.id])
     assert not merged.entities and merged.external_references
-    assert copied.bindings[0].target not in merged.registry.records
+    assert {(b.target, b.role) for b in copied.bindings} == {("root", "GUIDE_LAYER")}
     assert all(r.source_entity == target for r in merged.external_references)
     assert copied.attachment_asset in value.resources.attachments
-    assert copied.result.status == "invalid" and copied.result.asset
 
 
 def test_excluded_transform_parent_requires_explicit_choice(session, tmp_path):

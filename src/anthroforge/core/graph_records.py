@@ -48,6 +48,8 @@ def references(value: Any) -> tuple[Reference, ...]:
 
 def field_references(item: Any, name: str, rule: Field, path: Any) -> list[Reference]:
     value, role = getattr(item, name), rule.role or getattr(item, "role", "")
+    if role == "GUIDE_LAYER":
+        return []  # A guide layer id names no document object; it is kept as it is.
     instance = getattr(item, "instance", "") if rule.relationship == "support" else ""
     values = enumerate(value) if isinstance(value, tuple) else ((None, value),)
     return [
@@ -96,6 +98,8 @@ def rewrite_field(
         return rewritten(value, ids, assets)
     if rule.mode == "resource":
         return assets.get(value, value)
+    if rule.mode == "member":
+        return member(value, ids) if ":" in value else value
     if rule.mode in ("members", "weights", "pairs", "property_path", "port"):
         return encoded(value, rule.mode, ids)
     return tuple(key(v, ids) for v in value) if isinstance(value, tuple) else key(value, ids)

@@ -6,14 +6,14 @@ from typing import Any
 
 from anthroforge.core.entities import SCP
 from anthroforge.core.skeleton_update import BoneChange, Finding
-from anthroforge.native import attachments
 
 from . import (
     assembly_evidence,
     evaluation,
+    graph_hooks,
     object_revisions,
     property_transforms,
-    replacement_reviews,
+    reconciliation,
     scp_surface_parents,
     skeleton_correspondence,
     skeleton_placements,
@@ -56,9 +56,6 @@ def capture_bones(context: Any, changes: Any, options: Any) -> list[dict[str, An
         item = context.document.entity(row.target)
         if not item.parent:
             continue
-        if locked(item, row) and options.get("clear_locks", {}).get(item.id) is not True:
-            context.findings.append(lock_finding(item))
-            continue
         if preserves_pose(context, item):
             continue
         capture_bone(context, item, row, evidence)
@@ -81,32 +78,18 @@ def preserves_pose(context: Any, item: Any) -> bool:
 
 
 def resolved_bone(context: Any, item: Any) -> Any:
-    meshes = {key: asset.mesh for key, asset in context.assets.items()}
     _, rows = evaluation.compute(
-        context.engine, (context.document, meshes), {item.id}, set(), context.cancel
+        context.engine,
+        evaluation.payload(context.document, context.assets),
+        {item.id},
+        set(),
+        context.cancel,
     )
     return next(row for row in rows if row.id == item.id)
 
 
-def lock_finding(item: Any) -> Finding:
-    return Finding(
-        "lock:" + item.id,
-        item.id,
-        "Review incompatible child-anchor locks; explicitly clear them.",
-        blocking=True,
-    )
-
-
-def locked(item: Any, change: BoneChange) -> bool:
-    return change.correspondence != "verified" and (
-        item.attachment.face_lock >= 0 or item.attachment.vertex_lock >= 0
-    )
-
-
 def capture_bone(context: Any, item: Any, row: Any, evidence: Any) -> None:
     before = context.baseline.index.entities.get(item.id)
-    if locked(item, row):
-        item = replace(item, attachment=replace(item.attachment, face_lock=-1, vertex_lock=-1))
     updated = captured_bone(context, item)
     context.install(replace(updated, capture_parent_matrix=(), pose_receipt=None))
     if before is None or updated.attachment != before.attachment:
@@ -114,13 +97,13 @@ def capture_bone(context: Any, item: Any, row: Any, evidence: Any) -> None:
 
 
 def captured_bone(context: Any, item: Any) -> Any:
-    meshes = {key: asset.mesh for key, asset in context.assets.items()}
     frame = scp_surface_parents.reflections(context.document, {item.id}).get(item.id)
-    return attachments.capture(
+    return graph_hooks.capture_child(
         context.engine,
+        context.document,
         item,
         context.document.entity(item.parent),
-        meshes,
+        context.assets,
         context.cancel.handle,
         frame,
     )
@@ -175,13 +158,19 @@ def rebind_dependents(context: Any, changes: Any, options: Any) -> list[dict[str
     for row in changes:
         if row.added:
             continue
-        for item in replacement_reviews.incoming(context.baseline, row.target):
-            if not reviewable(context, item.id):
-                continue
-            if row.correspondence == "verified" and item.id not in options.get("placements", {}):
-                continue
-            rebind(context, item.id, row.target, options, evidence)
+        triggers = reconciliation.replaced(row.correspondence == "verified")
+        for item in reconciliation.dependents(context.baseline, row.target):
+            if needs_rebind(context, item, triggers, options):
+                rebind(context, item.id, row.target, options, evidence)
     return evidence
+
+
+def needs_rebind(context: Any, item: Any, triggers: Any, options: Any) -> bool:
+    """A reviewable dependent that cannot follow, or one with explicit placement corrections."""
+    if not reviewable(context, item.id):
+        return False
+    corrected = item.id in options.get("placements", {})
+    return corrected or not reconciliation.follows(item, triggers)
 
 
 def reviewable(context: Any, key: str) -> bool:

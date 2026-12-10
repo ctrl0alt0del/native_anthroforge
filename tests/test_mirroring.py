@@ -10,7 +10,7 @@ from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.mirroring import MirrorInstance, MirrorRule
 from anthroforge.core.surface_references import SurfaceReference
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 
 
 def hierarchy():
@@ -92,38 +92,6 @@ def test_result_publication_reuses_mirror_relationship_index():
     assert changed.mirrors is document.mirrors
 
 
-def test_anchor_captures_mirror_and_blocks_removal(session, assembly):
-    root, child = assembly
-    session.command("mirror.configure", target=root, enabled=True, shift=2)
-    identity = MirrorInstance(child, root).id
-    point = session.command("construction.point.create", position=[3, 0, 0])
-    result = session.command("construction.point.attach", source=point, parent=identity)
-    session.command("wait")
-    anchor = session.document.object(result["object_id"])
-    assert anchor.binding.reference == SurfaceReference(child, instance=root)
-    blockers = session.command("mirror.removal.inspect", target=root, enabled=False)
-    assert any(row["id"] == anchor.id for row in blockers)
-    with pytest.raises(ValueError, match="referenced consumers"):
-        session.command("mirror.configure", target=root, enabled=False)
-    assert identity in session.document.mirrors.instances
-
-
-def test_plane_change_updates_bound_anchor_without_rebinding(session, assembly):
-    root, child = assembly
-    session.command("mirror.configure", target=root, enabled=True, shift=2)
-    point = session.command("construction.point.create", position=[3, 0, 0])
-    result = session.command("construction.point.attach", source=point, parent=MirrorInstance(child, root).id)
-    session.command("wait")
-    before = session.document.object(result["object_id"])
-    session.command("mirror.configure", target=root, shift=3)
-    session.command("wait")
-    after = session.document.object(before.id)
-    assert after.binding == before.binding
-    np.testing.assert_allclose(
-        np.array(after.resolved_position) - before.resolved_position, [2, 0, 0]
-    )
-
-
 @pytest.mark.routed
 def test_routed_source_automatically_avoids_reflected_obstacle(session):
     root, key = routed_obstacle(session)
@@ -138,8 +106,7 @@ def test_routed_source_automatically_avoids_reflected_obstacle(session):
 
 def routed_obstacle(session):
     root = session.command("scp.empty", name="Root")
-    bone = session.command("import", path=str(CUBE), units=0.5, parent=root)["entity_id"]
-    session.command("wait")
+    bone = add_graph(session, "small_box", parent=root)
     session.command("scp.transform", entity=bone, values=[2, 0, 0, 0, 0, 0, 1, 1, 1])
     points = [dict(position=p) for p in [(-2, 0, -2), (-2, 0, 2)]]
     return root, session.command("curve.create", engine="ROUTED", points=points)
@@ -148,8 +115,7 @@ def routed_obstacle(session):
 def test_scp_mirrored_parent_tracks_plane_without_rebinding(session, assembly):
     root, parent = assembly
     session.command("mirror.configure", target=root, enabled=True, shift=2)
-    child = session.command("import", path=str(CUBE), units=0.05, parent=parent)["entity_id"]
-    session.command("wait")
+    child = add_graph(session, "small_box", parent=parent)
     session.command("scp.reparent", entity=child, parent=MirrorInstance(parent, root).id)
     session.command("wait")
     before = session.document.entity(child)

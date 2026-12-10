@@ -6,35 +6,36 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
-from . import guide_support, construction_validation, dependency_graph, formula_dependencies, snapshot_definitions
+from . import (
+    construction_validation,
+    dependency_graph,
+    formula_dependencies,
+    guide_support,
+    snapshot_definitions,
+)
 from .construction import Control
-from .deformer_references import signature as binding_signature
 from .entities import SCP, validate_tree
+from .hooks import bound_targets
 
 if TYPE_CHECKING:
     from .document import Document
 
 
 def reference_signature(item: SCP | Control) -> tuple[Any, ...]:
-    bindings = tuple(binding_signature(b) for b in item.deformers)
+    """What a dependency edge reads: a hook's bound targets and followed control, an SCP's
+    parent, construction kind and whether a graph joint reads its parent's geometry."""
     ids = tuple(construction_validation.identities(item))
     if isinstance(item, Control):
-        return (ids, bindings, item.kind, item.follow)
+        return (ids, bound_targets(item.bindings), item.follow, item.follow_part)
     primitive = item.primitive
-    targets = primitive_references(primitive) if primitive else None
+    targets = primitive.kind if primitive else None
     return (
         ids,
-        bindings,
         item.parent,
-        item.attachment.parent_mode,
         item.attachment.parent_instance,
         targets,
+        item.joint is not None,
     )
-
-
-def primitive_references(primitive: Any) -> tuple[Any, ...]:
-    curves = tuple((c.id, c.mode, c.reference_frame) for c in primitive.curves)
-    return curves, tuple(p.id for p in primitive.pieces)
 
 
 @dataclass(frozen=True, slots=True)

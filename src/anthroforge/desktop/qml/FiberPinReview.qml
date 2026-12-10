@@ -15,6 +15,7 @@ UiDialog {
     title:"Review Fiber pin repairs"; modal:true; anchors.centerIn:parent
     width:Math.min(720,parent.width-40); height:Math.min(540,parent.height-40)
     standardButtons:Dialog.NoButton
+    function surfaceName(target, role) { return App.construction.surfaceRoles().find(r=>r.id===target && r.role===role)?.name || (target+" / "+role); }
     function request(target) {
         curve=target; offset=0; selected=[];
         const args=target ? {curves:[target]} : {};
@@ -48,7 +49,7 @@ UiDialog {
                 visible:!search.text || modelData.summary.toLowerCase().includes(search.text.toLowerCase())
                 height:visible ? implicitHeight+Theme.gap : 0
                 UiCheck { Layout.fillWidth:true; text:modelData.summary; enabled:!!modelData.evidence?.proposal && modelData.freshness==="current"; checked:dialog.selected.includes(modelData.id); onClicked:dialog.toggle(modelData.id,checked) }
-                Label { Layout.fillWidth:true; color:Theme.muted; wrapMode:Text.WrapAnywhere; text:modelData.evidence?.proposal ? (modelData.evidence.old_target+" / "+modelData.evidence.old_role+" → "+modelData.evidence.proposal.target+" / "+modelData.evidence.proposal.role) : modelData.details }
+                Label { Layout.fillWidth:true; color:Theme.muted; wrapMode:Text.WrapAnywhere; text:modelData.evidence?.proposal ? (dialog.surfaceName(modelData.evidence.old_target,modelData.evidence.old_role)+" → "+dialog.surfaceName(modelData.evidence.proposal.target,modelData.evidence.proposal.role)) : modelData.details }
             }
         }
         RowLayout {

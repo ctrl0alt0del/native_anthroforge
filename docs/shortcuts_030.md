@@ -41,6 +41,8 @@ does not change existing consumers' topology.
 
 ## References, values and policies
 
+> **Superseded in 0.5.2 (milestone 3, stage D part 4).** Shortcut attachment policies (backsolve, descendant overrides and the policy scope) were removed with SCP surface attachment: a child now follows its parent through a graph joint or the parent's origin. Saved policies are ignored on load. Shortcut edits still retain the controlled SCPs' bindings (CH-067). See [graph-driven SCPs](tasks/graph-driven-scps.md).
+
 `property.discover` returns references; retain those references rather than building
 paths from labels. A reference contains `target`, a `path` array and an optional
 zero-based `component`. Stable members use `@<identity>`. The example supplies the
@@ -83,14 +85,13 @@ a successful command submission alone does not prove successful evaluation.
 | `property.get` | `reference` → descriptor plus current value and `driven_by` |
 | `property.set` | `reference`, `value`, `uniform?` → ordinary property edit |
 | `shortcut.expose` | `reference`, `label?`, `exposed?` → wrapper ID; `exposed: false` hides it |
-| `shortcut.inspect` | `reference` → wrapper, policy and inferred owners |
+| `shortcut.inspect` | `reference` → wrapper and inferred owners |
 | `shortcut.list` | `selected?`, `search?` → exposed controls in shared order |
-| `shortcut.configure` | `reference`, `policy` → replace wrapper policy |
-| `shortcut.set` | `reference`, `value`, `uniform?`, `component?` → edit through wrapper policy |
+| `shortcut.set` | `reference`, `value`, `uniform?`, `component?` → edit through the wrapper, retaining bindings |
 | `shortcut.reorder` | `identities` → complete ordered list of stored wrapper/driver IDs |
 | `driver.create` | `label?`, `value?`, `numeric_type?`, `dimension?` → driver ID |
-| `driver.configure` | `driver`, `changes` → label/type/dimension/value/exposure/policy |
-| `driver.value` | `driver`, `value` → edit virtual input through driver policy |
+| `driver.configure` | `driver`, `changes` → label/type/dimension/value/exposure |
+| `driver.value` | `driver`, `value` → edit virtual input, retaining bindings |
 | `driver.inspect` | `driver` → definition, inferred owners and accepted/pending/failed formula results |
 | `driver.remove` | `driver` → remove driver/formulas, retaining current target values; referenced drivers must be disconnected first |
 | `driver.formula.add` | `driver`, `target`, `expression`, `inputs?`, `enabled?` → formula ID |
@@ -106,7 +107,7 @@ Property inputs select a scalar or a vector component. `value` names the current
 driver's input. There is one active writer per target component. Invalid or cyclic
 formulas retain accepted target values; independent valid formulas can still run.
 
-A policy contains `backsolve`, optional `scope`, and a `descendants` array. Each descendant entry has
+*Superseded in 0.5.2 (see the note above):* a policy contained `backsolve`, optional `scope`, and a `descendants` array. Each descendant entry has
 `target` and optional `parent_anchor`, `child_anchor`, `follow_rotation`, `strategy`.
 Omitted options use `KEEP`; rotation overrides are `ENABLED`/`DISABLED`. The policy
 editor lists the eligible scope and descendants without editing their authored settings.

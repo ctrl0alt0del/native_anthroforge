@@ -11,7 +11,7 @@ from typing import Any
 from anthroforge.core.document import Document
 
 from . import vcp_format
-from .storage import FORMAT, READ_VERSIONS, decode_document
+from .storage import decode_document, require_version
 
 
 @dataclass(frozen=True)
@@ -42,8 +42,7 @@ def inspect(path: str, cancel: Any) -> Source:
 
 
 def require_format(data: Any) -> None:
-    if data.get("format") != FORMAT or data.get("version") not in READ_VERSIONS:
-        raise ValueError("Unsupported AnthroForge project format/version.")
+    require_version(data)
 
 
 def snapshot(source: Path, target: Path, cancel: Any) -> str:

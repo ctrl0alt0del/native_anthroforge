@@ -20,6 +20,8 @@ def normalize(document: Any, target: str | SurfaceReference) -> SurfaceReference
 
 
 def from_identity(document: Any, target: str) -> SurfaceReference:
+    if target in {row.id for row in document.guiding_surface.layers}:
+        return SurfaceReference(target, "GUIDE_LAYER")
     instance = parse(target)
     if instance:
         ref = anatomical_surfaces.reference(instance.source, document.registry.records)
@@ -42,4 +44,5 @@ def references(document: Any) -> tuple[SurfaceReference, ...]:
         for role in anatomical_surfaces.roles(
             document.object(instance.source), document.registry.records
         )
+        if role != "SCP_GEOMETRY"
     )

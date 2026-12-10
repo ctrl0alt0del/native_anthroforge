@@ -124,13 +124,3 @@ def test_real_point_fields_remain_real_when_authored_with_integer_literals(sessi
     assert session.command("property.get", reference=reference)["numeric_type"] == "REAL"
     session.command("property.set", reference=reference, value=0.125)
     assert session.document.object(curve).points[0].position[0] == 0.125
-
-
-def test_property_cage_resize_uses_native_resampling(session):
-    control = session.command("control.create", kind="LATTICE")
-    reference = dict(target=control, path=["resolution"], component=0)
-    session.command("property.set", reference=reference, value=3)
-    assert session.document.control(control).resolution == (3, 2, 2)
-    assert len(session.document.control(control).points) == 12
-    session.command("undo")
-    assert session.document.control(control).resolution == (2, 2, 2)

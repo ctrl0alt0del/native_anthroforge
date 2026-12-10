@@ -14,16 +14,20 @@ from . import (
     dependencies,
     entity_revisions,
     graph_assets,
+    graph_hook_lifecycle,
+    joint_operations,
     previews,
+    reconciliation,
     replacement_assessments,
-    replacement_bindings,
     replacement_status,
 )
+from . import graph_proposals as proposals
 from . import mesh_replacement_policy as policy
 from .assets import Asset
 from .construction_evaluator import Evaluation
 from .evaluation_results import accepted_result
 from .geometry_outputs import anatomical_result
+from .importing import with_construction
 from .replacement_reviews import (
     Candidate,
     bundle,
@@ -35,36 +39,23 @@ from .task_workloads import source_file
 
 def selected(session: Any, target: str) -> Any:
     item = session.editable(target)
-    if item.primitive is None or not item.primitive.from_mesh:
-        raise ValueError("Replace source requires an imported or graph SCP.")
+    if item.primitive is None:
+        raise ValueError("Replace source requires a graph SCP.")
     return item
 
 
-def require_kind(item: Any, source: Path) -> None:
-    """A graph SCP takes a new graph SCP file and an imported SCP a mesh file; converting
-    between them is not a replacement (specification_051 §4)."""
-    graph = item.primitive.kind == "GRAPH"
-    if graph_assets.is_graph(source) != graph:
-        wanted = "a graph SCP file (.afgraph)" if graph else "a mesh file"
-        raise ValueError(f"Replace this SCP's source with {wanted}.")
-
-
-def assess(
-    session: Any, target: str, path: str, units: float | None = None, y_up: bool | None = None
-) -> Any:
+def assess(session: Any, target: str, path: str) -> Any:
+    """A new graph SCP file for the target's source; a graph file records its units."""
     replacement_status.assess(session, "mesh_replacement", target).require()
-    item = selected(session, target)
-    units, y_up = import_settings(session, item, units, y_up)
+    selected(session, target)
     source = Path(path).resolve(strict=True)
-    require_kind(item, source)
-    return start(session, target, source, units, y_up)
+    graph_assets.require_graph(source)
+    return start(session, target, source)
 
 
-def compute(
-    session: Any, target: str, source: Path, units: float, y_up: bool, payload: Any, cancel: Any
-) -> Candidate:
+def compute(session: Any, target: str, source: Path, payload: Any, cancel: Any) -> Candidate:
     document, resources = payload
-    source_asset = graph_assets.source_asset(session.engine, source, units, y_up, cancel)
+    source_asset = graph_assets.source_asset(session.engine, source, cancel)
     return replacement(session.engine, target, document, resources, source_asset, cancel)
 
 
@@ -73,40 +64,51 @@ def replacement(
 ) -> Candidate:
     before = resources.snapshot()
     original = document.entity(target)
-    matching = matches_source(original, resources, source_asset, cancel)
-    changes = policy.assess(document, original, matching)
     item, candidate = candidate_geometry(
-        engine, document, resources, original, source_asset, changes, cancel
+        engine, document, resources, original, source_asset, cancel
     )
-    entities, objects = replacement_bindings.recapture(
-        engine, document, candidate, resources, target, changes, cancel.handle
-    )
-    entities.setdefault(target, item)
+    matching = same_surface(original, item, resources, cancel)
+    changes = reviewed_changes(document, original, item, matching)
+    context = reconciliation.Recapture(engine, document, candidate, resources, cancel.handle)
+    entities, objects = reconciliation.recapture(context, target, changes)
+    entities = {item.id: item, **entities}
     return bundle(document, target, entities, objects, before, resources, changes, matching)
 
 
+def reviewed_changes(document: Any, original: Any, item: Any, matching: bool) -> Any:
+    """The rebinds a new topology needs, and for a new graph file the cleared joint picks."""
+    picks = proposals.joint_picks(document, original, item.construction is not None)
+    return (*policy.assess(document, original, matching), *picks)
+
+
 def candidate_geometry(
-    engine: Any,
-    document: Any,
-    resources: Any,
-    original: Any,
-    source: Asset,
-    changes: Any,
-    cancel: Any,
+    engine: Any, document: Any, resources: Any, original: Any, source: Asset, cancel: Any
 ) -> tuple[Any, Any]:
+    """The bone on its new source, evaluated with its hooks moved to the new graph."""
     source_key, result_key = str(uuid4()), str(uuid4())
     resources.meshes[source_key] = source
-    item = policy.adjusted(original, changes)
-    item = replace(item, primitive=replace(item.primitive, source=source_key))
+    item = replace(original, primitive=replace(original.primitive, source=source_key))
+    item = with_construction(item, source)  # A new graph file brings its own construction.
     item = entity_revisions.authored(original, item)
+    document = rebound_document(engine, document, resources, item, original)
     return evaluate_candidate(engine, document, resources, item, result_key, cancel)
+
+
+def rebound_document(engine: Any, document: Any, resources: Any, item: Any, original: Any) -> Any:
+    """A new graph file's identities mean other controls: hooks move to the nearest ones."""
+    if item.construction is None:
+        return document
+    meshes = resources.meshes
+    hooks, _ = graph_hook_lifecycle.hooks_after(engine, document, meshes, item, original)
+    return graph_hook_lifecycle.with_hooks(document, item, hooks)
 
 
 def evaluate_candidate(
     engine: Any, document: Any, resources: Any, item: Any, result_key: str, cancel: Any
 ) -> tuple[Any, Any]:
     meshes = {k: a.mesh for k, a in resources.meshes.items()}
-    mesh = Evaluation(engine, document, meshes, cancel, resources.paths).geometry(item)
+    graphs = {k: a for k, a in resources.meshes.items() if a.graph}
+    mesh = Evaluation(engine, document, meshes, cancel, graphs).geometry(item)
     resources.meshes[result_key] = Asset(mesh, "generated", "", 1.0, False)
     inputs = dependencies.ports(document, Port(item.id, "geometry"))
     result = accepted_result(document, item, inputs, result_key)
@@ -121,7 +123,8 @@ def apply(session: Any, token: str, approved: list[str] | None = None) -> str:
     selected(session, value.target)
     for name in Resources.__dataclass_fields__:
         getattr(session.resources, name).update(getattr(candidate.resources, name))
-    install_records(session, candidate)
+    install_records(session, candidate, **rebound_hooks(session, candidate, value.target))
+    joint_operations.reprojected(session, value.target, True)  # A new graph rejoins its joints.
     construction_tasks.propagate_result(session, value.target)
     target = value.target
     previews.cancel(session, "mesh_replacement")
@@ -132,18 +135,27 @@ def cancel(session: Any) -> None:
     previews.cancel(session, "mesh_replacement")
 
 
-def matches_source(original: Any, resources: Any, source: Asset, cancel: Any) -> bool:
-    old = resources.meshes[original.primitive.source].mesh
-    return topology.same_topology(old, source.mesh, cancel.handle)
+def rebound_hooks(session: Any, candidate: Candidate, target: str) -> dict[str, Any]:
+    """The hook fields that follow a graph SCP onto its new graph, installed with the bone."""
+    item = candidate.entities[target]
+    if item.construction is None:
+        return {}
+    previous = session.document.entity(target)
+    return graph_hook_lifecycle.rebound(session, item, previous)[0]
 
 
-def import_settings(session: Any, item: Any, units: float | None, y_up: bool | None) -> Any:
-    source = session.assets[item.primitive.source]
-    return (source.units if units is None else units, source.y_up if y_up is None else y_up)
+def same_surface(original: Any, item: Any, resources: Any, cancel: Any) -> bool:
+    """Whether the candidate's evaluated surface keeps the topology of the accepted one, which
+    is what dependents are bound to (a graph SCP's surface is not its source mesh)."""
+    accepted = resources.meshes.get(original.result.asset)
+    accepted = accepted or resources.meshes[original.primitive.source]
+    return topology.same_topology(
+        accepted.mesh, resources.meshes[item.result.asset].mesh, cancel.handle
+    )
 
 
-def start(session: Any, target: str, source: Path, units: float, y_up: bool) -> Any:
-    worker = partial(compute, session, target, source, units, y_up)
+def start(session: Any, target: str, source: Path) -> Any:
+    worker = partial(compute, session, target, source)
     replacement_assessments.start(
         session, "mesh_replacement", target, worker, "mesh_import", partial(source_file, source)
     )

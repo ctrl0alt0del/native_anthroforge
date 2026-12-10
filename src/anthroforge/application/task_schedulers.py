@@ -333,13 +333,7 @@ class SkinTopologyTaskScheduler(MeasuredTaskScheduler):
 
 
 def shortcut_schedulers() -> dict[str, TaskScheduler]:
-    return {"formulas": FormulaTaskScheduler(), "shortcut_capture": ShortcutCaptureTaskScheduler()}
-
-
-class ShortcutCaptureTaskScheduler(MeasuredTaskScheduler):
-    def plan(self, workload: Workload, interactive: bool) -> Schedule:
-        cost = 0.1 + workload.recaptures * 0.05 + workload.triangles * 0.002
-        return Schedule("worker", cost, reason="Owned pre-edit attachment capture and owner anchor")
+    return {"formulas": FormulaTaskScheduler()}
 
 
 def inspection_schedulers() -> dict[str, TaskScheduler]:
@@ -392,7 +386,6 @@ def anchor_schedulers() -> dict[str, TaskScheduler]:
     from .tissue_scheduling import policies
 
     return {
-        "anchor_capture": FiberCaptureTaskScheduler(),
         "attached_construction": AttachedConstructionTaskScheduler(),
         "anchor_binding": AttachmentTaskScheduler(),
         **policies(),

@@ -6,18 +6,17 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
-from . import deformer_references, junctions, routing_obstacles, tissue_dependencies
-from .anatomical_surfaces import port as surface_port
-from .construction import Control, Curve, Deformer
+from . import junctions, routing_obstacles, tissue_dependencies
+from .construction import Control, Curve
 from .curve_dependencies import inputs as curve_path_inputs
 from .cycle_analysis import cycles
 from .entities import SCP
+from .hooks import bound_targets
 from .mirror_dependencies import inputs as mirror_inputs
 from .mirroring import parse as mirror_instance
 from .object_outputs import output
 from .objects import ObjectRecord
 from .results import Port
-from .surface_references import SurfaceReference
 from .surfaces import Surface
 
 Edges = Mapping[Port, Set[Port]]
@@ -67,24 +66,24 @@ class DependencyGraph(Mapping[Port, frozenset[Port]]):
         return iter(self.inputs)
 
 
-def binding_inputs(bindings: tuple[Deformer, ...]) -> set[Port]:
-    return set().union(*(deformer_references.inputs(b) for b in bindings))
-
-
 def parent_inputs(item: SCP, enabled: bool) -> set[Port]:
     if not item.parent or not enabled:
         return set()
     result = {Port(item.parent, "pose")}
     if item.attachment.parent_instance:
         result.add(Port(item.attachment.parent_instance, "mirror"))
-    if item.attachment.parent_mode == "SURFACE_NEAREST":
-        ref = SurfaceReference(item.parent, instance=item.attachment.parent_instance)
-        result.add(surface_port(ref))
+    if item.joint is not None:  # A graph joint reads its parent's graph frames.
+        result.add(Port(item.parent, "geometry"))
     return result
 
 
 def control_inputs(item: Control) -> set[Port]:
-    return {Port(item.follow, "pose")} if item.follow else set()
+    """The followed object's pose, and for a followed graph control its graph's geometry."""
+    if not item.follow:
+        return set()
+    if item.follow_part:
+        return {Port(item.follow, "pose"), Port(item.follow, "geometry")}
+    return {Port(item.follow, "pose")}
 
 
 def entity_edges(
@@ -94,11 +93,7 @@ def entity_edges(
     for entity in entities:
         pose, geometry = Port(entity.id, "pose"), Port(entity.id, "geometry")
         result[pose] = parent_inputs(entity, enabled)
-        inputs = binding_inputs(entity.deformers)
-        result[geometry] = inputs | ({pose} if inputs else set())
-        if entity.primitive:
-            for use in entity.primitive.curves:
-                result[geometry] |= curve_inputs(use, objects)
+        result[geometry] = set()  # Hooks add theirs in hook_edges.
     return result
 
 
@@ -113,7 +108,7 @@ def build(
     result = entity_edges(entities, enabled, objects) | object_edges(objects, shared)
     result.update(tissue_dependencies.edges(objects))
     result.update(junctions.edges(shared))
-    result.update(control_edges(controls))
+    control_edges(result, controls, objects, entities)
     signature = routing_obstacles.scene_signature(result, entities, objects)
     excluded = {} if defer_routing else routing_obstacles.expanded(result, entities, objects)
     return indexed(result, excluded, signature)
@@ -142,15 +137,45 @@ def instance_edges(instance: Any, ref: Port) -> dict[Port, set[Port]]:
     }
 
 
-def control_edges(controls: tuple[Control, ...]) -> dict[Port, set[Port]]:
-    result = {}
+def control_edges(
+    result: dict[Port, set[Port]],
+    controls: tuple[Control, ...],
+    objects: tuple[ObjectRecord, ...],
+    entities: tuple[SCP, ...],
+) -> None:
+    """Each shared control's own ports, then each hook as a producer of what it binds."""
     for control in controls:
         result[Port(control.id, "control")] = control_inputs(control)
         result[Port(control.id, "pose")] = {Port(control.id, "control")}
-        result[Port(control.id, "cage")] = {Port(control.id, "control")} | binding_inputs(
-            control.deformers
-        )
-    return result
+    hook_edges(result, controls, objects, entities)
+
+
+def hook_edges(
+    result: dict[Port, set[Port]],
+    controls: tuple[Control, ...],
+    objects: tuple[ObjectRecord, ...],
+    entities: tuple[SCP, ...] = (),
+) -> None:
+    """A hook is a producer for every object whose elements it binds (specification_052 §6);
+    for a graph SCP, of its geometry, whose result then moves the jointed children, and of a
+    jointed SCP's pose too, since the joint reads the child's own control frame."""
+    outputs = hooked_outputs(objects, entities)
+    for control in controls:
+        for target in bound_targets(control.bindings) & outputs.keys():
+            for port in outputs[target]:
+                result.setdefault(port, set()).add(Port(control.id, "control"))
+
+
+def hooked_outputs(
+    objects: tuple[ObjectRecord, ...], entities: tuple[SCP, ...]
+) -> dict[str, tuple[Port, ...]]:
+    outputs = {item.id: (Port(item.id, output(item)),) for item in objects}
+    return outputs | {item.id: hooked_ports(item) for item in entities}
+
+
+def hooked_ports(item: SCP) -> tuple[Port, ...]:
+    geometry = Port(item.id, "geometry")
+    return (geometry,) if item.joint is None else (geometry, Port(item.id, "pose"))
 
 
 def indexed(

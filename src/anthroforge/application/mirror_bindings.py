@@ -6,15 +6,12 @@ from typing import Any
 from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.mirroring import MirrorInstance, SharedMirrorTarget
-from anthroforge.core.points import AttachedPoint
 from anthroforge.core.surface_references import SurfaceReference
 
 
 def references(item: Any) -> tuple[tuple[str, SurfaceReference], ...]:
     if isinstance(item, AttachedCurve):
         return tuple((b.point, b.reference) for b in item.bindings)
-    if isinstance(item, AttachedPoint):
-        return (("binding", item.binding.reference),)
     if isinstance(item, SCP) and item.parent:
         return (
             ("attachment", SurfaceReference(item.parent, instance=item.attachment.parent_instance)),
@@ -23,7 +20,7 @@ def references(item: Any) -> tuple[tuple[str, SurfaceReference], ...]:
 
 
 def counterpart(document: Any, instance: Any, key: str, ref: SurfaceReference) -> SurfaceReference:
-    if SharedMirrorTarget(instance.source, key) in document.shared_mirror_targets:
+    if kept(document, instance, key, ref):
         return ref
     if ref.instance:
         if ref.instance != instance.rule:
@@ -35,6 +32,12 @@ def counterpart(document: Any, instance: Any, key: str, ref: SurfaceReference) -
             "Attachment target has no mirrored counterpart; choose explicit midline sharing."
         )
     return replace(ref, instance=instance.rule)
+
+
+def kept(document: Any, instance: Any, key: str, ref: SurfaceReference) -> bool:
+    """A guide layer spans both sides; an explicitly shared midline target stays itself."""
+    shared = SharedMirrorTarget(instance.source, key) in document.shared_mirror_targets
+    return ref.role == "GUIDE_LAYER" or shared
 
 
 def inspect(session: Any, target: str) -> list[dict[str, Any]]:

@@ -22,8 +22,8 @@ from anthroforge.desktop.runtime import native_runtime
 def prepare(controller):
     session = controller.session
     root = session.command("scp.empty", name="Comparison")
-    path = str(Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj")
-    bone = session.command("import", path=path, units=1.0, parent=root)["entity_id"]
+    path = str(Path(__file__).resolve().parents[1] / "examples/graphs/box.afgraph")
+    bone = session.command("import", path=path, parent=root)["entity_id"]
     session.wait()
     session.command("mirror.configure", target=root, enabled=True, shift=1)
     state = session.command("scp.mesh.replace.assess", target=bone, path=path)

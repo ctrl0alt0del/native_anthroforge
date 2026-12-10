@@ -1,9 +1,11 @@
 """Graph-stage operations of the graph SCP editor (specification §5.2–5.3): detail level,
 restore, delete and merge, slid handles and graph mirroring.
 
-Every change rebuilds the graph and resets the shape edits in the same step (§3); the rest surface
-and its settings stay, since they do not depend on the graph. On a mirrored graph every rule holds
-both twins and slides are mirrored.
+Every change rebuilds the graph in one step. Detail, remove, merge and slide edits keep each
+surviving control's shape values and the FK root by persistent identity (architecture_052 A2);
+turning graph mirroring on or off resets them (§3). The rest surface and its settings stay, since
+they do not depend on the graph. On a mirrored graph every rule holds both twins and slides are
+mirrored.
 """
 
 from dataclasses import replace
@@ -16,6 +18,7 @@ from anthroforge.native.bone_graph import BuiltGraph, PreparedGraph, Rules
 from anthroforge.native.bone_skin import rest_controls
 from anthroforge.native.mesh import GeometryEngine
 
+from . import graph_control_keys as control_keys
 from . import graph_mirroring as mirroring
 from . import graph_scp as scp
 from . import graph_shape
@@ -26,8 +29,15 @@ RULES = Rules()
 LEAF, INTERNAL = 0, 1  # Branch kinds.
 
 
+def edit_resets(state: EditorState) -> tuple[str, ...]:
+    """What a detail, remove, merge or slide edit may discard: only the values of the controls
+    it removes, which are known once it is built."""
+    return ("edits of the controls it removes",) if "shape edits" in resets(state) else ()
+
+
 def resets(state: EditorState) -> tuple[str, ...]:
-    """What a graph change would discard: shape edits and a chosen FK root."""
+    """What a new graph (a Prepare change, or graph mirroring) discards: shape edits and a
+    chosen FK root."""
     shape, graph = state.document.shape, state.document.graph
     edited = shape is not None and not np.array_equal(
         shape.controls, rest_controls(len(shape.controls))
@@ -127,7 +137,30 @@ def pruned_branches(state: EditorState) -> list[tuple[int, NDArray[Any]]]:
 
 def _ruled(session: Session, state: EditorState, **changes: Any) -> EditorState:
     document = replace(state.document, graph=replace(_graph(state), **changes))
-    return rebuilt(session, replace(state, document=document), _prepared(state))
+    return kept(state, rebuilt(session, replace(state, document=document), _prepared(state)))
+
+
+def kept(before: EditorState, after: EditorState) -> EditorState:
+    """A detail, remove, merge or slide edit keeps each surviving control's values and the FK
+    root by persistent identity (architecture_052 A2); only new controls start at rest."""
+    old, new = before.document.shape, after.document.shape
+    if old is None or new is None or before.built is None or after.built is None:
+        return after
+    old_keys = control_keys.keys(before.built.arrays)
+    new_keys = control_keys.keys(after.built.arrays)
+    rows = dict(zip(old_keys, old.controls, strict=True))
+    pairs = zip(new_keys, new.controls, strict=True)
+    values = np.array([rows.get(key, rest) for key, rest in pairs], float)
+    graph = replace(_graph(after), fk_root=kept_root(_graph(before).fk_root, old_keys, new_keys))
+    document = replace(after.document, graph=graph, shape=replace(new, controls=values))
+    return bound(replace(after, document=document))
+
+
+def kept_root(root: int | None, old_keys: Any, new_keys: Any) -> int | None:
+    """The FK root's index in the new graph, or the automatic root when it did not survive."""
+    if root is None or old_keys[root] not in new_keys:
+        return None
+    return int(new_keys.index(old_keys[root]))
 
 
 def default_shape(engine: GeometryEngine, document: scp.GraphScp, controls: int) -> scp.ShapeState:

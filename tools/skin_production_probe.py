@@ -11,8 +11,7 @@ from anthroforge.application.session import Session
 
 def build(session, output):
     key = session.command(
-        "import", path=str(Path("examples/primitives/cube.obj").resolve()), units=1
-    )
+        "import", path=str(Path("examples/graphs/box.afgraph").resolve())    )
     session.wait()
     session.command("workspace.update", hidden=[key["entity_id"]])
     session.command("profile.start")

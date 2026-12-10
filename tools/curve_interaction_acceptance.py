@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from primitive_acceptance import settle, source_curve
+from acceptance_support import graph_subject, settle, source_curve
 from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QEvent, QMetaObject, QPointF, Qt
 from PySide6.QtGui import QGuiApplication, QQuaternion, QVector3D
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -18,6 +18,7 @@ OUTPUT = Path("build/curve-interaction-review").resolve()
 LEFT = Qt.MouseButton.LeftButton
 SHIFT = Qt.KeyboardModifier.ShiftModifier
 CTRL = Qt.KeyboardModifier.ControlModifier
+GUIDE = [dict(position=(x, -0.15, 0.0)) for x in (-0.5, 0.5)]  # The old loft's first guide.
 
 
 def screen(window, world):
@@ -42,9 +43,10 @@ def capture(window, name):
 
 def fixture(controller, window):
     root = controller.run("scp.empty", dict(name="Curve gesture fixture"))
-    entity = controller.run("primitive.create", dict(kind="LOFT", parent=root))
+    entity = controller.run("curve.create", dict(parent=root, points=GUIDE))
     targets = [cube(controller, root, x, z) for x, z in ((-0.55, -0.6), (0.55, -0.3))]
-    controller.run("scp.transform", dict(entity=entity, values=[0, 0, 0.3, 0, 0, 20, 1.2, 0.8, 1]))
+    values = [0, 0, 0.3, 0, 0, 20, 1.2, 0.8, 1]
+    controller.run("object.transform", dict(target=entity, values=values))
     controller.selection_view.select(entity)
     controller.authoring.setEditing(True)
     settle(controller)
@@ -56,10 +58,8 @@ def fixture(controller, window):
 
 
 def cube(controller, root, x, z):
-    path = str(Path("examples/primitives/cube.obj").resolve())
-    result = controller.run("import", dict(path=path, units=1, parent=root))
+    entity = graph_subject(controller.session, parent=root, fixture="box")
     settle(controller)
-    entity = result["entity_id"]
     controller.run(
         "scp.transform", dict(entity=entity, values=[x, 0.7, z, 0, 0, 15, 0.5, 0.5, 0.5])
     )
@@ -68,7 +68,7 @@ def cube(controller, root, x, z):
 
 def insert_points(controller, window, entity):
     editor, cursor = controller.authoring, controller.session.history.cursor
-    frame = controller.session.document.entity(entity).matrix
+    frame = controller.session.document.object(entity).matrix
     point = move(window, controller.session.engine.world_point(frame, [-0.2, -0.15, 0]))
     QTest.keyPress(window, Qt.Key.Key_Shift)
     QTest.qWait(70)
@@ -192,10 +192,8 @@ def perspective_drag(controller, window, entity, targets):
 
 def scope_and_exclusion(controller, window, entity, targets):
     from anthroforge.desktop.curve_interaction import surface_hit
-    from anthroforge.desktop.scene_state import mesh_hits
 
-    assert mesh_hits(controller, [0, 0, 5], [0, 0, -1])[0]["id"] == entity
-    assert not surface_hit(controller, [0, 0, 5], [0, 0, -1])
+    assert not surface_hit(controller, [0, 0, 5], [0, 0, -1])  # A curve offers no surface.
     controller.run("workspace.create", dict(name="Edited part", members=[entity]))
     settle(controller)
     snap_drag(controller, window, entity, targets, True)

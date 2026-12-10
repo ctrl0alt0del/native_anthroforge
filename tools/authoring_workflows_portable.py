@@ -36,7 +36,7 @@ def authoring_workflows(executable, cwd, invoke):
     assert data["appearance"]["radius"] == 0.03
     state = inspect(executable, cwd, invoke, "authoring.anthroforge")
     verify(state, fiber["id"])
-    replace_and_split(executable, cwd, invoke, state)
+    replace_mesh(executable, cwd, invoke, state)
     retarget(executable, cwd, invoke)
     render(executable, cwd, invoke, fiber["id"])
 
@@ -44,7 +44,7 @@ def authoring_workflows(executable, cwd, invoke):
 def construction():
     return [
         named("root", "scp.empty", name="Skeleton"),
-        named("bone", "import", path="examples/primitives/cube.obj", units=1, parent="$root"),
+        named("bone", "import", path="examples/graphs/box.afgraph", parent="$root"),
         request("wait"),
         request(
             "fiber.place",
@@ -93,50 +93,27 @@ def verify(state, key):
     assert fiber["engine_settings"]["length_weight"] == 1.1
 
 
-def replace_and_split(executable, cwd, invoke, state):
+def replace_mesh(executable, cwd, invoke, state):
     target = next(e["id"] for e in state["entities"] if e["primitive"])
-    commands = replacement_commands(target) + split_commands()
-    result = execute(executable, cwd, invoke, "authoring-split", commands, "authoring.anthroforge")
-    assert len(result["split"]["entities"]) == 2 and len(result["split"]["controls"]) == 1
+    commands = replacement_commands(target)
+    result = execute(
+        executable, cwd, invoke, "authoring-replace", commands, "authoring.anthroforge"
+    )
+    assert result["replaced"]["primitive"]["kind"] == "IMPORTED"
 
 
 def replacement_commands(target):
-    commands = [
+    return [
         named(
-            "review", "scp.mesh.replace.assess", target=target, path="examples/primitives/cube.obj"
+            "review", "scp.mesh.replace.assess", target=target, path="examples/graphs/box.afgraph"
         ),
         request("wait"),
         named("replacement_status", "scp.mesh.replace.status"),
         request("scp.mesh.replace.apply", token="$review.token"),
         request("wait"),
-        named("body", "primitive.create", kind="BODY", shape="BOX", parent=target),
-        request("wait"),
-        named("body_data", "primitive.inspect", entity="$body"),
+        named("replaced", "primitive.inspect", entity=target),
+        request("save", path="authoring-replace.anthroforge", blocked_policy="wait"),
     ]
-    return commands
-
-
-def split_commands():
-    return [
-        split_point(),
-        request("wait"),
-        named("split", "scp.split", entity="$body", points=["split-point"]),
-        request("wait"),
-        request("undo"),
-        request("redo"),
-        request("wait"),
-        request("save", path="authoring-split.anthroforge", blocked_policy="wait"),
-    ]
-
-
-def split_point():
-    return request(
-        "point.insert",
-        entity="$body",
-        curve="$body_data.primitive.curves.0.id",
-        index=1,
-        point=dict(id="split-point", position=[0, 0.25, 0.15]),
-    )
 
 
 def retarget(executable, cwd, invoke):

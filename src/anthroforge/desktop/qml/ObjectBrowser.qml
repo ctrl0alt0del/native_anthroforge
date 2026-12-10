@@ -61,7 +61,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Label { text: browser.stage === "Skin" || browser.allAnatomy ? "Object tree" : browser.stage === "VCP" ? "Tissue tree" : "Skeleton tree"; color: Theme.text; font.weight: Font.DemiBold; Layout.fillWidth: true }
-        ToolIcon { visible: browser.stage !== "VCP" || browser.allAnatomy; glyph: "import"; text: "Import mesh"; enabled: !App.runtime.state.waiting; onClicked: browser.importRequested() }
+        ToolIcon { visible: browser.stage !== "VCP" || browser.allAnatomy; glyph: "import"; text: "Import graph SCP"; enabled: !App.runtime.state.waiting; onClicked: browser.importRequested() }
         ToolIcon {
             glyph: "more"; text: "Hierarchy options"; onClicked: options.open()
             UiMenu {

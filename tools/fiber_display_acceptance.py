@@ -43,8 +43,8 @@ def setup(controller):
 
 def support(controller):
     root = controller.run("scp.empty", dict(name="Skeleton"))
-    path = str(Path("examples/primitives/cube.obj").resolve())
-    target = controller.run("import", dict(path=path, units=1, parent=root))["entity_id"]
+    path = str(Path("examples/graphs/box.afgraph").resolve())
+    target = controller.run("import", dict(path=path, parent=root))["entity_id"]
     controller.session.wait(5)
     return target
 

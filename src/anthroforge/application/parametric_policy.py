@@ -3,7 +3,7 @@
 from dataclasses import replace
 from typing import Any
 
-from anthroforge.core.construction import Curve, Deformer
+from anthroforge.core.construction import Curve
 from anthroforge.core.document import Document
 from anthroforge.core.numeric_properties import NumericDescriptor
 from anthroforge.core.parametric import ParametricSettings
@@ -57,7 +57,7 @@ def require_resolution(document: Document, item: Curve) -> None:
 def resolution_reason(document: Document, item: Curve) -> str:
     if any(p.junction for p in item.points):
         return "Resolution is locked while the curve has a junction; detach it to resize."
-    reason = membership_reason(document, item.id) or formula_reason(document, item.id)
+    reason = formula_reason(document, item.id)
     if reason:
         return reason
     return sampling_reason(document, item.id)
@@ -68,23 +68,6 @@ def sampling_reason(document: Document, target: str) -> str:
 
     locks = topology_locks(document, target)
     return "Topology is locked: " + "; ".join(r["reason"] for r in locks) if locks else ""
-
-
-def membership_reason(document: Document, curve: str) -> str:
-    for owner in document.entities:
-        for binding in owner.deformers:
-            if binding.target.stage == "CURVE" and binding.target.component == curve:
-                if point_membership(binding):
-                    return (
-                        "Resolution is locked by point membership or weights on "
-                        + owner.name
-                        + "; clear the assignment or remove its deformer binding to resize."
-                    )
-    return ""
-
-
-def point_membership(binding: Deformer) -> bool:
-    return bool(binding.indices or binding.members or binding.weights or binding.weighted_members)
 
 
 def formula_reason(document: Document, curve: str) -> str:

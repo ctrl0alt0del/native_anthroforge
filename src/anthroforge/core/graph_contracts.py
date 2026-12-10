@@ -6,6 +6,7 @@ from typing import Any
 from . import construction as c
 from . import (
     fibers,
+    hooks,
     junctions,
     mirroring,
     parametric,
@@ -27,7 +28,7 @@ from .objects import ObjectRecord
 from .points import Anchor
 from .reference_images import ReferenceImage
 from .surface_branches import SurfaceBranch
-from .surface_references import CapturedSurface, SurfaceBinding, SurfaceReference
+from .surface_references import CapturedSurface, SurfaceReference
 from .tissues import TissueVCP
 
 
@@ -41,6 +42,7 @@ class Field:
 
 
 ID, MAPPED, RESOURCE = Field("id"), Field(), Field("resource")
+MEMBER = Field("member")  # "<id>:<component>"; a value without a component stays as it is.
 PARENT = Field("reference", "parent", output="pose")
 OWNER = Field("reference", "association")
 SOURCE = Field("reference", "construction", True)
@@ -53,13 +55,9 @@ SCHEMAS: dict[type, dict[str, Field]] = {
     ObjectRecord: dict(id=ID, parent=PARENT, owners=OWNER),
     SCP: dict(id=ID, parent=PARENT, asset=RESOURCE),
     c.Control: dict(id=ID, follow=PARENT, owners=OWNER),
+    hooks.ElementRef: dict(target=MAPPED, part=MEMBER),
     c.CurvePoint: dict(id=ID, junction=SOURCE),
-    c.BodyPiece: dict(id=ID, curve=SOURCE),
-    c.PrimitiveParameters: dict(source=RESOURCE),
-    c.Target: dict(owner=MAPPED, component=MAPPED),
-    c.Deformer: dict(
-        id=ID, control=SOURCE, members=Field("members"), weighted_members=Field("weights")
-    ),
+    c.Primitive: dict(source=RESOURCE),
     CurveUse: dict(curve=SOURCE, reference_frame=PARENT),
     RoutingSettings: dict(obstacles=SUPPORT, excluded_obstacles=SUPPORT),
     parametric.Variable: dict(id=ID),
@@ -70,10 +68,9 @@ SCHEMAS: dict[type, dict[str, Field]] = {
     ),
     fibers.FiberEdit: dict(baseline=RESOURCE, rebind=MAPPED, offsets=MAPPED),
     SurfaceReference: dict(target=SUPPORT, instance=MAPPED),
-    SurfaceBinding: dict(material_asset=RESOURCE),
     CapturedSurface: dict(material_asset=RESOURCE),
     GuideLandmark: dict(asset=RESOURCE, contributors=MAPPED),
-    Attachment: dict(material_asset=RESOURCE, parent_instance=MAPPED),
+    Attachment: dict(parent_instance=MAPPED),
     AttachmentReceipt: dict(parent=MAPPED, parent_asset=RESOURCE),
     junctions.Junction: dict(id=ID),
     junctions.PointRef: dict(curve=SOURCE, point=MAPPED),
@@ -101,8 +98,6 @@ SCHEMAS: dict[type, dict[str, Field]] = {
     shortcuts.DrivingShortcut: dict(id=ID),
     shortcuts.DrivingFormula: dict(id=ID),
     shortcuts.FormulaInput: dict(driver=Field("reference", "driver", True)),
-    shortcuts.AttachmentPolicy: dict(scope=Field("reference", "policy")),
-    shortcuts.DescendantOverride: dict(target=Field("reference", "policy")),
     shortcuts.FormulaResult: dict(formula=MAPPED, pending=MAPPED),
     mirroring.MirrorRule: dict(target=MAPPED, scope=MAPPED),
     mirroring.SharedMirrorTarget: dict(source=MAPPED, binding=MAPPED),

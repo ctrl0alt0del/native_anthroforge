@@ -4,26 +4,34 @@ import numpy as np
 import pytest
 
 from anthroforge.application.resources import referenced
-from anthroforge.core.fibers import Fiber
 from anthroforge.core.results import Port
 from tests.test_fiber_creation import path
 from tests.test_fiber_editing import edited_point
-from tests.test_tissue_anchor_material import bound_to_second_side
+from tests.test_material_bindings import side_triangle
 from tests.test_tissue_routing import fail_final
-from tests.test_tissue_workflow import roundtrip
+from tests.test_tissue_workflow import assembly, roundtrip
+
+
+def second_side(session):
+    """A two-sided tissue and the centre of one triangle on its inflated second side."""
+    _, _, target = assembly(session)
+    session.command("tissue.configure", target=target, changes=dict(both_sides=True))
+    session.command("tissue.inflation", target=target, side="b", changes=dict(amount=0.08))
+    session.wait()
+    mesh = session.assets[session.document.object(target).final_result.asset].mesh
+    return target, mesh.array(0)[mesh.array(3)[side_triangle(mesh, 2)]].mean(axis=0)
 
 
 def fiber_on_tissue(session, role="TISSUE_FINAL"):
-    tissue, anchor = bound_to_second_side(session)
-    position = np.asarray(anchor.resolved_position)
+    tissue, position = second_side(session)
     positions = [position + [x, 0, -0.02] for x in (-0.03, 0, 0.03)]
     curve = session.command("curve.create", points=[dict(position=p.tolist()) for p in positions])
     session.wait()
     points = session.document.object(curve).points
     bindings = [dict(point=p.id, target=tissue, role=role) for p in (points[0], points[-1])]
-    session.command("fiber.create", curve=curve, bindings=bindings)
+    session.command("construction.curve.attach", curve=curve, bindings=bindings)
     session.wait()
-    item = next(o for o in reversed(session.document.objects) if isinstance(o, Fiber))
+    item = session.document.object(curve)
     assert all(b.target == tissue for b in item.bindings), session.scheduler.errors
     return tissue, item
 

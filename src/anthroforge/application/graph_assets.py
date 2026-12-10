@@ -4,7 +4,7 @@ GRAPH SCP evaluates, as an imported mesh is.
 The bake restores the stored built graph, binds the document's simplified rest surface (or one
 built with default settings when the Shape stage was never visited) and deforms it by the stored
 control values, so the asset holds the surface the editor shows. The document's bytes stay in
-the asset as its source. Any other file goes to the mesh importer.
+the asset as its source. Mesh files enter through the editor's mesh preparation instead.
 """
 
 from hashlib import sha256
@@ -19,7 +19,7 @@ from anthroforge.native.mesh import GeometryEngine, Mesh
 from . import graph_scp as scp
 from . import graph_scp_file as codec
 from . import graph_shape
-from .assets import Asset, imported
+from .assets import Asset
 from .graph_editor_graph import default_shape
 
 EXTENSION = ".afgraph"
@@ -29,12 +29,16 @@ def is_graph(path: Path) -> bool:
     return path.suffix.lower() == EXTENSION
 
 
-def source_asset(
-    engine: GeometryEngine, path: Path, units: float, y_up: bool, cancel: Any
-) -> Asset:
-    """A graph SCP file baked, any other file imported with the given units and up axis."""
+def require_graph(path: Path) -> None:
     if not is_graph(path):
-        return imported(engine, path, units, y_up, cancel)
+        raise ValueError(
+            "Only graph SCP files (.afgraph) become SCPs; prepare a mesh with New SCP from mesh."
+        )
+
+
+def source_asset(engine: GeometryEngine, path: Path, cancel: Any) -> Asset:
+    """A graph SCP file, baked."""
+    require_graph(path)
     return graph_asset(engine, path.read_bytes(), path.name, cancel)
 
 

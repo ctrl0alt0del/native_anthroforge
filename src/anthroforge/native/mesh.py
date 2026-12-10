@@ -8,7 +8,6 @@ from weakref import WeakValueDictionary
 
 import numpy as np
 
-from .base_cache import BaseCache
 from .bridge import NativeEngine
 from .resource_cache import ResourceCache
 
@@ -61,7 +60,6 @@ class GeometryEngine(NativeEngine):
             self.cache_budget.attach(cache)
 
     def _resource_caches(self) -> None:
-        self.bases = BaseCache()
         self.expressions: ResourceCache[Program] = ResourceCache(
             8 * 1024 * 1024, 128, "expressions"
         )
@@ -92,7 +90,6 @@ class GeometryEngine(NativeEngine):
 
     def caches(self) -> tuple[Any, ...]:
         return (
-            self.bases,
             self.routing_scenes,
             self.tissue_materials,
             self.surface_queries,
@@ -113,10 +110,10 @@ class GeometryEngine(NativeEngine):
             cache.clear()
 
     def _construction_signatures(self) -> None:
-        from . import bodies, components, construction, curve_surfaces, falloff, scene, topology
+        from . import components, construction, curve_surfaces, scene, topology
         from .control_geometry import configure as configure_control_geometry
 
-        for module in (bodies, components, construction, curve_surfaces, falloff, scene, topology):
+        for module in (components, construction, curve_surfaces, scene, topology):
             module.configure(self)
         configure_control_geometry(self)
         self._curve_signatures()
@@ -146,9 +143,9 @@ class GeometryEngine(NativeEngine):
         routing_trace.configure(self)
 
     def _expression_signatures(self) -> None:
-        from . import comparison, expressions, parametric, shortcut_attachments
+        from . import comparison, expressions, parametric
 
-        for module in (comparison, expressions, parametric, shortcut_attachments):
+        for module in (comparison, expressions, parametric):
             module.configure(self)
         self._skin_signatures()
 
@@ -215,18 +212,8 @@ class GeometryEngine(NativeEngine):
         self.bind("af_transform_channels", [D, D, D])
         self.bind("af_point", [D, D, D])
         self.bind("af_pick", [U, D, D, D, D])
-        self.bind("af_capture", [U, U, D, D, D, D, c.c_int, c.c_int, c.c_int, c.c_int, D])
+        self.bind("af_capture", [U, U, D, D, D, D, c.c_int, c.c_int, c.c_int, D])
         self.bind("af_move_origin", [D, D, D, D, D])
-        self.bind("af_anchor_points", [U, D, D, D, D, D, U])
-        ints = c.POINTER(c.c_int)
-        self._propagation_signatures(ints)
-
-    def _propagation_signatures(self, ints: Any) -> None:
-        geometry = [c.c_int, c.POINTER(U), ints, D, D, D]
-        policy = [ints] * 5  # Active, parent/child anchor, follow and strategy arrays.
-        arguments = [*geometry, *policy, U, c.POINTER(U)]
-        self.bind("af_propagate", arguments)
-        self.bind("af_propagate_spatial", [*arguments, D])
 
     def check(self, status: int) -> None:
         if status:

@@ -18,8 +18,8 @@ OUTPUT = Path(__file__).resolve().parents[1] / "build/authoring-parity-043"
 
 
 def moved_fiber(session):
-    cube = OUTPUT.parents[1] / "examples/primitives/cube.obj"
-    target = session.command("import", path=str(cube), units=1.0)["entity_id"]
+    cube = OUTPUT.parents[1] / "examples/graphs/box.afgraph"
+    target = session.command("import", path=str(cube))["entity_id"]
     session.wait()
     points = [dict(position=p) for p in [[-0.4, 0, 0.7], [0, 0.25, 0.8], [0.4, 0, 0.7]]]
     curve = session.command("curve.create", points=points)

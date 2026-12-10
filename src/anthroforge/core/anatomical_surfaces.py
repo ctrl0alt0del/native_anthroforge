@@ -25,6 +25,8 @@ def roles(item: object, records: Mapping[str, object]) -> tuple[str, ...]:
 
 
 def reference(target: str, records: Mapping[str, object], role: str = "") -> SurfaceReference:
+    if role == "GUIDE_LAYER":
+        return SurfaceReference(target, role)
     item = records.get(target)
     selected = role or ("SCP_GEOMETRY" if isinstance(item, SCP) else "TISSUE_FINAL")
     result = SurfaceReference(target, selected)
@@ -46,6 +48,7 @@ def result(item: SCP | TissueVCP, role: str) -> EvaluationResult:
 
 def port(reference: SurfaceReference) -> Port:
     names = {"SCP_GEOMETRY": "geometry", "TISSUE_BASE": "base", "TISSUE_FINAL": "final"}
+    names["GUIDE_LAYER"] = "guide_layer"
     owner = (
         MirrorInstance(reference.target, reference.instance).id
         if reference.instance
@@ -55,6 +58,9 @@ def port(reference: SurfaceReference) -> Port:
 
 
 def inputs(reference: SurfaceReference) -> set[Port]:
+    """A guide layer is already in world space: it has no pose of its own."""
+    if reference.role == "GUIDE_LAYER":
+        return {port(reference)}
     result = {port(reference), Port(reference.target, "pose")}
     if reference.instance:
         result.add(Port(reference.instance, "mirror"))
@@ -72,13 +78,14 @@ def usable(result: EvaluationResult) -> bool:
 def defaults(
     entities: tuple[SCP, ...], objects: tuple[object, ...]
 ) -> tuple[SurfaceReference, ...]:
-    bones = (SurfaceReference(e.id) for e in entities if e.primitive or e.asset)
+    bones = (SurfaceReference(e.id) for e in entities if e.primitive)
     tissues = (SurfaceReference(o.id, "TISSUE_FINAL") for o in objects if isinstance(o, TissueVCP))
     return (*bones, *tissues)
 
 
 def from_port(value: Port) -> SurfaceReference:
     roles = {"geometry": "SCP_GEOMETRY", "base": "TISSUE_BASE", "final": "TISSUE_FINAL"}
+    roles["guide_layer"] = "GUIDE_LAYER"
     instance = parse(value.owner)
     return (
         SurfaceReference(instance.source, roles[value.output], instance.rule)

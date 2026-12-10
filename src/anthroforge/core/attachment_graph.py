@@ -13,12 +13,13 @@ class Response(IntEnum):
 
 
 class FrameRule(IntEnum):
+    """The kernel's frame rules. Milestone 3 removed HINT (1), FLOW (2) and EDGE_FLOW (4) with
+    SCP surface attachment; the kernel refuses those numbers."""
+
     ORIGIN = 0
-    HINT = 1
-    FLOW = 2
     EDGE = 3
-    EDGE_FLOW = 4
     SMOOTH_EDGE = 5
+    GRAPH = 6  # Graph-to-graph joint: four published points per parent control.
 
 
 class OffsetTransport(IntEnum):

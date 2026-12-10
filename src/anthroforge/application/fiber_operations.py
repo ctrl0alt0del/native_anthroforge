@@ -77,7 +77,9 @@ def requested_binding(
 def validate_targets(session: "Session", curve: str, result: tuple[Any, ...]) -> None:
     for _, target, scope in result:
         if target is not None:
-            from .attachment_candidates import require_independent
+            from .attachment_candidates import require_attachable, require_independent
+
+            require_attachable(target)
             require_independent(session.document, curve, target)
             surface_providers.get(session.engine, session.document, session.assets, target)
         else:

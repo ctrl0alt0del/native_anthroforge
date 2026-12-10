@@ -2,8 +2,8 @@
 
 import pytest
 
-from tests.conftest import CUBE
-from tests.test_shortcut_attachment_edits import reference, retained_anchor
+from tests.graph_fixtures import add_graph
+from tests.shortcut_anchors import reference, retained_anchor
 
 
 def edit(session, child, value):
@@ -18,7 +18,7 @@ def assert_retained(session, original, anchor):
 
 
 @pytest.mark.parametrize("mode", ["LIVE", "ON_RELEASE", "MANUAL"])
-def test_default_shortcut_keeps_binding_without_backsolve(session, assembly, mode):
+def test_default_shortcut_keeps_binding(session, assembly, mode):
     _, child = assembly
     original, anchor = session.document.entity(child), retained_anchor(session, child)
     session.command("update_mode", entity=child, mode=mode)
@@ -26,7 +26,8 @@ def test_default_shortcut_keeps_binding_without_backsolve(session, assembly, mod
     if mode == "MANUAL":
         session.command("evaluate", entities=[child])
     assert_retained(session, original, anchor)
-    assert session.command("property.get", reference=reference(child))["value"] == 2.0
+    value = session.command("property.get", reference=reference(child))["value"]
+    assert value == pytest.approx(2.0, abs=1e-12)  # Scale decomposed from the matrix.
     assert not session.document.shortcut_edits
 
 
@@ -90,8 +91,7 @@ def test_direct_edit_supersedes_pending_shortcut_retention(session, assembly, op
 
 
 def driven_pair(session, root, child):
-    other = session.command("import", path=str(CUBE), units=0.3, parent=root)["entity_id"]
-    session.wait(5)
+    other = add_graph(session, "small_box", parent=root)
     key = session.command("driver.create", value=1.0)
     for target in (child, other):
         session.command(
@@ -101,7 +101,7 @@ def driven_pair(session, root, child):
     return key, other
 
 
-def test_multi_owner_driver_keeps_bindings_without_inventing_policy_scope(session, assembly):
+def test_multi_owner_driver_keeps_bindings(session, assembly):
     root, child = assembly
     key, other = driven_pair(session, root, child)
     originals = [session.document.entity(k) for k in (child, other)]
@@ -135,3 +135,34 @@ def test_undo_pending_shortcut_redo_restarts_retained_evaluation(session, assemb
     session.command("redo")
     session.command("evaluate", entities=[child])
     assert_retained(session, original, anchor)
+
+
+def test_a_saved_policy_and_owner_anchor_load_without_them():
+    from anthroforge.application import shortcut_codec
+
+    binding = dict(target="child", attachment=dict(binding=[0.0] * 28))
+    saved = dict(
+        shortcuts=[dict(reference=reference("child"), policy=dict(backsolve=True))],
+        driving_shortcuts=[dict(label="Driver", policy=dict(scope="root"))],
+        shortcut_edits=[legacy_context(binding)],
+    )
+    fields = shortcut_codec.document_fields(saved)
+    context = fields["shortcut_edits"][0]
+    assert (context.owner, context.targets) == ("root", ("child",))
+    assert context.bindings[0].target == "child"
+    assert fields["driving_shortcuts"][0].label == "Driver"
+
+
+def legacy_context(binding):
+    return dict(
+        shortcut="s",
+        owner="root",
+        targets=["child"],
+        id="c",
+        bindings=[binding],
+        policy=dict(backsolve=True),
+        opening=[],
+        anchor=None,
+        status="pending",
+        error="",
+    )

@@ -6,7 +6,6 @@ import QtQuick.Dialogs
 
 UiScrollView {
     id: inspector
-    readonly property alias highlightedPiece: bodyInspector.highlightedPiece
     readonly property alias body: bodyInspector
     readonly property bool hasDraftSettings: !!App.skinPanel.state.contributor?.draft?.configurable && App.skinPanel.state.draft_settings?.backend === "AVBD"
     readonly property alias tissue: tissue
@@ -15,6 +14,7 @@ UiScrollView {
     property string category: ""
     onCategoryChanged: if(contentItem) contentItem.contentY=0
     readonly property var attachment: selected.attachment || {}
+    readonly property var joint: selected.joint || null
     readonly property var candidates: App.selection.sceneChoices.parents
     readonly property bool dialogVisible: colorDialog.visible || constructionInspector.dialogVisible
     signal deleteRequested(string entity)
@@ -64,7 +64,7 @@ UiScrollView {
             }
         }
         ColumnLayout {
-            visible: inspector.detailed && !!inspector.selected.id && !inspector.selected.is_control && !inspector.selected.is_construction && !inspector.selected.is_tissue
+            visible: inspector.detailed && !!inspector.selected.id && !inspector.selected.is_control && !inspector.selected.is_construction && !inspector.selected.is_tissue && inspector.componentPage !== "Hooks"
             enabled: !inspector.selected.readonly && !App.runtime.state.waiting
             Layout.fillWidth: true; spacing: Theme.gap
             UiButton { text: "Model controls affecting this object"; visible: inspector.componentPage === "Bindings"; flatStyle: true; onClicked: inspector.controlsRequested() }
@@ -121,7 +121,7 @@ UiScrollView {
             }
             StageEditor {
                 id: attachmentEditor; title: "Attachment"; modesName: "attachmentMode"
-                choices: [{name:"Anchors",icon:"target"},{name:"Follow rotation",icon:"rotate"},{name:"Parent",icon:"chain"}]
+                choices: [{name:"Joint",icon:"target"},{name:"Follow rotation",icon:"rotate"},{name:"Parent",icon:"chain"}]
                 visible: inspector.componentPage === "Bindings" && !!inspector.selected.parent
                 ColumnLayout {
                     Layout.fillWidth: true; visible: attachmentEditor.current === "Parent"
@@ -135,41 +135,36 @@ UiScrollView {
                     }
                 }
                 ColumnLayout {
-                    Layout.fillWidth: true; visible: attachmentEditor.current === "Anchors"
-                    Label { text: "Parent anchor"; color: Theme.muted; font.pixelSize: 11 }
-                    UiCombo {
-                        Layout.fillWidth: true; model: ["Nearest surface", "Object origin"]
-                        currentIndex: Math.max(0,["SURFACE_NEAREST","OBJECT_ORIGIN"].indexOf(inspector.attachment.parent_mode))
-                        onActivated: inspector.setAttachment("parent_mode",["SURFACE_NEAREST","OBJECT_ORIGIN"][currentIndex])
+                    objectName: "jointFields"; Layout.fillWidth: true; visible: attachmentEditor.current === "Joint" && !!inspector.joint
+                    JointNodeField {
+                        label: "Parent node"; side: "parent"; value: inspector.joint ? inspector.joint.parent : ""
+                        owner: inspector.selected.parent || ""; child: inspector.selected.id || ""; parentId: inspector.selected.parent || ""
                     }
-                    Label { text: "Child anchor"; color: Theme.muted; font.pixelSize: 11 }
-                    UiCombo {
-                        id: childMode; Layout.fillWidth: true; model: ["Face center", "Nearest vertex", "Object origin"]
-                        property var codes: ["FACE_CENTER","VERTEX_NEAREST","OBJECT_ORIGIN"]
-                        currentIndex: Math.max(0,codes.indexOf(inspector.attachment.child_mode))
-                        onActivated: inspector.setAttachment("child_mode",codes[currentIndex])
+                    JointNodeField {
+                        label: "Child node"; side: "child"; value: inspector.joint ? inspector.joint.child : ""
+                        owner: inspector.selected.id || ""; child: inspector.selected.id || ""; parentId: inspector.selected.parent || ""
                     }
                     RowLayout {
-                        enabled: childMode.currentIndex !== 2
-                        UiButton { text: "Clear"; hint: "Remove permanent face and vertex locks"; onClicked: App.runtime.run("scp.attachment",{entity:inspector.selected.id,face_lock:-1,vertex_lock:-1}) }
+                        Label {
+                            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 11
+                            text: inspector.joint && inspector.joint.manual ? "Picked nodes" : "Closest node pair, chosen automatically"
+                        }
+                        UiButton {
+                            objectName: "jointReset"; text: "Reset"; enabled: !!inspector.joint && inspector.joint.manual
+                            hint: "Return to the closest node pair"; onClicked: App.runtime.run("joint.reset",{entity:inspector.selected.id})
+                        }
                     }
-                    Label {
-                        text: inspector.attachment.face_lock >= 0 ? "Locked to face " + inspector.attachment.face_lock : inspector.attachment.vertex_lock >= 0 ? "Locked to vertex " + inspector.attachment.vertex_lock : "Anchor chosen automatically"
-                        color: Theme.muted; font.pixelSize: 11
-                    }
+                    UiButton { text: "Origin to joint"; Layout.fillWidth: true; hint: "Move the origin to the joint while preserving mesh position"; onClicked: App.runtime.run("scp.origin",{entity:inspector.selected.id}) }
+                }
+                Label {
+                    objectName: "originFollowing"; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 11
+                    visible: attachmentEditor.current === "Joint" && !inspector.joint
+                    text: "Follows the parent's origin. A joint needs a graph parent and a graph child."
                 }
                 ColumnLayout {
                     Layout.fillWidth: true; visible: attachmentEditor.current === "Follow rotation"
                     UiCheck { text: "Follow parent rotation"; checked: inspector.attachment.follow_rotation || false; onClicked: inspector.setAttachment("follow_rotation",checked) }
-                    UiCombo {
-                        Layout.fillWidth: true; model: ["Automatic rotation", "Stable surface", "Deformation flow"]
-                        currentIndex: Math.max(0,["AUTO","STABLE_SURFACE","DEFORMATION_FLOW"].indexOf(inspector.attachment.strategy))
-                        onActivated: inspector.setAttachment("strategy",["AUTO","STABLE_SURFACE","DEFORMATION_FLOW"][currentIndex])
-                    }
-                    RowLayout {
-                        UiButton { text: "Recapture"; Layout.fillWidth: true; hint: "Rebuild the attachment from the current pose"; onClicked: App.runtime.run("scp.recapture",{entity:inspector.selected.id}) }
-                        UiButton { text: "Origin to anchor"; hint: "Move the origin while preserving mesh position"; onClicked: App.runtime.run("scp.origin",{entity:inspector.selected.id}) }
-                    }
+                    UiButton { text: "Recapture"; Layout.fillWidth: true; hint: "Rebuild the attachment from the current pose"; onClicked: App.runtime.run("scp.recapture",{entity:inspector.selected.id}) }
                 }
             }
             ColumnLayout {
@@ -186,6 +181,7 @@ UiScrollView {
                 }
             }
         }
+        HookBindings { visible: inspector.detailed && inspector.componentPage === "Hooks" && !inspector.selected.is_control }
         ControlInspector { page: inspector.componentPage; onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_control; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         ConstructionInspector { page: inspector.componentPage === inspector.constructionTopic ? "Geometry" : inspector.componentPage; id: constructionInspector; onInspectRequested: inspector.inspectRequested(); onBranchRequested: inspector.branchRequested(); onGuideRequested: inspector.guideRequested(); onDeleteRequested: entity => inspector.deleteRequested(entity); visible: inspector.detailed && !!inspector.selected.is_construction; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }
         TissueInspector { page: inspector.componentPage; id: tissue; visible: inspector.detailed && !!inspector.selected.is_tissue; enabled: !inspector.selected.readonly && !App.runtime.state.waiting }

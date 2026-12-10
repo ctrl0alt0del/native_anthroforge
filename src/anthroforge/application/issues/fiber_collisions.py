@@ -41,6 +41,7 @@ def fibers(document: Any) -> list[AttachedCurve]:
 def surfaces(document: Any) -> tuple[SurfaceReference, ...]:
     defaults = anatomical_surfaces.defaults(document.entities, document.objects)
     bound = {b.reference for f in fibers(document) for b in f.bindings}
+    bound = {r for r in bound if r.role != "GUIDE_LAYER"}  # Collisions read SCP and tissues.
     return tuple(sorted(set(defaults) | bound))
 
 

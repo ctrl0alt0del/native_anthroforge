@@ -13,7 +13,9 @@ ColumnLayout {
     visible: isFiber; Layout.fillWidth: true; spacing: Theme.gap
     UiButton {
         readonly property string targetId: panel.binding?.instance ? "mirror/" + panel.binding.instance + "/" + panel.binding.target : panel.binding?.target || ""
-        visible: !!targetId; text: "Bound to · " + (App.selection.objectRecord(targetId).name || targetId)
+        readonly property var surface: App.construction.surfaceRoles().find(r=>r.id===targetId && r.role===(panel.binding?.role || ""))
+        visible: !!targetId; text: "Bound to · " + (surface?.name || App.selection.objectRecord(targetId).name || targetId)
+        enabled: panel.binding?.role !== "GUIDE_LAYER"; hint: enabled ? "Select the bound surface" : "Bound to a guide layer"
         glyph: "target"; flatStyle: true; alignLeft: true; Layout.fillWidth: true; onClicked: App.selection.select(targetId)
     }
     UiSection { title: panel.binding ? "Change point binding" : "Bind this point"; expanded: false

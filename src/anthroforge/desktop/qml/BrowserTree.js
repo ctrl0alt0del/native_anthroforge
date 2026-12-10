@@ -2,7 +2,8 @@
 
 function node(key, item, role) {
     return {key: key, id: item.id || "", name: item.name, kind: item.kind || "", role: role,
-            readonly: !!item.readonly, status: item.status || "", children: [], parentKey: ""}
+            readonly: !!item.readonly, status: item.status || "", children: [], parentKey: "",
+            graph: !!(item.primitive && item.primitive.kind === "GRAPH")}
 }
 
 function attach(parent, child) {

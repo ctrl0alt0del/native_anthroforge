@@ -13,7 +13,7 @@ Rectangle {
         : pages.includes(inspector.requestedTopic) ? inspector.requestedTopic : defaultTopic()
     function defaultTopic() {
         if (selected.is_tissue) return "Shape"
-        if (selected.is_control) return selected.kind === "LATTICE" ? "Cage resolution" : "Bindings"
+        if (selected.is_control) return "Bindings"
         if (selected.is_construction) {
             if (pages.includes("Fiber supports")) return "Fiber supports"
             if (pages.includes("Curve settings")) return "Curve settings"
@@ -26,7 +26,7 @@ Rectangle {
     }
     function topics() {
         if (selected.is_tissue) return ["Shape", "Weights & regions", "Evaluation", "Source & settings"]
-        if (selected.is_control) return selected.kind === "LATTICE" ? ["Cage resolution", "Cage weights", "Deformers", "Transform", "Bindings"] : ["Bindings", "Transform"]
+        if (selected.is_control) return ["Bindings", "Transform"]
         const primitive = inspector.body
         let result = primitive.subjects.slice()
         if (selected.is_construction) {
@@ -36,10 +36,11 @@ Rectangle {
             if (inspector.hasDraftSettings) result.push("Guide surface")
             result.push("Display & evaluation")
         }
+        if (App.hookTools.elements.length || App.hookTools.bound.length) result.push("Hooks")
         return result.concat(["Transform", "Bindings"])
     }
     function category(topic) {
-        if (["Transform","Bindings","Fiber supports","Source & settings"].includes(topic)) return "Placement & links"
+        if (["Transform","Bindings","Hooks","Fiber supports","Source & settings"].includes(topic)) return "Placement & links"
         if (["Calculation","Guide surface","Display & evaluation","Evaluation","Create tissue"].includes(topic)) return "Surface & evaluation"
         return "Shape"
     }

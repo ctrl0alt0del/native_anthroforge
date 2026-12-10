@@ -8,7 +8,7 @@ from anthroforge.core.results import geometry_asset
 from anthroforge.core.tissues import TissueVCP
 from anthroforge.native import topology
 
-from . import curve_sources, field_domains, primitive_operations
+from . import field_domains
 
 
 def verified(context: Any, old: Any, new: Any, mapping: Any) -> bool:
@@ -47,12 +47,5 @@ def primitive(context: Any, old: Any, new: Any, mapping: Any) -> bool:
     a, b = old.primitive, new.primitive
     if not a or not b or a.kind != b.kind:
         return False
-    if a.from_mesh:
-        return topology.same_content(
-            context.assets[a.source].mesh, context.assets[b.source].mesh, context.cancel.handle
-        )
-    first = curve_sources.resolve(context.engine, context.baseline, old)
-    second = curve_sources.resolve(context.engine, context.document, new)
-    mapped = graph_records.rewritten(second, mapping)
-    signature = primitive_operations.topology_signature
-    return signature(first) == signature(mapped)
+    first, second = context.assets[a.source].mesh, context.assets[b.source].mesh
+    return topology.same_content(first, second, context.cancel.handle)

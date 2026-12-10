@@ -6,14 +6,13 @@ from graphlib import TopologicalSorter
 from anthroforge.core.document import Document
 from anthroforge.core.results import Port
 
-from . import shortcut_attachment_evaluation as policies
+from . import dependencies
 
 
 def groups(document: Document, targets: set[str]) -> list[set[str]]:
-    valid, outputs = (
-        policies.planning_graph(document, targets),
-        policies.output_ports(document, targets),
-    )
+    original = dependencies.graph(document)
+    valid = {key: set(value) for key, value in original.items() if key not in original.blocked}
+    outputs = {Port(key, "pose") for key in targets}
     levels: dict[Port, int] = {}
     for port in TopologicalSorter(valid).static_order():
         levels[port] = max(

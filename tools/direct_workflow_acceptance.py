@@ -45,7 +45,7 @@ def snapshot(window, name):
 
 
 def curve_scene(controller):
-    bone = controller.run("import", dict(path=str(CUBE), units=1.0))["entity_id"]
+    bone = controller.run("import", dict(path=str(CUBE)))["entity_id"]
     points = [dict(position=[i * 0.005, 0, 0.6]) for i in range(120)]
     curve = controller.run("curve.create", dict(points=points, engine="POLYLINE"))
     settle(controller)

@@ -5,16 +5,16 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
-from . import assembly, registry_validation
+from . import assembly, hook_targets, registry_validation
 from .construction import Control, Curve
 from .curve_dependencies import targets as curve_targets
-from .deformer_references import sources as deformer_sources
 from .entities import SCP
 from .fibers import AttachedCurve, Fiber
+from .hooks import bound_targets
 from .junctions import Junction
 from .junctions import validate as validate_junctions
 from .membranes import Membrane
-from .points import Anchor, AttachedPoint, Point
+from .points import Anchor, Point
 from .reference_images import ReferenceImage
 from .surfaces import Surface
 from .tissues import TissueVCP
@@ -37,7 +37,7 @@ def kind(item: SceneObject) -> str:
         Surface: "SURFACE",
         Membrane: "MEMBRANE",
         Point: "POINT",
-        AttachedPoint: "POINT", Anchor: "ANCHOR",
+        Anchor: "ANCHOR",
         TissueVCP: "TISSUE",
         ReferenceImage: "IMAGE",
     }[type(item)]
@@ -114,11 +114,8 @@ def construction_consumers(document: "Document") -> Mapping[str, frozenset[str]]
             users.setdefault(use.curve, set()).add(item.id)
         if isinstance(item, (TissueVCP, Anchor)):
             users.setdefault(item.source, set()).add(item.id)
-    owners: tuple[SCP | Control, ...] = (*document.entities, *document.controls)
-    for owner in owners:
-        for binding in owner.deformers:
-            for source in deformer_sources(binding):
-                users.setdefault(source, set()).add(owner.id)
+    for control in document.controls:  # A hook is consumed by the objects whose elements it moves.
+        users.setdefault(control.id, set()).update(bound_targets(control.bindings))
     return MappingProxyType({key: frozenset(value) for key, value in users.items()})
 
 
@@ -134,24 +131,13 @@ def reusable(document: "Document", previous: ObjectRegistry | None) -> bool:
 
 
 def validate(document: "Document", records: Mapping[str, SceneObject]) -> None:
-    validate_deformers(document, records)
+    hook_targets.validate(document.controls, records)
     validate_junctions(document.junctions, document.objects)
-    validate_primitives(document, records)
     for item in document.objects:
         validate_placement(document, item, records)
         validate_object(item, records)
     validate_parenting(document.objects)
     validate_point_ids(document)
-
-
-def validate_deformers(document: "Document", records: Mapping[str, SceneObject]) -> None:
-    from .anatomical_surfaces import reference
-
-    for owner in document.entities:
-        for binding in owner.deformers:
-            if binding.shrinkwrap:
-                surface = binding.shrinkwrap.surface
-                reference(surface.target, records, surface.role)
 
 
 def validate_object(item: Authored, records: Mapping[str, SceneObject]) -> None:
@@ -163,8 +149,6 @@ def validate_object(item: Authored, records: Mapping[str, SceneObject]) -> None:
         validate_sources(item, records)
     if isinstance(item, TissueVCP):
         validate_tissue(item, records)
-    if isinstance(item, AttachedPoint):
-        validate_anchor(item, records)
     if isinstance(item, Anchor):
         source = records.get(item.source)
         if type(source) is not Point or not source.guide or source.guide.layer != item.guide.layer:
@@ -180,14 +164,6 @@ def validate_placement(
         raise ValueError("Transform parent must exist and cannot be a reference image.")
     if any(not anatomical_or_external(records, key) for key in item.owners):
         raise ValueError("Workspace associations require anatomical objects.")
-
-
-def validate_primitives(document: "Document", records: Mapping[str, SceneObject]) -> None:
-    for item in document.entities:
-        if item.primitive:
-            for use in item.primitive.curves:
-                if not isinstance(records.get(use.id), Curve):
-                    raise ValueError("Primitive curve source does not exist.")
 
 
 def validate_bindings(item: Curve, records: Mapping[str, SceneObject]) -> None:
@@ -270,13 +246,6 @@ def validate_point_ids(document: "Document") -> None:
     keys.extend(p.id for item in document.objects if isinstance(item, Curve) for p in item.points)
     if any(not key for key in keys) or len(set(keys)) != len(keys):
         raise ValueError("Authored identities must be nonempty and unique across the document.")
-
-
-def validate_anchor(item: AttachedPoint, records: Mapping[str, SceneObject]) -> None:
-    from .anatomical_surfaces import reference
-
-    target = item.binding.reference
-    reference(target.target, records, target.role)
 
 
 def anatomical_or_external(records: Mapping[str, SceneObject], key: str) -> bool:

@@ -89,17 +89,20 @@ def pose(context: Any, port: Port) -> None:
     if port.owner in context.fixed_poses or not context.document.attachments_enabled:
         return
     item = context.document.entity(port.owner)
-    meshes = {key: asset.mesh for key, asset in context.assets.items()}
-    _, result = evaluation.compute(
-        context.engine, (context.document, meshes), {item.id}, set(), context.cancel
-    )
-    updated = next(row for row in result if row.id == item.id)
+    updated = computed(context, item.id)
     if updated.status == "failed":
         raise ValueError(updated.error)
     revision = item.pose_revision + int(
         (item.matrix, item.geometry_offset) != (updated.matrix, updated.geometry_offset)
     )
     context.install(replace(updated, pose_revision=revision))
+
+
+def computed(context: Any, entity: str) -> Any:
+    """The SCP's pose evaluated alone against the candidate document."""
+    payload = evaluation.payload(context.document, context.assets)
+    _, result = evaluation.compute(context.engine, payload, {entity}, set(), context.cancel)
+    return next(row for row in result if row.id == entity)
 
 
 def tissue(context: Any, port: Port) -> None:

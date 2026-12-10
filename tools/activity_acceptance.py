@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from primitive_acceptance import settle
+from acceptance_support import settle
 from PySide6.QtCore import QPersistentModelIndex
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest

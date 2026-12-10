@@ -7,6 +7,7 @@ import pytest
 from anthroforge.application import dependencies, storage
 from anthroforge.core.results import Port
 from anthroforge.core.routing_obstacles import targets
+from tests.graph_fixtures import add_graph
 
 pytestmark = pytest.mark.routed
 
@@ -29,7 +30,7 @@ def curve(session, owner=""):
 
 
 def cube(session, parent="", y=0):
-    key = session.command("import", path=str(CUBE), units=1, parent=parent)["entity_id"]
+    key = add_graph(session, "box", parent=parent)
     session.wait(10)
     session.command("scp.transform", entity=key, values=[0, y, 0, 0, 0, 0, 1, 1, 1])
     session.wait(10)
@@ -79,19 +80,6 @@ def test_exclusions_roundtrip_and_deleting_excluded_surface_is_allowed(session, 
     assert document.object(key).result.inputs == item.result.inputs
     session.command("scp.delete", entity=root)
     assert not ready(session, key).engine_settings.excluded_obstacles
-
-
-def test_consumer_is_excluded_automatically_but_explicit_cycle_remains_an_issue(session):
-    key = curve(session)
-    consumer = session.command("primitive.from_curves", curves=[key], kind="BODY")
-    item = ready(session, key)
-    graph = dependencies.graph(session.document)
-    assert consumer in graph.routing_excluded[key] and not graph.blocked
-    assert consumer not in targets(session.document, item)
-    session.command("curve.engine_settings", curve=key, obstacles=[consumer])
-    session.wait(10)
-    assert Port(key, "path") in dependencies.blocked(dependencies.graph(session.document))
-    assert session.document.object(key).result.asset == item.result.asset
 
 
 def test_automatic_conversion_preview_becomes_stale_when_new_surface_appears(session):

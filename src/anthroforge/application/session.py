@@ -79,6 +79,7 @@ class Session:
     conversion = ContextField[ConversionPreview]("conversion")
     mesh_replacement = ContextField[Preview[Any]]("mesh_replacement")
     tissue_retarget = ContextField[Preview[Any]]("tissue_retarget")
+    graph_replacement = ContextField[Preview[Any]]("graph_replacement")
     surface_preview = ContextField[Preview[Candidate]]("surface_preview")
     tissue_preview = ContextField[Preview[TissueCandidate]]("tissue_preview")
     guide_move = ContextField[Any]("guide_move")
@@ -108,6 +109,7 @@ class Session:
         self.resources = Resources()
         self.reachability = Reachability()
         self.executor_factory = executor_factory
+        self.graph_holds: set[str] = set()  # Bones open in the graph editor (graph_holds).
 
     def initialize_file_state(self) -> None:
         self.serial = 0
@@ -222,13 +224,16 @@ class Session:
         formulas = frozenset(p.owner for p in accepted_outputs if p.output == "formula")
         formula_observation.changed(self, before, formulas)
 
-    def replace_entities(self, changed: dict[str, SCP], authored: bool = True) -> None:
+    def replace_entities(
+        self, changed: dict[str, SCP], authored: bool = True, **fields: Any
+    ) -> None:
+        """The changed SCPs, and any other document `fields` that must change with them."""
         if authored:
             changed = self.authored_entities(changed)
         entities = tuple(
             merge_entity(item, changed.get(item.id, item)) for item in self.document.entities
         )
-        self.replace_document(entities=entities)
+        self.replace_document(entities=entities, **fields)
 
     def authored_entities(self, changed: dict[str, SCP]) -> dict[str, SCP]:
         ports = set().union(
@@ -292,13 +297,12 @@ class Session:
                     break
 
     def resume_calculations(self) -> None:
-        from . import evaluation, shortcut_contexts
+        from . import evaluation
         from .construction_tasks import schedule
         from .control_tasks import resume
         from .geometry_outputs import items
         from .output_tasks import pending
 
-        shortcut_contexts.resume(self)
         resume(self)
         pending(self)
         targets = {e.id for e in self.document.entities if e.status in ("edited", "stale")}

@@ -43,7 +43,7 @@ def mirror_resets(state: EditorState, args: dict[str, Any]) -> tuple[str, ...]:
 
 
 def graph_resets(state: EditorState, args: dict[str, Any]) -> tuple[str, ...]:
-    return graph_stage.resets(state)
+    return graph_stage.edit_resets(state)
 
 
 def mirroring_resets(state: EditorState, args: dict[str, Any]) -> tuple[str, ...]:

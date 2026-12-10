@@ -5,7 +5,7 @@ from dataclasses import asdict
 import numpy as np
 
 from anthroforge.application import point_evaluation
-from anthroforge.core.points import AttachedPoint, Point
+from anthroforge.core.points import Point
 from anthroforge.native import components
 
 from .record_model import RecordModel
@@ -18,8 +18,7 @@ def metadata(session, item):
     return dict(
         point_position=item.position, guide=asdict(item.guide) if item.guide else None,
         world_position=location,
-        binding=asdict(item.binding) if isinstance(item, AttachedPoint) else None,
-        color="#f3b45e" if isinstance(item, AttachedPoint) else "#8fdb83",
+        color="#8fdb83",
     )
 
 

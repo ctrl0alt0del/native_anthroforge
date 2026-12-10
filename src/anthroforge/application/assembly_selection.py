@@ -1,6 +1,6 @@
 """Import closure distinguishes required construction from external anatomical support."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from anthroforge.core import graph_records, junctions
@@ -29,9 +29,25 @@ def expand(document: Any, selected: list[str], supports: dict[str, set[str]] | N
         associated = {key for key, targets in supports.items() if targets.intersection(reasons)}
         reasons.update({key: "Associated tissue" for key in associated - reasons.keys()})
     complete_sources(document, reasons)
-    picked = {key: records[key] for key in reasons}
+    picked = with_hooks(document, {key: records[key] for key in reasons}, reasons)
     shared = selected_junctions(document, picked)
     return selection_records(document, picked, reasons, shared)
+
+
+def with_hooks(document: Any, picked: dict[str, Any], reasons: dict[str, str]) -> dict[str, Any]:
+    hooks = required_hooks(document, picked)
+    reasons.update({key: "Hook of the selection" for key in hooks})
+    return {**picked, **hooks}
+
+
+def required_hooks(document: Any, picked: dict[str, Any]) -> dict[str, Any]:
+    """Spec 9 (Q50): the hooks moving selected records, copied once with only those bindings."""
+    hooks = {}
+    for control in document.controls:
+        kept = tuple(b for b in control.bindings if b.element.target in picked)
+        if kept and control.id not in picked:
+            hooks[control.id] = replace(control, bindings=kept)
+    return hooks
 
 
 def selection_records(document: Any, picked: Any, reasons: Any, shared: Any) -> Selection:

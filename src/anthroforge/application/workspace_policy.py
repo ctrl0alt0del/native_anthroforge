@@ -2,14 +2,16 @@
 
 from typing import TYPE_CHECKING, Any
 
+from anthroforge.core.construction import Control
 from anthroforge.core.document import Document
 from anthroforge.core.entities import Workspace, descendants
 from anthroforge.core.fiber_presentation import decode as decode_fiber
 from anthroforge.core.fibers import AttachedCurve, Fiber
+from anthroforge.core.guide_landmarks import bound_anatomy
 from anthroforge.core.image_presentation import decode as decode_image
 from anthroforge.core.inspection_views import decode_bookmark, decode_measurement
 from anthroforge.core.mirroring import source as mirror_source
-from anthroforge.core.points import AttachedPoint
+from anthroforge.core.presentation import REMOVED as REMOVED_CATEGORIES
 
 if TYPE_CHECKING:
     from .session import Session
@@ -34,6 +36,9 @@ RECORDS = {
 
 def settings(values: dict[str, Any]) -> dict[str, Any]:
     result = {key: tuple(value) if key in TUPLES else value for key, value in values.items()}
+    for key in ("hidden_categories", "unpickable_categories"):
+        if key in result:
+            result[key] = tuple(c for c in result[key] if c not in REMOVED_CATEGORIES)
     for key, decode in RECORDS.items():
         if key in values:
             result[key] = tuple(decode(v) if isinstance(v, dict) else v for v in values[key])
@@ -128,10 +133,16 @@ def associations(document: Document, target: str) -> set[str]:
 def object_anatomy(item: Any) -> set[str]:
     related = set(item.owners)
     if isinstance(item, AttachedCurve):
-        related.update(b.target for b in item.bindings)
-    if isinstance(item, AttachedPoint):
-        related.add(item.binding.reference.target)
+        related.update(*(bound_anatomy(b) for b in item.bindings))
+    related.update(hooked_graphs(item))
     return related
+
+
+def hooked_graphs(item: Any) -> set[str]:
+    """The graph SCPs whose controls a hook moves: it belongs to them as a bound curve does."""
+    if not isinstance(item, Control) or item.kind != "HOOK":
+        return set()
+    return {b.element.target for b in item.bindings if b.element.kind == "GRAPH"}
 
 
 def included(document: Document, workspace: Workspace, target: str) -> bool:

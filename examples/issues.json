@@ -1,8 +1,8 @@
 [
-  {"id":"body","operation":"primitive.create","arguments":{"kind":"BODY","name":"Issue reporting example"}},
+  {"id":"cube","operation":"import","arguments":{"path":"examples/graphs/box.afgraph","name":"Issue reporting example"}},
   {"operation":"wait","arguments":{}},
   {"operation":"update_mode","arguments":{"mode":"MANUAL"}},
-  {"operation":"primitive.update","arguments":{"entity":"$body","samples":40}},
+  {"operation":"scp.transform","arguments":{"entity":"$cube.entity_id","values":[0,0,0.1,0,0,0,1,1,1]}},
   {"operation":"wait","arguments":{}},
   {"id":"pending","operation":"issues.list","arguments":{"filters":{"code":"OUTPUT_PENDING"}}},
   {"operation":"save","arguments":{"path":"issues-pending.anthroforge","blocked_policy":"wait"}},

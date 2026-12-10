@@ -32,34 +32,6 @@ AF_MATH bool triangle(const Data& d, int source, const double* address,
 AF_MATH Vector weighted(const Vector* abc, const double* weights) {
     return add(add(mul(abc[0], weights[0]), mul(abc[1], weights[1])), mul(abc[2], weights[2]));
 }
-AF_MATH Vector hint(const double* r, const double* record, Vector normal) {
-    Vector fallback = project(column(r, 0), normal);
-    if (norm(fallback) <= 1e-6) fallback = project(column(r, 1), normal);
-    return unit(project(transform(r, read(record + 12)), normal), fallback);
-}
-AF_MATH Vector chart_tangent(const Data& d, const int* op, const double* record,
-                             const double* world, const Vector* abc, Vector edge) {
-    Vector secondary[3];
-    if (!triangle(d, op[1], record + 6, world, secondary)) return edge;
-    const Vector n = cross(edge, sub(abc[2], abc[0]));
-    const Vector delta = sub(secondary[0], abc[0]);
-    const Vector tangent = project(delta, mul(n, 1.0 / norm(n)));
-    return norm(tangent) > 1e-12 ? mul(tangent, 1.0 / norm(tangent)) : edge;
-}
-AF_MATH Vector tangent(const Data& d, const int* op, const double* record,
-                       const double* world, const double* r, const Vector* abc) {
-    const Vector edge = sub(abc[1], abc[0]);
-    if (op[3] == 3) return edge;
-    if (op[3] == 4) return chart_tangent(d, op, record, world, abc, edge);
-    const Vector normal = cross(sub(abc[1], abc[0]), sub(abc[2], abc[0]));
-    Vector flow[3];
-    if (op[3] == 2 && triangle(d, op[1], record + 6, world, flow)) {
-        const Vector delta = sub(weighted(flow, record + 9), weighted(abc, record + 3));
-        const Vector value = project(delta, normal);
-        if (norm(value) > 1e-6) return unit(value, sub(abc[1], abc[0]));
-    }
-    return hint(r, record, normal);
-}
 AF_MATH bool source_world(const Data& d, int source, double* owner, double* world) {
     const int slot = d.sources[3 * source];
     if (d.status[slot]) return false;
@@ -83,22 +55,25 @@ AF_MATH Basis smooth_axes(const Data& d, int source, const double* rec,
     if (norm(t) <= 1e-10) t = project(sub(abc[2], abc[0]), normal);
     return basis(mul(t, 1 / norm(t)), normal);
 }
+// EDGE (3) frames a material point by its triangle's first edge; SMOOTH_EDGE (5) by the
+// harmonic normal. Milestone 3 removed HINT (1), FLOW (2) and EDGE_FLOW (4) with SCP surface
+// attachment, and with them the flow triangle (record 6-11) and the hint (record 12).
 AF_MATH bool surface_support(const Data& d, const int* op, const double* record,
-                             const double* world, const double* r, Support& out) {
+                             const double* world, Support& out) {
     Vector abc[3];
     if (!triangle(d, op[1], record, world, abc)) return false;
     const Vector normal = cross(sub(abc[1], abc[0]), sub(abc[2], abc[0]));
     if (norm(normal) <= 1e-12) return false;
     out.position = weighted(abc, record + 3);
     out.axes = op[3] == 5 ? smooth_axes(d, op[1], record, world, abc, normal)
-                          : basis(tangent(d, op, record, world, r, abc), normal);
+                          : basis(sub(abc[1], abc[0]), normal);
     return true;
 }
 AF_MATH bool affine_target(const Data& d, const int* op, const double* record,
                            const double* relative, Support& out) {
     const double* reference = d.transforms + 32 * op[1] + 16;
     double r[16];
-    if (!rotation(reference, r) || !surface_support(d, op, record, reference, r, out)) return false;
+    if (!rotation(reference, r) || !surface_support(d, op, record, reference, out)) return false;
     out.position = point(relative, add(out.position, apply(out.axes, read(record + 15))));
     const Vector t = transform(relative, out.axes.t);
     const Vector n = cross(t, transform(relative, out.axes.b));
@@ -106,12 +81,33 @@ AF_MATH bool affine_target(const Data& d, const int* op, const double* record,
     out.axes = basis(t, n);
     return true;
 }
+// A graph source publishes four points per control: its origin and the tips of its three scaled
+// axes, in geometry space. record[0] names the control; record[15..17] is the joint point in
+// that control's scaled axes, so the point carries the parent's section scale and pose.
+AF_MATH bool graph_support(const Data& d, int source, const double* record,
+                           const double* world, Support& out) {
+    const int* row = d.sources + 3 * source;
+    const double index = record[0];
+    if (index < 0 || 4 * index + 4 > row[2] || floor(index) != index) return false;
+    const double* frame = d.vertices + 3 * (row[1] + 4 * int(index));
+    const Vector origin = point(world, read(frame));
+    Vector axis[3];
+    for (int i = 0; i < 3; ++i) axis[i] = sub(point(world, read(frame + 3 * i + 3)), origin);
+    if (norm(cross(axis[0], axis[2])) <= 1e-12) return false;
+    const Vector along = add(add(mul(axis[0], record[15]), mul(axis[1], record[16])),
+                             mul(axis[2], record[17]));
+    out = {add(origin, along), basis(axis[0], axis[2])};
+    return true;
+}
+AF_MATH bool known_rule(int rule) { return rule == 0 || rule == 3 || rule == 5 || rule == 6; }
 AF_MATH bool resolve(const Data& d, const int* op, const double* record, Support& out) {
     double owner[16], world[16], r[16];
+    if (!known_rule(op[3])) return false;
     if (!source_world(d, op[1], owner, world) || !rotation(owner, r)) return false;
+    if (op[3] == 6) return graph_support(d, op[1], record, world, out);
     if (op[4] & SourceAffineOffset) return affine_target(d, op, record, owner, out);
     if (op[3]) {
-        if (!surface_support(d, op, record, world, r, out)) return false;
+        if (!surface_support(d, op, record, world, out)) return false;
     } else {
         out = {column(owner, 3), basis(column(r, 0), column(r, 2))};
     }

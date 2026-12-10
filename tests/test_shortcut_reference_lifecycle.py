@@ -15,24 +15,6 @@ def test_property_ports_preserve_named_members_and_components(name):
     assert property_reference(property_port(original)) == original
 
 
-@pytest.mark.parametrize("enabled", [True, False])
-def test_lattice_input_address_blocks_resizing_until_formula_removed(session, enabled):
-    cage = session.command("control.create", kind="LATTICE")
-    target = curve(session)
-    point = reference(cage, ("points", "#1"), 0)
-    key, formula = driver(session, target, "8", inputs=[dict(name="x", property=point)])
-    session.command(
-        "driver.formula.update", driver=key, formula=formula, changes=dict(enabled=enabled)
-    )
-    before = session.document.control(cage)
-    with pytest.raises(ValueError, match="references.*resizing"):
-        session.command("property.set", reference=reference(cage, ("resolution",), 0), value=3)
-    assert session.document.control(cage) == before
-    session.command("driver.formula.remove", driver=key, formula=formula)
-    session.command("property.set", reference=reference(cage, ("resolution",), 0), value=3)
-    assert session.document.control(cage).resolution == (3, 2, 2)
-
-
 def feedback_driver(session, target):
     item = session.document.object(target)
     variable = reference(

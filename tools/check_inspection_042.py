@@ -31,7 +31,7 @@ def main():
 
 def fixture(controller):
     session = controller.session
-    target = session.command("import", path="examples/primitives/cube.obj", units=1)["entity_id"]
+    target = session.command("import", path="examples/graphs/box.afgraph")["entity_id"]
     session.wait()
     controller.refresh()
     controller.selection_view.select(target)

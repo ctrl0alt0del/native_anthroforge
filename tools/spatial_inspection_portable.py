@@ -22,7 +22,7 @@ def spatial_inspection(executable, cwd, invoke):
 
 def commands():
     return [
-        dict(id="mesh", **request("import", path="examples/primitives/cube.obj", units=1)),
+        dict(id="mesh", **request("import", path="examples/graphs/box.afgraph")),
         request("wait"),
         request("geometry.measure", target="$mesh.entity_id", plane=[0, 0, 1, 0]),
         request("geometry.volume", target="$mesh.entity_id", other="$mesh.entity_id"),

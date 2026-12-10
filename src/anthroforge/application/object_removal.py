@@ -69,9 +69,6 @@ def require_unbound(session: "Session", target: str) -> None:
     for item in session.document.objects:
         if target in targets(item):
             raise ValueError("Rebind dependent anatomy before deleting its target: " + item.name)
-    for entity in session.document.entities:
-        if any(b.shrinkwrap and b.shrinkwrap.surface.target == target for b in entity.deformers):
-            raise ValueError("Remove or retarget dependent Shrinkwrap first: " + entity.name)
 
 
 def retain_object(
@@ -114,11 +111,7 @@ def parent_frame(session: "Session", parent: SceneObject | None) -> tuple[float,
     return curve_sources.world(session.engine, session.document, parent.id)
 
 
-def retain_frames(session: "Session", entities: tuple[SCP, ...], removed: str) -> tuple[SCP, ...]:
-    return tuple(rebase_uses(session, item, removed) for item in entities)
-
-
-def rebase_uses[T: SCP | Surface](session: "Session", item: T, removed: str) -> T:
+def rebase_uses(session: "Session", item: Surface, removed: str) -> Surface:
     previous = uses(item)
     if not previous:
         return item

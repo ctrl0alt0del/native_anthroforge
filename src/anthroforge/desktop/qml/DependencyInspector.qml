@@ -36,10 +36,6 @@ UiSection {
         title: "Attachment details"; expanded: false
         UiDetail { label: "Authored"; value: String(panel.detail.generation || 0) }
         UiDetail { label: "Accepted"; value: String(panel.detail.result?.revision || 0) }
-        UiDetail { label: "Parent anchor"; value: panel.attachment.settings?.parent_mode || "—" }
-        UiDetail { label: "Child anchor"; value: panel.attachment.settings?.child_mode || "—" }
-        UiDetail { label: "Vertices"; visible: !!panel.attachment.captured && panel.attachment.settings?.parent_mode==="SURFACE_NEAREST"; value: (panel.binding.surface_vertices || []).join(", ") }
-        UiDetail { label: "Barycentric"; visible: !!panel.attachment.captured && panel.attachment.settings?.parent_mode==="SURFACE_NEAREST"; value: (panel.binding.barycentric || []).map(v=>v.toFixed(4)).join(", ") }
         UiDetail { label: "Frame offset"; value: panel.attachment.captured ? panel.vector(panel.binding.frame_offset_metres) : "No captured attachment" }
         UiDetail { label: "Owner anchor"; visible: !!panel.attachment.anchors?.available; value: panel.vector(panel.attachment.anchors?.owner_world_metres) }
         UiDetail { label: "Support anchor"; visible: !!panel.attachment.anchors?.available; value: panel.vector(panel.attachment.anchors?.support_world_metres) }

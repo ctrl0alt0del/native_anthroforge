@@ -52,7 +52,7 @@ def test_metadata_plan_preserves_diagnostics_without_copying_output_points(sessi
 
 
 def obstacle_variants(session, assembly):
-    mesh = session.assets[session.document.entity(assembly[0]).asset].mesh
+    mesh = session.assets[session.document.entity(assembly[0]).result.asset].mesh
     frame = session.engine.transform([1, 2, 3, 15, 20, 30, 0.7, 2, 1])
     vertices = components.transformed(session.engine, mesh.array(0), frame)
     faces = np.asarray(mesh.array(3), dtype=np.int64)

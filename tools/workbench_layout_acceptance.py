@@ -1,9 +1,9 @@
 """Exercise selection, disclosure and the single-row editor in the native QML workbench."""
 
+from acceptance_support import settle
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
-from scp_split_acceptance import settle
 from shiboken6 import delete
 from ui_acceptance import find
 from ui_polish_acceptance import descendants

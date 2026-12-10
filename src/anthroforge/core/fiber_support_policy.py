@@ -8,6 +8,12 @@ from .surface_references import SurfaceReference
 
 @dataclass(frozen=True, slots=True)
 class FiberSupportPolicy:
+    """Bound surfaces always support the curve; overrides add or remove others.
+
+    ``automatic`` once added every SCP to SCP-bound curves. A guide layer spans every bone,
+    so it has no effect since 0.5.2; it stays readable until project format v3 drops it.
+    """
+
     automatic: bool = True
     included: tuple[SurfaceReference, ...] = ()
     excluded: tuple[SurfaceReference, ...] = ()
@@ -31,20 +37,9 @@ class FiberSupportPolicy:
         )
 
 
-def deformation_targets(
-    candidates: Iterable[SurfaceReference], parents: Iterable[SurfaceReference]
-) -> tuple[SurfaceReference, ...]:
-    explicit = set(parents)
-    if any(ref.role != "SCP_GEOMETRY" for ref in explicit):
-        return tuple(sorted(explicit))
-    return tuple(sorted(explicit | {ref for ref in candidates if ref.role == "SCP_GEOMETRY"}))
-
-
 def selected_targets(
-    candidates: Iterable[SurfaceReference],
-    parents: Iterable[SurfaceReference],
-    policy: FiberSupportPolicy,
+    parents: Iterable[SurfaceReference], policy: FiberSupportPolicy
 ) -> tuple[SurfaceReference, ...]:
+    """The bound surfaces plus inclusions, less exclusions; a bound surface is never excluded."""
     parents = set(parents)
-    automatic = set(deformation_targets(candidates, parents)) if policy.automatic else parents
-    return tuple(sorted((automatic | set(policy.included)) - set(policy.excluded) | parents))
+    return tuple(sorted((parents | set(policy.included)) - set(policy.excluded) | parents))

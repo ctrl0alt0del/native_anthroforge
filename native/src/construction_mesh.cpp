@@ -9,6 +9,15 @@ std::shared_ptr<Mesh> make_mesh(const Points& points,const Faces& faces,uint64_t
     prepare_mesh(*result,faces,cancel,complete);
     return result;
 }
+Faces grid_faces(int rows,int count,bool closed,bool close_across) {
+    Faces faces;
+    for(int row=0;row<rows-int(!close_across);++row)
+        for(int j=0;j<count-(closed?0:1);++j) {
+            const int next=(j+1)%count;
+            faces.push_back({row*count+j,((row+1)%rows)*count+j,((row+1)%rows)*count+next,row*count+next});
+        }
+    return faces;
+}
 Faces mesh_faces(const Mesh& source) {
     Faces result;
     for(size_t i=1;i<source.offsets.size();++i)

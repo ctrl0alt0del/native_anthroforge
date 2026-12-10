@@ -27,7 +27,8 @@ def source(document: Any, scope: str) -> Any:
     if not isinstance(item, AttachedCurve):
         return None
     refs = set(attachment_candidates.eligible(document, scope))
-    refs.update(b.reference for b in item.bindings if b.target in document.registry.anatomy)
+    bound = (b.reference for b in item.bindings)
+    refs.update(ref for ref in bound if surface_providers.exists(document, ref))
     ports = surface_providers.ports(document, refs) | {Port(scope, "pose")}
     return dict(
         document=str(document.id),
@@ -128,7 +129,7 @@ def pin_positions(context: Any, item: AttachedCurve, indices: list[int]) -> Any:
 def proposal(context: Any, item: AttachedCurve, index: int, position: Any, cancel: int) -> dict[str, Any]:
     binding = item.bindings[index]
     targets = list(attachment_candidates.eligible(context.document, item.id))
-    if binding.target in context.document.registry.anatomy:
+    if surface_providers.exists(context.document, binding.reference):
         surface_providers.get(context.engine, context.document, context.assets, binding.reference)
         targets = [binding.reference]
     return capture_position(context, binding.point, targets, position, cancel)

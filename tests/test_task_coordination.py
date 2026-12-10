@@ -11,6 +11,7 @@ from anthroforge.application.task_workloads import project_save
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.jobs import Job
+from anthroforge.core.results import EvaluationResult
 from anthroforge.core.scheduling import Schedule, Workload
 
 
@@ -192,7 +193,7 @@ def test_inline_eligibility_does_not_bypass_publication_gate(coordinated):
 
 
 def test_save_estimate_counts_only_the_snapshot_assets():
-    document = Document(entities=(SCP("Root", asset="used"),))
+    document = Document(entities=(SCP("Root", result=EvaluationResult(asset="used")),))
     small = SimpleNamespace(mesh=SimpleNamespace(counts=(8, 6, 24, 12, 1)))
     unused = SimpleNamespace(mesh=SimpleNamespace(counts=(100000, 100000, 300000, 100000, 7)))
     from anthroforge.application.resources import Resources

@@ -3,7 +3,13 @@
 from collections import deque
 from typing import Any
 
-from . import dependency_graph, guide_support, routing_obstacles
+from . import (
+    attachment_references,
+    curve_dependencies,
+    dependency_graph,
+    guide_support,
+    routing_obstacles,
+)
 from .construction import Curve
 from .points import Anchor, Point
 from .results import Port
@@ -17,6 +23,7 @@ def extend(document: Any, graph: dependency_graph.DependencyGraph) -> dependency
     bones = {Port(e.id, role) for e in document.entities for role in ("geometry", "pose")}
     inputs[root] = bones
     add_layer_edges(document, inputs)
+    add_layer_aliases(document, inputs)
     add_construction_edges(document, inputs)
     excluded = routing_obstacles.expanded(inputs, document.entities, document.objects)
     validate(document, inputs, bones, root)
@@ -38,6 +45,24 @@ def add_layer_edges(document: Any, inputs: Any) -> None:
     for parent, child in zip(layers, layers[1:]):
         inputs[guide_support.port(document, child.id)] = {guide_support.port(document, parent.id), *supports.get(parent.id, ())}
     inputs[Port(str(document.id), "skin_envelope")] = {guide_support.port(document, layers[-1].id)}
+
+
+def add_layer_aliases(document: Any, inputs: Any) -> None:
+    """A referenced layer's alias reads its output; a missing layer is refused here.
+
+    Only referenced layers get one: a guide consumer makes skeletal edits rebuild the guide.
+    """
+    for layer in referenced_layers(document):
+        inputs[Port(layer, "guide_layer")] = {guide_support.port(document, layer)}
+
+
+def referenced_layers(document: Any) -> set[str]:
+    layers: set[str] = set()
+    for item in document.objects:
+        refs = curve_dependencies.references(item) if isinstance(item, Curve) else set()
+        refs |= set(attachment_references.references(item))
+        layers.update(ref.target for ref in refs if ref.role == "GUIDE_LAYER")
+    return layers
 
 
 def add_construction_edges(document: Any, inputs: Any) -> None:

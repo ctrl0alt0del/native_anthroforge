@@ -35,6 +35,7 @@ def requested_policy(session: Any, item: AttachedCurve, data: dict[str, Any]) ->
     if set(value.excluded) & {b.reference for b in item.bindings}:
         raise ValueError("An anatomical pin's target is required; remove its binding first.")
     for ref in value.included:
+        attachment_candidates.require_attachable(ref)
         surface_providers.get(session.engine, session.document, session.assets, ref)
     return value
 

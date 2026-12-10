@@ -36,7 +36,7 @@ def settle(controller):
 
 
 def setup(controller):
-    result = controller.run("import", dict(path="examples/primitives/cube.obj", units=1.0))
+    result = controller.run("import", dict(path="examples/graphs/box.afgraph"))
     settle(controller)
     target = result["entity_id"]
     controller.selection_view.select(target)

@@ -20,7 +20,7 @@ ColumnLayout {
     function choices() {
         const found=rows.filter(r=>r.name.toLowerCase().includes(search.text.toLowerCase()));
         if(chosen && !found.some(r=>r.key===chosen.key)) found.unshift(chosen);
-        return (automatic ? [{id:"",role:"",key:"",name:"Nearest SCP",ready:true}] : []).concat(found);
+        return (automatic ? [{id:"",role:"",key:"",name:"Nearest guide layer",ready:true}] : []).concat(found);
     }
     function synchronize() { choice.currentIndex=Qt.binding(()=>Math.max(0,filtered.findIndex(r=>r.key===(chosen?.key || "")))); }
     function activate(index) {
@@ -33,7 +33,7 @@ ColumnLayout {
         visible: !!chooser.target; text: "Current · " + (chooser.rows.find(r=>r.id === chooser.target && r.role === chooser.role)?.name || chooser.target)
         color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap
     }
-    UiField { id: search; Layout.fillWidth: true; placeholderText: "Search anatomical surfaces"; Accessible.name: "Search anatomical surfaces" }
+    UiField { id: search; Layout.fillWidth: true; placeholderText: "Search guide layers and tissues"; Accessible.name: "Search guide layers and tissues" }
     UiCombo {
         id: choice; objectName: "surfaceRoleChoice"; Layout.fillWidth: true
         model: chooser.filtered; textRole: "name"; valueRole: "key"

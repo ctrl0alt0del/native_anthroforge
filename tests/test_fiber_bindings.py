@@ -6,11 +6,13 @@ import pytest
 from anthroforge.application.curve_edit_state import current
 from anthroforge.application.workspace_policy import included
 from anthroforge.core.entities import Workspace
+from tests.graph_fixtures import attach_target
 from tests.test_fiber_creation import bind, path, scene
-from tests.test_fiber_editing import moved_fiber, second_surface
+from tests.test_fiber_editing import moved_fiber
 
 
 def assign(session, fiber, point, target):
+    target = attach_target(session, target)
     session.command("construction.curve.binding.set", curve=fiber, point=point, target=target)
     session.wait()
     item = session.document.object(fiber)
@@ -32,20 +34,6 @@ def test_structural_binding_add_remove_preserves_shape_and_undo(session):
     assert len(session.document.object(key).bindings) == 2
     session.navigate(-1)
     assert session.document.object(key).bindings == item.bindings
-
-
-def test_reassignment_keeps_current_shape_then_follows_chosen_parent(session):
-    target, source = scene(session)
-    other = second_surface(session, target)
-    fiber = bind(session, target, source)
-    shape = path(session, fiber.id)
-    item = assign(session, fiber.id, fiber.points[0].id, other)
-    assert item.bindings[0].target == other
-    np.testing.assert_allclose(path(session, fiber.id), shape, atol=1e-12)
-    session.command("scp.transform", entity=other, values=[3, 0, 1, 0, 0, 0, 1, 1, 1])
-    session.wait()
-    np.testing.assert_allclose(path(session, fiber.id)[0, :3], shape[0, :3] + [0, 0, 1])
-    np.testing.assert_allclose(path(session, fiber.id)[-1, :3], shape[-1, :3], atol=1e-12)
 
 
 def test_mandatory_binding_removal_rejected_without_a_partial_edit(session):
@@ -101,6 +89,7 @@ def pending_project(session, location):
     fiber = bind(session, target, source)
     session.command("update_mode", entity=fiber.id, mode="MANUAL")
     point = fiber.points[1].id
+    target = attach_target(session, target)
     session.command("construction.curve.binding.set", curve=fiber.id, point=point, target=target)
     session.command("save", path=str(location), blocked_policy="wait")
     session.wait()
@@ -119,25 +108,9 @@ def test_pending_binding_roundtrip_retains_request_until_manual_evaluation(sessi
     assert session.document.object(fiber.id).edit is None
 
 
-def test_fiber_is_associated_with_its_chosen_anatomical_parents(session):
+def test_guide_bound_fiber_is_associated_with_the_bones_its_landmarks_read(session):
     target, source = scene(session)
-    other = second_surface(session, target)
     fiber = bind(session, target, source)
-    focus = Workspace(name="Other surface", focused=True, members=(other,))
-    assert not included(session.document, focus, fiber.id)
-    assign(session, fiber.id, fiber.points[0].id, other)
+    assert all(b.guide and target in b.guide.contributors for b in fiber.bindings)
+    focus = Workspace(name="Bone", focused=True, members=(target,))
     assert included(session.document, focus, fiber.id)
-
-
-def test_consumer_endpoint_edit_uses_same_binding_policy(session):
-    target, source = scene(session)
-    fiber = bind(session, target, source)
-    body = session.command("primitive.from_curves", curves=[fiber.id], kind="BODY", parent=target)
-    session.wait()
-    session.command("point.remove", entity=body, curve=fiber.id, point=fiber.points[0].id)
-    session.wait()
-    item = session.document.object(fiber.id)
-    assert item.result.status == "ready", item.result.error
-    assert item.bindings[0].point == fiber.points[1].id
-    assert item.bindings[0].target == target
-    assert session.document.entity(body).result.status == "ready"

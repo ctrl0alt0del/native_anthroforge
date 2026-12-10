@@ -5,7 +5,7 @@ from PySide6.QtCore import QCoreApplication
 
 from anthroforge.core.mirroring import MirrorInstance
 from anthroforge.desktop.controller import Controller
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def controller():
 def mirrored_cube(controller):
     session = controller.session
     root = session.command("scp.empty", name="Skeleton")
-    child = session.command("import", path=str(CUBE), units=1.0, parent=root)["entity_id"]
+    child = add_graph(session, "box", parent=root)
     session.command("wait")
     session.command("mirror.configure", target=root, enabled=True, shift=2)
     controller.refresh()

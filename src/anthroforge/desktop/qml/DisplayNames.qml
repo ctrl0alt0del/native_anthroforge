@@ -5,7 +5,7 @@ QtObject {
     readonly property var labels: ({
         SCP:"Structural primitive", TISSUE:"Tissue", CURVE:"Curve", FIBER:"Fiber",
         SURFACE:"Surface", MEMBRANE:"Membrane", IMAGE:"Reference image", POINT:"Point", ANCHOR:"Anchor",
-        LOFT:"Curve loft", BODY:"Curve body", IMPORTED:"Imported mesh", GRAPH:"Graph SCP", SEGMENT_CHAIN:"Segment chain",
+        LOFT:"Curve loft", BODY:"Curve body", GRAPH:"Graph SCP", SEGMENT_CHAIN:"Segment chain",
         CTRL_POINT:"Control point", DISTRIBUTED:"Distributed", SECTION_PROFILE:"Section profile",
         NORMAL:"Surface normals", PROFILE:"Curve profile", RADIAL:"Radial",
         BEZIER:"Bézier", POLYLINE:"Polyline", ROUTED:"Routed", PARAMETRIC:"Parametric",

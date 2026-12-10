@@ -2,7 +2,7 @@
 
 from anthroforge.application import isolated_execution
 from anthroforge.native.mesh import NativeCancellation
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 
 
 def test_isolated_session_has_independent_publication_and_owned_execution(session):
@@ -12,7 +12,7 @@ def test_isolated_session_has_independent_publication_and_owned_execution(sessio
         before, session.resources, session.preferences.value, cancel
     )
     try:
-        key = isolated.command("import", path=str(CUBE), units=1)["entity_id"]
+        key = add_graph(isolated, "box")
         isolated_execution.settle(isolated, cancel)
         assert isolated.document.entity(key).result.asset in isolated.assets
         assert session.document is before and not session.assets

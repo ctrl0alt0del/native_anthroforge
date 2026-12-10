@@ -7,7 +7,7 @@ from anthroforge.core.entities import SCP
 from anthroforge.core.tissues import TissueVCP
 from anthroforge.native import topology
 
-from . import curve_sources, field_domains, primitive_operations, tissue_inspection_stages
+from . import field_domains, tissue_inspection_stages
 
 
 def mapping(view: Any) -> dict[str, str]:
@@ -32,18 +32,8 @@ def primitive(a: Any, b: Any, left: Any, right: Any, cancel: int) -> bool:
     x, y = left.primitive, right.primitive
     if not x or not y or x.kind != y.kind:
         return False
-    if x.from_mesh:
-        return topology.same_content(
-            a.source.assets[x.source].mesh, b.source.assets[y.source].mesh, cancel
-        )
-    return bool(signature(a, left) == signature(b, right))
-
-
-def signature(view: Any, item: Any) -> Any:
-    primitive = curve_sources.resolve(view.source.engine, view.source.document, item)
-    return primitive_operations.topology_signature(
-        graph_records.rewritten(primitive, mapping(view))
-    )
+    first, second = a.source.assets[x.source].mesh, b.source.assets[y.source].mesh
+    return topology.same_content(first, second, cancel)
 
 
 def tissue(first: Any, second: Any) -> bool:

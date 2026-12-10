@@ -124,4 +124,4 @@ def test_typed_tissue_records_round_trip_without_runtime_handles():
     for item in document.objects:
         encoded = json.loads(json.dumps(object_codec.encode(item)))
         assert object_codec.decode(encoded) == item
-    assert storage.VERSION == 14 and {4, 5, 6, 7, 8, 9, 10}.issubset(storage.READ_VERSIONS)
+    assert storage.READ_VERSIONS == (storage.VERSION,)

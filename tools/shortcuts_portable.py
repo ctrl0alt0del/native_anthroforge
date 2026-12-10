@@ -1,4 +1,4 @@
-"""Shortcut formulas and Parametric consumers through the packaged executable."""
+"""Shortcut formulas on a Parametric curve beside a graph SCP, through the packaged executable."""
 
 import io
 import json
@@ -6,13 +6,13 @@ from zipfile import ZipFile
 
 import numpy as np
 
-from anthroforge.application.storage import VERSION
+from anthroforge.application.storage import GRAPH_VERSION
 
 
 def shortcuts(executable, cwd, invoke):
     requests = json.loads((cwd / "examples/shortcuts_parametric.json").read_text())
     requests = [r for r in requests if r["operation"] != "save"]
-    requests.extend(consumer_requests())
+    requests.extend(subject_requests())
     (cwd / "shortcuts.json").write_text(json.dumps(requests))
     output = invoke(executable, cwd, "--cli", "run", "shortcuts.json")
     rows = [json.loads(row) for row in output.splitlines() if row.startswith("{")]
@@ -22,16 +22,11 @@ def shortcuts(executable, cwd, invoke):
     render(executable, cwd, invoke, state)
 
 
-def consumer_requests():
-    body = dict(id="body", **request("primitive.from_curves", curves=["$circle"], kind="BODY"))
-    inspect = dict(id="body_spec", **request("primitive.inspect", entity="$body"))
-    dimensions = dict(
-        entity="$body", piece="$body_spec.primitive.pieces.0.id", width=0.01, depth=0.01
-    )
+def subject_requests():
+    """A graph SCP to render beside the curve: SCPs no longer consume curves since 0.5.2."""
+    subject = request("import", path="examples/graphs/capsule.afgraph")
     return [
-        body,
-        inspect,
-        request("body.update", **dimensions),
+        dict(id="subject", **subject),
         request("wait"),
         *inspection_requests(),
         request("save", path="shortcuts.anthroforge", blocked_policy="wait"),
@@ -61,7 +56,7 @@ def request(operation, **arguments):
 def geometry(path):
     with ZipFile(path) as archive:
         state = json.loads(archive.read("manifest.json"))
-        assert state["version"] == VERSION
+        assert state["version"] == GRAPH_VERSION
         curve = state["document"]["objects"][0]["state"]
         key = curve["result"]["asset"]
         points = np.load(io.BytesIO(archive.read(f"paths/{key}/samples.npy")))

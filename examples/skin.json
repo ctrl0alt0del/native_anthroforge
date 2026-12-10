@@ -1,5 +1,5 @@
 [
-  {"id":"bone","operation":"import","arguments":{"path":"examples/primitives/cube.obj","units":1,"name":"Skin example"}},
+  {"id":"bone","operation":"import","arguments":{"path":"examples/graphs/box.afgraph","name":"Skin example"}},
   {"operation":"wait"},
   {"operation":"skin.configure","arguments":{"section":"topology_settings","values":{"backend":"INSTANT","target_quads":1000,"symmetry":"NONE"}}},
   {"operation":"skin.configure","arguments":{"section":"deformation_settings","values":{"proxy_resolution":8}}},

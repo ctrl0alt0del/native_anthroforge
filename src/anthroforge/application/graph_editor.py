@@ -118,7 +118,7 @@ def preparation_state(
 def open_file(engine: GeometryEngine, path: Path) -> tuple[Session, EditorState]:
     """Open a graph SCP file; only the skinning is recomputed."""
     document = codec.load(path)
-    session = Session(engine, _embedded_source(engine, document.inputs))
+    session = Session(engine, embedded_source(engine, document.inputs))
     return session, derive(session, document)
 
 
@@ -167,7 +167,7 @@ def working_mesh(engine: GeometryEngine, working: scp.Working) -> Mesh:
     return engine.create_mesh(working.vertices, corners, np.arange(0, len(corners) + 1, 3))
 
 
-def _embedded_source(engine: GeometryEngine, inputs: scp.Inputs) -> prep.Source:
+def embedded_source(engine: GeometryEngine, inputs: scp.Inputs) -> prep.Source:
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / inputs.file_name
         path.write_bytes(inputs.data)

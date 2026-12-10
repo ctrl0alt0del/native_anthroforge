@@ -10,6 +10,7 @@ from anthroforge.core.results import EvaluationResult
 from anthroforge.core.tissue_material import TissueMaterialState
 from anthroforge.core.tissues import TissueVCP
 from anthroforge.native import construction as native
+from anthroforge.native import topology
 from anthroforge.native.tissue_stacking import MaterialLease, assemble
 from tests.stacking_material_fixtures import arrays
 from tests.test_tissue_workflow import assembly, roundtrip
@@ -72,13 +73,22 @@ def concave_rest(session):
     mesh = session.engine.create_mesh(
         [[0, 0, 0], [1, -1, 0], [2, 0, 0], [1, 2, 0]], range(4), [0, 4]
     )
-    mesh = native.joined(session.engine, [mesh], 0)
+    mesh = topology.finalize(mesh, None, 0)
     rest = native.deformed(mesh, [[0, 0, 0], [1, 0.25, 0], [2, 0, 0], [1, 2, 0]])
     session.assets["rest"] = Asset(rest, "generated", "", 1.0, False)
     item = TissueVCP(
         name="Initial tissue", source="source", rest_result=EvaluationResult(asset="rest")
     )
     return replace(item, rest_material=TissueMaterialState(base="rest")), rest
+
+
+def triangles_of(rows):
+    return {frozenset(row) for row in rows}
+
+
+def triangles(mesh):
+    """Triangles as vertex sets: tessellation fixes diagonals, not each row's first vertex."""
+    return triangles_of(mesh.array(3).tolist())
 
 
 def evaluate_intrinsic(session, item):
@@ -88,8 +98,8 @@ def evaluate_intrinsic(session, item):
 def test_first_intrinsic_tessellates_its_own_shape_and_later_edits_retain_it(session):
     item, rest = concave_rest(session)
     output = evaluate_intrinsic(session, item)
-    np.testing.assert_array_equal(output.mesh.array(3), [[0, 1, 3], [1, 2, 3]])
-    np.testing.assert_array_equal(rest.array(3), [[0, 1, 2], [0, 2, 3]])
+    assert triangles(output.mesh) == triangles_of([[0, 1, 3], [1, 2, 3]])
+    assert triangles(rest) == triangles_of([[0, 1, 2], [0, 2, 3]])
     session.assets["accepted"] = Asset(output.mesh, "generated", "", 1.0, False)
     moved = native.deformed(rest, [[0, 0, 0], [1, -1, 0], [2, 0, 0], [1, 2, 0]])
     session.assets["rest"] = Asset(moved, "generated", "", 1.0, False)

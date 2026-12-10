@@ -6,25 +6,31 @@ from typing import Any
 
 from . import operation_status
 
+ACTIONS = {
+    "mesh_replacement": ("replacing a source mesh", "Select an imported or graph SCP."),
+    "tissue_retarget": ("changing a tissue source", "Select a Tissue."),
+    "graph_replacement": ("applying graph changes", "Select a graph SCP."),
+}
+
 
 def validate_start(session: Any, slot: str, target: str) -> None:
     if session.history.before is not None or session.waiting_save:
-        action = (
-            "replacing a source mesh" if slot == "mesh_replacement" else "changing a tissue source"
-        )
-        raise ValueError("Finish the current edit before " + action + ".")
+        raise ValueError("Finish the current edit before " + ACTIONS[slot][0] + ".")
     validate_target(session, slot, target)
 
 
 def validate_target(session: Any, slot: str, target: str) -> None:
-    from .mesh_replacement import selected
+    if not target:
+        raise ValueError(ACTIONS[slot][1])
+    selector(slot)(session, target)
+
+
+def selector(slot: str) -> Any:
+    from .graph_replacement import selected as graph
+    from .mesh_replacement import selected as mesh
     from .tissue_operations import tissue
 
-    if not target:
-        raise ValueError(
-            "Select an imported or graph SCP." if slot == "mesh_replacement" else "Select a Tissue."
-        )
-    (selected if slot == "mesh_replacement" else tissue)(session, target)
+    return {"mesh_replacement": mesh, "tissue_retarget": tissue, "graph_replacement": graph}[slot]
 
 
 def assess(session: Any, slot: str, target: str) -> operation_status.Eligibility:

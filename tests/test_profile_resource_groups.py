@@ -10,7 +10,7 @@ from tests.test_profile_diagnostics import report
 
 
 def test_payload_catalogues_are_observed_without_enumeration(session, tmp_path):
-    entity = create(session, kind="BODY")
+    entity = create(session)
     session.command("profile.start", memory_mib=16)
     capture = session.resources.snapshot()
     observer = session.profiler.resources
@@ -26,7 +26,7 @@ def test_payload_catalogues_are_observed_without_enumeration(session, tmp_path):
 
 
 def test_overlapping_owner_references_do_not_exhaust_inventory_limit(session):
-    entity = create(session, kind="BODY")
+    entity = create(session)
     resource = mesh(session, entity)
     values = bounded_unique([resource] * 10000, 1, session.profiler)
     assert values == {resource}
@@ -34,7 +34,7 @@ def test_overlapping_owner_references_do_not_exhaust_inventory_limit(session):
 
 
 def test_group_observation_clears_at_job_and_recording_boundaries(session, tmp_path):
-    create(session, kind="BODY")
+    create(session)
     session.command("profile.start", memory_mib=16)
     capture, observer = session.resources.snapshot(), session.profiler.resources
     observer.observe_payload("job", capture)

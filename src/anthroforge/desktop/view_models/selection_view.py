@@ -132,18 +132,6 @@ class SelectionView(QObject):
         if select or previous != self.hovered:
             self.controller.notify()
 
-    @Slot(str)
-    def lockAnchor(self, mode: Any) -> Any:
-        if self.last_hit.get("id") != self.controller.selection:
-            self.controller.message = "Point at a face or vertex on the selected child SCP first."
-            self.controller.notify()
-            return
-        key = "face_lock" if mode == "FACE_CENTER" else "vertex_lock"
-        index = self.last_hit["face" if key == "face_lock" else "vertex"]
-        self.controller.run(
-            "scp.attachment", {"entity": self.controller.selection, "child_mode": mode, key: index}
-        )
-
     @Slot()
     def focusSelection(self) -> Any:
         from ..construction_navigation import focus

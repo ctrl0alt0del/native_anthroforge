@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from anthroforge.core.guide_landmarks import bound_anatomy
 from anthroforge.core.mirroring import source
 
 from .dependencies import closure
@@ -34,7 +35,7 @@ def attached_children(document: Any, target: str) -> set[str]:
     for item in document.objects:
         bindings = getattr(item, "bindings", ())
         binding = getattr(item, "binding", None)
-        if any(b.target == target for b in bindings) or (
+        if any(target in bound_anatomy(b) for b in bindings) or (
             binding and binding.reference.target == target
         ):
             result.add(item.id)

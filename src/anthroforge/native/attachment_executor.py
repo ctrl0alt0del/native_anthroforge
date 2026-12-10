@@ -48,7 +48,7 @@ def path(backend: str) -> Path:
 def library(backend: str) -> Any:
     native = c.CDLL(str(path(backend)))
     native.af_attachment_abi.restype = c.c_int
-    if native.af_attachment_abi() != 6:
+    if native.af_attachment_abi() != 7:
         raise ValueError("Unsupported attachment numerical ABI.")
     native.af_attachment_execute.argtypes = [c.c_int] * 8 + [c.c_void_p] * 14
     native.af_attachment_execute.restype = c.c_int

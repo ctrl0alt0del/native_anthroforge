@@ -8,6 +8,7 @@ import pytest
 from anthroforge.application.issues.providers import Provider
 from anthroforge.application.issues.resolution import Solver
 from anthroforge.core.issues import Issue
+from tests.graph_fixtures import bend
 from tests.test_construction_contracts import create
 from tests.test_issue_integration import records
 
@@ -51,10 +52,10 @@ def test_discovery_failure_is_visible_and_other_providers_continue(session):
 def test_query_marks_edits_stale_before_next_desktop_tick(session):
     entity = create(session)
     session.command("update_mode", mode="MANUAL")
-    session.command("primitive.update", entity=entity, samples=40)
+    bend(session, entity)
     session.wait(5)
     row = records(session, code="OUTPUT_PENDING")[0]
-    session.command("primitive.update", entity=entity, samples=41)
+    bend(session, entity, 0.09)
     assert session.command("issues.get", identity=row["id"])["freshness"] == "stale"
     with pytest.raises(ValueError, match="stale"):
         session.command("issues.fix", identity=row["id"], name="evaluate")
@@ -71,7 +72,7 @@ def test_reporting_revision_replaces_previous_direct_evidence(session):
 def test_undo_discards_previous_epoch_findings_and_redo_checks_again(session):
     entity = create(session)
     session.command("update_mode", mode="MANUAL")
-    session.command("primitive.update", entity=entity, samples=40)
+    bend(session, entity)
     session.wait(5)
     row = records(session, code="OUTPUT_PENDING")[0]
     session.command("issues.dismiss", identity=row["id"])
@@ -86,7 +87,7 @@ def test_undo_discards_previous_epoch_findings_and_redo_checks_again(session):
 def test_successful_action_with_unresolved_finding_is_not_reported_done(session):
     entity = create(session)
     session.command("update_mode", mode="MANUAL")
-    session.command("primitive.update", entity=entity, samples=40)
+    bend(session, entity)
     session.wait(5)
     row = records(session, code="OUTPUT_PENDING")[0]
     solver = Solver("noop", "No operation", ("OUTPUT_PENDING",), lambda _: True, lambda _: ())

@@ -11,15 +11,13 @@ def check(session):
     objects = scene.create(session)
     tissue = session.command("tissue.create", source=objects["exact"], preset="CUSTOM")
     session.wait()
-    anchor = scene.attachment(session, tissue, "TISSUE_BASE")
-    before = session.document.object(anchor)
+    child = scene.static_tissue(session)
+    goal, _ = scene.goal(session, child, tissue, "TISSUE_BASE")
     scene.move(session, objects["supports"][-1], [0, 0, 0])
-    after = session.document.object(anchor)
-    assert before.result.status == after.result.status == "ready", after.result.error
-    assert before.binding == after.binding
-    return dict(
-        error=after.result.error, binding_preserved=True, source_errors=session.scheduler.errors
-    )
+    after = session.document.object(child)
+    assert after.intrinsic_result.status == "ready", after.intrinsic_result.error
+    assert goal in after.constraints
+    return dict(binding_preserved=True, source_errors=session.scheduler.errors)
 
 
 def main():

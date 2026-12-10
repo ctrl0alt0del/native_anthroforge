@@ -28,7 +28,6 @@ def definitions() -> dict[str, Query]:
         auxiliary_queries(),
         section=Query(sections.validate, sections.signature, sections.compute, sections.workload),
         route=Query(route.validate, route.signature, route.compute, route.workload),
-        shortcut=shortcut_query(),
     )
 
 
@@ -66,12 +65,6 @@ def volume_query() -> Query:
     from . import volume_inspection as volume
 
     return Query(volume.validate, volume.signature, volume.compute, volume.workload)
-
-
-def shortcut_query() -> Query:
-    from . import shortcut_anchor_query as shortcut
-
-    return Query(shortcut.validate, shortcut.signature, shortcut.compute, shortcut.workload)
 
 
 def tissue_queries() -> dict[str, Query]:

@@ -21,9 +21,10 @@ from .graph_preparation import ImportSettings, Mirror, SourceIdentity
 from .graph_shape import RestSurface, SurfaceSettings
 
 FORMAT = "anthroforge-graph-scp"
-VERSION = (2, 0)  # Major, minor: readers reject a later major version.
-# Version 2 (0.5.0 update, 2026-12-08): handles slide along their branches; version 1 stored
-# free rest moves.
+VERSION = (3, 0)  # Major, minor: readers reject any other major version.
+# Version 3 (0.5.2): control values and the FK root are keyed by persistent control identity
+# (core.graph_controls), and only edited controls are stored. Version 2 (0.5.0 update): handles
+# slide along their branches; version 1 stored free rest moves.
 LOCAL, FK = "local", "fk"  # Rotation modes (§6.1).
 
 

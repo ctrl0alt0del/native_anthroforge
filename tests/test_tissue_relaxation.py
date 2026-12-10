@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from tests.test_anchor_operations import scene
+from tests.graph_fixtures import add_graph
 from tests.test_fiber_creation import bind
 from tests.test_surface_workflow import curve
 from tests.test_tissue_shape_workflow import create
@@ -53,7 +53,8 @@ def test_conflicting_fixed_region_fails_and_retains_accepted_output(session):
 
 @pytest.mark.parametrize("mode", ["GEOMETRIC", "STATIC_PBD"])
 def test_curve_relaxation_pins_backing_and_endpoints(session, mode):
-    parent, _, _ = scene(session)
+    parent = add_graph(session, "box")
+    session.wait()
     key = create(session, bind(session, parent, curve(session, 0)).id)
     before = mesh(session, key)
     for mask in ("BACKING", "ENDPOINTS"):
@@ -69,8 +70,10 @@ def test_curve_relaxation_pins_backing_and_endpoints(session, mode):
 
 
 def test_point_geometric_relaxation_resolves_its_anchor_surface(session):
-    _, _, anchor = scene(session)
-    key = create(session, anchor.id)
+    from tests.test_tissue_retarget import anchor
+
+    assembly(session)
+    key = create(session, anchor(session, ""))
     session.command("tissue.inflation", target=key, changes=dict(amount=0.25))
     session.wait()
     before = mesh(session, key)

@@ -62,6 +62,8 @@ def complete_build(document: Any) -> set[Port]:
 
 
 def revision(document: Any, port: Port) -> ReadRevision | None:
+    if port.output == "guide_layer":
+        return layer_alias(document, port)
     if port.owner != str(document.id):
         return None
     if port.output.startswith("guide_members_"):
@@ -73,6 +75,16 @@ def revision(document: Any, port: Port) -> ReadRevision | None:
 
         return signature(document, port)
     return skin_revision(document, port)
+
+
+def layer_alias(document: Any, port: Port) -> ReadRevision:
+    """A GUIDE_LAYER reference reads its layer's guide output under the layer's own name."""
+    from dataclasses import replace
+
+    from anthroforge.core.guide_support import port as layer_port
+
+    value = skin_revision(document, layer_port(document, port.owner))
+    return replace(value, owner=port.owner, output=port.output)
 
 
 def skin_revision(document: Any, port: Port) -> ReadRevision:

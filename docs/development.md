@@ -32,10 +32,7 @@ Qt 6.12 compiler-specific archive location. It retains aqt checksum verification
 | uv run --no-sync python tools/gui_acceptance.py assembly.anthroforge | Real QQuickWindow drag/undo and save/reopen |
 | uv run --no-sync python tools/scheduling_acceptance.py assembly.anthroforge | Parent/child coherence during real viewport drags, timing and captures |
 | uv run --no-sync python tools/ui_acceptance.py assembly.anthroforge | Text-safe shortcuts, numeric edit/undo, search, sections, resizing and empty-state captures |
-| uv run --no-sync python tools/primitive_acceptance.py | Loft/cage/Hook editing, save/reopen and actual GUI captures |
-| uv run --no-sync python tools/primitive_acceptance.py --interaction | Curve/component picking, inspector selection, topology policies and imported/base Hook editing |
-| uv run --no-sync python tools/primitive_acceptance.py --performance | 133,116-triangle publication, 1,000 cage points, rapid edits, cancellation, frame/picking measurements |
-| uv run --no-sync python -m anthroforge run examples/primitives.json | Complete headless primitive/deformer workshop |
+| uv run --no-sync python -m anthroforge run examples/graph_scps.json | Headless graph SCP import, hook and save |
 | ./tools/smoke-desktop.ps1 | Bounded desktop startup and capture |
 | ./tools/build-package.ps1 | Development wheel/source package |
 | Branch Builds.cmd | Compare commits, build from Main or Current branch, or rebuild the primary project’s dev binaries |
@@ -67,8 +64,9 @@ uv run --no-sync python tools/check_addon_parity.py build/addon-parity.json
 ```
 
 The reference script creates a temporary in-memory scene and never saves a .blend.
-tools/viewport_benchmark.py accepts an anatomical STL path and creates 32 independent
-instances for navigation/picking measurements. Large user assets remain outside source.
+tools/viewport_benchmark.py accepts an anatomical graph SCP file (.afgraph; prepare the STL in
+the SCP graph editor since 0.5.2) and creates 32 independent instances for navigation/picking
+measurements. Large user assets remain outside source.
 
 All authored functions stay within 15 physical lines. Unchanged third-party headers and
 the preserved addon kernel retain upstream formatting. Shared core/application/native
@@ -99,10 +97,10 @@ the 0.1.7 portable runtime because 0.1.7 does not use them. In particular pytetw
 supplies its required PyVista accessor dependency while Qt remains the application renderer.
 
 Primitive parity fixtures under tests/fixtures/primitives pin Blender 5.0.1 outputs.
-Generators are capture_primitive_parity.py, capture_deformer_edges.py,
-capture_solidify_edges.py, capture_curve_parity.py and capture_anatomy_primitives.py.
-Read their CLI entrypoints before regeneration; anatomical capture needs the explicit
-source path and output JSON path. Use `--disable-autoexec` with background Blender.
+Generators are capture_primitive_parity.py (the reference mesh and solidify shells) and
+capture_solidify_edges.py. capture_curve_parity.py is historical: its fixture left in 0.5.2.
+Read their CLI entrypoints before regeneration; each needs an explicit output JSON path.
+Use `--disable-autoexec` with background Blender.
 Never save either original .blend file. Native source provenance is recorded in
 [BLENDER_PRIMITIVES.md](../native/migration/BLENDER_PRIMITIVES.md).
 
@@ -133,8 +131,6 @@ use Quick for an ordinary installation or Full for RC qualification.
 A temporary directory is not a workaround for an executable holding files
 open: stage/check there, then replace the canonical delivery only after the app closes.
 Never stop a running application or discard unsaved work merely to publish a build.
-`uv run --no-sync python tools/primitive_acceptance.py --workshop` runs the complete
-primitives batch, opens its result in the desktop and captures the loft and curved body.
 
 
 `tools/usability_acceptance.py` exercises 0.1.3 gizmos with actual mouse events,

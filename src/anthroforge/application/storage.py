@@ -5,13 +5,13 @@ import os
 import sys
 import tempfile
 import zipfile
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 from anthroforge.core.document import Document
-from anthroforge.core.entities import SCP, Attachment, AttachmentReceipt, Workspace
+from anthroforge.core.entities import SCP, Attachment, AttachmentReceipt, Workspace, attachment_from
 from anthroforge.core.guiding_surface import ROOT, GuideLayer, GuidingSurface
 from anthroforge.core.junctions import decode as decode_junction
 from anthroforge.core.skin_checkpoints import Checkpoint
@@ -35,9 +35,9 @@ from .mirror_codec import snapshot as mirror_snapshot
 from .resources import Resources
 
 FORMAT = "anthroforge-project"
-VERSION = 14
-GRAPH_VERSION = 15  # Written only when a graph SCP is present, so 0.5.0 still reads the rest.
-READ_VERSIONS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+VERSION = 16  # 0.5.2: graph SCPs only; curves, goals and regions attach to guide layers.
+READ_VERSIONS = (VERSION,)
+LAST_READER = "0.5.1"  # The last build that opens projects saved before version 16.
 STATE_RECORDS = (
     "entities",
     "controls",
@@ -95,8 +95,21 @@ def manifest(document: Document, resources: Resources) -> dict[str, Any]:
 
 
 def project_version(document: Document) -> int:
-    kinds = {e.primitive.kind for e in document.entities if e.primitive is not None}
-    return GRAPH_VERSION if "GRAPH" in kinds else VERSION
+    return VERSION
+
+
+def require_version(data: dict[str, Any]) -> None:
+    """Spec 2 (Q12): one format version; an older project names the last build that opens it."""
+    if data.get("format") != FORMAT:
+        raise ValueError("Unsupported AnthroForge project format/version.")
+    version = data.get("version")
+    if isinstance(version, int) and version < VERSION:
+        raise ValueError(
+            f"This project was saved by an older AnthroForge (format {version}). Open it in "
+            f"AnthroForge {LAST_READER} or earlier; 0.5.2 opens only projects it saved."
+        )
+    if version not in READ_VERSIONS:
+        raise ValueError("Unsupported AnthroForge project format/version.")
 
 
 def document_state(document: Document) -> dict[str, Any]:
@@ -178,14 +191,21 @@ def commit_archive(path: Path, temporary: Path, cancel: Any) -> None:
 
 def decode_entity(data: dict[str, Any]) -> SCP:
     data = entity_construction(data)
-    attachment = dict(data.pop("attachment"))
-    attachment["binding"] = tuple(attachment.get("binding", ()))
+    attachment = entity_attachment(dict(data.pop("attachment")), data)
     data["matrix"] = tuple(data["matrix"])
     data["geometry_offset"] = tuple(data["geometry_offset"])
     data["capture_parent_matrix"] = tuple(data.get("capture_parent_matrix", ()))
     data["capture_parent_offset"] = tuple(data.get("capture_parent_offset", (0.0, 0.0, 0.0)))
     data["pose_receipt"] = decode_pose_receipt(data.get("pose_receipt"))
-    return SCP(**data, attachment=Attachment(**attachment))
+    return SCP(**data, attachment=attachment)
+
+
+def entity_attachment(value: dict[str, Any], data: dict[str, Any]) -> Attachment:
+    """A child saved anchored to its parent's surface (before 0.5.2) loses that binding and is
+    captured again at its parent's origin; a joint's binding is its joint record."""
+    surface = value.get("parent_mode") == "SURFACE_NEAREST" and data.get("joint") is None
+    attachment = attachment_from(value)
+    return replace(attachment, binding=()) if surface and data.get("parent") else attachment
 
 
 def decode_pose_receipt(value: Any) -> AttachmentReceipt | None:
@@ -195,15 +215,9 @@ def decode_pose_receipt(value: Any) -> AttachmentReceipt | None:
     data["parent_reflection"] = tuple(data.get("parent_reflection", ()))
     for key in ("parent_matrix", "parent_offset", "child_matrix", "child_offset"):
         data[key] = tuple(data[key])
-    settings = dict(data["settings"])
-    settings["binding"] = tuple(settings["binding"])
     if data.get("effective") is not None:
-        data["effective"] = decoded_attachment(data["effective"])
-    return AttachmentReceipt(**{**data, "settings": Attachment(**settings)})
-
-
-def decoded_attachment(value: dict[str, Any]) -> Attachment:
-    return Attachment(**dict(value, binding=tuple(value.get("binding", ()))))
+        data["effective"] = attachment_from(data["effective"])
+    return AttachmentReceipt(**{**data, "settings": attachment_from(data["settings"])})
 
 
 def decode_workspace(data: dict[str, Any]) -> Workspace:
@@ -276,8 +290,7 @@ def read_package(path: Path, engine: GeometryEngine) -> tuple[Document, Resource
 
     with zipfile.ZipFile(path) as archive:
         data = json.loads(archive.read("manifest.json"))
-        if data.get("format") != FORMAT or data.get("version") not in READ_VERSIONS:
-            raise ValueError("Unsupported AnthroForge project format/version.")
+        require_version(data)
         vcp_format.require(data["document"])
         document = decode_document(data["document"])
         resources = resource_storage.read(archive, data, engine)

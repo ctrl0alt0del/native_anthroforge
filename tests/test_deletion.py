@@ -1,7 +1,9 @@
+import numpy as np
 import pytest
 
 from anthroforge.core.entities import validate_tree
 from anthroforge.core.jobs import Job
+from tests.graph_fixtures import add_graph, bend
 
 
 def test_delete_promotes_children_without_moving_them(session, assembly):
@@ -101,14 +103,15 @@ def waiting_job(child, published):
 def test_delete_during_child_construction_finishes_surviving_geometry(session):
     root = session.command("scp.empty", name="Root")
     parent = session.command("scp.empty", name="Parent", parent=root)
-    child = session.command("primitive.create", kind="LOFT", parent=parent)
-    session.wait()
-    session.command("primitive.update", entity=child, samples=96)
+    child = add_graph(session, parent=parent)
+    before = session.assets[session.document.entity(child).result.asset].mesh.array(0).copy()
+    bend(session, child)
     session.command("scp.delete", entity=parent)
     session.wait(timeout=5)
     assert session.document.entity(child).parent == root
     assert session.document.entity(child).result.status == "ready"
-    assert session.assets[session.document.entity(child).asset].mesh.counts[0] == 192
+    after = session.assets[session.document.entity(child).result.asset].mesh.array(0)
+    assert after.shape == before.shape and not np.allclose(after, before)
     assert not session.scheduler.errors
 
 

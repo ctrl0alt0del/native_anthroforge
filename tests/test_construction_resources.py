@@ -10,7 +10,7 @@ from PIL import Image
 
 from anthroforge.application import geometry_ownership, image_assets, path_assets, storage
 from anthroforge.application.history import History
-from anthroforge.application.primitive_operations import straight_curve
+from anthroforge.application.object_operations import straight_curve
 from anthroforge.core.document import Document
 from anthroforge.core.reference_images import ReferenceImage
 from anthroforge.core.results import EvaluationResult

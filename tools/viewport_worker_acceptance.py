@@ -59,8 +59,8 @@ def field_job(session, index):
 def fixture(controller):
     session = controller.session
     root = session.command("scp.empty", name="Responsiveness fixture")
-    path = str(Path("examples/primitives/cube.obj").resolve())
-    identity = session.command("import", path=path, units=1.0, parent=root)["entity_id"]
+    path = str(Path("examples/graphs/box.afgraph").resolve())
+    identity = session.command("import", path=path, parent=root)["entity_id"]
     session.command("wait")
     original = session.document.entity(identity)
     cubes = tuple(replace(original, id=f"probe-{i}", name=f"Cube {i}") for i in range(64))

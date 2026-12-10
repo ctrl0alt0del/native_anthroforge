@@ -8,40 +8,6 @@ from .numeric_properties import PropertyRef, validate_number
 from .results import ReadRevision
 
 
-@dataclass(frozen=True, slots=True)
-class DescendantOverride:
-    target: str
-    parent_anchor: str = "KEEP"
-    child_anchor: str = "KEEP"
-    follow_rotation: str = "KEEP"
-    strategy: str = "KEEP"
-
-    def __post_init__(self) -> None:
-        allowed = (
-            (self.parent_anchor, ("KEEP", "SURFACE_NEAREST", "OBJECT_ORIGIN")),
-            (self.child_anchor, ("KEEP", "FACE_CENTER", "VERTEX_NEAREST", "OBJECT_ORIGIN")),
-            (self.follow_rotation, ("KEEP", "ENABLED", "DISABLED")),
-            (self.strategy, ("KEEP", "AUTO", "STABLE_SURFACE", "DEFORMATION_FLOW")),
-        )
-        if not self.target or any(value not in choices for value, choices in allowed):
-            raise ValueError("Invalid shortcut descendant attachment policy.")
-
-
-@dataclass(frozen=True, slots=True)
-class AttachmentPolicy:
-    backsolve: bool = False
-    descendants: tuple[DescendantOverride, ...] = ()
-    scope: str = ""
-
-    def __post_init__(self) -> None:
-        if type(self.backsolve) is not bool:
-            raise ValueError("Backsolve must be Boolean.")
-        if not isinstance(self.scope, str):
-            raise ValueError("Attachment scope must be an SCP identity.")
-        if len({v.target for v in self.descendants}) != len(self.descendants):
-            raise ValueError("A descendant can have only one shortcut override.")
-
-
 @lru_cache(maxsize=4096)
 def implicit_identity(reference: PropertyRef) -> str:
     address = repr((reference.target, reference.path, reference.component))
@@ -53,7 +19,6 @@ class Shortcut:
     reference: PropertyRef
     label: str = ""
     exposed: bool = False
-    policy: AttachmentPolicy = field(default_factory=AttachmentPolicy)
 
     @property
     def id(self) -> str:
@@ -97,7 +62,6 @@ class DrivingShortcut:
     dimension: str = "SCALAR"
     formulas: tuple[DrivingFormula, ...] = ()
     exposed: bool = True
-    policy: AttachmentPolicy = field(default_factory=AttachmentPolicy)
     id: str = field(default_factory=lambda: str(uuid4()))
     generation: int = 0
 

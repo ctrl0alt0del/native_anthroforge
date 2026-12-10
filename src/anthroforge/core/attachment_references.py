@@ -1,21 +1,22 @@
 """Incoming anatomical binding references, independent of transform parenting and routing."""
 
 from .fibers import AttachedCurve
-from .points import AttachedPoint
+from .surface_references import SurfaceReference
 from .tissues import TissueVCP
 
 
 def targets(item: object) -> frozenset[str]:
-    if isinstance(item, AttachedPoint):
-        return frozenset((item.binding.reference.target,))
+    """Referenced document objects; a guide layer is none (its bones come from landmarks)."""
+    return frozenset(ref.target for ref in references(item) if ref.role != "GUIDE_LAYER")
+
+
+def references(item: object) -> tuple[SurfaceReference, ...]:
     if isinstance(item, AttachedCurve):
-        return frozenset(
-            (
-                *(s.reference.target for s in item.supports),
-                *(b.target for b in item.bindings),
-                *(ref.target for ref in item.support_policy.included),
-            )
+        return (
+            *(s.reference for s in item.supports),
+            *(b.reference for b in item.bindings),
+            *item.support_policy.included,
         )
     if isinstance(item, TissueVCP):
-        return frozenset(c.reference.target for c in item.constraints if c.reference)
-    return frozenset()
+        return tuple(c.reference for c in item.constraints if c.reference)
+    return ()

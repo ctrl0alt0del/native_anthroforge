@@ -14,7 +14,7 @@ from .workspace_projection import scene_key
 
 def entity_key(entity, parent, workspace):
     fields = ("name", "parent", "matrix", "geometry_offset", "attachment", "color", "update_mode")
-    fields += ("status", "error")
+    fields += ("status", "error", "joint")
     support = (parent.matrix, parent.geometry_offset, geometry_asset(parent)) if parent else None
     return (
         *(getattr(entity, key) for key in fields),
@@ -43,7 +43,7 @@ def control_targets(document, changes, full):
         if fields & {"matrix", "geometry_offset", "result", "asset", "attachment"}
     }
     seeds = {Port(key, output) for key in owners for output in ("pose", "geometry")}
-    seeds.update(Port(key, output) for key in changes.controls for output in ("control", "cage"))
+    seeds.update(Port(key, output) for key in changes.controls for output in ("control",))
     seeds.update(Port(key, "pose") for key in changes.objects)
     affected = closure(document.index.structure.dependencies.consumers, seeds)
     return set(changes.controls) | {p.owner for p in affected if p.owner in document.index.controls}
@@ -52,7 +52,7 @@ def control_targets(document, changes, full):
 def control_relationships_changed(changes):
     fields = (*changes.entities.values(), *changes.controls.values(), *changes.objects.values())
     return "attachments_enabled" in changes.document or any(
-        value & {"deformers", "follow", "parent", "attachment"} for value in fields
+        value & {"bindings", "follow", "parent", "attachment"} for value in fields
     )
 
 

@@ -1,4 +1,4 @@
-"""Describe captured attachment coordinates; native queries resolve world anchors."""
+"""Describe captured attachment coordinates and where the child meets its parent."""
 
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, Any
 from anthroforge.core.construction import Control
 from anthroforge.core.entities import SCP
 from anthroforge.core.results import geometry_asset
-from anthroforge.native.attachments import anchor_points
 
+from . import attachment_ends
 from .control_frames import display_frame
 from .inspection_context import InspectionContext
 
@@ -55,19 +55,11 @@ def anatomical(session: "Session | InspectionContext", item: Any) -> dict[str, A
 
 
 def decoded(binding: tuple[float, ...]) -> dict[str, Any]:
+    """The shared fields of origin and joint bindings: the frame offset and the child anchor."""
     if not binding:
         return {}
     return dict(
-        surface_vertices=list(binding[:3]),
-        barycentric=list(binding[3:6]),
-        flow_vertices=list(binding[6:9]),
-        flow_barycentric=list(binding[9:12]),
-        parent_local_tangent=list(binding[12:15]),
-        frame_offset_metres=list(binding[15:18]),
-        owner_local_anchor_metres=list(binding[18:21]),
-        owner_local_tangent=list(binding[21:24]),
-        owner_local_normal=list(binding[24:27]),
-        owner_anchor_index=binding[27],
+        frame_offset_metres=list(binding[15:18]), owner_local_anchor_metres=list(binding[18:21])
     )
 
 
@@ -79,15 +71,11 @@ def surface(session: "Session | InspectionContext", parent: Any) -> dict[str, An
 def anchors(
     session: "Session | InspectionContext", item: Any, parent: Any, binding: tuple[float, ...]
 ) -> dict[str, Any]:
+    """The child and parent ends of the attachment (`attachment_ends`)."""
     if not binding or not isinstance(parent, SCP):
-        return dict(available=False, reason="No captured SCP surface/origin binding.")
+        return dict(available=False, reason="No captured SCP joint or origin binding.")
     try:
-        key = geometry_asset(parent)
-        handle = session.assets[key].mesh.handle if key else 0
-        reference = session.assets.get(item.attachment.material_asset)
-        points = anchor_points(
-            session.engine, item, parent, handle, reference.mesh.handle if reference else 0
-        )
+        points = attachment_ends.ends(session, item)
         return dict(available=True, owner_world_metres=points[:3], support_world_metres=points[3:])
     except ValueError as error:
         return dict(available=False, reason=str(error))

@@ -11,19 +11,8 @@ from .surface_references import SurfaceReference
 
 
 def targets(item: Curve) -> set[str]:
-    settings = item.engine_settings
-    result = (
-        {source(value) for value in settings.obstacles}
-        if isinstance(settings, RoutingSettings) and settings.obstacle_mode == "MANUAL"
-        else set()
-    )
-    if isinstance(item, AttachedCurve):
-        result.update(s.reference.target for s in item.supports)
-        result.update(binding.target for binding in item.bindings)
-        result.update(ref.target for ref in item.support_policy.included)
-        if item.edit:
-            result.update(r.target for r in edit_references(item))
-    return result
+    """Document objects a curve reads; guide_dependencies checks guide layers."""
+    return {ref.target for ref in references(item) if ref.role != "GUIDE_LAYER"}
 
 
 def inputs(item: Curve, objects: tuple[object, ...] = ()) -> set[Port]:
@@ -31,13 +20,8 @@ def inputs(item: Curve, objects: tuple[object, ...] = ()) -> set[Port]:
         return set()
     scope = {Port(item.id, "routing_scope")} if item.engine == "ROUTED" else set()
     refs = references(item, objects)
-    return (
-        scope
-        | {Port(item.id, "pose")}
-        | {anatomical_surfaces.port(ref) for ref in refs}
-        | {Port(ref.target, "pose") for ref in refs}
-        | {Port(ref.instance, "mirror") for ref in refs if ref.instance}
-    )
+    surfaces = {port for ref in refs for port in anatomical_surfaces.inputs(ref)}
+    return scope | {Port(item.id, "pose")} | surfaces
 
 
 def references(item: Curve, objects: tuple[object, ...] = ()) -> set[SurfaceReference]:
@@ -74,4 +58,4 @@ def edit_references(item: AttachedCurve) -> set[SurfaceReference]:
     if searching:
         return set(item.edit.candidates)
     parents = tuple(b.reference for b in item.bindings)
-    return set(selected_targets(item.edit.candidates, parents, item.support_policy))
+    return set(selected_targets(parents, item.support_policy))

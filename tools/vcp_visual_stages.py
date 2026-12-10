@@ -28,7 +28,7 @@ def route(controller, renderer, app):
 
 def create_route(controller):
     session = controller.session
-    session.command("import", path="examples/primitives/cube.obj", units=1)
+    session.command("import", path="examples/graphs/box.afgraph")
     session.wait()
     target = session.command(
         "curve.create",

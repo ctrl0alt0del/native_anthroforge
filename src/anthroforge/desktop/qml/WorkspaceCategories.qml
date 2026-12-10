@@ -16,7 +16,7 @@ ColumnLayout {
         opacity: checked ? 1 : 0.5
     }
     Repeater {
-        model: ["geometry","curves","points","handles","hooks","cages","anchors"]
+        model: ["geometry","curves","points","handles","hooks","anchors"]
         Rectangle {
             id: line; required property string modelData; required property int index
             Layout.fillWidth: true; implicitHeight: 34; radius: Theme.radius

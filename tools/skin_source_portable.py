@@ -9,12 +9,12 @@ from skin_pipeline_portable import invoke
 
 
 def creation(executable):
-    cube = str(executable.parent / "examples/primitives/cube.obj")
+    cube = str(executable.parent / "examples/graphs/box.afgraph")
     return [
-        request("import", "bone", path=cube, units=1),
+        request("import", "bone", path=cube),
         request("wait"),
-        request("construction.point.create", "point", position=[0, 0, 1.2]),
-        request("anchor.create", "anchor", source="$point", parent="$bone.entity_id"),
+        request("construction.point.create", "point", position=[0, 0, 1.2], guided=True),
+        request("anchor.create", "anchor", source="$point"),
         request("wait"),
         request("tissue.create", "tissue", source="$anchor.object_id", preset="CLOSED_BULK"),
         request("tissue.inflation", target="$tissue", changes=dict(amount=0.3)),

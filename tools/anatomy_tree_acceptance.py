@@ -33,7 +33,7 @@ def entities():
 
 
 def group(key, parent):
-    anchor = Attachment(parent_mode="OBJECT_ORIGIN", child_mode="OBJECT_ORIGIN")
+    anchor = Attachment()
     return SCP(key.title(), id=key, parent=parent, attachment=anchor)
 
 

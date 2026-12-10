@@ -21,7 +21,7 @@ def construction(backend):
     return [
         request("preferences.set", routing_backend=backend, fiber_propagation=propagation(backend)),
         request("profile.start"),
-        request("import", path="examples/primitives/cube.obj", units=1),
+        request("import", path="examples/graphs/box.afgraph"),
         request("wait"),
         dict(id="curve", **request("curve.create", engine="ROUTED", points=points)),
         request("wait"),

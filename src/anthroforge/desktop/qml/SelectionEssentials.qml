@@ -11,18 +11,14 @@ ColumnLayout {
     required property var tissue
     readonly property var editor: App.authoring.state
     readonly property var guides: editor.curves || []
-    readonly property var links: selected.is_control ? editor.bindings || [] : selected.users || []
+    readonly property var links: selected.is_control ? editor.moves || [] : selected.users || []
     readonly property bool writable: !selected.readonly && !App.runtime.state.waiting
     Layout.fillWidth: true; spacing: Theme.inset
 
     Label {
-        visible: !!summary.body.piece.id || (!!summary.selected.is_tissue && !summary.editingTissueShape)
-        text: summary.body.piece.id ? "Dimensions" : "Inflation"
+        visible: !!summary.selected.is_tissue && !summary.editingTissueShape
+        text: "Inflation"
         color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold
-    }
-    BodyDimensions {
-        visible: !!summary.body.piece.id; enabled: summary.writable
-        editorPanel: summary.body
     }
     UiCombo {
         visible: summary.guides.length > 1; Layout.fillWidth: true
@@ -47,7 +43,7 @@ ColumnLayout {
     }
     function description() {
         if (selected.is_tissue) return DisplayNames.label(tissue.inflation.mode || "") + (tissue.item.both_sides ? " · Side " + tissue.side.toUpperCase() : "")
-        if (selected.is_control) return links.length ? "" : "No objects bound."
+        if (selected.is_control) return links.length || App.hookTools.hookElements.length ? "" : "No objects bound."
         if (body.curve.id) return ""
         if (selected.kind === "IMAGE") return ""
         if (selected.is_construction) return selected.parent ? "Attached to " + (App.selection.objectRecord(selected.parent).name || "parent") : "In world space"

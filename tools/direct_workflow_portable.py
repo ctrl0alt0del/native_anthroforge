@@ -19,7 +19,7 @@ def direct_workflows(executable, cwd, invoke):
 
 def commands():
     return [
-        dict(id="bone", **request("import", path="examples/primitives/cube.obj", units=1)),
+        dict(id="bone", **request("import", path="examples/graphs/box.afgraph")),
         request("wait"),
         dict(id="source", **request("curve.create", name="Source")),
         request("wait"),

@@ -1,4 +1,4 @@
-"""Real routed fibers retain exact surfaces and anatomical material bindings."""
+"""Real routed fibers retain exact surfaces and the tissue goals bound to them."""
 
 import numpy as np
 import pytest
@@ -13,31 +13,33 @@ def attached_exact_surface(session):
     objects = scene.create(session)
     target = session.command("tissue.create", source=objects["exact"], preset="CUSTOM")
     session.wait()
-    anchors = [scene.attachment(session, target, role) for role in ("TISSUE_BASE", "TISSUE_FINAL")]
-    objects["attached"] = [session.document.object(key) for key in anchors]
+    child = scene.static_tissue(session)
+    roles = ("TISSUE_BASE", "TISSUE_FINAL")
+    objects["attached"] = [scene.goal(session, child, target, role) for role in roles]
+    objects["target"], objects["child"] = target, child
     return objects
 
 
-def assert_bindings_ready(session, captured):
-    for before in captured:
-        after = session.document.object(before.id)
-        assert after.result.status == "ready", after.result.error
-        assert after.binding == before.binding
-        assert np.isfinite(after.resolved_frame).all()
+def assert_bindings_ready(session, objects):
+    """The child's goals are unchanged and its rest surface is current."""
+    item = session.document.object(objects["child"])
+    assert item.intrinsic_result.status == "ready", item.intrinsic_result.error
+    assert all(goal in item.constraints for goal in objects["attached"])
+    mesh = session.assets[item.intrinsic_result.asset].mesh.array(0)
+    assert np.isfinite(mesh).all()
+    return mesh
 
 
 @pytest.mark.parametrize("backend", ["CUSTOM", "PIQP"])
 def test_exact_fiber_surface_bindings_survive_growth_shrink_and_reopen(session, tmp_path, backend):
     session.command("preferences.set", routing_backend=backend)
     objects = attached_exact_surface(session)
+    initial = assert_bindings_ready(session, objects)
     scene.move(session, objects["supports"][-1], [0, 0, 0])
-    assert_bindings_ready(session, objects["attached"])
+    assert_bindings_ready(session, objects)
     roundtrip(session, tmp_path / "adaptive-exact.anthroforge")
     scene.move(session, objects["supports"][-1], [0, 0, 3])
-    assert_bindings_ready(session, objects["attached"])
-    for before in objects["attached"]:
-        after = session.document.object(before.id)
-        np.testing.assert_allclose(after.resolved_frame, before.resolved_frame, atol=1e-8)
+    np.testing.assert_allclose(assert_bindings_ready(session, objects), initial, atol=1e-8)
     assert not session.scheduler.errors
 
 
@@ -46,10 +48,10 @@ def test_exact_fiber_surface_bindings_survive_undo_redo(session, backend):
     session.command("preferences.set", routing_backend=backend)
     objects = attached_exact_surface(session)
     scene.move(session, objects["supports"][-1], [0, 0, 0])
-    assert_bindings_ready(session, objects["attached"])
+    assert_bindings_ready(session, objects)
     session.command("undo")
     session.wait()
-    assert_bindings_ready(session, objects["attached"])
+    assert_bindings_ready(session, objects)
     session.command("redo")
     session.wait()
-    assert_bindings_ready(session, objects["attached"])
+    assert_bindings_ready(session, objects)

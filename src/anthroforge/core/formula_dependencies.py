@@ -88,7 +88,7 @@ def effects(item: Any, reference: PropertyRef) -> set[Port]:
         from .tissue_revisions import ports
 
         return ports(item.id, {field})
-    return {Port(item.id, "cage" if isinstance(item, Control) else output(item))}
+    return {Port(item.id, "control" if isinstance(item, Control) else output(item))}
 
 
 def pose_role(item: Any) -> str:

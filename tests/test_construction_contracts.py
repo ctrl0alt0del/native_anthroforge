@@ -7,55 +7,45 @@ from anthroforge.application.control_frames import display_frame
 from anthroforge.application.geometry_ownership import collect
 from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.native import curve_editing
-from tests.test_fiber_creation import bind
+from tests.graph_fixtures import add_graph, bend
 
 
-def create(session, parent="", kind="LOFT"):
-    key = session.command("primitive.create", kind=kind, parent=parent)
-    session.command("wait", timeout=5)
-    return key
+def create(session, parent=""):
+    """A graph SCP with an accepted mesh; the SCP kind tests build on since 0.5.2."""
+    return add_graph(session, parent=parent)
 
 
 def mesh(session, entity):
-    return session.assets[session.document.entity(entity).asset].mesh
+    return session.assets[session.document.entity(entity).result.asset].mesh
 
 
 def move_control(session, control, z):
-    session.command("control.transform", control=control, values=[0, 0, z, 0, 0, 0, 1, 1, 1])
+    """Lift the hook by z from where it is (a hook is made at its elements' centre)."""
+    centre = np.reshape(session.document.control(control).matrix, (4, 4))[:3, 3]
+    values = [*(centre + (0.0, 0.0, z)).tolist(), 0, 0, 0, 1, 1, 1]
+    session.command("control.transform", control=control, values=values)
 
 
 def hook(session, entity, control=""):
-    control = control or session.command("control.create", entity=entity)
-    session.command("deformer.add", control=control, target={"owner": entity})
+    """Hook every control of the graph SCP, so the hook moves the whole bone; `control` links the
+    SCP into an existing hook instead. A new hook follows the SCP unless it is jointed: a jointed
+    SCP's pose reads its own joint control, so following it would be a cycle."""
+    item = session.document.entity(entity)
+    elements = [dict(kind="GRAPH", target=entity, part=k.text()) for k in item.construction.keys]
+    if control:
+        session.command("hook.link", control=control, elements=elements)
+    else:
+        control = session.command("hook.create", elements=elements)
+        if item.joint is None:
+            session.command("control.follow", control=control, entity=entity)
     session.command("wait", timeout=5)
     return control
-
-
-def test_zero_weight_shell_roundtrips_canonical_triangles(session, tmp_path):
-    entity = create(session)
-    weights = [0] * mesh(session, entity).counts[0]
-    session.command("thickness.update", entity=entity, weights=weights)
-    session.command("wait", timeout=5)
-    triangles = mesh(session, entity).array(3).copy()
-    vertices = mesh(session, entity).array(0).copy()
-    path = str(tmp_path / "collapsed.aforge")
-    session.command("save", path=path, blocked_policy="wait")
-    session.command("open", path=path)
-    np.testing.assert_array_equal(mesh(session, entity).array(3), triangles)
-    np.testing.assert_array_equal(mesh(session, entity).array(0), vertices)
 
 
 def test_shape_edits_preserve_triangle_identity(session):
     entity = create(session)
     before = mesh(session, entity).array(3).copy()
-    curve = session.document.object(session.document.entity(entity).primitive.curves[0].id)
-    session.command(
-        "point.update",
-        entity=entity,
-        curve=curve.id,
-        point=curve.points[0].id,
-        position=[-0.4, -0.1, 0.2],
-    )
+    bend(session, entity)
     session.command("wait", timeout=5)
     np.testing.assert_array_equal(mesh(session, entity).array(3), before)
 
@@ -74,18 +64,6 @@ def test_aligned_handle_edit_moves_opposite_handle(session):
     curve = Curve((point, CurvePoint(position=(4, 0, 0))))
     changed = curve_editing.point(session.engine, curve, 0, {"left": (0, 1, 0)})
     np.testing.assert_allclose(changed.right, [0, -2, 0])
-
-
-def test_fiber_binding_locks_then_unlocks_topology(session):
-    entity = create(session)
-    source = separate_rail(session, entity)
-    fiber = bind(session, entity, source)
-    with pytest.raises(ValueError, match="Topology is locked"):
-        session.command("primitive.update", entity=entity, samples=40)
-    session.command("object.delete", target=fiber.id)
-    session.command("primitive.update", entity=entity, samples=40)
-    session.command("wait", timeout=5)
-    assert mesh(session, entity).counts[0] == 80
 
 
 def test_cycle_finishes_preserves_result_and_can_be_broken(session):
@@ -133,12 +111,12 @@ def test_shared_hook_respects_manual_and_live_targets(session):
     control = hook(session, a)
     hook(session, b, control)
     session.command("update_mode", entity=b, mode="MANUAL")
-    previous = mesh(session, b)
+    previous, top = mesh(session, b), mesh(session, a).bounds[5]
     move_control(session, control, 0.3)
     session.command("wait", timeout=5)
     assert mesh(session, b) is previous
     assert session.document.entity(b).result.status == "pending"
-    assert mesh(session, a).bounds[5] == pytest.approx(0.3)
+    assert mesh(session, a).bounds[5] == pytest.approx(top + 0.3)
 
 
 def test_drag_intermediates_are_collected_after_history_commit(session):
@@ -154,18 +132,6 @@ def test_drag_intermediates_are_collected_after_history_commit(session):
     assert len(session.assets) <= baseline + 1
 
 
-def test_duplicate_remaps_internal_sharing_once(session):
-    a = create(session)
-    b = create(session, a)
-    control = hook(session, a)
-    hook(session, b, control)
-    copied = session.command("scp.duplicate", entity=a)
-    session.command("wait", timeout=5)
-    first = session.document.entity(copied)
-    child = next(e for e in session.document.entities if e.parent == copied)
-    assert first.deformers[0].control == child.deformers[0].control != control
-
-
 def test_retired_control_attachment_operation_rejects_without_mutation(session):
     entity = create(session)
     control = hook(session, entity)
@@ -175,49 +141,16 @@ def test_retired_control_attachment_operation_rejects_without_mutation(session):
     assert session.document is before
 
 
-def surface_consumer(session):
-    parent = create(session)
-    source = separate_rail(session, parent)
-    fiber = bind(session, parent, source)
-    child = session.command("primitive.from_curves", curves=[fiber.id], kind="BODY", parent=parent)
-    session.command("wait", timeout=5)
-    return parent, child
-
-
-def test_live_consumer_uses_and_reports_pending_manual_input(session):
-    parent, child = surface_consumer(session)
-    session.command("update_mode", entity=parent, mode="MANUAL")
-    source = mesh(session, parent)
-    lift_first_point(session, parent)
-    session.command("wait", timeout=5)
-    assert mesh(session, parent) is source
-    assert parent in session.document.entity(child).result.pending
-    session.command("evaluate", entities=[parent])
-    session.command("wait", timeout=5)
-    assert not session.document.entity(child).result.pending
-    assert not session.scheduler.blocked
-
-
-def lift_first_point(session, entity):
-    curve = session.document.object(session.document.entity(entity).primitive.curves[0].id)
-    session.command(
-        "point.update",
-        entity=entity,
-        curve=curve.id,
-        point=curve.points[0].id,
-        position=[-0.5, -0.15, 0.2],
-    )
-
-
 def test_pose_following_worker_does_not_wait_for_its_geometry_consumer(session):
     from anthroforge.application.task_schedulers import MeasuredTaskScheduler
 
     entity = create(session)
     control = hook(session, entity)
+    top = mesh(session, entity).bounds[5]
     session.scheduler.task_schedulers["control_pose"] = MeasuredTaskScheduler()
     move_control(session, control, 0.4)
     session.command("wait", timeout=3)
-    assert mesh(session, entity).bounds[5] == pytest.approx(0.4)
+    assert mesh(session, entity).bounds[5] == pytest.approx(top + 0.4)
     assert not session.scheduler.errors
 
 
@@ -228,78 +161,31 @@ def test_geometry_publication_does_not_change_pose_read_revision(session):
     entity = create(session)
     ports = {Port(entity, "pose")}
     before = revisions(session.document, ports)
-    lift_first_point(session, entity)
+    bend(session, entity)
     session.command("wait", timeout=5)
     assert revisions(session.document, ports) == before
     session.command("scp.transform", entity=entity, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
     assert revisions(session.document, ports) != before
 
 
-def weighted_curve_hook(session, entity):
-    curve = session.document.object(session.document.entity(entity).primitive.curves[0].id)
-    control = session.command("control.create", entity=entity)
-    binding = session.command(
-        "deformer.add",
-        control=control,
-        target=dict(owner=entity, stage="CURVE", component=curve.id),
-        indices=[1],
-        weights=[0, 0.7, 0, 0, 0, 0],
-    )
-    return curve, binding
-
-
-def test_curve_insertion_preserves_membership_and_weight_identity(session):
-    from anthroforge.application.deformer_operations import locate
-    from anthroforge.application.membership import resolve
-
-    entity = create(session)
-    curve, binding = weighted_curve_hook(session, entity)
-    insert_first_point(session, entity, curve.id)
-    current = session.document.object(session.document.entity(entity).primitive.curves[0].id)
-    resolved = resolve(locate(session, binding), current)
-    assert resolved.indices == (4,)
-    assert resolved.weights[4] == 0.7 and sum(resolved.weights) == 0.7
-    session.command("wait", timeout=5)
-    assert session.document.entity(entity).result.status == "ready"
-
-
-def insert_first_point(session, entity, curve):
-    session.command(
-        "point.insert", entity=entity, curve=curve, index=0, point=dict(position=[-0.8, -0.15, 0])
-    )
-
-
 def test_switch_manual_pending_construction_to_live_evaluates(session):
     entity = create(session)
+    top = mesh(session, entity).bounds[5]
     session.command("update_mode", entity=entity, mode="MANUAL")
-    lift_first_point(session, entity)
+    bend(session, entity)
     assert session.document.entity(entity).result.status == "pending"
     session.command("update_mode", entity=entity, mode="LIVE")
     session.command("wait", timeout=5)
     assert session.document.entity(entity).result.status == "ready"
-    assert mesh(session, entity).bounds[5] == pytest.approx(0.2)
+    assert mesh(session, entity).bounds[5] > top
 
 
 def test_new_primitives_remain_editable_in_focused_workspace(session):
     entity = create(session)
     session.command("workspace.create", name="Part", members=[entity])
-    child = create(session, entity, "BODY")
-    session.command("primitive.update", entity=child, samples=40)
+    child = create(session, entity)
+    bend(session, child)
     assert child in session.workspace.members
-
-
-def test_removing_bound_body_curve_rejects_orphaned_base_binding(session):
-    entity = create(session, kind="BODY")
-    session.command("curve.add", entity=entity)
-    primitive = session.document.entity(entity).primitive
-    control = session.command("control.create", entity=entity)
-    session.command(
-        "deformer.add",
-        control=control,
-        target=dict(owner=entity, stage="BASE", component=primitive.pieces[0].id),
-    )
-    with pytest.raises(ValueError, match="bindings first"):
-        session.command("curve.remove", entity=entity, curve=primitive.curves[0].id)
 
 
 def test_deleted_support_detaches_and_recalculates_external_consumers(session):
@@ -311,20 +197,3 @@ def test_deleted_support_detaches_and_recalculates_external_consumers(session):
     session.command("wait", timeout=5)
     assert session.document.entity(target).result.status == "ready"
     assert session.document.control(control).result.status == "ready"
-
-
-def separate_rail(session, entity):
-    source = session.document.entity(entity).primitive.curves[0].id
-    points = session.document.object(source).points
-    rail = session.command("curve.create", points=[dict(position=p.position) for p in points])
-    session.wait()
-    return rail
-
-
-def test_bound_curve_cannot_capture_the_body_that_uses_it(session):
-    target = create(session)
-    key = session.document.entity(target).primitive.curves[0].id
-    before = session.document
-    with pytest.raises(ValueError, match="consumes its own path"):
-        bind(session, target, key)
-    assert session.document == before

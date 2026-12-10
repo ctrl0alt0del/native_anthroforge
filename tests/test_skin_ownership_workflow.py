@@ -5,7 +5,6 @@ from dataclasses import replace
 import numpy as np
 
 from anthroforge.application import skin_capture, skin_density, skin_ownership
-import pytest
 
 from anthroforge.core.entities import SCP
 from anthroforge.core.mirroring import MirrorRule
@@ -40,19 +39,6 @@ def test_mirrored_tissue_supports_use_physical_contributors_and_central_scp(sess
     assert skin_ownership.supports(document, source, set()) == {Source(bone, "SCP", "root")}
     central = replace(session.document, mirror_rules=(MirrorRule(bone, enabled=True),))
     assert skin_ownership.supports(central, Source(tissue, "TISSUE", bone), set()) == {Source(bone, "SCP")}
-
-
-def test_tissue_final_attachment_cannot_supply_a_new_guided_vcp_base(session):
-    bone, _, tissue = assembly(session)
-    point = session.command("construction.point.create", position=[0, 0, 0.1])
-    anchor = session.command("anchor.create", source=point, parent=tissue, role="TISSUE_FINAL")[
-        "object_id"
-    ]
-    session.wait()
-    before = session.document
-    with pytest.raises(ValueError, match="guided point"):
-        session.command("tissue.create", source=anchor)
-    assert session.document == before
 
 
 def test_proximity_density_corrects_the_budget_after_tissue_adjustment(session):

@@ -1,5 +1,8 @@
 # Curves, fibers, surfaces and reference images
 
+> **Superseded for SCP attachment by [0.5.2](specification_052.md).** Curves, Points and
+> tissue goals no longer attach to SCP surfaces; they use guide layers or tissues (§8).
+
 The Construction tab contains editable curves, fibers, surfaces and images separately from
 the anatomical hierarchy in the Anatomy tab. You can start with curves or images in an empty document. New
 objects are associated with the active anatomy context, without automatically becoming

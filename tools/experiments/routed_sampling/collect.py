@@ -46,11 +46,8 @@ def accepted_mesh(session, key):
 
 def bindings(session, objects):
     fibers = [session.document.object(k) for k in objects["fibers"]]
-    anchors = [session.document.object(k) for k in objects["anchors"]]
-    assert all(o.result.status == "ready" for o in [*fibers, *anchors])
-    return tuple((f.points, f.bindings, f.attachment_asset) for f in fibers), tuple(
-        a.binding for a in anchors
-    )
+    assert all(o.result.status == "ready" for o in fibers)
+    return tuple((f.points, f.bindings, f.attachment_asset) for f in fibers)
 
 
 def frame(session, objects, library, output, name):
@@ -71,9 +68,6 @@ def verify_frame(session, objects, arrays):
         arrays["fixed32_vertices"].reshape(-1, 3),
         accepted_mesh(session, objects["uniform"]),
         atol=1e-12,
-    )
-    arrays["anchor_positions"] = np.array(
-        [session.document.object(k).resolved_position for k in objects["anchors"]]
     )
 
 
@@ -111,12 +105,6 @@ def lifecycle(session, objects, initial, output):
     session.command("open", path=str(output / "restored.anthroforge"))
     session.wait()
     assert bindings(session, objects) == initial
-    for key in objects["anchors"]:
-        np.testing.assert_allclose(
-            session.document.object(key).resolved_position,
-            session.document.object(key).position,
-            atol=1e-10,
-        )
 
 
 def report(session, records):

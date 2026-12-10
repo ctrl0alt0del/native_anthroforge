@@ -5,12 +5,13 @@ from pathlib import Path
 import pytest
 
 from anthroforge.core.fibers import Fiber
+from tests.graph_fixtures import add_graph
 
 CUBE = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
 
 
 def cube(session):
-    target = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    target = add_graph(session, "box")
     session.wait()
     return target
 

@@ -4,7 +4,7 @@ import pytest
 
 from anthroforge.application import skin_avbd_identity, storage
 from anthroforge.core.skin_avbd_settings import decode
-from tests.conftest import CUBE
+from tests.graph_fixtures import graph_path
 from tests.test_scp_skin_policy import capture_recipe, change
 
 
@@ -25,7 +25,7 @@ def capture(session, path):
 
 def test_density_applies_at_the_affected_pair_boundary(session, assembly, tmp_path):
     root, child = assembly
-    session.command("import", path=str(CUBE), parent=child, units=0.1)
+    session.command("import", path=str(graph_path("small_box")), parent=child)
     session.command("mirror.configure", target=root, enabled=True, shift=2)
     session.wait()
     global_density(session, 1.5)

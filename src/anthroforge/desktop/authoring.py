@@ -46,29 +46,6 @@ class Authoring(QObject):
 
         return sampling_reason(self.controller.session.document, target) if target else ""
 
-    @Slot(str, str, result="QVariantList")
-    def bodyGuideSpan(self, owner, piece):
-        from .body_guide_span import world_points
-
-        if owner != self.controller.selection:
-            return []
-        try:
-            return world_points(self.controller.session, owner, piece)
-        except ValueError:
-            # A newly created or invalid guide has no accepted path to highlight.
-            return []
-
-    @Slot(str, str, result="QVariantList")
-    def falloffSamples(self, owner, binding_id):
-        from anthroforge.native.falloff import table
-
-        session = self.controller.session
-        target = session.document.registry.records.get(owner)
-        binding = next((b for b in getattr(target, "deformers", ()) if b.id == binding_id), None)
-        if not binding or binding.falloff != "CURVE":
-            return []
-        return table(session.engine, binding).tolist()
-
     @Property(QObject, constant=True)
     def curveInteraction(self):
         return self.interaction
@@ -223,60 +200,6 @@ class Authoring(QObject):
         self.selection = [row["key"] for row in self.componentRows] if selected else []
         self.notify()
 
-    @Slot()
-    def splitSCP(self):
-        from .authoring_actions import split_scp
-
-        split_scp(self)
-
-    @Slot(str, bool)
-    def members(self, binding, assign):
-        from .authoring_actions import binding_members
-
-        binding_members(self, binding, assign)
-
-    @Slot(str, float)
-    def weights(self, binding, value):
-        from .authoring_actions import selected_weights
-
-        try:
-            selected_weights(self, binding, value)
-        except ValueError as error:
-            self.controller.message = str(error)
-            self.controller.notify()
-
-    @Slot(str, str)
-    def create(self, kind, shape):
-        from .construction_creation import create
-
-        create(self, kind, shape)
-
-    @Slot(str, str)
-    def createBodyFromGuide(self, guide, shape):
-        from .construction_creation import create
-
-        create(self, "BODY", shape, guide)
-
-    def create_arguments(self, kind, shape):
-        args = dict(
-            kind=kind,
-            shape=shape,
-            parent=self.parent_scp(),
-            name={"LOFT": "Loft", "SEGMENT_CHAIN": "Segment chain"}.get(kind, shape.title()),
-        )
-        return args
-
-    def parent_scp(self):
-        document = self.controller.session.document
-        if not document.entities:
-            return ""
-        selected = self.state
-        return (
-            selected.get("follow")
-            or (selected.get("id") if selected.get("id") in document.index.entities else "")
-            or document.entities[0].id
-        )
-
     @Slot(str, bool)
     def selectComponent(self, key, extend=False):
         if not extend:
@@ -319,19 +242,6 @@ class Authoring(QObject):
         if (index, curve) != (self.hover_index, self.hover_curve):
             self.hover_index, self.hover_curve = index, curve
             self.refresh_highlights()
-
-    @Slot(str)
-    def addDeformer(self, kind):
-        from .authoring_actions import add_deformer
-
-        add_deformer(self, kind)
-
-    @Slot(str)
-    def addBaseLattice(self, piece):
-        from .authoring_actions import add_deformer
-
-        if piece:
-            add_deformer(self, "LATTICE", piece)
 
     @Slot(str, "QVariantMap")
     def edit(self, operation, arguments):

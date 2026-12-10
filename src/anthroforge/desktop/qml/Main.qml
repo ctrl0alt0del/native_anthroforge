@@ -18,9 +18,6 @@ ApplicationWindow {
     palette.dark: Theme.border; palette.alternateBase: Theme.header; palette.toolTipBase: Theme.header
     palette.toolTipText: Theme.text; palette.placeholderText: Theme.muted
     palette.disabled.windowText: Theme.muted; palette.disabled.buttonText: Theme.muted
-    property string chosenImport: ""
-    readonly property bool chosenGraph: chosenImport.toLowerCase().endsWith(".afgraph")  // Records its own units and up axis.
-    readonly property bool replacingGraph: App.authoring.state.primitive?.kind === "GRAPH"  // Its source is an .afgraph file.
     property string blockedSavePath: ""
     property string replacementPath: ""
     property bool closingConfirmed: false
@@ -59,7 +56,7 @@ ApplicationWindow {
     property string activeTool: "Move"
     readonly property var keyboardManager: keyboard
     readonly property bool typing: keyboard.typing
-    readonly property bool modalOpen: skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || surfaceGrouping.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || importOptions.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
+    readonly property bool modalOpen: skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || surfaceGrouping.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
     readonly property int activeJobCount: App.activityModel.activeCount
     readonly property bool jobFailed: App.activityModel.hasFailures
     readonly property bool guideToolActive: App.drawingTools.state.guide_active || false
@@ -114,7 +111,7 @@ ApplicationWindow {
     Action { id: openAction; text: "Open project…"; enabled: !window.modalOpen; onTriggered: window.runTool(() => { viewport.forceActiveFocus(); openDialog.open(); }) }
     Action { id: saveAction; text: "Save"; enabled: !window.modalOpen; onTriggered: window.saveProject() }
     Action { id: saveAsAction; text: "Save as…"; enabled: !window.modalOpen; onTriggered: { viewport.forceActiveFocus(); saveDialog.open(); } }
-    Action { id: importAction; text: "Import mesh…"; enabled: !window.modalOpen; onTriggered: window.runTool(() => importFile.open()) }
+    Action { id: importAction; text: "Import graph SCP…"; enabled: !window.modalOpen; onTriggered: window.runTool(() => importFile.open()) }
     Action { id: skeletonAction; text: "Update Skeleton from Project…"; enabled: !window.modalOpen && !App.runtime.state.editing && !App.runtime.state.waiting; onTriggered: skeletonFile.open() }
     Action { id: assemblyAction; text: "Import Anatomy from Project…"; enabled: !window.modalOpen && !App.runtime.state.editing && !App.runtime.state.waiting; onTriggered: assemblyFile.open() }
     Action { id: undoAction; text: "Undo"; enabled: !window.modalOpen && !window.typing; onTriggered: App.runtime.run("undo",{}) }
@@ -150,6 +147,7 @@ ApplicationWindow {
                         UiMenuItem { action: saveAction }
                         UiMenuItem { action: saveAsAction }
                         MenuSeparator {}
+                        UiMenuItem { objectName:"newFromMeshMenu"; text:"New SCP from mesh…"; enabled:!window.modalOpen; onTriggered:App.graphEditor.startNewFromMesh() }
                         UiMenuItem { action: importAction }
                         UiMenuItem { objectName:"assemblyImportMenu"; action: assemblyAction }
                         UiMenuItem { objectName:"skeletonUpdateMenu"; action: skeletonAction }
@@ -167,7 +165,7 @@ ApplicationWindow {
                             enabled: App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"
                             onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId}))
                         }
-                        UiMenuItem { text: "Split body along guide"; visible: App.authoring.state.primitive?.kind === "BODY" || !!App.authoring.state.standalone; enabled: viewport.splitTool.canStart; hint: viewport.splitTool.blocker || "Click anywhere along the guide"; onTriggered: window.runTool(() => viewport.splitTool.startFromSelection()) }
+                        UiMenuItem { objectName: "editGraphMenu"; text: "Edit in graph editor"; visible: App.authoring.state.primitive?.kind === "GRAPH"; enabled: !App.selection.selectedData.readonly; onTriggered: App.graphEditor.editEntity(App.selection.selectedId) }
                         UiMenuItem { text: "Delete selected"; shortcutHint: keyboard.shortcut("deleteSelection"); enabled: !!App.selection.selectedId && !App.selection.selectedData.readonly; onTriggered: deleteDialog.request(App.selection.selectedId) }
                         MenuSeparator {}
                         UiMenuItem { objectName: "preferencesMenu"; text: "Preferences…"; enabled: !window.modalOpen && !App.runtime.state.editing; onTriggered: preferencesDialog.open() }
@@ -237,7 +235,7 @@ ApplicationWindow {
                         }
                         UiMenuItem { text: "Fiber from selected geodesic"; visible: window.stage === "VCP" && App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"; onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})) }
                         UiMenuItem { text: "Anchor from selected point"; visible: App.selection.selectedData.kind === "POINT" && !!App.selection.selectedData.guide; onTriggered: window.runTool(() => App.construction.createConstruction("anchor.create",{source:App.selection.selectedId})) }
-                        UiMenuItem { objectName: "createPrimitive"; visible: window.stage === "SCP"; text:"Add a primitive…"; onTriggered:window.runTool(() => createMenu.popup()) }
+                        UiMenuItem { objectName: "createPrimitive"; visible: window.stage === "SCP"; text:"Add an SCP…"; onTriggered:window.runTool(() => createMenu.popup()) }
                         UiMenuItem { objectName: "addConstructionPoint"; text:"Add point at cursor"; onTriggered:window.runTool(() => App.construction.createPoint()) }
                         UiMenuItem { objectName: "addCurveAtCursor"; text:"Add curve at cursor"; onTriggered:window.runTool(() => App.drawingTools.addCurve()) }
                         UiMenuItem { objectName: "regularPointPlacement"; text:"Place curve points"; onTriggered:window.beginDrawing("POINTS") }
@@ -327,7 +325,7 @@ ApplicationWindow {
                 Item {
                     SplitView.fillHeight: true; SplitView.minimumHeight: 96
                     Viewport {
-                        id: viewport; objectName: "viewport"; anchors.fill: parent; highlightedPiece: inspector.highlightedPiece
+                        id: viewport; objectName: "viewport"; anchors.fill: parent
                         toolMode: window.activeTool; keyboard: keyboard; toolSwitchPending: !!toolStrip.pending
                         onImportRequested: importAction.trigger()
                         onOpenRequested: openAction.trigger()
@@ -348,9 +346,6 @@ ApplicationWindow {
         }
         Rectangle {
             id:inspectorPane
-            readonly property bool compactOverview: inspector.detailed && !!inspector.body.piece.id && height < 620
-            property bool overviewExpanded: false
-            onCompactOverviewChanged: overviewExpanded = false
             visible: window.stage !== "Skin" && !!App.selection.selectedId
             SplitView.preferredWidth: App.workbench.paneWidth("inspector",330); SplitView.minimumWidth: 280; SplitView.maximumWidth: Math.max(280, Math.min(500, window.width * 0.29))
             color: Theme.panel
@@ -363,8 +358,6 @@ ApplicationWindow {
                         anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         anchors.leftMargin: Theme.inset; anchors.rightMargin: Theme.inset
                         id: inspectorHeader
-                        compactOverview: inspectorPane.compactOverview; overviewExpanded: inspectorPane.overviewExpanded
-                        onToggleOverview: inspectorPane.overviewExpanded = !inspectorPane.overviewExpanded
                         onInspectRequested: window.evidenceOpen && evidence.report === "Selection" ? window.closeEvidence() : window.openEvidence("Selection")
                         onCategoryChanged: if (evidence && !window.taskPage && evidence.report === "Selection") window.evidenceOpen = !!selected.id && App.workbench.page(category) === "Inspect"
                         onDeleteRequested: entity => deleteDialog.request(entity)
@@ -372,7 +365,7 @@ ApplicationWindow {
                     }
                 }
                 UiScrollView {
-                    id: overviewScroll; objectName: "pinnedOverview"; visible: !inspectorPane.compactOverview || inspectorPane.overviewExpanded
+                    id: overviewScroll; objectName: "pinnedOverview"
                     Layout.fillWidth: true
                     Layout.minimumHeight: 0
                     Layout.preferredHeight: overview.implicitHeight ? Math.min(overview.implicitHeight + 2 * Theme.inset, inspectorPane.height * 0.37) : 0
@@ -435,16 +428,8 @@ ApplicationWindow {
     ToastOverlay { bottomInset: window.footer.height }
     UiMenu {
         id: createMenu
-        UiMenuItem { text: "Box"; onTriggered: App.authoring.create("BODY","BOX") }
-        UiMenuItem { text: "Cylinder"; onTriggered: App.authoring.create("BODY","CYLINDER") }
-        UiMenuItem { text: "Capsule"; onTriggered: App.authoring.create("BODY","CAPSULE") }
-        UiMenuItem { text: "Segment chain"; onTriggered: App.authoring.create("SEGMENT_CHAIN","CAPSULE") }
-        UiMenu {
-            title: "Build from curves"
-            UiMenuItem { text: "Ordered curve loft"; onTriggered: App.authoring.create("LOFT","CAPSULE") }
-        }
-        MenuSeparator {}
-        UiMenuItem { text: "Import mesh…"; onTriggered: importFile.open() }
+        UiMenuItem { text: "New SCP from mesh…"; onTriggered: App.graphEditor.startNewFromMesh() }
+        UiMenuItem { text: "Import…"; onTriggered: importFile.open() }
     }
     ReferenceImageDialog { id: imageFile }
     FileDialog { id: reportDialog; title: "Export inspection report"; fileMode: FileDialog.SaveFile; defaultSuffix: "afinspection.zip"; nameFilters: ["Inspection report (*.afinspection.zip)"]; onAccepted: App.inspectionExport.start(selectedFile.toString()) }
@@ -482,7 +467,7 @@ ApplicationWindow {
     FeedbackDialog { id: feedbackDialog; anchors.centerIn: parent }
     ReportBrowser { id: reportsDialog; anchors.centerIn: parent }
     UiDialog { id: messageDialog; title: "Last operation"; modal: true; anchors.centerIn: parent; width: Math.min(560, window.width-80); standardButtons: Dialog.Close; Label { width: parent.width; text: App.runtime.state.message; wrapMode: Text.WrapAnywhere; color: Theme.text } }
-    FileDialog { id: importFile; title: "Import primitive mesh"; nameFilters: ["Meshes and graph SCPs (*.obj *.stl *.ply *.afgraph)", "Mesh files (*.obj *.stl *.ply)", "Graph SCP (*.afgraph)"]; onAccepted: { window.chosenImport = selectedFile.toString(); importUnits.currentIndex = 0; importOptions.open(); } }
+    FileDialog { id: importFile; title: "Import graph SCP"; nameFilters: ["Graph SCP (*.afgraph)"]; onAccepted: App.project.importGraph(selectedFile.toString(), App.selection.selectedId) }
     FileDialog { id: openDialog; title: "Open AnthroForge project"; nameFilters: ["AnthroForge projects (*.anthroforge *.anthroforgex)"]; onAccepted: App.project.requestDocument(selectedFile.toString()) }
     FileDialog {
         id: saveDialog; title: "Save AnthroForge project"; fileMode: FileDialog.SaveFile
@@ -490,27 +475,6 @@ ApplicationWindow {
         nameFilters:["AnthroForge project (*.anthroforge)", "AnthroForge project with skin checkpoints (*.anthroforgex)"]
         onAccepted:App.project.saveProject(selectedFile.toString(),"")
         onRejected:App.project.cancelSaveWait()
-    }
-    UiDialog {
-        id: importOptions; objectName: "importOptions"; title: "Import primitive"; modal: true; anchors.centerIn: parent; width: 420
-        ColumnLayout {
-            anchors.fill: parent
-            Label { text: window.chosenImport; Layout.fillWidth: true; elide: Text.ElideMiddle; color: Theme.muted; ToolTip.visible: pathHover.hovered; ToolTip.text: text; HoverHandler { id: pathHover } }
-            Label { text: "Source units (required)"; visible: !window.chosenGraph }
-            UiCombo { id: importUnits; visible: !window.chosenGraph; Layout.fillWidth: true; model: ["Choose source units…","Metres","Centimetres","Millimetres"] }
-            Label { text: "Parent SCP"; visible: App.selection.treeRows.length > 0 }
-            UiCombo { id: importParent; visible: App.selection.treeRows.length > 0; Layout.fillWidth: true; model: App.selection.treeRows.filter(row => !row.is_control); textRole: "name"; valueRole: "id"; currentIndex: Math.max(0,indexOfValue(App.selection.selectedId)) }
-            UiCheck { id: sourceYUp; visible: !window.chosenGraph; text: "Convert Y-up source to Z-up" }
-            Label { text: window.chosenGraph ? "A graph SCP from the SCP graph editor: its deformed surface becomes one SCP, placed where the bone sits in its source file." : "One SCP per file. Geometry only; materials and textures are ignored."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted }
-            RowLayout {
-                Item { Layout.fillWidth: true }
-                UiButton { text: "Cancel"; onClicked: importOptions.close() }
-                UiButton {
-                    text: "Import"; enabled: window.chosenGraph || importUnits.currentIndex > 0
-                    onClicked: { App.project.importMesh(window.chosenImport,window.chosenGraph ? 1 : [0,1,.01,.001][importUnits.currentIndex],App.selection.treeRows.length ? importParent.currentValue : "",sourceYUp.checked && !window.chosenGraph); importOptions.close(); }
-                }
-            }
-        }
     }
     UiDialog {
         id: saveChoice; title: "Calculations are still running"; modal: true; anchors.centerIn: parent; closePolicy: Popup.NoAutoClose
@@ -557,7 +521,7 @@ ApplicationWindow {
     RecoveryDialog { id: recoveryDialog }
     Connections { target:App.projectLibrary; function onRecoveryRequested() { recoveryDialog.open(); } }
     SurfaceGroupingDialog { id: surfaceGrouping }
-    FileDialog { id:replacementFile; objectName:"replacementFile"; title:window.replacingGraph ? "Replace graph SCP source" : "Replace imported source mesh"; nameFilters:window.replacingGraph ? ["Graph SCP (*.afgraph)"] : ["Wavefront mesh (*.obj)"]; onAccepted:App.meshReplacement.assess(selectedFile.toString()); onRejected:App.meshReplacement.cancel() }
+    FileDialog { id:replacementFile; objectName:"replacementFile"; title:"Replace graph SCP source"; nameFilters:["Graph SCP (*.afgraph)"]; onAccepted:App.meshReplacement.assess(selectedFile.toString()); onRejected:App.meshReplacement.cancel() }
     TissueSourcePicker { id:tissueSourcePicker }
     ReplacementReview { id:tissueRetargetReview; objectName:"tissueRetargetReview"; service:App.tissueRetarget }
     MeshReplacementReview { id:meshReplacementReview; onChooseFile:replacementFile.open() }
@@ -575,6 +539,7 @@ ApplicationWindow {
         capabilities: ({transform:viewport.transformAvailable})
         onRequested: command => window.dispatchShortcut(command)
         onCanceled: {
+            App.graphPicker.cancel()
             viewport.cancelTransform()
             if (App.drawingTools.state.mode === "DRAW" && App.drawingTools.state.painting)
                 App.drawingTools.clearStroke()
@@ -599,12 +564,10 @@ ApplicationWindow {
         projection: () => viewport.orthographic = !viewport.orthographic, xray: () => viewport.xray = !viewport.xray,
         cancel: () => {
             if (toolStrip.pending) { toolStrip.keepEditing(); return; }
-            if (viewport.splitTool.owner) { viewport.splitTool.stop(true); viewport.forceActiveFocus(); return }
             if (viewport.insertPointTool) { viewport.insertPointTool = false; viewport.forceActiveFocus(); return }
             if (App.drawingTools.state.active) { App.drawingTools.cancel(); return; }
             App.viewport.cancelViewportTools()
             viewport.cancelTransform()
-            viewport.anchorMode = ""
             viewport.forceActiveFocus()
         }
     })

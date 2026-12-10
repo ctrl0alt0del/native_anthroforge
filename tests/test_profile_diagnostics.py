@@ -7,6 +7,7 @@ from zipfile import ZipFile
 
 from anthroforge.native import memory, topology
 from anthroforge.profiling.resource_inventory import inventory
+from tests.graph_fixtures import bend
 from tests.test_construction_contracts import create, mesh
 
 
@@ -20,33 +21,25 @@ def report(session, path):
 
 
 def edit_curve(session, entity, height):
-    curve = session.document.object(session.document.entity(entity).primitive.curves[0].id)
-    session.command(
-        "point.update",
-        entity=entity,
-        curve=curve.id,
-        point=curve.points[0].id,
-        position=[0, 0, height],
-    )
+    bend(session, entity, height)
     session.wait(5)
 
 
 def test_report_explains_revision_changes_and_warm_cache_reuse(session, tmp_path):
     session.command("profile.start", memory_mib=16)
-    entity = create(session, kind="BODY")
+    entity = create(session)
     edit_curve(session, entity, 0.2)
     data = report(session, tmp_path / "diagnostics.zip")
     summary = data["summary.json"]["diagnostics"]
     assert summary["invalidation_reasons"]["input_output_changed"] > 0
-    assert summary["cache_events"]["miss:"] and summary["cache_events"]["hit:"]
     revisions = [e for e in data["trace.json"]["traceEvents"] if e["cat"] == "revision"]
-    assert any("points" in c["fields"] for e in revisions for c in e["args"]["changes"])
+    assert any("construction" in c["fields"] for e in revisions for c in e["args"]["changes"])
     assert all(e["args"]["parent"] for e in revisions)
     assert data["manifest.json"]["complete"], data["manifest.json"]["losses"]
 
 
 def test_native_allocation_aliases_and_owner_overlap_do_not_double_count(session, tmp_path):
-    entity = create(session, kind="BODY")
+    entity = create(session)
     session.command("profile.start", memory_mib=16)
     before, alias, after = alias_inventories(session, entity)
     assert alias.handle != mesh(session, entity).handle
@@ -78,23 +71,11 @@ def test_profiler_off_does_not_query_memory_or_observe_cache(session, monkeypatc
 
     monkeypatch.setattr(memory, "snapshot", unexpected)
     monkeypatch.setattr(memory, "path_snapshot", unexpected)
-    entity = create(session, kind="BODY")
+    entity = create(session)
     edit_curve(session, entity, 0.2)
     session.profiler.resources.sample(force=True)
-    assert session.engine.resource_observer is None and session.engine.bases.observer is None
+    assert session.engine.resource_observer is None
     assert not session.profiler.resources.jobs and session.profiler.buffer is None
-
-
-def test_cache_eviction_reports_its_actual_policy_reason(session, tmp_path):
-    session.engine.bases.capacity = 1
-    session.command("profile.start", memory_mib=16)
-    entity = create(session, kind="BODY")
-    piece = session.document.entity(entity).primitive.pieces[0]
-    session.command("body.update", entity=entity, piece=piece.id, width=0.4)
-    session.wait(5)
-    data = report(session, tmp_path / "cache.zip")
-    assert data["summary.json"]["diagnostics"]["cache_events"]["evict:entry_capacity"]
-    assert session.engine.bases.observer is None and session.engine.resource_observer is None
 
 
 def test_resource_observation_does_not_retain_meshes(session, tmp_path):
@@ -121,13 +102,13 @@ def test_inventory_failure_is_explicit_and_recording_still_exports(session, tmp_
 
 
 def test_inventory_capacity_explicitly_reports_missing_allocations(session):
-    create(session, kind="BODY")
+    create(session)
     rows, total = memory.snapshot(session.engine, limit=1)
     assert len(rows) == 1 and total > len(rows)
 
 
 def test_stopped_capture_ignores_late_job_resource_observations(session, tmp_path):
-    entity = create(session, kind="BODY")
+    entity = create(session)
     session.command("profile.start", memory_mib=16)
     resource = session.profiler.resources
     report(session, tmp_path / "first.zip")
@@ -140,7 +121,7 @@ def test_stopped_capture_ignores_late_job_resource_observations(session, tmp_pat
 
 
 def test_observed_job_limit_and_job_memory_are_explicit(session, tmp_path):
-    entity = create(session, kind="BODY")
+    entity = create(session)
     session.command("profile.start", memory_mib=16)
     resource = session.profiler.resources
     for number in range(257):

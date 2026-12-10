@@ -1,4 +1,7 @@
-"""Fixed indexed domains include connectivity, construction identity and material layout."""
+"""Fixed indexed domains include connectivity, construction identity and material layout.
+
+The construction identity names the parent, never its source asset (AF-45): a replaced source
+with the same topology keeps every retained domain valid without renaming it."""
 
 from hashlib import sha256
 from typing import Any
@@ -20,8 +23,7 @@ def identity(mesh: Any, producer: str = "") -> str:
 
 def producer(entity: Any) -> str:
     primitive = entity.primitive
-    asset = primitive.source if primitive else entity.asset
-    return repr((entity.id, asset, type(primitive).__name__, getattr(primitive, "kind", "")))
+    return repr((entity.id, type(primitive).__name__, getattr(primitive, "kind", "")))
 
 
 def require(current: Any, reference: Any, entity: Any, retained: str = "") -> str:

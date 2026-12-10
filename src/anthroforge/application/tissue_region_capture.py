@@ -5,7 +5,6 @@ from functools import partial
 from typing import Any
 from uuid import uuid4
 
-from anthroforge.core import anatomical_surfaces
 from anthroforge.core.jobs import Job
 from anthroforge.core.results import Port
 from anthroforge.core.scheduling import Workload
@@ -36,10 +35,22 @@ def bind(session: Any, target: str, constraint: str, parent: str, role: str = ""
     selected(item, constraint)
     if not item.rest_result.asset:
         raise ValueError("Region capture requires accepted inflated rest geometry.")
-    ref = anatomical_surfaces.reference(parent, session.document.registry.records, role)
+    ref = goal_reference(session.document, parent, role)
     surface_providers.get(session.engine, session.document, session.assets, ref)
     spec = Capture(target, constraint, ref)
     return authored_jobs.begin(session, partial(enqueue, session, spec))
+
+
+def goal_reference(document: Any, parent: str, role: str) -> SurfaceReference:
+    """Spec 8: a goal targets a guide layer or a tissue's Base or Final surface, never an SCP."""
+    from .attachment_candidates import require_attachable
+    from .mirror_surfaces import from_identity
+
+    ref = from_identity(document, parent)
+    ref = SurfaceReference(ref.target, role or ref.role, ref.instance)
+    ref = surface_providers.normalize(document, ref)
+    require_attachable(ref)
+    return ref
 
 
 def unlink(session: Any, target: str, constraint: str) -> None:

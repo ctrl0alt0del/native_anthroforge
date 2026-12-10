@@ -106,10 +106,10 @@ def run(mode, application):
 
 
 def anchor_fixture(controller):
-    source = str(Path("examples/primitives/cube.obj").resolve())
-    root = controller.run("import", dict(path=source, units=0.3))["entity_id"]
+    source = str(Path("examples/graphs/box.afgraph").resolve())
+    root = controller.run("import", dict(path=source))["entity_id"]
     controller.session.wait(5)
-    child = controller.run("import", dict(path=source, units=0.1, parent=root))["entity_id"]
+    child = controller.run("import", dict(path=source, parent=root))["entity_id"]
     controller.session.wait(5)
     controller.run("scp.transform", dict(entity=child, values=[0.4, 0, 0, 0, 0, 0, 1, 1, 1]))
     controller.session.wait(5)

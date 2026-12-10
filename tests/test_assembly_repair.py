@@ -22,7 +22,8 @@ def test_repair_without_source_file_is_atomic_and_preserves_original(session, tm
     mappings = {r["id"]: dict(action="map", target=target) for r in refs if not r["target"]}
     resolve(session, mappings)
     session.wait()
-    assert session.document.object(key).bindings[0].target == target
+    repaired = session.document.object(key)
+    assert target in repaired.owners and repaired.bindings[0].target == "root"
     assert session.document.object(key).result.status == "ready"
     assert session.document.object(key).result.revision == before.result.revision
     session.command("undo")

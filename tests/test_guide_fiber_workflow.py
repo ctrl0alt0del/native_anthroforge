@@ -43,8 +43,20 @@ def test_guided_point_defines_anchor(session, monkeypatch):
     session.wait()
     assert session.document.object(vcp).final_result.asset
     assert session.document.object(anchor).source == point
-    with pytest.raises(ValueError, match="defines an Anchor"):
-        session.command("construction.point.attach", source=point)
+    with pytest.raises(ValueError, match="not on a guide yet"):
+        session.command("construction.point.guide", target=point)
+
+
+def test_place_on_guide_snaps_a_free_point_with_one_undo(session, monkeypatch):
+    imported(session, monkeypatch)
+    build(session)
+    point = session.command("construction.point.create", position=[0.2, 0.3, 2.5])
+    session.command("construction.point.guide", target=point)
+    item = session.document.object(point)
+    assert item.guide.layer == session.document.guiding_surface.active
+    np.testing.assert_allclose(item.position, item.guide.position, atol=1e-9)
+    session.command("undo")
+    assert session.document.object(point).guide is None
 
 
 def test_branch_clearance_and_position_edits(session, monkeypatch):

@@ -12,7 +12,7 @@ Rectangle {
     required property var viewport
     readonly property var editor: App.authoring.state
     readonly property bool editable: !!editor.id && !!editor.component_editing && !App.selection.selectedData.readonly && !App.runtime.state.waiting
-    readonly property bool hasTools: editable && (!!editor.primitive || !!editor.standalone || editor.kind === "LATTICE")
+    readonly property bool hasTools: editable && (!!editor.primitive || !!editor.standalone)
     readonly property var tool: App.drawingTools
     readonly property var drawing: tool.state
     property real calibrationDistance: 1
@@ -24,8 +24,6 @@ Rectangle {
     readonly property string mode: drawing.mode || selectionMode()
     function selectionMode() {
         if (move.phase && move.phase !== "idle") return "LAYER_MOVE"
-        if (viewport.splitTool.owner) return "SPLIT"
-        if (viewport.anchorMode) return "ANCHOR"
         if (viewport.insertPointTool) return "INSERT"
         if (App.imageTools.state.active) return "CALIBRATE"
         if (App.tissuePainting.state.active) return "WEIGHTS"
@@ -37,11 +35,10 @@ Rectangle {
         if (viewport.transformGesture) return "TRANSFORM"
         return editor.editing ? "EDIT" : ""
     }
-    readonly property bool splitComplete: !!viewport.splitTool.receipt && viewport.splitTool.receipt === App.selection.selectedId && viewport.splitTool.receiptRevision === App.runtime.state.revision
     property var pending: null
     property bool created: false
     readonly property bool sideBySide: !pending && (!mode || width >= 640)
-    readonly property bool stageSwitchAvailable: !pending && (!mode || drawing.active || ["EDIT","INSERT","SPLIT","RULER"].includes(mode))
+    readonly property bool stageSwitchAvailable: !pending && (!mode || drawing.active || ["EDIT","INSERT","RULER"].includes(mode))
     readonly property bool activeMode: !!mode || !!pending
     readonly property bool pointEditing: mode === "EDIT" && !pending
     visible: activeMode || (showSelectionTools && selectionTools.hasActions)
@@ -62,7 +59,6 @@ Rectangle {
     }
     function request(action) {
         if (pending) return;
-        if (viewport.splitTool.owner) viewport.splitTool.stop(true);
         if ((placing || painting) && drawing.count > 0) {
             pending = action;
             return;
@@ -95,15 +91,13 @@ Rectangle {
         if (mode === "LAYER_MOVE") return "Move tissue"
         if (mode === "PLACEMENT") return "Inspect placement"
         if (mode === "TISSUE_POINT") return "Inspect tissue point"
-        if (mode === "SPLIT") return "Split body"
-        if (mode === "ANCHOR") return "Pick anchor"
         if (mode === "INSERT") return "Insert curve point"
         if (mode === "CALIBRATE") return "Calibrate image"
         if (mode === "WEIGHTS") return "Paint " + (App.tissuePainting.state.name || "weights")
         return gestureTitle()
     }
     function gestureTitle() {
-        if (mode === "EDIT") return editor.kind === "LATTICE" ? "Edit cage points" : editor.category === "BASE" ? "Edit base vertices" : "Edit guide points";
+        if (mode === "EDIT") return "Edit guide points";
         if (mode === "TRANSFORM") return viewport.transformGesture;
         return ({POINTS:"Place curve points", BRANCH:"Branch from curve", DRAW:"Draw freehand curve",
                  CURSOR:"Place 3D cursor", GUIDE_PAINT:"Paint muscle boundary", GUIDE_INTERIOR:"Pick surface interior",
@@ -112,10 +106,8 @@ Rectangle {
     function instruction() {
         if (mode === "INFLATION") return tissue.previewEditor.preview.error || DisplayNames.label(tissue.previewEditor.preview.state)
         if (mode === "FIELD") return "Select vertices to set their weight."
-        if (mode === "SPLIT") return "Click the guide where the two bodies should meet."
         if (mode === "LAYER_MOVE") return move.error || ({rebuilding:"Building the destination layer.",awaiting_place:"Ready to place the tissue.",placing:"Evaluating placement.",review:"Review the placement in the viewport."})[move.phase] || move.phase
         if (["PLACEMENT","TISSUE_POINT"].includes(mode)) return "Click the surface to inspect a point."
-        if (mode === "ANCHOR") return "Pick a " + (viewport.anchorMode === "FACE_CENTER" ? "face" : "vertex") + " on the child."
         if (mode === "WEIGHTS") return brushSummary()
         if (pending) return "Choose what to do before switching tools.";
         if (placing && canFinish) return "Add another point or finish the curve.";
@@ -135,7 +127,7 @@ Rectangle {
         if (mode === "CURSOR") return "Click a surface to place the 3D cursor.";
         if (mode === "RULER") return ruler.start.entity ? "Pick the second surface point." : "Pick the first surface point or choose Done.";
         if (mode === "TRANSFORM") return viewport.transformPrompt;
-        if (mode === "EDIT") return editor.kind === "LATTICE" ? "Select or drag cage points." : editor.category === "BASE" ? "Select base vertices for a Hook." : App.authoring.selectedComponent.point ? "Drag the selected point to move it." : "Select or drag a control point.";
+        if (mode === "EDIT") return App.authoring.selectedComponent.point ? "Drag the selected point to move it." : "Select or drag a control point.";
         if (mode === "GUIDE_PAINT" || mode === "GUIDE_INTERIOR") return viewport.guidePrompt;
         return "";
     }
@@ -158,16 +150,6 @@ Rectangle {
             viewport: strip.viewport; visible: strip.editor.category === "CURVE" && !!strip.editor.curves?.length
         }
         ToolDivider { visible: strip.editor.category === "CURVE" && !!strip.editor.curves?.length }
-        SplitAction {
-            objectName: "editSplitTool"; knife: strip.viewport.splitTool
-            visible: strip.editor.primitive?.kind === "BODY" || App.selection.selectedData.kind === "CURVE"
-        }
-        ToolIcon {
-            visible: strip.editor.primitive?.kind === "BODY"
-            text: strip.editor.category === "BASE" ? "Edit guide points" : "Edit base vertices"
-            glyph: strip.editor.category === "BASE" ? "curve-points" : "mesh"
-            onClicked: App.authoring.setCategory(strip.editor.category === "BASE" ? "CURVE" : "BASE")
-        }
         Label {
             Layout.fillWidth: true; Layout.leftMargin: Theme.inset; color: Theme.muted; elide: Text.ElideRight
             text: strip.gestureInstruction()
@@ -198,7 +180,7 @@ Rectangle {
             Layout.maximumWidth: strip.sideBySide ? Math.floor(layout.width * 0.64) : layout.width
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
             spacing: Theme.compactGap
-            visible: !!strip.mode || strip.hasTools || strip.splitComplete
+            visible: !!strip.mode || strip.hasTools
             NumericSetting {
                 visible: strip.mode === "CALIBRATE" && App.imageTools.state.points.length === 2
                 width: 185; label: "Distance"; length: true; live: false; value: strip.calibrationDistance
@@ -208,11 +190,9 @@ Rectangle {
             ToolIcon { visible: strip.mode === "CALIBRATE"; text: "Cancel"; glyph: "close"; onClicked: App.imageTools.cancel() }
             ToolIcon { text: "Cancel"; visible: strip.mode === "INSERT"; glyph: "close"; onClicked: { strip.viewport.insertPointTool = false; strip.viewport.forceActiveFocus() } }
             ToolIcon {
-                text: "Options…"; visible: !strip.pending && (["DRAW","POINTS","BRANCH","CURSOR","SPLIT","WEIGHTS","LAYER_MOVE"].includes(strip.mode))
+                text: "Options…"; visible: !strip.pending && (["DRAW","POINTS","BRANCH","CURSOR","WEIGHTS","LAYER_MOVE"].includes(strip.mode))
                 glyph: "sliders"; onClicked: { options.open(); options.forceActiveFocus() }
             }
-            ToolIcon { visible: strip.mode === "SPLIT"; text: "Cancel"; glyph: "close"; onClicked: { strip.viewport.splitTool.stop(true); strip.viewport.forceActiveFocus() } }
-            ToolIcon { visible: strip.mode === "ANCHOR"; text: "Cancel"; glyph: "close"; onClicked: { strip.viewport.anchorMode = ""; strip.viewport.forceActiveFocus() } }
             ToolIcon { objectName: "tissuePreviewAccept"; visible: strip.mode === "INFLATION"; text: "Accept"; enabled: strip.tissue.previewEditor.preview.state === "ready"; glyph: "done"; onClicked: strip.tissue.previewEditor.accept() }
             ToolIcon { objectName: "tissuePreviewCancel"; visible: strip.mode === "INFLATION"; text: "Cancel"; glyph: "close"; onClicked: strip.tissue.previewEditor.cancel() }
             NumericSetting {

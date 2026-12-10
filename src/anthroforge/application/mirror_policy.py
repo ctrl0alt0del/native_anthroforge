@@ -11,8 +11,6 @@ RELATIONSHIPS = (
     "bindings",
     "supports",
     "constraints",
-    "deformers",
-    "shrinkwrap",
     "surface",
     "reference",
     "engine_settings",

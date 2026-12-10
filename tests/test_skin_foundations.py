@@ -12,11 +12,9 @@ from anthroforge.application import skin_builder_configuration as builders
 from anthroforge.core.skin import (
     DeformationSettings,
     EnvelopeSettings,
-    Skin,
     SkinStage,
     effective_collagen,
 )
-from anthroforge.core.guiding_surface import GuidingSurface
 from anthroforge.core.skin_field import FieldContributor
 
 
@@ -118,17 +116,9 @@ def legacy_copy(source, target, version):
             dst.writestr(name, data)
 
 
-@pytest.mark.parametrize("version", [4, 5, 6])
-def test_previous_schema_keeps_geometry_and_empty_skin(session, assembly, tmp_path, version):
-    root, _child = assembly
+def test_previous_schema_is_refused(session, assembly, tmp_path):
     saved, old = tmp_path / "new.anthroforge", tmp_path / "old.anthroforge"
     session.command("save", path=str(saved), blocked_policy="wait")
-    original = session.document
-    legacy_copy(saved, old, version)
-    document, resources = storage.read_package(old, session.engine)
-    assert document == replace(original, skin=Skin(), guiding_surface=GuidingSurface())
-    key = document.entity(root).result.asset
-    np.testing.assert_array_equal(
-        resources.meshes[key].mesh.array(0), session.assets[key].mesh.array(0)
-    )
-    assert document.skin == Skin()
+    legacy_copy(saved, old, 6)
+    with pytest.raises(ValueError, match="0.5.1"):
+        storage.read_package(old, session.engine)

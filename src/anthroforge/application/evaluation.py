@@ -9,12 +9,14 @@ from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP, descendants
 from anthroforge.core.jobs import Job
 from anthroforge.core.results import Port
-from anthroforge.native.attachments import capture, ordered, propagate
+from anthroforge.native.attachments import ordered, propagate
 from anthroforge.native.mesh import GeometryEngine, Mesh, NativeCancellation
 
 from . import (
     dependencies,
     evaluation_batches,
+    graph_hooks,
+    joint_operations,
     scp_surface_parents,
     shortcut_attachment_evaluation,
     task_workloads,
@@ -22,6 +24,10 @@ from . import (
 
 if TYPE_CHECKING:
     from .session import Session
+
+from .assets import Asset
+
+Payload = tuple[Document, dict[str, Mesh], dict[str, Asset]]
 
 
 def request(
@@ -74,28 +80,25 @@ def configure_job(session: "Session", job: Job, targets: set[str], captures: set
 
 
 def contract_key(document: Document, targets: set[str], captures: set[str]) -> tuple[Any, ...]:
-    policies = shortcut_attachment_evaluation
-    return (
-        dependencies.graph(document),
-        frozenset(capture_reads(document, captures)),
-        frozenset(policies.extra_reads(document, targets)),
-        frozenset(policies.output_ports(document, targets)),
-    )
+    return (dependencies.graph(document),)
 
 
 def renew_contract(job: Job, document: Document, targets: set[str], captures: set[str]) -> None:
     dependencies.contract(job, document, {Port(key, "pose") for key in targets})
-    job.observes |= frozenset(capture_reads(document, captures))
-    shortcut_attachment_evaluation.contract(job, document, targets)
     job.reads = frozenset(input_ids(document, targets))
     job.accepted_inputs_key = contract_key(document, targets, captures)
+
+
+def payload(document: Document, assets: dict[str, Asset]) -> Payload:
+    """The job's inputs: the document snapshot, asset meshes and the assets graph joints read."""
+    return document, {key: asset.mesh for key, asset in assets.items()}, dict(assets)
 
 
 def create_job(session: "Session", targets: set[str], captures: set[str]) -> Job:
     job = Job(
         "Update SCP attachments",
         frozenset(targets),
-        lambda document: (document, {k: v.mesh for k, v in session.assets.items()}),
+        lambda document: payload(document, session.assets),
         lambda payload, cancel: compute(session.engine, payload, targets, captures, cancel),
         lambda result: publish(session, result, targets, captures),
         key="attachments:" + ",".join(sorted(targets)),
@@ -121,12 +124,12 @@ def absorb_overlaps(
 
 def compute(
     engine: GeometryEngine,
-    payload: tuple[Document, dict[str, Mesh]],
+    payload: Payload,
     targets: set[str],
     recaptures: set[str],
     cancel: Event,
 ) -> tuple[Document, list[SCP]]:
-    document, meshes = payload
+    document = payload[0]
     blocked = cyclic_targets(document, targets)
     entities = compute_poses(engine, payload, targets - blocked, recaptures - blocked, cancel)
     return document, cycle_failures(entities, blocked)
@@ -134,34 +137,63 @@ def compute(
 
 def compute_poses(
     engine: GeometryEngine,
-    payload: tuple[Document, dict[str, Mesh]],
+    payload: Payload,
     targets: set[str],
     recaptures: set[str],
     cancel: Event,
 ) -> list[SCP]:
-    document, meshes = payload
-    entities, owners = shortcut_attachment_evaluation.prepare(
-        engine, document, ordered(document.entities), meshes, targets
-    )
-    protected = shortcut_attachment_evaluation.protected(document, targets) | owners
-    frames = scp_surface_parents.reflections(document, recaptures - protected)
-    entities = capture_all(engine, entities, meshes, recaptures - protected, cancel, frames)
-    return propagate_and_restore(engine, payload, entities, targets, owners, cancel)
+    document, _, assets = payload
+    retained = shortcut_attachment_evaluation
+    entities = retained.prepare(document, ordered(document.entities), targets)
+    protected = retained.protected(document, targets)
+    entities = captured(engine, document, entities, assets, recaptures - protected, cancel)
+    return propagate_and_restore(engine, payload, entities, targets, cancel)
+
+
+def captured(
+    engine: GeometryEngine,
+    document: Document,
+    entities: list[SCP],
+    assets: dict[str, Asset],
+    recaptures: set[str],
+    cancel: Event,
+) -> list[SCP]:
+    """Captures against the hooked graphs; the stored constructions stay authored."""
+    frames = scp_surface_parents.reflections(document, recaptures)
+    hooked = graph_hooks.hooked_all(engine, document, entities, assets)
+    result = capture_all(engine, hooked, assets, recaptures, cancel, frames)
+    return graph_hooks.authored(result, entities)
 
 
 def propagate_and_restore(
     engine: GeometryEngine,
-    payload: tuple[Document, dict[str, Mesh]],
+    payload: Payload,
     entities: list[SCP],
     targets: set[str],
-    owners: set[str],
     cancel: Event,
 ) -> list[SCP]:
-    document, meshes = payload
+    document = payload[0]
     if document.attachments_enabled:
-        frames = scp_surface_parents.reflections(document, targets - owners)
-        entities = propagate(engine, entities, meshes, targets - owners, cancel, frames)
+        frames = scp_surface_parents.reflections(document, targets)
+        entities = hooked_propagation(engine, payload, entities, targets, cancel, frames)
     return shortcut_attachment_evaluation.restore(document, entities, targets)
+
+
+def hooked_propagation(
+    engine: GeometryEngine,
+    payload: Payload,
+    entities: list[SCP],
+    active: set[str],
+    cancel: Event,
+    frames: Any,
+) -> list[SCP]:
+    """Propagates the hooked graphs, so joints and pose receipts read the hooks' motion, then
+    gives every SCP its authored construction back."""
+    document, meshes, assets = payload
+    hooked = graph_hooks.hooked_all(engine, document, entities, assets)
+    joints = partial(joint_operations.inputs, engine, hooked, assets)
+    result = propagate(engine, hooked, meshes, active, cancel, frames, joints)
+    return graph_hooks.authored(result, entities)
 
 
 def cyclic_targets(document: Document, targets: set[str]) -> set[str]:
@@ -181,7 +213,7 @@ def cycle_failures(entities: list[SCP], blocked: set[str]) -> list[SCP]:
 def capture_all(
     engine: GeometryEngine,
     entities: list[SCP],
-    meshes: dict[str, Mesh],
+    assets: dict[str, Asset],
     recaptures: set[str],
     cancel: Event,
     reflections: Any = None,
@@ -189,7 +221,7 @@ def capture_all(
     lookup, frames = {item.id: item for item in entities}, reflections or {}
     for index in capture_indices(entities, recaptures, cancel):
         item = entities[index]
-        args = engine, item, lookup[item.parent], meshes
+        args = engine, item, lookup[item.parent], assets
         entities[index] = capture_safely(*args, getattr(cancel, "handle", 0), frames.get(item.id))
     return entities
 
@@ -206,12 +238,13 @@ def capture_safely(
     engine: GeometryEngine,
     item: SCP,
     parent: SCP,
-    meshes: dict[str, Mesh],
+    assets: dict[str, Asset],
     cancel: int = 0,
     reflection: Any = None,
 ) -> SCP:
     try:
-        captured = capture(engine, item, capture_parent(item, parent), meshes, cancel, reflection)
+        parent = capture_parent(item, parent)
+        captured = joint_operations.capture_child(engine, item, parent, assets, cancel, reflection)
         return replace(captured, status="ready", error="", capture_parent_matrix=())
     except ValueError as error:
         return replace(item, status="failed", error=str(error))
@@ -268,6 +301,7 @@ def merge_result(session: "Session", item: SCP) -> SCP:
         matrix=item.matrix,
         geometry_offset=item.geometry_offset,
         attachment=item.attachment,
+        joint=item.joint,
         status=item.status,
         error=item.error,
         capture_parent_matrix=item.capture_parent_matrix,
@@ -283,21 +317,8 @@ def validate_inputs(
     from .construction_policy import revisions
 
     ports = dependencies.closure(dependencies.graph(source), {Port(key, "pose") for key in targets})
-    ports |= capture_reads(source, captures)
-    ports |= shortcut_attachment_evaluation.extra_reads(source, targets)
     if revisions(source, ports) != revisions(session.document, ports):
         raise ValueError("Attachment inputs changed before publication.")
-
-
-def capture_reads(document: Document, captures: set[str]) -> set[Port]:
-    # Child anchors are captured once in local coordinates; propagation does not read
-    # the child's changing mesh. Capture observes its accepted mesh without making a
-    # permanent geometry-to-pose dependency (which would falsely cycle pose-following cages).
-    return {
-        Port(e.id, "geometry")
-        for e in document.entities
-        if e.id in captures and e.parent and e.attachment.child_mode != "OBJECT_ORIGIN"
-    }
 
 
 def affected(document: Document, entity_id: str) -> set[str]:

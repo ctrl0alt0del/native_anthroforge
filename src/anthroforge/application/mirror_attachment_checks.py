@@ -5,7 +5,6 @@ from typing import Any
 from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.mirroring import SharedMirrorTarget
-from anthroforge.core.points import AttachedPoint
 from anthroforge.native import measurement
 from anthroforge.native.construction import matrix
 
@@ -16,16 +15,14 @@ def binding(item: Any, key: str) -> tuple[Any, str]:
     if isinstance(item, AttachedCurve):
         value = next(b for b in item.bindings if b.point == key)
         return value.attachment, value.material_asset
-    if isinstance(item, AttachedPoint):
-        return item.binding.attachment, item.binding.material_asset
-    return item.attachment, item.attachment.material_asset
+    return item.attachment, ""
 
 
 def resolved_frame(context: Any, item: Any, key: str, ref: Any) -> Any:
     from .mirror_surfaces import frame
 
     settings, material = binding(item, key)
-    if isinstance(item, SCP) and settings.parent_mode == "OBJECT_ORIGIN":
+    if isinstance(item, SCP):  # An SCP child is placed by its parent's frame (origin or joint).
         return frame(
             context.engine, context.document, ref, context.document.entity(ref.target).matrix
         )
@@ -88,7 +85,7 @@ def frame_residual(context: Any, item: Any, row: Any, expected: Any, actual: Any
     residual = measurement.distance(context.engine, expected[3:12:4], actual[3:12:4])[3]
     normal = (
         0.0
-        if isinstance(item, SCP) and item.attachment.parent_mode == "OBJECT_ORIGIN"
+        if isinstance(item, SCP)
         else (measurement.distance(context.engine, expected[2:11:4], actual[2:11:4])[3])
     )
     return measured_row(row, residual, normal)

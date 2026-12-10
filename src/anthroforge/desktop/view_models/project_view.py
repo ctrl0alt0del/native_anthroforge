@@ -40,12 +40,9 @@ class ProjectView(QObject):
     def afterSave(self, action: Any) -> Any:
         self.after_save = action
 
-    @Slot(str, float, str, bool)
-    def importMesh(self, path: Any, units: Any, parent: Any, y_up: Any) -> Any:
-        result = self.controller.run(
-            "import",
-            {"path": actions.local_path(path), "units": units, "parent": parent, "y_up": y_up},
-        )
+    @Slot(str, str)
+    def importGraph(self, path: Any, parent: Any) -> Any:
+        result = self.controller.run("import", {"path": actions.local_path(path), "parent": parent})
         if result:
             self.controller.message = "Import queued. You can keep navigating and editing."
 

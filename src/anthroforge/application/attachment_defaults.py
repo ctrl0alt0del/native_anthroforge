@@ -1,4 +1,4 @@
-"""Shared nearest-SCP defaults; all geometric searches stay in the native service."""
+"""Shared nearest-guide-layer defaults; all geometric searches stay in the native service."""
 
 from typing import Any
 
@@ -9,10 +9,10 @@ from . import attachment_assets, attachment_candidates
 
 def candidates(document: Any) -> tuple[Any, ...]:
     targets = tuple(
-        ref for ref in attachment_candidates.eligible(document, "") if ref.role == "SCP_GEOMETRY"
+        ref for ref in attachment_candidates.eligible(document, "") if ref.role == "GUIDE_LAYER"
     )
     if not targets:
-        raise ValueError("No ready SCP surfaces. Import an SCP or choose explicit binding targets.")
+        raise ValueError("No built guide layer. Build the guide or choose binding targets.")
     return targets
 
 

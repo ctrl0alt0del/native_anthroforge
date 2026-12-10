@@ -15,11 +15,11 @@ from numpy.typing import NDArray
 
 from anthroforge.native import bone_skin
 
+from . import graph_control_values as edits
 from . import graph_mirroring as mirroring
 from . import graph_scp as scp
 from . import graph_shape
 from .graph_editor import EditorState, Session, bound, working_mesh
-from .rotation_vectors import compose
 
 
 def preview(state: EditorState, controls: Any) -> NDArray[Any]:
@@ -44,34 +44,29 @@ def fk_root(state: EditorState) -> int:
 def fk_rotate(state: EditorState, control: int, rotation: Any) -> NDArray[Any]:
     """Control values after an FK turn (world rotation vector) at control, for preview or
     set_controls. Refused inside a loop."""
-    built = _binding(state).graph
-    if bone_skin.in_loop(built)[control]:
-        raise ValueError("FK rotation is unavailable inside a loop of the graph.")
-    turn = _midline_turn(state, control, np.asarray(rotation, float))
-    return bone_skin.fk_rotate(built, _shape(state).controls, control, turn, fk_root(state))
+    graph, mirror = state.document.graph, state.document.preparation.mirror
+    mirrored = graph is not None and graph.mirrored and mirror is not None
+    plane = mirror.plane if mirrored and mirror is not None else None
+    turn = edits.midline_turn(plane, graph.twins if graph else None, control, rotation)
+    built, controls = _binding(state).graph, _shape(state).controls
+    return edits.fk_turned(built, controls, control, turn, fk_root(state))
 
 
 def moved(state: EditorState, control: int, delta: Any) -> NDArray[Any]:
     """Control values with control displaced by a world vector, for preview or set_controls."""
-    values = _values(state, control)
-    values[control, 0:3] += np.asarray(delta, float)
-    return values
+    return edits.moved(_shape(state).controls, control, delta)
 
 
 def turned(state: EditorState, control: int, turn: Any) -> NDArray[Any]:
     """Control values after a world rotation vector at control, local or FK by the rotation mode."""
     if _shape(state).rotation == scp.FK:
         return fk_rotate(state, control, turn)
-    values = _values(state, control)
-    values[control, 3:6] = compose(turn, values[control, 3:6])
-    return values
+    return edits.turned(_shape(state).controls, control, turn)
 
 
 def scaled(state: EditorState, control: int, factors: Any) -> NDArray[Any]:
     """Control values with the uniform, width and thickness scales of control multiplied."""
-    values = _values(state, control)
-    values[control, 6:9] *= np.asarray(factors, float)
-    return values
+    return edits.scaled(_shape(state).controls, control, factors)
 
 
 def reset(state: EditorState, control: int | None = None) -> NDArray[Any]:
@@ -123,17 +118,6 @@ def symmetric(state: EditorState, controls: Any) -> NDArray[Any]:
     if graph is None or not graph.mirrored or mirror is None:
         return values
     return mirroring.symmetrize(mirror.plane, graph.twins, before, values)
-
-
-def _midline_turn(state: EditorState, control: int, rotation: NDArray[Any]) -> NDArray[Any]:
-    graph, mirror = state.document.graph, state.document.preparation.mirror
-    if graph is None or not graph.mirrored or mirror is None or graph.twins is None:
-        return rotation
-    if int(graph.twins[control]) != control:
-        return rotation
-    normal = np.asarray(mirror.plane.normal, float)
-    result: NDArray[Any] = np.dot(rotation, normal) * normal
-    return result
 
 
 def _values(state: EditorState, control: int) -> NDArray[Any]:

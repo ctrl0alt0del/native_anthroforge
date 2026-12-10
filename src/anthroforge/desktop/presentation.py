@@ -8,7 +8,6 @@ PARTS = {
     "position": "points",
     "left": "handles",
     "right": "handles",
-    "lattice": "cages",
     "control": "hooks",
     "vertex": "points",
     "base": "points",
@@ -40,11 +39,7 @@ def curve_editing(editor):
     key = controller.selection
     if controller.neighborhood.members and key not in controller.neighborhood.members:
         return False
-    item = controller.session.document.registry.records.get(key)
-    if isinstance(item, Curve):
-        return True
-    primitive = getattr(item, "primitive", None)
-    return bool(primitive and primitive.curves and key not in controller.session.workspace.hidden)
+    return isinstance(controller.session.document.registry.records.get(key), Curve)
 
 
 def owner_pickable(editor):

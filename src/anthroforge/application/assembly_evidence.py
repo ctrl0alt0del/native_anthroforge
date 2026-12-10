@@ -3,13 +3,10 @@
 from typing import Any
 
 from anthroforge.core.assembly import declaration
-from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import AttachedCurve
-from anthroforge.core.points import AttachedPoint
 from anthroforge.core.results import EvaluationResult, Port
-from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.core.tissues import TissueVCP
-from anthroforge.native import attachments, material_bindings
+from anthroforge.native import material_bindings
 
 from .surface_providers import SurfaceProvider
 
@@ -35,10 +32,6 @@ def locations(
 ) -> list[dict[str, Any]]:
     if isinstance(item, AttachedCurve):
         return fiber_locations(item, provider, meshes, cancel)
-    if isinstance(item, AttachedPoint):
-        return [anchor_location(item, provider, meshes, cancel)]
-    if isinstance(item, SCP):
-        return scp_location(engine, item, provider, meshes, document)
     if isinstance(item, TissueVCP):
         return region_locations(item, provider, meshes, batches, cancel)
     return []
@@ -50,36 +43,6 @@ def fiber_locations(item: Any, provider: Any, meshes: Any, cancel: int) -> list[
         for b in item.bindings
         if b.attachment
     ]
-
-
-def scp_location(engine: Any, item: Any, provider: Any, meshes: Any, document: Any) -> list[Any]:
-    if not item.parent or not item.attachment.binding:
-        return []
-    ref = SurfaceReference(item.parent, instance=item.attachment.parent_instance)
-    surface = provider(ref) if item.attachment.parent_mode != "OBJECT_ORIGIN" else None
-    points = scp_points(engine, item, surface, meshes, document)
-    return [
-        dict(
-            point=item.id,
-            target=item.parent,
-            role=ref.role,
-            position=points[3:],
-            requested=points[:3],
-        )
-    ]
-
-
-def scp_points(engine: Any, item: Any, surface: Any, meshes: Any, document: Any) -> Any:
-    key = item.attachment.material_asset
-    handle = surface.resource.mesh.handle if surface else 0
-    material = meshes[key].mesh.handle if key else handle
-    return attachments.anchor_points(
-        engine,
-        item,
-        document.entity(item.parent),
-        handle,
-        material,
-    )
 
 
 def region_locations(item: Any, provider: Any, meshes: Any, batches: Any, cancel: int) -> list[Any]:
@@ -114,13 +77,6 @@ def region_point(row: Any, index: int, frame: Any, count: int) -> dict[str, Any]
         role=row.reference.role,
         position=frame[[3, 7, 11]].tolist(),
         region_samples=count,
-    )
-
-
-def anchor_location(item: Any, provider: Any, meshes: Any, cancel: int) -> dict[str, Any]:
-    value = item.binding
-    return location(
-        item.id, value.reference, value.material_asset, value.attachment, provider, meshes, cancel
     )
 
 

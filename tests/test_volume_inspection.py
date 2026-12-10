@@ -7,8 +7,7 @@ from anthroforge.core.entities import IDENTITY
 from anthroforge.native import inspection_volume
 from anthroforge.native.mesh import NativeCancellation
 from tests.conftest import CUBE
-from tests.test_mesh_replacement import source
-from tests.test_spatial_evidence import crossing
+from tests.graph_fixtures import add_graph
 from tests.test_surface_query_modes import compound
 
 
@@ -19,8 +18,7 @@ def scaled(value):
 
 
 def test_inside_boundary_outside_and_mirror(session):
-    target = source(session)
-    mesh = session.assets[session.document.entity(target).result.asset].mesh
+    mesh = session.engine.import_mesh(CUBE, 1, False)
     inside = inspection_volume.inspect(mesh, scaled(0.5), mesh, IDENTITY, 0)
     assert inside["available"] and inside["inside"] == 8 and inside["outside"] == 0
     assert inside["maximum_inside_distance"] == pytest.approx(0.25)
@@ -31,13 +29,18 @@ def test_inside_boundary_outside_and_mirror(session):
     assert mirror["available"] and mirror["outside"] == 8
 
 
+def crossing(engine, tmp_path):
+    """Two triangles that cross each other and enclose no volume."""
+    path = tmp_path / "crossing.obj"
+    path.write_text(
+        "v -1 -1 0\nv 1 -1 0\nv 0 1 0\nv 0 -.5 -1\nv 0 -.5 1\nv .5 .5 0\nf 1 2 3\nf 4 5 6\n"
+    )
+    return engine.import_mesh(path, 1, False)
+
+
 def test_ambiguous_volumes_and_cancellation_are_explicit(session, tmp_path):
-    cube = crossing(session, tmp_path)
-    open_id = cube
-    cube = session.command("import", path=str(CUBE), parent=cube, units=1)["entity_id"]
-    session.wait()
-    mesh = session.assets[session.document.entity(cube).result.asset].mesh
-    open_mesh = session.assets[session.document.entity(open_id).result.asset].mesh
+    mesh = session.engine.import_mesh(CUBE, 1, False)
+    open_mesh = crossing(session.engine, tmp_path)
     result = inspection_volume.inspect(mesh, IDENTITY, open_mesh, IDENTITY, 0)
     assert not result["available"] and result["reason"]
     nested = inspection_volume.inspect(mesh, IDENTITY, compound(session.engine), IDENTITY, 0)
@@ -49,15 +52,15 @@ def test_ambiguous_volumes_and_cancellation_are_explicit(session, tmp_path):
 
 
 def test_volume_query_is_explicit_read_only_and_revision_qualified(session):
-    first = source(session)
-    second = session.command("import", path=str(CUBE), parent=first, units=1)["entity_id"]
-    session.wait()
+    first = add_graph(session, "box")
+    second = add_graph(session, "small_box", parent=first)
     before, cursor = session.document, session.history.cursor
     session.command("geometry.volume", target=first, other=second)
     session.wait()
     result = session.command("geometry.volume.status")
     assert result["state"] == "ready", result
-    assert result["report"]["boundary"] == 8
+    # The small box lies inside the box, so every sample of the box lies outside it.
+    assert result["report"]["outside"] == result["report"]["sampled"] > 0
     assert session.document is before and session.history.cursor == cursor
     session.command("scp.delete", entity=second)
     assert session.command("geometry.volume.status")["state"] == "stale"

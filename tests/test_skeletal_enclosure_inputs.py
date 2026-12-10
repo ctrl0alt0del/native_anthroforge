@@ -1,5 +1,4 @@
 import json
-from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -8,52 +7,17 @@ import pytest
 from anthroforge.application import skeletal_volumes
 from anthroforge.application.preferences import PreferenceStore
 from anthroforge.avbd_runtime import coincident_sources, guide_ancestry
-from anthroforge.desktop import skin_scene
-from tests.test_shared_curves import assembly
-from tests.test_shrinkwrap import wrapped_pair
+from tests.graph_fixtures import add_graph, mesh_scp
 
 
 def root(session):
     return session.command("guide.inspect")["layers"][0]
 
 
-def test_collapsed_edit_keeps_visible_guide_and_recovers(session):
-    target, owner, _ = wrapped_pair(session)
-    before = root(session)
-    assert before["current"]
-    session.command("scp.transform", entity=target, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
-    session.wait()
-    waiting = root(session)
-    assert waiting["state"] == "waiting" and not waiting["current"]
-    assert session.document.entity(owner).name in waiting["reason"]
-    assert skin_scene.displayed(session).asset == waiting["asset"] == before["asset"]
-    with pytest.raises(ValueError, match="form a surface"):
-        session.command("guide.layer.build", layer="root")
-    session.command("scp.transform", entity=target, values=[0, 0, 0, 0, 0, 0, 1, 1, 1])
-    session.wait()
-    assert root(session)["current"] and not session.scheduler.errors
-
-
-def test_open_project_with_collapsed_first_input_waits_without_partial_guide(session, tmp_path):
-    from anthroforge.application import storage
-    from anthroforge.core.guiding_surface import GuidingSurface
-
-    target, owner, _ = wrapped_pair(session)
-    session.command("scp.transform", entity=target, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
-    session.wait()
-    document = replace(session.document, guiding_surface=GuidingSurface())
-    path = tmp_path / "before-first-guide.anthroforge"
-    storage.atomic_save(path, document, session.resources)
-    session.command("open", path=str(path))
-    session.wait()
-    assert root(session)["state"] == "waiting" and not root(session)["asset"]
-    assert document.entity(owner).name in root(session)["reason"]
-    assert skin_scene.displayed(session) is None and not session.scheduler.errors
-
-
-def test_preferences_control_sheet_thickness_across_rebuilds(session):
-    owner = session.command("primitive.create", kind="LOFT")
-    session.wait()
+def test_preferences_control_sheet_thickness_across_rebuilds(session, tmp_path):
+    sheet = tmp_path / "sheet.obj"
+    sheet.write_text("v -0.5 -0.5 0\nv 0.5 -0.5 0\nv 0.5 0.5 0\nv -0.5 0.5 0\nf 1 2 3 4\n")
+    owner = mesh_scp(session, sheet)
     authored = session.document.entity(owner).result.asset
     before = session.assets[root(session)["asset"]].mesh.bounds
     session.command("preferences.set", scp_minimum_thickness=0.08)
@@ -75,7 +39,9 @@ def test_invalid_thickness_preserves_saved_preference(tmp_path, bad):
 
 
 def test_reused_geometry_keeps_both_authored_contributors(session):
-    _, _, first, second = assembly(session)
+    root_scp = session.command("scp.empty", name="Assembly")
+    first, second = (add_graph(session, parent=root_scp) for _ in range(2))
+    session.wait()
     stage = session.document.guiding_surface.layers[0].stage
     data = session.resources.skin[stage.data]
     stages = json.loads(data.metadata)["construction"]["enclosures"]

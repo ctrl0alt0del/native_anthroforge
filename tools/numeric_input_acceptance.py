@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from primitive_acceptance import settle
+from acceptance_support import settle
 from PySide6.QtCore import QEvent, QLocale, QPoint, QPointF, Qt
 from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication
 from PySide6.QtQuickControls2 import QQuickStyle

@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from anthroforge.core.document import Document
-from anthroforge.core.entities import SCP
 from anthroforge.core.scheduling import Workload
 
 if TYPE_CHECKING:
@@ -23,40 +22,11 @@ def surface_query(session: "Session", targets: Any, affected: int, document: Doc
 def attachments(
     session: "Session", targets: set[str], captures: set[str], document: Document
 ) -> Workload:
-    costs = capture_costs(session, document, captures)
+    """An origin or joint capture reads one frame per side and no surface triangles."""
+    count = sum(1 for item in document.entities if item.id in captures and item.parent)
     return Workload(
-        entities=len(document.entities),
-        affected=len(targets),
-        recaptures=len(costs),
-        candidates=sum(c[0] for c in costs),
-        triangles=sum(c[1] for c in costs),
+        entities=len(document.entities), affected=len(targets), recaptures=count, candidates=count
     )
-
-
-def capture_costs(
-    session: "Session", document: Document, captures: set[str]
-) -> list[tuple[int, int]]:
-    lookup = {item.id: item for item in document.entities}
-    return [
-        capture_cost(session, item, lookup[item.parent])
-        for item in document.entities
-        if item.id in captures and item.parent
-    ]
-
-
-def capture_cost(session: "Session", child: SCP, parent: SCP) -> tuple[int, int]:
-    settings = child.attachment
-    counts = session.assets[child.asset].mesh.counts if child.asset else (0, 0, 0, 0, 0)
-    if settings.child_mode == "OBJECT_ORIGIN":
-        candidates = 1
-    elif settings.child_mode == "VERTEX_NEAREST":
-        candidates = 1 if settings.vertex_lock >= 0 else counts[0]
-    else:
-        candidates = 1 if settings.face_lock >= 0 else counts[1]
-    triangles = 0
-    if settings.parent_mode == "SURFACE_NEAREST" and parent.asset:
-        triangles = session.assets[parent.asset].mesh.counts[3]
-    return candidates, triangles
 
 
 def source_file(path: Path, document: Document) -> Workload:

@@ -24,7 +24,7 @@ OUTPUT = Path("build/020-fiber-collisions").resolve()
 
 def scene(controller):
     session = controller.session
-    target = session.command("import", path="examples/primitives/cube.obj", units=1.0)["entity_id"]
+    target = session.command("import", path="examples/graphs/box.afgraph")["entity_id"]
     source = session.command(
         "curve.create", engine="POLYLINE", points=[dict(position=[x, 0, 0]) for x in (-1, 1)]
     )

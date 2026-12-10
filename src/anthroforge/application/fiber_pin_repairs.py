@@ -30,7 +30,7 @@ def require_proposal(session: Any, identity: str) -> Any:
 def proposed(session: Any, identity: str) -> tuple[Any, Any]:
     issue = require_proposal(session, identity)
     data = json.loads(issue.evidence)["proposal"]
-    record = Attachment(child_mode="OBJECT_ORIGIN", binding=tuple(data["binding"]))
+    record = Attachment(binding=tuple(data["binding"]))
     binding = FiberBinding(
         data["point"],
         data["target"],

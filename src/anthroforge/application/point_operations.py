@@ -3,9 +3,9 @@
 from dataclasses import replace
 from typing import Any
 
-from anthroforge.core.points import Anchor, AttachedPoint, Point
+from anthroforge.core.points import Anchor, Point
 
-from . import anchor_capture, guide_landmarks, object_creation, object_operations
+from . import guide_landmarks, object_creation, object_operations
 from .operations import require_name
 
 
@@ -31,30 +31,20 @@ def point(session: Any, target: str) -> Point:
 
 def update(session: Any, target: str, position: Any) -> None:
     item = point(session, target)
-    if isinstance(item, (AttachedPoint, Anchor)):
-        raise ValueError(
-            "Edit the defining Point of an Anchor, or explicitly rebind an anatomically attached Point."
-        )
+    if isinstance(item, Anchor):
+        raise ValueError("Edit the defining Point of an Anchor.")
     from .guide_landmarks import placed_point
 
     updated = placed_point(session, item, position) if item.guide else replace(item, position=tuple(position))
     object_operations.install(session, updated)
 
 
-def attach(
-    session: Any, source: str, parent: str = "", role: str = ""
-) -> dict[str, str]:
-    item = point(session, source)
-    if type(item) is not Point or any(isinstance(o, Anchor) and o.source == source for o in session.document.objects):
-        raise ValueError("This Point defines an Anchor or already has a material attachment.")
-    return anchor_capture.create(session, item, parent, role, item.name)
-
-
-def rebind_point(session: Any, target: str, parent: str, role: str = "", position: Any = None) -> str:
+def place_on_guide(session: Any, target: str, layer: str = "") -> None:
+    """Give a free Point a guide landmark at its nearest position on the layer (active by default)."""
     item = point(session, target)
-    if not isinstance(item, AttachedPoint):
-        raise ValueError("Select an anatomically attached Point to rebind it.")
-    return anchor_capture.rebind(session, item, parent, role, position)
+    if type(item) is not Point or item.guide:
+        raise ValueError("Choose a Point that is not on a guide yet.")
+    object_operations.install(session, guide_landmarks.placed_point(session, item, item.position, layer))
 
 
 def anchor(session: Any, source: str, name: str = "Anchor") -> dict[str, str]:

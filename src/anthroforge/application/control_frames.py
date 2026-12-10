@@ -26,7 +26,7 @@ def display_frame(session: Any, control: Control) -> tuple[float, ...]:
 def authored_frame(session: Any, control: Control, world: tuple[float, ...]) -> tuple[float, ...]:
     from .object_frames import Frames
 
-    parent = Frames(session.engine, session.document).world(control.follow)
+    parent = Frames(session.engine, session.document, session.assets).parent(control)
     return matrix(session.engine, parent, world, relative=True)
 
 
@@ -39,6 +39,7 @@ def detached(session: Any, control: Control) -> Control:
     return replace(
         control,
         follow="",
+        follow_part="",
         matrix=world,
         generation=control.generation + 1,
         result=ControlResult(matrix=world),
@@ -46,10 +47,12 @@ def detached(session: Any, control: Control) -> Control:
 
 
 def remove_supports(session: Any, removed: set[str]) -> tuple[Control, ...]:
+    """Detach controls that followed a removed object, and drop hook bindings of its elements."""
     return tuple(
         replace(
             detached(session, c) if c.follow in removed else c,
             owners=tuple(k for k in c.owners if k not in removed),
+            bindings=tuple(b for b in c.bindings if b.element.target not in removed),
         )
         for c in session.document.controls
     )

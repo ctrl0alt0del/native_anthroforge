@@ -54,6 +54,10 @@ def read(session: Any, reference: numeric.PropertyRef, item: Any = None) -> Any:
         from .property_transforms import read as transform_read
 
         return transform_read(session, reference, item)
+    from . import property_graph_controls as graph_controls
+
+    if graph_controls.owns(reference.path):
+        return graph_controls.read(item or session.document.object(reference.target), reference)
     return numeric.read(item or session.document.object(reference.target), reference)
 
 

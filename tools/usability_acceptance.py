@@ -5,8 +5,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from acceptance_support import settle
 from gui_acceptance import wait_until
-from primitive_acceptance import settle
 from PySide6.QtCore import QMetaObject, QPointF, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -268,10 +268,10 @@ def run():
 
 def fixture():
     controller = open_controller(None)
-    path = str(Path("examples/primitives/cube.obj").resolve())
-    root = controller.run("import", dict(path=path, units=1.0))["entity_id"]
+    path = str(Path("examples/graphs/box.afgraph").resolve())
+    root = controller.run("import", dict(path=path))["entity_id"]
     settle(controller)
-    child = controller.run("import", dict(path=path, units=1.0, parent=root))["entity_id"]
+    child = controller.run("import", dict(path=path, parent=root))["entity_id"]
     settle(controller)
     controller.run("scp.transform", dict(entity=child, values=[1, 0, 0, 0, 0, 0, 0.2, 0.2, 0.2]))
     controller.run("scp.transform", dict(entity=root, values=[0, 0, 0, 0, 0, 25, 1, 1, 1]))

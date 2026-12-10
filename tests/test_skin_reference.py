@@ -7,20 +7,26 @@ import numpy as np
 import pytest
 
 from anthroforge.application import skin_assets, skin_reference_evaluation, storage
+from anthroforge.application.assets import Asset
 from anthroforge.core.skin import SkinStage
 from anthroforge.core.skin_sources import contributors
 from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
+
+QUADS = "quad-topology"
 
 
 def topology(session):
-    key = session.command("import", path=str(CUBE), units=1)["entity_id"]
-    session.wait()
-    mesh = session.document.entity(key).result.asset
+    """A graph bone with a quad cube as its skin topology: bone fitting requires quads, and a
+    graph SCP's skinned mesh is triangles. The engine reads the cube as plain geometry."""
+    key = add_graph(session, "box")
+    mesh = session.engine.import_mesh(CUBE, 1, False)
+    session.assets[QUADS] = Asset(mesh, "generated", "", 1.0, False)
     data = skin_assets.create({}, dict(sources=[asdict(r) for r in contributors(session.document)]))
     session.resources.skin[data.digest] = data
     skin = session.document.skin
     settings = replace(skin.deformation_settings, proxy_resolution=8)
-    stage = SkinStage(asset=mesh, data=data.digest)
+    stage = SkinStage(asset=QUADS, data=data.digest)
     session.replace_document(skin=replace(skin, topology=stage, deformation_settings=settings))
     return key
 
@@ -38,8 +44,8 @@ def test_real_proxy_reference_identity_and_persistence(session, tmp_path):
     skin = build(session)
     reference = session.resources.skin[skin.reference]
     assert json.loads(reference.metadata)["tissue_surface"] == "FINISHED"
-    assert reference.arrays["embedding_ids"].shape == (8, 4)
     before = session.assets[skin.topology.asset].mesh.array(0)
+    assert reference.arrays["embedding_ids"].shape == (len(before), 4)
     np.testing.assert_array_equal(session.assets[skin.final.asset].mesh.array(0), before)
     path = tmp_path / "reference.anthroforge"
     storage.atomic_save(path, session.document, session.resources)

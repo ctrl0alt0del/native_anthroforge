@@ -16,6 +16,11 @@ from .creation_selection import CreationSelection
 from .display_transforms import DisplayTransforms
 from .drawing_tools import DrawingTools
 from .fiber_display import FiberDisplay
+from .graph_display import GraphDisplay
+from .graph_editor_panel import GraphEditorPanel
+from .graph_picker import GraphPicker
+from .graph_replacement_panel import GraphReplacementPanel
+from .hook_tools import HookTools
 from .image_tools import ImageTools
 from .inspection_export import InspectionExport
 from .inspection_panel import InspectionPanel
@@ -27,7 +32,6 @@ from .neighborhood_tools import NeighborhoodTools
 from .numeric_edits import NumericEdits
 from .placement_inspection_tools import PlacementInspectionTools
 from .reconstruction_compare_panel import ReconstructionComparePanel
-from .graph_editor_panel import GraphEditorPanel
 from .reconstruction_panel import ReconstructionPanel
 from .route_inspection_tools import RouteInspectionTools
 from .routing_choices import RoutingChoices
@@ -63,13 +67,17 @@ class Controller(QObject):
         self.initialize_renderers()
         self._initialize_state()
         scene_projection.initialize(self)
-        from .authoring import Authoring
-
-        self.authoring = Authoring(self)
+        self.initialize_authoring()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(16)
         self.refresh()
+
+    def initialize_authoring(self):
+        from .authoring import Authoring
+
+        self.authoring = Authoring(self)
+        self.authoring.changed.connect(self.hook_tools.synchronize)
 
     def initialize_views(self):
         from .view_models.composition import attach
@@ -100,12 +108,17 @@ class Controller(QObject):
 
     def initialize_project_tools(self):
         self.mesh_replacement = MeshReplacementPanel(self)
+        self.graph_replacement = GraphReplacementPanel(self)  # Before the graph editor uses it.
         self.assembly_panel = AssemblyPanel(self)
         self.skeleton_panel = SkeletonPanel(self)
         self.variant_panel = VariantPanel(self)
         self.reconstruction_panel = ReconstructionPanel(self)
         self.reconstruction_compare = ReconstructionComparePanel(self)
         self.graph_editor = GraphEditorPanel(self)
+        self.graph_display = GraphDisplay(self)
+        self.graph_picker = GraphPicker(self)
+        self.hook_tools = HookTools(self)
+        self.graph_display.changed.connect(self.hook_tools.synchronize)
 
     def initialize_tissue_tools(self):
         self.spatial_evidence = SpatialEvidenceTools(self)
@@ -223,6 +236,7 @@ class Controller(QObject):
         self.runtime_view.refresh_metrics()
         self.issue_panel.synchronize()
         self.mesh_replacement.synchronize()
+        self.graph_replacement.synchronize()
         self.tissue_retarget.synchronize()
         self.inspection_panel.synchronize()
         self.inspection_export.synchronize()
@@ -237,6 +251,8 @@ class Controller(QObject):
         self.tissue_inspection.synchronize()
         self.section_tools.synchronize()
         self.route_inspection.synchronize()
+        self.graph_display.synchronize()
+        self.hook_tools.synchronize()
 
     @Slot()
     def tick(self):
@@ -277,6 +293,7 @@ class Controller(QObject):
         self.creation_selection.synchronize()
         self.issue_panel.synchronize()
         self.mesh_replacement.synchronize()
+        self.graph_replacement.synchronize()
         self.tissue_retarget.synchronize()
         self.shortcut_panel.synchronize()
 

@@ -141,7 +141,7 @@ def removal_info(doc: Any, row: Any, number: int, ready: bool) -> Any:
     previous = doc.guiding_surface.layers[number - 1]
     if previous.stage.data != row.stage.data or tissues(doc, previous.id):
         return dict(removable=False)
-    bound = [dict(id=o.id, name=o.name) for o in doc.objects if any(h.layer == row.id for h in guide_support.witnesses(o))]
+    bound = [dict(id=o.id, name=o.name) for o in doc.objects if guide_support.on_layer(o, row.id)]
     return dict(removable=True, predecessor=previous.id, bindings=bound)
 
 

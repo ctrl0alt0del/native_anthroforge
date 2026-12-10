@@ -45,9 +45,18 @@ def validated_records(row: Any, source: Any) -> Any:
     records = array(row.records, 28)
     if len(records) != len(row.outputs):
         raise ValueError("Attachment binding count does not match output rows.")
-    if row.rule and row.response != Response.PIN:
+    if row.rule == FrameRule.GRAPH:
+        validate_frames(records, len(source.vertices))
+    elif row.rule and row.response != Response.PIN:
         validate_triangles(records, len(source.vertices))
     return records
+
+
+def validate_frames(records: Any, count: int) -> None:
+    """A graph rule names a published control frame: four points each."""
+    index = records[:, 0]
+    if np.any(index < 0) or np.any(4 * index + 4 > count) or np.any(index != np.floor(index)):
+        raise ValueError("Joint control left its parent's published graph frames.")
 
 
 @dataclass(frozen=True)

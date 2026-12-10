@@ -5,7 +5,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from anthroforge.core.jobs import Job
-from anthroforge.core.points import Anchor, AttachedPoint
+from anthroforge.core.points import Anchor
 from anthroforge.core.results import Port
 from anthroforge.core.scheduling import Workload
 from anthroforge.native.mesh import NativeCancellation
@@ -67,17 +67,18 @@ def publish(session: Any, target: str, payload: Any) -> None:
     propagate(session, {Port(target, "binding")})
 
 
-def adopt(current: AttachedPoint, resolved: AttachedPoint, result: Any) -> AttachedPoint:
+def adopt(current: Anchor, resolved: Anchor, result: Any) -> Anchor:
     return replace(
         current,
-        **({"guide": resolved.guide, "material_angle": resolved.material_angle} if isinstance(current, Anchor) else {}),
+        guide=resolved.guide,
+        material_angle=resolved.material_angle,
         resolved_position=resolved.resolved_position,
         resolved_frame=resolved.resolved_frame,
         result=result,
     )
 
 
-def install_result(session: Any, item: AttachedPoint) -> None:
+def install_result(session: Any, item: Anchor) -> None:
     session.replace_document(
         objects=tuple(item if o.id == item.id else o for o in session.document.objects)
     )
@@ -96,7 +97,7 @@ def schedule(
 ) -> list[str]:
     jobs = []
     for item in session.document.objects:
-        if not isinstance(item, (Anchor, AttachedPoint)) or item.id not in targets:
+        if not isinstance(item, Anchor) or item.id not in targets:
             continue
         setting = mode(session.document, item.id)
         if explicit or setting == "LIVE" or (released and setting == "ON_RELEASE"):

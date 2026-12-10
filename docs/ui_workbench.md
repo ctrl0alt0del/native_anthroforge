@@ -8,7 +8,7 @@ Choose **Skeleton · SCP**, **Tissue · VCP** or **Final skin** below the menu b
 
 | Work | Location |
 | --- | --- |
-| Start a blank project | **Add a primitive**, **Open project**, and **Import mesh** in the viewport |
+| Start a blank project | **Add a primitive**, **Open project**, and **Import graph SCP** in the viewport; **New SCP from mesh…** in the main menu for a mesh |
 | New/open/save, recent projects, recovery, import, and inspection export | **File** and the existing shortcuts |
 | Primitives, curves, points, surfaces, tissue, and images | **Create**. Ordered curve loft is under **Add a primitive → Build from curves**. |
 | Create or attach a Fiber | Select a curve and use the bottom tool row. Geodesic curves offer **Create fiber**. The existing **Edit** command is also available. |

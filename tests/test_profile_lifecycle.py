@@ -8,6 +8,7 @@ from zipfile import ZipFile
 from anthroforge.application.session import Session
 from anthroforge.core.jobs import Job
 from anthroforge.profiling import RuntimeProfiler
+from tests.graph_fixtures import add_graph, graph_path
 
 
 def events(path):
@@ -93,8 +94,7 @@ def test_collector_failure_keeps_application_capture_and_reports_missing_data(tm
 
 
 def test_native_hooks_are_removed_and_second_capture_still_works(session, tmp_path):
-    session.command("primitive.create", kind="BODY")
-    session.wait()
+    add_graph(session)
     original = session.engine.library.af_transform
     for index in range(2):
         session.command("profile.start")
@@ -109,7 +109,7 @@ def test_headless_profiler_does_not_import_qt(tmp_path):
     script = (
         "import sys; from anthroforge.application.session import Session; "
         "s=Session(); s.command('profile.start'); "
-        "s.command('primitive.create',kind='BODY'); s.command('wait'); "
+        f"s.command('import',path={str(graph_path())!r}); s.command('wait'); "
         "s.command('profile.stop',path=sys.argv[1],wait=True); s.close(); "
         "assert not any(m.startswith(('PySide6','shiboken6')) for m in sys.modules)"
     )
@@ -121,15 +121,15 @@ def test_borrowed_profiler_survives_session_close_and_observes_replacement(tmp_p
     profiler.start()
     for _ in range(2):
         session = Session(profiler=profiler)
-        session.command("primitive.create", kind="BODY")
+        session.command("import", path=str(graph_path()))
         session.wait()
         session.close()
         assert profiler.active and not profiler.native.originals
     profiler.stop(tmp_path / "replaced.zip", wait=True)
     captured = events(tmp_path / "replaced.zip")
-    commands = [e for e in captured if e["cat"] == "command" and e["name"] == "primitive.create"]
+    commands = [e for e in captured if e["cat"] == "command" and e["name"] == "import"]
     assert len({e["args"]["document"] for e in commands}) == 2
-    assert len([e for e in captured if e["name"] == "af_body_base_geometry"]) == 2
+    assert len([e for e in captured if e["name"] == "af_bone_skin_bind"]) == 2
 
 
 def test_open_keeps_profiler_on_replacement_scheduler(session, tmp_path):
@@ -137,7 +137,7 @@ def test_open_keeps_profiler_on_replacement_scheduler(session, tmp_path):
     session.command("save", path=path, blocked_policy="wait")
     session.command("profile.start")
     session.command("open", path=path)
-    session.command("primitive.create", kind="BODY")
+    session.command("import", path=str(graph_path()))
     session.wait()
     session.command("profile.stop", path=str(tmp_path / "opened.zip"), wait=True)
     states = {e["name"] for e in events(tmp_path / "opened.zip") if e["cat"] == "task.lifecycle"}

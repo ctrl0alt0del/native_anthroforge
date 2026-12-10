@@ -3,14 +3,13 @@
 import numpy as np
 
 from anthroforge.native import mesh_quality
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_fiber_creation import bind
 from tests.test_surface_workflow import surface
 
 
 def curved_membrane(session):
-    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
-    session.wait()
+    bone = add_graph(session, "box")
     fibers = []
     for y in (-0.2, 0.2):
         points = [dict(position=p) for p in ((-0.4, y, 0.6), (0, y, 0.7), (0.4, y, 0.6))]

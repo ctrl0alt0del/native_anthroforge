@@ -8,7 +8,7 @@ from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.object_registry import Authored
-from anthroforge.core.points import AttachedPoint, Point
+from anthroforge.core.points import Point
 from anthroforge.core.reference_images import ReferenceImage
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
@@ -94,9 +94,7 @@ def retain_fiber_capture(fiber: AttachedCurve, keys: dict[str, set[str]], pendin
 
 
 def referenced(document: Document) -> dict[str, set[str]]:
-    opening = tuple(item for context in document.shortcut_edits for item in context.opening)
-    result = references((*document.entities, *opening), document.objects)
-    result["meshes"].update(shortcut_materials(document))
+    result = references(document.entities, document.objects)
     result["meshes"].update(
         key
         for r in document.external_references
@@ -108,20 +106,6 @@ def referenced(document: Document) -> dict[str, set[str]]:
     result["skin"] = buffers
     retain_reconstruction(document, result)
     return result
-
-
-def shortcut_materials(document: Document) -> set[str]:
-    bindings = {
-        b.attachment.material_asset
-        for context in document.shortcut_edits
-        for b in context.bindings
-        if b.attachment.material_asset
-    }
-    return bindings | {
-        c.anchor.material_asset
-        for c in document.shortcut_edits
-        if c.anchor and c.anchor.material_asset
-    }
 
 
 def references(entities: Iterable[SCP], objects: Iterable[Authored]) -> dict[str, set[str]]:
@@ -145,12 +129,6 @@ def mesh_references(entities: Iterable[SCP], objects: Iterable[Authored]) -> set
 
     meshes = {geometry_asset(e) for e in entities}
     meshes.update(e.primitive.source for e in entities if e.primitive)
-    meshes.update(e.attachment.material_asset for e in entities)
-    meshes.update(
-        e.pose_receipt.effective.material_asset
-        for e in entities
-        if e.pose_receipt and e.pose_receipt.effective
-    )
     meshes.update(key for o in objects if isinstance(o, Surface) for key in (o.result.asset, o.accepted_chart))
     return meshes | tissue_meshes(objects) | binding_meshes(objects)
 
@@ -173,14 +151,15 @@ def tissue_meshes(objects: Iterable[Authored]) -> set[str]:
 
 def binding_meshes(objects: Iterable[Authored]) -> set[str]:
     rows = tuple(objects)
-    anchors = {o.binding.material_asset for o in rows if isinstance(o, AttachedPoint)}
     fields = {s.material_asset for o in rows if isinstance(o, AttachedCurve) for s in o.supports}
     pins = {b.material_asset for o in rows if isinstance(o, AttachedCurve) for b in o.bindings}
+    curves = (o for o in rows if isinstance(o, AttachedCurve))
+    pins.update(b.guide.asset for o in curves for b in o.bindings if b.guide)
     regions = {r.material_asset for o in rows if isinstance(o, TissueVCP) for r in o.constraints}
     guides = {o.guide.asset for o in rows if isinstance(o, Point) and o.guide}
     guides.update(o.guide_interior.asset for o in rows if isinstance(o, Surface) and o.guide_interior)
     guides.update(p.guide.asset for obj in rows if isinstance(obj, Curve) for p in obj.points if p.guide)
-    return anchors | fields | pins | regions | guides
+    return fields | pins | regions | guides
 
 
 def tissue_bases(objects: Iterable[Authored], kind: str) -> set[str]:

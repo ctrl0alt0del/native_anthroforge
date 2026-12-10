@@ -18,7 +18,7 @@ from tests.test_tissue_painting_native import VIEW
 
 def arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--project", type=Path)
+    parser.add_argument("--project", type=Path, required=True)  # Mesh SCPs went in 0.5.2.
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--new", action="store_true")
     parser.add_argument("--profile", action="store_true")
@@ -27,29 +27,13 @@ def arguments():
 
 def load(session, args):
     fingerprint = digest(args.project)
-    if args.project:
-        document, resources = storage.read_package(args.project, session.engine)
-        projects.adopt(session, document, resources)
-    else:
-        create_grid(args.output / "dense.obj")
-        session.command("import", path=str(args.output / "dense.obj"), units=1)
-        session.wait()
+    document, resources = storage.read_package(args.project, session.engine)
+    projects.adopt(session, document, resources)
     return fingerprint
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path else ""
-
-
-def create_grid(path, width=257):
-    with path.open("w") as stream:
-        for y in range(width):
-            for x in range(width):
-                stream.write(f"v {x / (width - 1) - 0.5} {y / (width - 1) - 0.5} 0\n")
-        for y in range(width - 1):
-            for x in range(width - 1):
-                a = y * width + x + 1
-                stream.write(f"f {a} {a + 1} {a + width + 1} {a + width}\n")
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def largest(session, records):

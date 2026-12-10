@@ -5,12 +5,11 @@ from typing import TYPE_CHECKING
 
 from anthroforge.core.construction import Control
 from anthroforge.core.entities import SCP, descendants
-from anthroforge.core.results import geometry_asset
 
 from . import evaluation
 from .control_frames import remove_supports
 from .object_removal import install as install_construction_removal
-from .object_removal import retain_frames, retain_objects
+from .object_removal import retain_objects
 from .operations import make_group
 from .presentation import include_created
 from .session import merge_entity
@@ -41,8 +40,7 @@ def replacement_parent(session: "Session", item: SCP, has_children: bool) -> SCP
 
 
 def promoted(item: SCP, parent: SCP) -> SCP:
-    mode = item.attachment.parent_mode if geometry_asset(parent) else "OBJECT_ORIGIN"
-    settings = replace(item.attachment, parent_mode=mode, binding=(), material_asset="")
+    settings = replace(item.attachment, binding=())
     return replace(
         item,
         parent=parent.id,
@@ -60,7 +58,6 @@ def install_removal(
     if not item.parent and parent:
         remaining = (parent, *remaining)
     objects = retain_objects(session, item, parent)
-    remaining = retain_frames(session, remaining, item.id)
     install_construction_removal(session, entities=remaining, controls=controls, objects=objects)
     if not item.parent and parent:
         include_created(session, {parent.id})

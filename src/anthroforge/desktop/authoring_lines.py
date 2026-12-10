@@ -1,6 +1,5 @@
-"""Curve/handle/cage line preparation performed only when the authored revision changes."""
+"""Curve and handle line preparation performed only when the authored revision changes."""
 
-from anthroforge.application.control_frames import display_frame
 from anthroforge.native import construction, control_geometry
 
 from . import curve_context
@@ -25,17 +24,10 @@ def handle_lines(session, entity, curve):
     return control_geometry.polylines(session.engine, triples, frame, group=3).tolist()
 
 
-def cage_lines(session, control):
-    return control_geometry.cage_lines(
-        session.engine, control.points, control.resolution, display_frame(session, control)
-    ).tolist()
-
-
 def for_editor(editor):
     session, selected = editor.controller.session, editor.controller.selection
-    control = next((c for c in session.document.controls if c.id == selected), None)
-    if control:
-        return (cage_lines(session, control) if control.kind == "LATTICE" else []), {}
+    if selected in session.document.index.controls:
+        return [], {}
     entity, curves = curve_context.owner(editor), curve_context.curves(editor)
     if not editor.editing or not curves:
         return [], {}

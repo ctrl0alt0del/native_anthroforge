@@ -13,8 +13,6 @@ Item {
     signal openRequested()
     signal createRequested()
     signal rulerRequested()
-    property var highlightedPiece: ({})
-    readonly property alias splitTool: knife
     property bool insertPointTool: false
     property bool toolSwitchPending: false
     readonly property string transformGesture: modalTransforming ? modalTransform.gesture.mode : gizmo.dragging ? gizmo.drag.mode : ""
@@ -56,7 +54,6 @@ Item {
     property bool xray: false
     property string viewName: "User view"
     property string toolMode: "Move"
-    property string anchorMode: ""
     ViewSnapshot { id: shortcutEffects; source: App.shortcutPanel.editing.inspectionView }
     property bool orthographic: false
     readonly property vector3d imageViewAxis: Qt.vector3d(view.camera.forward.x, -view.camera.forward.z, view.camera.forward.y)
@@ -72,7 +69,7 @@ Item {
     readonly property bool canRestoreView: preservedCamera !== null
     readonly property bool drawing: App.drawingTools.state.active
     readonly property bool measuring: drawing || App.inspectionTools.state.active || App.imageTools.state.active || App.tissueInspection.state.active || App.tissuePainting.state.active || App.placementInspection.state.active
-    readonly property var selected: App.authoring.transformData
+    readonly property var selected: App.graphDisplay.active ? App.graphDisplay.transformData : App.authoring.transformData
     readonly property bool transformAvailable: !comparisonBefore && !!selected.id && !!selected.transformable && !selected.readonly && !App.runtime.state.waiting
     readonly property bool modalTransforming: modalTransform.active
     readonly property bool transforming: gizmo.dragging || curveEditor.dragging || modalTransforming || App.drawingTools.state.painting || App.tissuePainting.state.dragging
@@ -121,6 +118,7 @@ Item {
         if(App.tissueInspection.state.active) { App.tissueInspection.probe(origin,direction,select); return {}; }
         if(App.imageTools.state.active) { App.imageTools.probe(origin,direction,select); return {}; }
         if(measuring) { App.inspectionTools.probe(origin,direction,depthIndex,select); return {}; }
+        if(App.graphDisplay.shownIds.length && App.graphDisplay.pick(origin,direction,distance*.012,select)) return {};
         if(App.authoring.visible) {
             if(App.authoring.pick(origin,direction,distance*.012,depthIndex,select,!!extend,!curveEditor.visible || depthIndex>0) || App.authoring.state.editing) return {};
         }
@@ -299,23 +297,6 @@ Item {
             InspectionScene { distance: viewport.distance; geometryModel: App.spatialEvidence.geometry; evidenceSource: App.spatialEvidence; sections: false; primaryOpacity: .25; visible: !viewport.comparisonBefore }
             TissueInspectionScene { distance: viewport.distance; geometryModel: App.tissuePainting.geometry; annotations: false; visible: !viewport.comparisonBefore }
             RouteInspectionScene { distance: viewport.distance }
-            Model {
-                objectName: "shortcutAnchorEffects"
-                geometry: ControlGeometry { points: shortcutEffects.data.lines || []; segments: true; stroke: viewport.distance*.0015 }
-                materials: DefaultMaterial { diffuseColor: "#76e6ac"; lighting: DefaultMaterial.NoLighting }
-            }
-            Model {
-                geometry: ControlGeometry { points: shortcutEffects.data.lines || []; radius: viewport.distance*.004 }
-                materials: DefaultMaterial { diffuseColor: "#76e6ac"; lighting: DefaultMaterial.NoLighting }
-            }
-            Model {
-                geometry: ControlGeometry { points: shortcutEffects.data.effective_lines || []; segments: true; stroke: viewport.distance*.0018 }
-                materials: DefaultMaterial { diffuseColor: "#e99afa"; lighting: DefaultMaterial.NoLighting }
-            }
-            Model {
-                geometry: ControlGeometry { points: shortcutEffects.data.effective_lines || []; radius: viewport.distance*.005 }
-                materials: DefaultMaterial { diffuseColor: "#e99afa"; lighting: DefaultMaterial.NoLighting }
-            }
             PointScene { markerScale: viewport.gizmoSize * 0.0012 }
             ImageScene { layer: "NORMAL"; orthographic: viewport.orthographic; viewAxis: viewport.imageViewAxis }
             ImageScene { historical: true; layer: "NORMAL"; orthographic: viewport.orthographic; viewAxis: viewport.imageViewAxis }
@@ -396,6 +377,11 @@ Item {
         orthographic: viewport.orthographic; distance: viewport.distance
         projectCurves: curveEditor.visible
     }
+    GraphDisplayView {
+        visible: !viewport.comparisonBefore && App.graphDisplay.shownIds.length > 0
+        anchors.fill: parent; sourceCamera: view.camera
+        orthographic: viewport.orthographic; distance: viewport.distance
+    }
     SelectionOutline {
         id: shortcutOutline; objectName: "shortcutEffectsOutline"; anchors.fill: parent
         sourceCamera: view.camera; orthographic: viewport.orthographic; useMaskColors: 1
@@ -413,8 +399,7 @@ Item {
             previous = Qt.point(mouse.x,mouse.y);
             if (mouse.button !== Qt.LeftButton) return;
             viewport.depthIndex = keyboard.matches("deeperSelection",mouse.modifiers) ? viewport.depthIndex + 1 : 0;
-            viewport.rayAt(mouse.x,mouse.y,!viewport.anchorMode,keyboard.matches("extendSelection",mouse.modifiers));
-            if (viewport.anchorMode) { App.selection.lockAnchor(viewport.anchorMode); viewport.anchorMode = ""; }
+            viewport.rayAt(mouse.x,mouse.y,true,keyboard.matches("extendSelection",mouse.modifiers));
         }
         onPositionChanged: function(mouse) {
             viewport.pointerPosition = Qt.point(mouse.x,mouse.y);
@@ -437,8 +422,6 @@ Item {
     GuideInk { anchors.fill: parent; viewport: viewport; editingCurve: curveEditor.visible }
     CurveEditOverlay { id: curveHandles; anchors.fill: parent; viewport: viewport; visible: curveEditor.visible }
     CurveEditor { id: curveEditor; objectName: "curveEditor"; anchors.fill: parent; viewport: viewport; handleOverlay: curveHandles; keyboard: viewport.keyboard; enabled: !viewport.measuring && !viewport.comparisonBefore }
-    BodyGuideSpan { anchors.fill: parent; viewport: viewport; piece: viewport.highlightedPiece }
-    SplitTool { id: knife; anchors.fill: parent; viewport: viewport; z: 4 }
     CurveFeedback { anchors.fill: parent; viewport: viewport }
     ModalTransform { id: modalTransform; objectName: "modalTransform"; anchors.fill: parent; viewport: viewport }
     MeasurementOverlay { id: measurementOverlay; viewport: viewport }
@@ -470,7 +453,6 @@ Item {
         width: parent.width-28
         Label { text: viewport.viewName + (viewport.orthographic ? " · Orthographic" : " · Perspective"); color: Theme.muted; font.pixelSize: 11 }
         Label { visible: viewport.snapping; text: "Wheel: surface offset · Middle click: reset · Release snapping modifier: reset"; color: Theme.snapColor; font.pixelSize: 11 }
-        Label { visible: !!viewport.anchorMode; text: "Pick a " + (viewport.anchorMode === "FACE_CENTER" ? "face" : "vertex") + " on the selected child · Esc to cancel"; color: Theme.accent; wrapMode: Text.WordWrap; width: parent.width }
         UiNotice { text: App.runtime.state.publishing > 0 ? "Preparing viewport · previous geometry remains visible" : "" }
         Label {
             visible: App.runtime.state.diagnostics
@@ -501,7 +483,7 @@ Item {
         RowLayout {
             Layout.alignment: Qt.AlignHCenter; spacing: Theme.gap
             UiButton { objectName: "emptyOpenProject"; text: "Open project…"; glyph: "folder"; flatStyle: true; onClicked: viewport.openRequested() }
-            UiButton { text: "Import mesh…"; glyph: "import"; flatStyle: true; onClicked: viewport.importRequested() }
+            UiButton { text: "Import graph SCP…"; glyph: "import"; flatStyle: true; onClicked: viewport.importRequested() }
         }
     }
     Timer {

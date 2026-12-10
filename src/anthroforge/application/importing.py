@@ -17,7 +17,7 @@ from anthroforge.native.mesh import NativeCancellation
 
 from . import authored_jobs, graph_assets
 from .assets import Asset
-from .operations import origin_if_empty, parent_for, require_name
+from .operations import parent_for, require_name
 from .presentation import include_created
 from .task_workloads import source_file
 
@@ -25,32 +25,24 @@ if TYPE_CHECKING:
     from .session import Session
 
 
-def import_mesh(
-    session: "Session",
-    path: str,
-    units: float,
-    parent: str = "",
-    y_up: bool = False,
-    name: str = "",
-) -> dict[str, str]:
-    """A mesh file becomes an imported SCP, a graph SCP file (.afgraph) a graph SCP; the graph
-    file records its own units and up axis, so units and y_up apply to meshes only."""
+def import_graph(session: "Session", path: str, parent: str = "", name: str = "") -> dict[str, str]:
+    """A graph SCP file (.afgraph) becomes a graph SCP; it records its own units and up axis.
+    Since 0.5.2 a mesh enters through New SCP from mesh (the SCP graph editor)."""
     source = Path(path).resolve(strict=True)
-    graph = graph_assets.is_graph(source)
-    entity = imported_entity(session, import_name(source, name), parent_for(session, parent), graph)
-    load = partial(graph_assets.source_asset, session.engine, source, units, y_up)
+    graph_assets.require_graph(source)
+    entity = imported_entity(import_name(source, name), parent_for(session, parent))
+    load = partial(graph_assets.source_asset, session.engine, source)
     return start(session, Load("Import " + source.name, load, partial(source_file, source)), entity)
 
 
 def import_name(source: Path, name: str) -> str:
-    """The given name, else a graph SCP's recorded bone name, else the file name's stem."""
-    graph = graph_assets.is_graph(source)
-    return require_name(name or (graph_assets.recorded_name(source) if graph else source.stem))
+    """The given name, else the graph SCP's recorded bone name."""
+    return require_name(name or graph_assets.recorded_name(source))
 
 
 def add_graph(session: "Session", data: bytes, name: str, parent: str = "") -> dict[str, str]:
     """Add to document from the graph editor: its current graph SCP document, saved or not."""
-    entity = imported_entity(session, require_name(name), default_parent(session, parent), True)
+    entity = imported_entity(require_name(name), default_parent(session, parent))
     load = partial(graph_assets.graph_asset, session.engine, data, name + graph_assets.EXTENSION)
     return start(session, Load("Add " + name, load, partial(data_size, len(data))), entity)
 
@@ -61,17 +53,12 @@ def default_parent(session: "Session", parent: str) -> str:
     return parent_for(session, parent or (roots[0] if roots else ""))
 
 
-def imported_entity(session: "Session", name: str, parent: str, graph: bool = False) -> SCP:
-    entity = SCP(name, parent=parent, asset=str(uuid4()))
-    kind = "GRAPH" if graph else "IMPORTED"
-    entity = replace(
-        entity,
-        primitive=Primitive(kind, source=entity.asset),
-        result=EvaluationResult(asset=entity.asset),
+def imported_entity(name: str, parent: str) -> SCP:
+    """A graph SCP whose source asset the import job loads."""
+    key = str(uuid4())
+    return SCP(
+        name, parent=parent, primitive=Primitive("GRAPH", source=key), result=EvaluationResult(key)
     )
-    if parent:
-        entity = replace(entity, attachment=origin_if_empty(session, parent, entity.attachment))
-    return entity
 
 
 @dataclass(frozen=True)
@@ -110,13 +97,22 @@ def data_size(size: int, document: Document) -> Workload:
 
 def publish(session: "Session", entity: SCP, origin: int, asset: Asset) -> None:
     validate_parent(session, entity.parent)
-    session.assets[entity.asset] = asset
+    session.assets[entity.result.asset] = asset  # The primitive's source key (imported_entity).
+    entity = with_construction(entity, asset)
     authored_jobs.publish(session, origin, partial(merge_entity, entity))
     include_created(session, {entity.id})
     if entity.parent:
         from .evaluation import request
 
         request(session, {entity.id}, {entity.id})
+
+
+def with_construction(entity: SCP, asset: Asset) -> SCP:
+    """A graph SCP takes the Graph and Shape stage work of its file as its construction."""
+    from . import graph_constructions, graph_skin_cache
+
+    construction = graph_constructions.construction(graph_skin_cache.source(asset))
+    return replace(entity, construction=construction)
 
 
 def validate_parent(session: "Session", parent: str) -> None:

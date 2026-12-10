@@ -4,11 +4,9 @@ from typing import Any
 
 from anthroforge.core.entities import descendants
 from anthroforge.core.jobs import ObsoleteInputs
-from anthroforge.core.results import Port
-from anthroforge.core.shortcut_edits import ShortcutEdit
-from anthroforge.core.shortcuts import AttachmentPolicy
+from anthroforge.core.shortcut_edits import OverrideBinding, ShortcutEdit
 
-from . import dependencies, shortcut_capture, shortcut_ownership
+from . import dependencies, shortcut_ownership
 
 
 class Contexts:
@@ -22,15 +20,12 @@ class Contexts:
         return (self.active,) if self.active else ()
 
     def begin(self, shortcut: Any) -> None:
-        from .shortcut_operations import validate_policy
-
-        validate_policy(self.session.document, shortcut)
         self.session.shortcut_observation.begin(shortcut)
         existing = lookup(self.session.document, self.active)
         if existing is not None and existing.shortcut == shortcut.id:
             return
-        bindings = shortcut_capture.retained_bindings(self.session.document, shortcut)
-        if bindings or shortcut.policy != AttachmentPolicy():
+        bindings = retained_bindings(self.session.document, shortcut)
+        if bindings:
             self.activate(definition(self.session.document, shortcut, bindings))
 
     def activate(self, context: ShortcutEdit) -> None:
@@ -41,30 +36,16 @@ class Contexts:
             if not set(v.targets) & set(context.targets)
         )
         self.session.replace_document(shortcut_edits=(*retained, context))
-        from .shortcut_capture_tasks import request
-
-        if context.status == "pending":
-            request(self.session, context.id)
 
     def annotate(self, job: Any, document: Any) -> None:
         if not job.writes or not job.publish_during_edit or not document.shortcut_edits:
             return
         origins = {v.id for v in document.shortcut_edits if set(v.targets) & job.outputs}
-        if job.kind == "shortcut_capture":
-            origins |= set(job.edit_contexts)
         job.edit_contexts = tuple(sorted(origins))
-        if job.kind != "shortcut_capture":
-            job.prerequisites |= frozenset(Port(key, "shortcut_capture") for key in origins)
 
     def require(self, job: Any, document: Any) -> None:
-        if job.kind == "shortcut_capture":
-            return
-        for key in job.edit_contexts:
-            context = lookup(document, key)
-            if context is None:
-                raise ObsoleteInputs("The initiating shortcut edit was superseded.")
-            if context.status != "ready":
-                raise ValueError(context.error or "Shortcut attachment preparation is unavailable.")
+        if any(lookup(document, key) is None for key in job.edit_contexts):
+            raise ObsoleteInputs("The initiating shortcut edit was superseded.")
 
     def synchronize(self) -> None:
         session = self.session
@@ -74,7 +55,7 @@ class Contexts:
         retained = tuple(
             v
             for v in session.document.shortcut_edits
-            if v.id in running or v.status != "ready" or waiting(session.document, v)
+            if v.id in running or waiting(session.document, v)
         )
         if retained != session.document.shortcut_edits:
             session.replace_document(shortcut_edits=retained)
@@ -85,16 +66,22 @@ def lookup(document: Any, key: str) -> ShortcutEdit | None:
 
 
 def definition(document: Any, shortcut: Any, bindings: tuple[Any, ...] = ()) -> ShortcutEdit:
-    owner = shortcut_ownership.attachment_scope(document, shortcut)
-    capture = shortcut.policy.backsolve or bool(shortcut.policy.descendants)
-    return ShortcutEdit(
-        shortcut.id,
-        owner,
-        shortcut.policy,
-        affected_targets(document, shortcut, owner),
-        shortcut_capture.source_entities(document, owner, shortcut.policy) if capture else (),
-        bindings=bindings,
-        status="pending" if capture else "ready",
+    owner = shortcut_ownership.scp_owner(document, shortcut)
+    targets = affected_targets(document, shortcut, owner)
+    return ShortcutEdit(shortcut.id, owner, targets, bindings=bindings)
+
+
+def retained_bindings(document: Any, shortcut: Any) -> tuple[OverrideBinding, ...]:
+    """The bindings of the SCPs whose transform the shortcut controls, kept for the edit."""
+    targets = {
+        ref.target
+        for ref in shortcut_ownership.references(document, shortcut)
+        if ref.path[0] in ("transform", "geometry_offset")
+    }
+    return tuple(
+        OverrideBinding(item.id, item.attachment)
+        for key in sorted(targets & document.index.entities.keys())
+        if (item := document.entity(key)).parent and item.attachment.binding
     )
 
 
@@ -135,27 +122,3 @@ def superseded(session: Any, before: Any, after: Any) -> tuple[ShortcutEdit, ...
     }
     removed = {c.id for c in before.shortcut_edits if set(c.targets) & changed}
     return tuple(c for c in after.shortcut_edits if c.id not in removed)
-
-
-def install(session: Any, context: ShortcutEdit) -> None:
-    if lookup(session.document, context.id) is None:
-        raise ObsoleteInputs("The initiating shortcut edit was superseded.")
-    session.replace_document(
-        shortcut_edits=tuple(
-            context if v.id == context.id else v for v in session.document.shortcut_edits
-        )
-    )
-
-
-def resume(session: Any) -> None:
-    from .shortcut_capture_tasks import request
-
-    running = {
-        port.owner
-        for job in session.scheduler.active_jobs
-        for port in job.provides
-        if port.output == "shortcut_capture"
-    }
-    for context in session.document.shortcut_edits:
-        if context.status == "pending" and context.id not in running:
-            request(session, context.id)

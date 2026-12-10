@@ -93,7 +93,7 @@ def provider_record(context: Any, provider: Any) -> dict[str, Any]:
         asset=provider.asset_id,
         frame=provider.frame,
         revision=provider.result.revision,
-        name=context.document.object(provider.reference.target).name,
+        name=surface_providers.name(context.document, provider.reference),
     )
 
 

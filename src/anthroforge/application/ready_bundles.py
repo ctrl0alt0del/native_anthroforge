@@ -5,7 +5,6 @@ from dataclasses import replace
 from typing import Any
 
 from anthroforge.core.construction import Curve
-from anthroforge.core.points import AttachedPoint
 from anthroforge.core.results import Port
 from anthroforge.core.tissue_revisions import PHASES
 from anthroforge.core.tissues import TissueVCP
@@ -43,6 +42,6 @@ def pending(item: Any, outputs: set[str]) -> Any:
     if isinstance(item, TissueVCP):
         phases = outputs & set(PHASES)
         return tissue_results.pending(item, phases) if phases else item
-    if isinstance(item, (Curve, AttachedPoint)) and outputs & {"path", "binding"}:
+    if isinstance(item, Curve) and "path" in outputs:
         return replace(item, result=replace(item.result, status="pending"))
     return geometry_outputs.pending_record(item, {item.id} if "geometry" in outputs else set())

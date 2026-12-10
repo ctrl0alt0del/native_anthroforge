@@ -24,7 +24,7 @@ OUTPUT = Path("build/inspection-018").resolve()
 
 def fixture(controller):
     result = controller.run(
-        "import", dict(path=str(Path("examples/primitives/cube.obj").resolve()), units=1)
+        "import", dict(path=str(Path("examples/graphs/box.afgraph").resolve()))
     )
     settle(controller)
     controller.selection_view.select(result["entity_id"])

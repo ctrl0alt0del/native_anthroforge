@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_fiber_creation import bind
 
 
@@ -103,7 +103,7 @@ def test_seam_edit_constrains_position_and_translates_handles_with_one_undo(sess
 
 
 def test_symmetric_fiber_keeps_closed_binding_contract_and_evaluates_authored_half(session):
-    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    bone = add_graph(session, "box")
     session.command("wait")
     source = curve(session, [(0, -0.5, 0), (0.5, 0, 0), (0, 0.5, 0)], "POLYLINE")
     item = bind(session, bone, source)

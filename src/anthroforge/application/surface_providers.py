@@ -1,10 +1,10 @@
 """Role-aware accepted anatomy surfaces, with an owned mesh lease and exact provenance."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
-from anthroforge.core import anatomical_surfaces
-from anthroforge.core.entities import SCP
+from anthroforge.core import anatomical_surfaces, guide_support
+from anthroforge.core.entities import IDENTITY, SCP
 from anthroforge.core.results import EvaluationResult, Port, geometry_asset
 from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.native.scene import entity_frame
@@ -25,26 +25,60 @@ class SurfaceProvider:
 
 
 def references(document: Any) -> tuple[SurfaceReference, ...]:
-    return (
-        *tuple(
-            SurfaceReference(item.id, role)
-            for item in document.registry.anatomy.values()
-            for role in anatomical_surfaces.roles(item, document.registry.records)
-        ),
-        *mirror_surfaces.references(document),
+    """Surfaces other objects attach to: guide layers and tissues, never an SCP (spec 8)."""
+    layers = (SurfaceReference(row.id, "GUIDE_LAYER") for row in document.guiding_surface.layers)
+    tissues = (
+        SurfaceReference(item.id, role)
+        for item in document.registry.anatomy.values()
+        for role in anatomical_surfaces.roles(item, document.registry.records)
+        if role != "SCP_GEOMETRY"
     )
+    return (*layers, *tissues, *mirror_surfaces.references(document))
 
 
 def normalize(document: Any, target: str | SurfaceReference) -> SurfaceReference:
     if isinstance(target, dict):
         target = SurfaceReference(**target)
+    if isinstance(target, SurfaceReference) and target.role == "GUIDE_LAYER":
+        if target.instance:
+            raise ValueError("A guide layer has no mirrored instance.")
+        document.guiding_surface.index(target.target)
+        return target
     return mirror_surfaces.normalize(document, target)
+
+
+def exists(document: Any, ref: SurfaceReference) -> bool:
+    if ref.role == "GUIDE_LAYER":
+        return ref.target in {row.id for row in document.guiding_surface.layers}
+    return ref.target in document.registry.anatomy
+
+
+def name(document: Any, ref: SurfaceReference) -> str:
+    if ref.role != "GUIDE_LAYER":
+        return str(document.object(ref.target).name)
+    index = document.guiding_surface.index(ref.target)
+    return "Skeleton guide" if index == 0 else f"Guide layer {index}"
+
+
+def result(document: Any, ref: SurfaceReference) -> EvaluationResult:
+    """The accepted output a reference reads; a guide layer's is its stage."""
+    if ref.role == "GUIDE_LAYER":
+        return cast(EvaluationResult, document.guiding_surface.layer(ref.target).stage)
+    return anatomical_surfaces.result(document.registry.anatomy[ref.target], ref.role)
 
 
 def snapshot(
     engine: Any, document: Any, meshes: Any, target: str | SurfaceReference
 ) -> SurfaceProvider:
     ref = normalize(document, target)
+    if ref.role == "GUIDE_LAYER":
+        return guide_layer(document, meshes, ref)
+    return object_provider(engine, document, meshes, ref)
+
+
+def object_provider(
+    engine: Any, document: Any, meshes: Any, ref: SurfaceReference
+) -> SurfaceProvider:
     item = document.object(ref.target)
     result = anatomical_surfaces.result(item, ref.role)
     if ref.instance and not isinstance(item, SCP):
@@ -55,6 +89,14 @@ def snapshot(
     require_ready(ref, result, key, meshes)
     frame = surface_frame(engine, document, ref, item)
     return SurfaceProvider(ref, meshes[key], frame, result, anatomical_surfaces.port(ref), key)
+
+
+def guide_layer(document: Any, meshes: Any, ref: SurfaceReference) -> SurfaceProvider:
+    """The layer's accepted stage mesh; a guide is built in world space."""
+    stage = document.guiding_surface.layer(ref.target).stage
+    require_ready(ref, stage, stage.asset, meshes)
+    port = anatomical_surfaces.port(ref)
+    return SurfaceProvider(ref, meshes[stage.asset], IDENTITY, stage, port, stage.asset)
 
 
 def surface_frame(engine: Any, document: Any, ref: SurfaceReference, item: Any) -> Any:
@@ -93,16 +135,20 @@ def query_references(
 
 
 def ports(document: Any, targets: Any) -> set[Port]:
-    refs = [normalize(document, target) for target in targets]
-    mirrors = {Port(r.instance, "mirror") for r in refs if r.instance}
-    return (
-        {anatomical_surfaces.port(r) for r in refs}
-        | {Port(r.target, "pose") for r in refs}
-        | mirrors
-    )
+    """Job inputs; a guide layer reads the output its build provides, not the alias."""
+    result: set[Port] = set()
+    for ref in (normalize(document, target) for target in targets):
+        if ref.role == "GUIDE_LAYER":
+            result.add(guide_support.port(document, ref.target))
+        else:
+            result.update(anatomical_surfaces.inputs(ref))
+    return result
 
 
 def triangle_count(document: Any, meshes: Any, ref: SurfaceReference) -> int:
+    if ref.role == "GUIDE_LAYER":
+        key = document.guiding_surface.layer(ref.target).stage.asset
+        return meshes[key].mesh.counts[3] if key in meshes else 0
     item = document.registry.anatomy.get(ref.target)
     if item is None:
         return 0
@@ -117,7 +163,7 @@ def binding_frames(
     from anthroforge.native import material_frame_adapter
 
     if not reference and provider.reference.role != "SCP_GEOMETRY":
-        raise ValueError("Tissue binding has no retained material reference; explicitly rebind.")
+        raise ValueError("Binding has no retained material reference; explicitly rebind.")
     reference = reference or provider.asset_id
     if reference not in meshes:
         raise ValueError("Missing retained material reference; explicitly rebind the attachment.")

@@ -111,21 +111,3 @@ def sacrum(session, mappings):
     )
     ref = reference("SCP_10", "transform", "scale", component=0)
     calibrated(session, mapping, ref, "radius*sin(angle/2)*0.67*volume_scale", incoming)
-
-
-def policies(session, mappings, definitions):
-    from skeleton_shortcut_policies import apply
-
-    for row in definitions["roots"]["AF_ROOT"]["shortcuts"]:
-        if row["id"] in mappings:
-            apply(session, row, mappings[row["id"]])
-
-
-def override(row):
-    return dict(
-        target=row["target_scp_id"],
-        parent_anchor=row["parent_anchor_mode"],
-        child_anchor=row["child_anchor_mode"],
-        follow_rotation=row["follow_rotation_mode"],
-        strategy=row["rotation_strategy"],
-    )

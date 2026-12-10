@@ -51,6 +51,8 @@ def command_values(value):
 
 def start_transform(controller, mode):
     controller.authoring.interaction.clearSnap()
+    if controller.graph_display.active:
+        return controller.graph_display.begin(mode)
     object_interaction.require_transform(controller)
     controller.viewport_view.drag_mode = mode
     if controller.authoring.active:
@@ -74,6 +76,8 @@ def drag_transform(controller, axis, amount):
 def transform_delta(controller, values):
     from .transform_delta import object_values
 
+    if controller.graph_display.gesture is not None:
+        return controller.graph_display.delta(values)
     if controller.authoring.active:
         from .authoring_actions import transform_delta as component_delta
 
@@ -85,6 +89,8 @@ def transform_delta(controller, values):
 
 
 def end_transform(controller, cancel=False):
+    if controller.graph_display.gesture is not None:
+        return controller.graph_display.end(cancel)
     if controller.session.history.before is not None:
         if not cancel:
             try:
@@ -100,7 +106,9 @@ def rebase_transform(controller, mode=""):
         return
     if mode:
         controller.authoring.interaction.clearSnap()
-    if controller.authoring.active:
+    if controller.graph_display.gesture is not None:
+        controller.graph_display.rebase(mode)
+    elif controller.authoring.active:
         from .authoring_actions import capture_transform
 
         controller.authoring.drag_mode = mode or controller.authoring.drag_mode

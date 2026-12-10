@@ -30,10 +30,9 @@ authored definitions; use `editing.inspect` for a moved Fiber's current resolved
 | `inspection.release` | `snapshot`. Releases the API-held capture, independently of an active export or viewport. |
 | `inspection.export` | Existing document-report arguments remain supported. With `snapshot`, accept `path`, `images=true`, optional `view`, `wait=false`. Produces an atomic `.afinspection.zip`; numerical-only exports need no Qt. |
 
-Categories: `CURVE`, `CONTROL` (`LATTICE` alias), `VERTEX` (`GEOMETRY` alias), `BASE`,
+Categories: `CURVE`, `CONTROL` (a hook's frame), `VERTEX` (`GEOMETRY` alias), `BASE`,
 `TISSUE_CONTROL`, `TISSUE_FIELD`. Tissue control context takes `part`/`side`; field context
-takes `field`. For deformer membership/weights provide `context.deformer`. Without a binding,
-ordinary components do not claim weight editability. Generated Parametric controls, driven
+takes `field`. Only tissue field points claim weight editability. Generated Parametric controls, driven
 positions, junction followers and membership points retain their ordinary restrictions.
 
 Pages contain 1вЂ“16,384 rows. Reuse the returned revision with `expected_revision` for editing
@@ -165,10 +164,9 @@ transaction. Parametric settings add `interpolation: "POLYLINE" | "BEZIER"` and
 knots. Retained BГ©zier modes/handle offsets preserve imported authored construction.
 `curve.parametric.configure` edits these settings through the same topology policies.
 
-Shortcut/driver `policy.scope` optionally identifies a controlled SCP for attachment
-policies. Empty selects inferred ownership; explicit scope does not change All/Selected
-grouping. `driver.configure(..., changes={"policy": {...}})` and `shortcut.configure`
-share validation, copying, persistence and gesture contexts. Read-only
+Shortcut attachment policies (`policy.scope`, backsolve and descendant overrides,
+`shortcut.configure` and the `policy` change of `driver.configure`) were removed in 0.5.2
+(milestone 3, stage D part 4); saved policies are ignored on load. Read-only
 `world_transform.volume_scale` is the signed cube root of the affine determinant,
 matching Blender's SCALE_AVG driver input even with shear/reflection.
 
@@ -218,7 +216,9 @@ returns a region ID. Use `tissue.constraint.update(target, constraint, changes)`
 `tissue.constraint.remove(target, constraint)` to edit/remove it. Regions are source-relative
 by default. `tissue.constraint.bind(target, constraint, parent, role?)` captures or explicitly
 recaptures target-relative goals against accepted inflated rest geometry; it returns a job
-ID. `tissue.constraint.unlink(target, constraint)` restores source-relative goals. Capture
+ID. `parent` is a guide layer id (role `GUIDE_LAYER`) or a tissue (`TISSUE_BASE` or
+`TISSUE_FINAL`); an SCP is refused since 0.5.2. When a guide rebuild remeshes the layer, the
+goals are recaptured from the rest surface on the new mesh. `tissue.constraint.unlink(target, constraint)` restores source-relative goals. Capture
 and target movement preserve shared sources. Normal offsets follow the captured target
 frame; changed rest topology requires explicit rebind/unlink. Contradictory exact goals
 fail evaluation and retain accepted geometry. Iteration-limit solves can publish usable
@@ -236,10 +236,11 @@ disclosure creates/selects/removes fields and assigns weights to selected materi
 Point colors distinguish zero, partial and full weight; generated vertex coordinates stay read-only.
 Generated tissue transforms remain unavailable. Generic object deletion preserves sources.
 
-Fiber creation binding rows accept an explicit `role`: `SCP_GEOMETRY`, `TISSUE_BASE`,
+Fiber creation binding rows accept an explicit `role`: `GUIDE_LAYER`, `TISSUE_BASE`,
 or `TISSUE_FINAL`. `construction.curve.binding.set(curve, point, target, scope?, role?)` uses the same
-provider policy. Omitted roles choose the provider's ordinary surface (SCP geometry or
-tissue final); an explicitly unavailable role is rejected. Captured material geometry
+provider policy. A guide layer is named by its id (`"root"` for the skeleton guide). Omitted
+roles choose the provider's ordinary surface (the layer, or tissue final); an explicitly
+unavailable role is rejected, and SCP surfaces are refused since 0.5.2. Captured material geometry
 is retained through deformation and untouched endpoints are not recaptured during edits.
 Desktop selectors show the role and availability. Automatic routing includes tissue final
 surfaces; existing obstacle/exclusion IDs accept tissues. A base-bound Fiber retains that
@@ -294,16 +295,15 @@ Attached-point operations added in 0.2.2:
 
 | Operation | Arguments | Result |
 | --- | --- | --- |
-| `construction.point.create` | optional `name`, `position`, `parent`, `owner`, TRS `values` | Point ID; omitted position uses the workspace cursor. |
+| `construction.point.create` | optional `name`, `position`, `parent`, `owner`, TRS `values`, `guided` and guide `layer` | Point ID; omitted position uses the workspace cursor. A guided Point starts on the layer. |
 | `construction.point.update` | `target`, local `position` | Ordinary Point edit; Anchors require explicit rebind. |
 | `anchor.create` | Guided Point `source`, optional `name` | Returns the new Anchor ID in `object_id`. The Point continues to define its guide position. |
 | `anchor.rebind` | Anchor `target` | Refreshes its capture on its defining PointвЂ™s layer. |
-| `construction.point.attach` | Point `source`, optional anatomical `parent` and `role` | Attaches the existing Point in place. Returns its ID and the capture job ID. |
-| `construction.point.rebind` | Attached Point `target`, anatomical `parent`, optional `role` and world `position` | Recaptures its anatomical frame. |
+| `construction.point.guide` | Free Point `target`, optional guide `layer` (the active layer by default) | Moves the Point to its nearest position on the layer and gives it a guide landmark. Points attached to SCP or tissue surfaces were removed in 0.5.2. |
 | `surface.create` | Curve or Fiber `curves`, surface settings | Creates a Membrane when defined exclusively by Fibers on one layer. |
 | `membrane.create` | `fibers`, optional `name` | Returns object and job IDs for a Membrane with the selected Fibers as rails. |
 
-For an ordinary Point or Curve attachment, `parent` or a per-control `target` identifies the anatomical provider. Supported roles are `SCP_GEOMETRY`, `TISSUE_BASE` and `TISSUE_FINAL`. Automatic capture selects an eligible SCP.
+For a Curve attachment, a per-control `target` identifies the provider: a guide layer (`GUIDE_LAYER`) or a tissue (`TISSUE_BASE`, `TISSUE_FINAL`). Automatic capture selects the nearest built guide layer. SCP surfaces are read-only for attachment since 0.5.2; routing, collisions, snapping and measurements still read them.
 Generic inspection, naming, deletion and Make Independent retain their existing meanings.
 Primitive `curve.point.*` operations are unrelated to construction-point lifecycle.
 See the [tissue walkthrough](tissues_022.md) and [executable example](../examples/tissues.json).
@@ -319,9 +319,6 @@ See the [tissue walkthrough](tissues_022.md) and [executable example](../example
 | `object.reparent` | `target`, optional `parent` | Preserves world placement and consumer placement. |
 | `object.delete` | `target` | Blocks referenced sources; preserves ordinary children. |
 | `object.delete.inspect` | `target` | Read-only shared validation and impact query; returns command/arguments and affected object IDs/names. Desktop asks for confirmation only when other objects are affected. Actual deletion revalidates current state. |
-| `primitive.from_curves` | ordered `curves`, `kind` BODY/LOFT, optional `parent`, `name`, `shape` | SCP ID with live curve references. |
-| `primitive.curve_mode` | `entity`, `curve`, `mode` SHAPE_ONLY/SHAPE_AND_TRANSFORM | Changes transform following without a visible jump. |
-| `primitive.make_independent` | `entity`, `curve` | New curve ID; remaps that consumer and its memberships. |
 | `consumer.sampling` | `entity`, `curve`, `samples` | Consumer-owned override; null inherits primitive density (32 for surfaces). Incoming attachments lock changes. |
 
 Primitive inspect retains resolved curve records for editing clients; project storage
@@ -345,7 +342,7 @@ serve continues scheduling between requests. Ending the process does not save.
 
 | Operation | Arguments | Result/meaning |
 | --- | --- | --- |
-| import | path, units; optional parent, y_up=false, name | entity_id and job_id; one SCP per file |
+| import | path to a graph SCP file (.afgraph); optional parent, name | entity_id and job_id; one graph SCP per file. The file records its units and up axis. Since 0.5.2 a mesh file is refused: prepare it with New SCP from mesh (the SCP graph editor). |
 | scp.empty | name; optional parent | New empty SCP ID |
 | scp.wrap_root | optional name="Assembly" | New empty root ID |
 | scp.rename | entity, name | Change display name |
@@ -354,7 +351,7 @@ serve continues scheduling between requests. Ending the process does not save.
 | scp.duplicate | entity; optional parent | Independent subtree copy ID |
 | scp.delete | entity | Remove only this SCP and preserve children; returns the new parent/group ID, or empty string |
 | scp.reparent | entity, parent | Preserve pose, change relation and capture |
-| scp.attachment | entity and any settings below | Change/capture attachment |
+| scp.attachment | entity and follow_rotation | Change/capture attachment |
 | scp.recapture | entity | Queue capture from the current pose |
 | scp.origin | entity | Move origin to captured anchor while preserving mesh position |
 | attachments.enable | enabled | Freeze/rebind all attachments |
@@ -386,8 +383,9 @@ serve continues scheduling between requests. Ending the process does not save.
 SCP descendants. `workspace.update` accepts an optional `index` (default active),
 `name`, `members`, `display_units` (m/cm/mm), `hidden_categories` and
 `unpickable_categories` in addition to existing camera/object/overlay settings.
-Categories are geometry/curves/points/handles/hooks/cages/anchors; anchors are visual
-markers. The whole-document workspace cannot restrict membership. New unknown
+Categories are geometry/curves/points/handles/hooks/anchors; anchors are visual
+markers. A saved view that names the `cages` category of 0.5.1 opens with that entry
+dropped. The whole-document workspace cannot restrict membership. New unknown
 references are rejected; references retained for undo after deletion are allowed.
 See [workflow inspection](workflow_inspection.md) for archive contents and CLI usage.
 Profiling operations use a session-owned runtime service, outside the document command
@@ -407,11 +405,9 @@ graph even outside the focused workspace. This intentionally replaces 0.1.2 subt
 
 Attachment settings:
 
-- parent_mode: SURFACE_NEAREST or OBJECT_ORIGIN.
-- child_mode: FACE_CENTER, VERTEX_NEAREST or OBJECT_ORIGIN.
-- strategy: AUTO, STABLE_SURFACE or DEFORMATION_FLOW.
-- follow_rotation: boolean.
-- face_lock and vertex_lock: canonical zero-based indices, or -1 to clear.
+- follow_rotation: boolean. A child follows its parent through a graph joint (`joint.pick`,
+  `joint.reset`) or, without one, its parent's origin. The anchor modes, strategy and face and
+  vertex locks left in 0.5.2 (milestone 3 stage D part 3); the root has no attachment.
 
 Workspace settings include name, members (SCP/control IDs), focused, hidden, unpickable,
 camera=[x,y,z,pitch,yaw,roll,distance], orthographic, handles, anchors and diagnostics.
@@ -495,76 +491,47 @@ for Python integrations are `session.issues.listening.register(Provider(...))`,
 
 ## Primitive and shared-control operations
 
-IDs returned as strings can be used as `$loft` or `$hook`; nested result references
-also accept array indices, e.g. `$definition.primitive.curves.0.id` after an inspect.
-See [examples/primitives.json](../examples/primitives.json) for a complete batch
-creating a connected loft, Hook-driven cage, thickness, curved capsule and import.
+Since 0.5.2 an SCP is a graph SCP or a grouping SCP without geometry. Imported meshes, BODY,
+LOFT and SEGMENT_CHAIN SCPs and their curve and piece commands are gone; edit a
+graph SCP's shape with `graph.controls.set` and the graph editor commands. IDs returned as
+strings can be used as `$point` or `$hook`; nested result references also accept array
+indices. See [examples/graph_scps.json](../examples/graph_scps.json) for a batch that imports
+two graph SCPs, hooks a construction point and saves.
 
 | Operation | Arguments | Result/meaning |
 | --- | --- | --- |
-| primitive.create | kind=LOFT/BODY; optional parent, name, shape=BOX/CYLINDER/CAPSULE, definition | New SCP ID; initial geometry is pending until evaluated |
-| primitive.update | entity; samples, strips, start, span, caps | Construction settings; strips/range/caps are loft-only |
-| primitive.inspect | entity | Definition, ordered bindings, accepted result/provenance and topology dependents |
-| curve.add | entity; optional source curve ID | Add a curve, or independent copy; BODY also gains a piece |
-| curve.remove | entity, curve | Remove owned curve/piece; first remove bindings targeting it |
-| curve.order | entity, curves=[all owned IDs] | Set complete curve order |
-| curve.split | entity, curve, segment, parameter | Split a zero-based BГ©zier segment at 0 < parameter < 1; returns the new point ID |
-| curve.update | entity, curve; name, closed, matrix, start, span, resolution | Curve coordinates, evaluation and optional loft sampling override |
-| point.insert | entity, curve, index, point={...} | Insert a BГ©zier control point |
-| point.update | entity, curve, point; position, left, right, left_mode, right_mode, radius, tilt | Geometric edit; handles follow Blender modes |
-| point.remove | entity, curve, point | Keep at least two points |
-| body.update | entity, piece; shape, width, depth, fit, length, position, sides | Body piece settings |
-| thickness.update | entity; optional remove=true, or Simple Solidify settings below | Separate editable thickness after geometry deformers |
-| control.create | optional kind=HOOK/LATTICE, entity, name, values | New shared control ID; follows entity or document; lattice fits entity unless values supplied |
+| primitive.inspect | entity | Definition, accepted result/provenance and topology dependents |
+| control.create | optional entity, name, values | New hook with no bindings; follows entity or document |
 | control.transform | control, values=[x,y,z,rx,ry,rz,sx,sy,sz] | Ordinary parent-local TRS, or world TRS without a parent |
 | control.follow | control; optional entity="" | Follow any eligible ordinary transform source, preserving world placement; images cannot be parents |
-| control.update | control; name, interpolation, outside, weights | Shared settings |
+| control.update | control; name | Rename the hook |
 | control.affected | control | Affected SCP IDs, including indirect consumers |
-| control.delete | control | Remove this control and its bindings; return deleted/affected IDs |
-| lattice.point | control, index, position=[x,y,z] | Cage-local authored coordinates |
-| lattice.resize | control, resolution=[u,v,w] | Native linear transfer, restored interpolation and cleared cage weights |
-| deformer.add | control, target; optional indices, settings below | New binding ID; Hook binding initially preserves selected coordinates |
-| deformer.update | binding; enabled, strength, indices, weights, invert and Hook settings | Update per-target influence; identity/target/control changes use explicit operations |
-| deformer.members | binding | Current resolved member indices |
-| deformer.order | target, bindings=[all IDs for that target] | Reorder only this target stage |
-| deformer.remove | binding | Remove influence, preserve other consumers and authored primitive |
-| hook.reset | binding | Reset binding transform using current target/control frames |
-| hook.recenter | binding, center=[x,y,z] | Set target-local falloff center |
+| control.delete | control | Remove the hook and its bindings; return deleted/affected IDs |
+| hook.create | elements=[{kind, target, part}]; optional name | New standalone hook at the elements' centroid, each bound with weight 1. `kind` is CURVE (part `<point id>:point\|left\|right` of a free Curve), POINT (a free Point, no part) or GRAPH (part a graph SCP control key, such as `k4`) |
+| hook.link / hook.unlink | control, elements=[...] | Bind more elements at the hook's current frame, or drop bindings |
+| hook.weight | control, element={kind, target, part}, value | One binding's weight |
+| hook.update | control; name, strength, enabled | Hook settings; disabling restores the authored shape |
+| hook.rebind | control | Capture the hook's current frame for every binding, so it no longer moves them |
+| hook.follow | control; optional entity="", part="" | Follow an object, the graph control `part` of graph SCP `entity`, or nothing, keeping the hook's world placement; following a control the hook moves (its own bone, or through a joint) is refused |
 
-In 0.2.0 `control.attach` is retired and rejected as an unknown operation. Hook and
-lattice controls never have anatomical bindings. They appear in Construction;
-workspace inclusion follows their anatomical associations and deformer consumers,
-while explicit workspace membership accepts anatomy only. Ordinary following does
+In 0.2.0 `control.attach` is retired and rejected as an unknown operation. Hooks never
+have anatomical bindings. They appear in Construction; workspace inclusion follows their
+anatomical associations and the objects they move, while explicit workspace membership
+accepts anatomy only. Ordinary following does
 not lock topology. Deleting a transform parent preserves its children's world frames.
-
-`target` is `{owner, stage, component}`. Default stage GEOMETRY uses an SCP's generated
-vertices. CURVE requires its owned curve ID; BASE requires a BODY piece ID; LATTICE
-uses a cage control as owner and supports Hooks. GEOMETRY/LATTICE omit component.
-Curve membership uses Blender's left-handle/point/right-handle triple indices.
-Commands convert them to stable authored point identities; insertion preserves existing
-membership and weights. Mesh/base/cage indices refer to the target's native point order.
-Omitted indices bind all points; an explicitly empty list binds none.
 
 Curve definitions contain points, name, closed, matrix, resolution and optional
 start/span. Points contain position/left/right triples, AUTO/ALIGNED/FREE/VECTOR handle
 modes, nonnegative radius and tilt in radians. IDs can be supplied explicitly but must
-be unique across the document; omitted IDs are generated. Body definitions list pieces
-referencing owned curve IDs. A BODY needs at least three longitudinal samples.
+be unique across the document; omitted IDs are generated.
 All coordinate matrices are row-major affine 4x4 arrays in metres; transform commands
-use Euler degrees. Loft sampling ranges are normalized, and body position/length use metres.
+use Euler degrees.
 
-Hook settings: strength, radius, falloff (NONE, CURVE, SMOOTH, SPHERE, ROOT, SHARP,
-LINEAR, CONSTANT, INVERSE_SQUARE), uniform, center, weights, invert, custom (flat XY
-pairs), custom_handles (AUTO/VECTOR/AUTO_CLAMPED per pair), custom_extrapolate.
-Custom X coordinates must increase. Influence weights must match the target point count.
-Lattice controls use per-axis LINEAR/CARDINAL/CATMULL_ROM/BSPLINE interpolation, Outside,
-and optional cage weights; bindings separately own strength and target influence weights.
-Resolution is clamped by Blender-compatible limits: 1вЂ“64 per axis, at most 32,000 points.
-
-Simple Solidify settings: enabled, thickness, offset [-1,1], rim, rim_only, even,
-high_quality_normals, flip, clamp [0,2], angle_clamp, weights, invert and minimum [0,1].
-Weights refer to the unthickened mesh. Enabling/disabling/removing thickness or changing
-its topology settings obeys attachment locks. Complex mode and Apply/Bake are unavailable.
+Removed in 0.5.2: SCP deformers and their commands (`deformer.*`, `hook.reset`,
+`hook.recenter`), lattice controls (`lattice.point`, `lattice.resize`, `control.create`
+with `kind=LATTICE`), Shrinkwrap (`shrinkwrap.*`), Simple Subdivision and Displace
+(`modifier.*`) and SCP thickness (`thickness.update`). They are unknown operations. A
+project saved with any of them is refused on open with a message naming the object.
 
 `inspect` reports shared controls and accepted results. Result `inputs` records owner,
 output port, authored revision and accepted revision; `pending` names upstream Manual
@@ -705,7 +672,7 @@ and its limits are in [release validation](development_status.md#construction-ob
 
 `fiber.create(curve, name="Fiber")` creates an independent Fiber from a geodesic Curve on its selected guide layer. A current accepted Curve returns the new Fiber ID immediately. A pending Curve returns object and job IDs. Each generated path sample retains its own triangle and material frame. Guide publications move those samples, while authored shape edits and guide rebuilds recalculate the geodesic and renew the capture. Edit `clearance` with `curve.point.update` to republish the cosmetic offset. [Capture, branching and persistence](tasks/fiber-guide-attachments.md)
 
-`construction.curve.attach(curve, bindings?)` attaches an ordinary BГ©zier, polyline or routed Curve in place. With no explicit bindings, both open endpoints or the first closed control select eligible SCP surfaces. Each binding can specify a control point, target and surface role. The command returns a capture job ID. Existing BODY, Hook and surface consumers continue to reference the same Curve and authored control IDs.
+`construction.curve.attach(curve, bindings?)` attaches an ordinary BГ©zier, polyline or routed Curve in place. With no explicit bindings, both open endpoints or the first closed control bind to the nearest built guide layer. Each binding can specify a control point, target and surface role. A point bound to a layer also stores a guide landmark; when a rebuild remeshes the layer, the curve is recaptured with its bound points at their landmarks, keeping each binding's offset. The command returns a capture job ID. Existing Hook and surface consumers continue to reference the same Curve and authored control IDs.
 
 Use `construction.curve.binding.set`, `construction.curve.binding.remove`, `construction.curve.binding.offset` and `construction.curve.binding.scope` to edit an anatomical capture. Scope can be `CURRENT_PARENT` or `ANY_PARENT`. Both open endpoints or at least one closed control must retain a binding. `construction.curve.rebind` explicitly renews the captures. Ordinarily, motion of the provider resolves the retained binding.
 
@@ -765,15 +732,14 @@ The same command still accepts `entity` and `curve` for primitive/surface consum
 - `surface.order(target, curves)` reorders every source exactly once, retaining its
   correspondence. `surface.realign(target)` asynchronously rebuilds closed direction/start
   and fitted density in one undo action. Ordinary deformation never realigns silently.
-- `consumer.make_independent(entity, curve)` works for surfaces and primitives. It copies
+- `consumer.make_independent(entity, curve)` works for surfaces. It copies
   authored points/resources, remaps correspondence identities, and preserves accepted output.
 - Generic object transforms, parenting, update modes, inspection, evaluation and deletion
   apply. Referenced source deletion is blocked; deleting the surface preserves all sources.
 
 These commands share the desktop Construction menu and inspector policies. Accepted meshes
 remain visible on pending/failed calculation; Issues expose failure and explicit recalculation.
-Primitive loft boundaries share the highest effective requested count; each body piece uses
-its source reference's count. Defaults remain inherited until explicitly overridden.
+Defaults remain inherited until explicitly overridden.
 
 `surface.sources(target, curves)`, `surface.source.add(target, curve, index?)` and
 `surface.source.remove(target, curve)` manage live sources while preserving existing settings
@@ -984,40 +950,9 @@ Camera persistence does not invalidate these geometry diagnostics. Authored/acce
 changes invalidate their conservative input signatures. API callers supply visible occluders
 for visible-only painting; the desktop captures them from the displayed scene automatically.
 
-## Editable Shrinkwrap and Segment Chain
-
-`primitive.create(kind="SEGMENT_CHAIN", name?, parent?)` creates a parameter-driven
-SCP without a hidden curve or imported source. `chain.segment(entity, index, length?,
-radius?, bend?, samples?, sides?)` edits one segment; `chain.resize(entity, count)`
-sets 1вЂ“32 segments. `chain.configure(entity, spread?, bend_mode?, profile?, unite?)`
-edits shared settings. Angles use radians in the API and degrees in the inspector.
-`ADJACENT` uses each bend plus its predecessor; `CUMULATIVE` sums preceding bends.
-Zero length disables a segment; radius zero is permitted only for a disabled segment.
-The AUTO radius profile is flattened position/scale pairs, spanning 0вЂ“1.
-
-`shrinkwrap.add(target, surface, offset=0, mode="ON_SURFACE")` returns a binding ID.
-`target` uses the common owner/stage/component reference; `surface` is an SCP ID or
-an explicit `{target, role}` surface reference, including available tissue roles.
-`shrinkwrap.update(binding, surface?, offset?, mode?)` retains common lifecycle,
-ordering, enabled/strength/weight settings and deletion protection. Nearest-surface
-modes are `ON_SURFACE`, `INSIDE`, `OUTSIDE`, `OUTSIDE_SURFACE`. Offsets are in target-local
-units, matching the qualified Blender behavior. Project/nearest-vertex/target-normal
-projection are not implemented by this adapter; it never substitutes them silently.
-
-`modifier.add(entity, kind="SUBDIVISION", levels=1)` adds linear subdivision (0вЂ“5).
-`modifier.add(entity, kind="DISPLACE", offset=[x,y,z])` adds local vector displacement.
-Use `modifier.update(binding, levels? / offset?)`, normal deformer ordering/removal,
-and `body.update(..., subdivision=...)` for pre-bend base refinement.
-Quad Simple subdivision matches the Blender fixtures; higher-level nonplanar n-gon
-Simple evaluation is not claimed equivalent. All stages remain editable, never baked.
-
-Changing union connectivity retains material attachment provenance. A location covered
-by a new union fails explicitly instead of rebinding. Indexed/weighted geometry
-membership on Segment Chain is unavailable; use whole-target deformation or a lattice
-with stable cage-point memberships. `evaluate` splits attachment work across intervening
+`evaluate` splits attachment work across intervening
 geometry dependencies so complete assemblies do not wait on their own batched poses.
 The returned ID identifies the final submitted pose batch; use `wait` to await all work.
-See `examples/segment_chain.json` for a portable shared-API workflow.
 
 
 ### Retained material correspondence for authored open lofts
@@ -1043,9 +978,9 @@ Adding a branch to an already mapped ordinary loft still requires explicit Reali
 configure the complete assembly's correspondence after establishing its junctions.
 ## Shortcut inspection (0.3.1)
 
-Read-only `shortcut.effects`, `shortcut.formulas`, `shortcut.attachment_policy` and
-`shortcut.progress` expose influence, captured numerical evidence, effective policy and
-downstream readiness without edits. See [operation signatures and walkthrough](shortcuts_031.md).
+Read-only `shortcut.effects`, `shortcut.formulas` and `shortcut.progress` expose influence,
+captured numerical evidence and downstream readiness without edits
+(`shortcut.attachment_policy` was removed in 0.5.2). See [operation signatures and walkthrough](shortcuts_031.md).
 
 ## Audited authoring workflows (0.3.6): Fiber deformation supports
 
@@ -1088,18 +1023,13 @@ ROUTED `curve.engine_settings(curve, **settings)` includes nonnegative `length_w
 trial steps between checkpoints; `accepted_steps` still caps accepted solver updates.
 Neither disables collision validation. Inspection records every trial independently.
 
-`scp.split(entity, points=[interior point IDs])` splits a single whole-guide body into
-sibling SCP segments and shared endpoint Hook controls. The first SCP identity and its
-children remain. Supported guides are open BГ©zier/polyline, unshared, without curve-stage
-deformers; the SCP needs an anatomical parent. Unsupported constructions reject before
-editing. The operation returns created entity/control IDs and is one undo action.
-
-`scp.mesh.replace.assess(target, path, units=None, y_up=None)` prepares a native candidate
-without editing the document. Inspect `scp.mesh.replace.status()` for token/state/changes;
-`scp.mesh.replace.apply(token, approved=[change keys])` requires every listed approval.
-`scp.mesh.replace.cancel()` releases the candidate. Original import units/axis conventions
-are defaults. Reliable material references remain; incompatible indexed data and required
-recaptures are explicit. Missing approval or a stale assessment leaves the document intact.
+`scp.mesh.replace.assess(target, path)` takes a new graph SCP file (.afgraph) for a graph SCP
+and prepares a native candidate without editing the document. Inspect
+`scp.mesh.replace.status()` for token/state/changes; `scp.mesh.replace.apply(token,
+approved=[change keys])` requires every listed approval. `scp.mesh.replace.cancel()` releases
+the candidate. The file records its units and axis. Reliable material references remain;
+incompatible indexed data and required recaptures are explicit. Missing approval or a stale
+assessment leaves the document intact.
 Changing the mirror plane expires the old review. A new assessment reads the current
 plane and its geometry inputs. A downstream skeletal guide can finish rebuilding while
 that assessment remains ready.
@@ -1266,7 +1196,7 @@ desktop and Qt-free callers. Names never substitute for object or material ident
 | `catalogue.type.create` / `.update` / `.remove` | Create: `name`, optional `category`, `aliases`, `description`; update: `type_id`, `changes`; remove: `type_id`. |
 | `catalogue.assign` / `.assign_many` | `target` or `targets`, `type_id`, optional `side`, `label` (single only), `variant`. Empty type removes assignment. |
 | `catalogue.collection.set` / `.remove` | `name`, `members` (anatomy/region IDs), optional `collection`; remove with `id`. |
-| `catalogue.region.set` / `.inspect` / `.remove` | Set: `target`, `name`, `triangles`, optional `role`, `variant`, existing `region` to redefine. Inspect: `region`; remove: `id`. Retains source/domain proof, no nearest remapping. |
+| `catalogue.region.set` / `.inspect` / `.remove` | Set: `target`, `name`, `triangles`, optional `role` (`SCP_GEOMETRY` by default, `GUIDE_LAYER` with a layer id, or a tissue role), `variant`, existing `region` to redefine. A graph edit that changes an SCP's topology lists its regions for approval; inspection reports any region whose surface topology changed. Inspect: `region`; remove: `id`. Retains source/domain proof, no nearest remapping. |
 | `catalogue.inspect` | Project types, assignments, collections and retained region definitions. Use region.inspect for current availability. |
 | `review.set` | `subject`, `dimension`; optional `variant`, `stage`, `region`, `decision`, `reviewer`, `comment`, `evidence=[id]`. Appends history. A nonpending decision requires reviewer. |
 | `review.inspect` | Optional `subject`, `variant`; decisions and independent `CURRENT`, `OUTDATED` or `UNAVAILABLE` freshness. |

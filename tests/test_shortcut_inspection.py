@@ -61,17 +61,6 @@ def test_cycle_explanation_separates_participant_and_blocked(session):
     assert session.command("shortcut.progress", shortcut=ka)["state"] == "failed"
 
 
-def test_attachment_inspection_does_not_capture_or_rebind(session, assembly):
-    _, child = assembly
-    ref = reference(child, ("transform", "scale"), 0)
-    key = session.command("shortcut.expose", reference=ref)
-    before = session.document
-    row = session.command("shortcut.attachment_policy", shortcut=key)
-    assert row["scope"] == child and not row["captured"]
-    assert row["rows"][0]["binding_available"]
-    assert session.document is before
-
-
 def test_effects_validate_pages_and_deleted_identity(session):
     target = curve(session)
     key = session.command("shortcut.expose", reference=reference(target))

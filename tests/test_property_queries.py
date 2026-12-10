@@ -71,17 +71,6 @@ def test_qml_metadata_binding_updates_without_document_revision(controller, qml_
     assert root.property("writable")
 
 
-def test_hook_membership_change_unlocks_cached_resolution(controller):
-    from tests.test_parametric_deformation import body_and_hook
-
-    session, panel = controller.session, controller.shortcut_panel
-    target, _, _, binding = body_and_hook(session, restricted=True)
-    ref = reference(target)
-    assert not panel.propertyState(ref, 0)["writable"]
-    session.command("deformer.remove", binding=binding)
-    assert panel.propertyState(ref, 0)["writable"]
-
-
 def test_lazy_metadata_read_defers_qml_notifications(controller):
     from PySide6.QtCore import QCoreApplication
 

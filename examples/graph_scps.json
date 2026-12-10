@@ -1,0 +1,14 @@
+[
+  {"id":"root","operation":"scp.empty","arguments":{"name":"Graph workshop"}},
+  {"id":"bone","operation":"import","arguments":{"path":"examples/graphs/box.afgraph","parent":"$root","name":"Graph bone"}},
+  {"operation":"wait"},
+  {"id":"child","operation":"import","arguments":{"path":"examples/graphs/small_box.afgraph","parent":"$bone.entity_id","name":"Child bone"}},
+  {"operation":"wait"},
+  {"operation":"scp.transform","arguments":{"entity":"$child.entity_id","values":[0,0,0.6,0,0,0,1,1,1]}},
+  {"id":"point","operation":"construction.point.create","arguments":{"name":"Hooked point","position":[0.8,0,0]}},
+  {"id":"hook","operation":"hook.create","arguments":{"elements":[{"kind":"POINT","target":"$point"}],"name":"Point Hook"}},
+  {"operation":"control.transform","arguments":{"control":"$hook","values":[0.8,0,0.1,0,0,0,1,1,1]}},
+  {"operation":"wait"},
+  {"operation":"save","arguments":{"path":"graph-scps.anthroforge","blocked_policy":"wait"}},
+  {"operation":"inspect"}
+]

@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 from anthroforge.core.curve_consumption import uses, with_uses
 from anthroforge.core.curve_uses import CurveUse
 from anthroforge.core.document import Document
-from anthroforge.core.entities import SCP
 from anthroforge.core.surfaces import Surface
 from anthroforge.native.construction import matrix
 
@@ -17,17 +16,14 @@ if TYPE_CHECKING:
 
 
 def rebind(session: "Session", after: Document, target: str) -> Document:
-    entities = tuple(rebind_consumer(session, after, item, target) for item in after.entities)
     objects = tuple(
         rebind_consumer(session, after, item, target) if isinstance(item, Surface) else item
         for item in after.objects
     )
-    return replace(after, entities=entities, objects=objects)
+    return replace(after, objects=objects)
 
 
-def rebind_consumer[T: SCP | Surface](
-    session: "Session", after: Document, item: T, target: str
-) -> T:
+def rebind_consumer(session: "Session", after: Document, item: Surface, target: str) -> Surface:
     previous = uses(item)
     if not previous:
         return item
@@ -38,14 +34,14 @@ def rebind_consumer[T: SCP | Surface](
     return curve_consumers.revised(item, with_uses(item, sources))
 
 
-def affected(document: Document, item: SCP | Surface, use: CurveUse, target: str) -> bool:
+def affected(document: Document, item: Surface, use: CurveUse, target: str) -> bool:
     return target in (
         *curve_consumers.ancestors(document, use.curve),
         *curve_consumers.ancestors(document, item.id),
     )
 
 
-def rebind_use(session: "Session", after: Document, item: SCP | Surface, use: CurveUse) -> CurveUse:
+def rebind_use(session: "Session", after: Document, item: Surface, use: CurveUse) -> CurveUse:
     source = curve_sources.source(after, use.curve)
     common = curve_consumers.common_frame(after, item, source.parent)
     frame = curve_sources.world(session.engine, after, common)

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from .construction import Curve
 from .entities import Attachment
 from .fiber_support_policy import FiberSupportPolicy
+from .guide_landmarks import GuideLandmark
 from .surface_references import CapturedSurface, SurfaceReference
 
 
@@ -26,6 +27,8 @@ class FiberBinding:
     role: str = "SCP_GEOMETRY"
     material_asset: str = ""
     instance: str = ""
+    guide: GuideLandmark | None = None
+    """On a guide layer, the captured position as a landmark that survives remeshing (A9)."""
 
     def __post_init__(self) -> None:
         SurfaceReference(self.target, self.role)

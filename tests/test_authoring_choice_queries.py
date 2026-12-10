@@ -91,14 +91,14 @@ def test_skin_effective_values_match_ui_without_creating_override(session, assem
     assert session.document is before
 
 
-def test_surface_role_choices_match_desktop_and_include_mirrors(session):
+def test_surface_role_choices_match_desktop_and_list_guide_layers_not_scps(session):
     from tests.test_mesh_replacement import mirrored_scene
 
     mirrored_scene(session)
     expected = surface_choices.rows(SimpleNamespace(session=session))
     result = session.command("surface.options")["items"]
     assert {r["key"] for r in result} == {r["key"] for r in expected}
-    assert any(r["id"].startswith("mirror/") for r in result)
+    assert {r["role"] for r in result} == {"GUIDE_LAYER"}  # Mirrored SCPs are not listed.
 
 
 def test_refit_eligibility_uses_existing_policy_without_new_jobs(session):

@@ -35,8 +35,8 @@ def fiber(controller, bone, y):
 
 
 def scene(controller):
-    path = str(Path("examples/primitives/cube.obj").resolve())
-    bone = controller.run("import", dict(path=path, units=1.0))["entity_id"]
+    path = str(Path("examples/graphs/box.afgraph").resolve())
+    bone = controller.run("import", dict(path=path))["entity_id"]
     settle(controller)
     sources = [fiber(controller, bone, y) for y in (-0.2, 0.2)]
     controller.construction_view.createConstruction(

@@ -29,7 +29,7 @@ def settle(controller):
 
 def setup(controller, window):
     controller.run(
-        "import", dict(path=str(Path("examples/primitives/cube.obj").resolve()), units=1.0)
+        "import", dict(path=str(Path("examples/graphs/box.afgraph").resolve()))
     )
     settle(controller)
     controller.run("workspace.update", dict(cursor=[0, 0, 0.7]))

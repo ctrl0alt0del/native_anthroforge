@@ -135,7 +135,7 @@ def calibration(controller, target):
 
 
 def depth_occlusion(controller, renderer, app, target):
-    result = controller.run("import", dict(path="examples/primitives/cube.obj", units=0.5))
+    result = controller.run("import", dict(path="examples/graphs/small_box.afgraph"))
     controller.session.wait(5)
     controller.refresh()
     for depth in ("FRONT", "BACK", "NORMAL"):

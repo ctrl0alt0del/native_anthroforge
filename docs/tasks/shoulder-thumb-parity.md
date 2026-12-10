@@ -75,7 +75,8 @@ are superseded by this observed shortcut-session behavior.
 - Run tools/shortcut_attachment_probe.py PLAN OUTPUT CASE for app snapshots; Blender
   background tools/shortcut_attachment_blender_probe.py accepts ADDON SOURCE OUTPUT CASE.
   Optional --disable-backsolve changes only the disposable Blender process.
-- tools/shortcut_attachment_counterfactual.py OUTPUT replays frozen inputs through the
+- tools/shortcut_attachment_counterfactual.py (removed in 0.5.2 with SCP surface attachment)
+  OUTPUT replayed frozen inputs through the
   native propagation kernel. Shortcut backsolve is deliberately inspected separately
   through captured actual wave operations; plain propagation cannot explain it alone.
 - Ruff/format and 15-line AST checks pass. Real baseline/edited captures completed in

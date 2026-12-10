@@ -15,8 +15,8 @@ OUTPUT = Path("build/skin-040/ui")
 
 
 def setup(controller):
-    path = str(Path("examples/primitives/cube.obj").resolve())
-    bone = controller.run("import", dict(path=path, units=1.0))["entity_id"]
+    path = str(Path("examples/graphs/box.afgraph").resolve())
+    bone = controller.run("import", dict(path=path))["entity_id"]
     settle(controller)
     fiber(controller, bone, 0.2)
     controller.selection_view.select(bone)

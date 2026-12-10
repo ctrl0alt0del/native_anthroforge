@@ -12,7 +12,7 @@ ApplicationWindow {
     readonly property var editorState: service.state
     readonly property bool idle: !editorState.busy
     property var afterLeave: null
-    title: "SCP graph editor" + (editorState.fileName ? " — " + editorState.fileName : editorState.active ? " — Unsaved bone" : "") + (editorState.dirty ? " *" : "")
+    title: "SCP graph editor" + (editorState.editing ? " — " + editorState.editing + " (document)" : editorState.fileName ? " — " + editorState.fileName : editorState.active ? " — Unsaved bone" : "") + (editorState.dirty ? " *" : "")
     width: 1280; height: 820; minimumWidth: 960; minimumHeight: 620
     visible: service.opened
     // An independent top-level window: it neither stays above the main window nor inherits its
@@ -49,6 +49,8 @@ ApplicationWindow {
     Action { id: saveAction; text: "Save"; enabled: editor.idle && editorState.active; onTriggered: editor.save(null) }
     Action { id: saveAsAction; text: "Save as…"; enabled: editor.idle && editorState.active; onTriggered: { editor.afterLeave = null; saveDialog.open(); } }
     Action { id: addAction; text: "Add to document"; enabled: editor.idle && !!editorState.canAdd; onTriggered: editor.service.addToDocument() }
+    Action { id: applyAction; text: "Apply to " + (editorState.editing || "document"); enabled: editor.idle && !!editorState.canApply && !viewport.dragging; onTriggered: editor.service.applyToDocument() }
+    Connections { target: editor.service; function onNewRequested() { newAction.trigger(); } }
     Action { id: undoAction; text: "Undo"; enabled: editor.idle && !!editorState.canUndo && !viewport.dragging; onTriggered: editor.service.undo() }
     Action { id: redoAction; text: "Redo"; enabled: editor.idle && !!editorState.canRedo && !viewport.dragging; onTriggered: editor.service.redo() }
 
@@ -67,6 +69,7 @@ ApplicationWindow {
                     UiMenuItem { action: saveAsAction; shortcutHint: "Ctrl+Shift+S" }
                     MenuSeparator {}
                     UiMenuItem { action: addAction }
+                    UiMenuItem { action: applyAction; visible: !!editorState.editing }
                     MenuSeparator {}
                     UiMenuItem { text: "Close window"; onTriggered: editor.close() }
                 }
@@ -85,6 +88,7 @@ ApplicationWindow {
             Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 20; color: Theme.divider }
             GraphEditorStages { stages: editorState.stages || ({}); stage: editorState.stage || "Preparation"; enabled: editor.idle && !viewport.dragging; onChosen: name => editor.service.setStage(name) }
             Item { Layout.fillWidth: true }
+            UiButton { objectName: "applyBone"; text: applyAction.text; visible: !!editorState.editing; enabled: applyAction.enabled; hint: "Write this bone back to the document as one undoable change"; onClicked: applyAction.trigger() }
             UiButton { glyph: "undo"; text: "Undo"; display: AbstractButton.IconOnly; hint: "Undo (Ctrl+Z)"; flatStyle: true; enabled: undoAction.enabled; onClicked: undoAction.trigger() }
             UiButton { glyph: "redo"; text: "Redo"; display: AbstractButton.IconOnly; hint: "Redo (Ctrl+Shift+Z)"; flatStyle: true; enabled: redoAction.enabled; onClicked: redoAction.trigger() }
         }
@@ -167,6 +171,7 @@ ApplicationWindow {
         return parts.join(" · ");
     }
 
+    ReplacementReview { id: graphReview; objectName: "graphReplacementReview"; service: App.graphReplacement }
     FileDialog { id: meshDialog; title: "New graph SCP from mesh"; nameFilters: ["Mesh files (*.obj *.stl *.ply)"]; onAccepted: { importOptions.file = selectedFile.toString(); importUnits.currentIndex = 0; importOptions.open(); } }
     FileDialog { id: openDialog; title: "Open graph SCP"; nameFilters: ["Graph SCP (*.afgraph)"]; onAccepted: editor.service.openFile(selectedFile.toString()) }
     FileDialog {

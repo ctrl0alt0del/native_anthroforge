@@ -5,11 +5,12 @@ from typing import Any
 
 from anthroforge.core import guide_support
 from anthroforge.core.construction import Curve
+from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.points import Anchor, Point
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
 
-from . import guide_layers, object_revisions
+from . import guide_bindings, guide_layers, object_revisions
 
 
 def sources(doc: Any, target: str) -> tuple[Any, ...]:
@@ -51,7 +52,7 @@ def removal(session: Any, layer: str) -> dict[str, Any]:
     if not guide_layers.current(doc, session.resources, layer) or parent.stage.data != stage.data:
         raise ValueError("Wait for the empty layer to match its predecessor.")
     affected = [o.id for o in doc.objects if getattr(o, "support_layer", "") == layer or
-                any(h.layer == layer for h in guide_support.witnesses(o))]
+                guide_support.on_layer(o, layer)]
     return dict(layer=layer, predecessor=parent.id, constructions=affected)
 
 
@@ -71,6 +72,9 @@ def delete(session: Any, layer: str, rebind: bool = False, active: str = "") -> 
 
 def rebound(item: Any, review: Any, guide: Any) -> Any:
     layer = guide.layer(review["predecessor"])
+    if isinstance(item, AttachedCurve):
+        moved = guide_bindings.moved(item, review["layer"], layer.id)
+        return object_revisions.authored(item, moved)
     hits = [replace(h, layer=layer.id) for h in guide_support.witnesses(item)]
     if not hits and hasattr(item, "support_layer"):
         return object_revisions.authored(item, replace(item, support_layer=layer.id))

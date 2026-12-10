@@ -26,8 +26,7 @@ def settle(controller):
 def fixture(controller):
     session = controller.session
     root = session.command(
-        "import", path=str(Path("examples/primitives/cube.obj").resolve()), units=1
-    )["entity_id"]
+        "import", path=str(Path("examples/graphs/box.afgraph").resolve())    )["entity_id"]
     settle(controller)
     entity = session.command(
         "primitive.create", kind="BODY", parent=root, name="Editable curve body"

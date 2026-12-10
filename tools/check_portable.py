@@ -40,8 +40,8 @@ from workflow_portable import workflow
 CHECKS = (
     "import",
     "attachments",
-    "primitives",
-    "deformers",
+    "graph SCPs",
+    "hooks",
     "deletion",
     "curve subdivision",
     "save",
@@ -175,7 +175,7 @@ def run(executable, cwd, background=False):
 
 def qualification_steps():
     return (
-        primitives,
+        graph_scps,
         deletion,
         curve_edits,
         profiling,
@@ -237,16 +237,15 @@ def deletion_requests():
     ]
 
 
-def primitives(executable, cwd, invoke=invoke):
-    invoke(executable, cwd, "--cli", "run", "examples/primitives.json")
-    state = json.loads(invoke(executable, cwd, "--cli", "inspect", "primitives.anthroforge"))
-    assert state["entity_count"] == 4 and len(state["controls"]) == 2
+def graph_scps(executable, cwd, invoke=invoke):
+    invoke(executable, cwd, "--cli", "run", "examples/graph_scps.json")
+    state = json.loads(invoke(executable, cwd, "--cli", "inspect", "graph-scps.anthroforge"))
+    assert state["entity_count"] == 3 and len(state["controls"]) == 1
     assert all(e["result"]["status"] == "ready" for e in state["entities"])
     assert all(e["result"]["asset"] for e in state["entities"] if e["primitive"])
-    kinds = {e["primitive"]["kind"] for e in state["entities"] if e["primitive"]}
-    assert kinds == {"LOFT", "BODY", "IMPORTED"}
-    arguments = ("--project", "primitives.anthroforge", "--smoke-test", "--screenshot")
-    smoke = invoke(executable, cwd, *arguments, str(cwd / "primitives.png"))
+    assert {e["primitive"]["kind"] for e in state["entities"] if e["primitive"]} == {"GRAPH"}
+    arguments = ("--project", "graph-scps.anthroforge", "--smoke-test", "--screenshot")
+    smoke = invoke(executable, cwd, *arguments, str(cwd / "graph-scps.png"))
     assert json.loads(smoke)["desktop_smoke"]
 
 
@@ -255,22 +254,15 @@ def curve_edits(executable, cwd, invoke=invoke):
     batch.write_text(json.dumps(curve_requests()), encoding="utf-8")
     invoke(executable, cwd, "--cli", "run", batch.name)
     state = json.loads(invoke(executable, cwd, "--cli", "inspect", "curve-edits.anthroforge"))
-    curve = state["entities"][0]["primitive"]["curves"][0]["curve"]
-    points = next(o["state"]["points"] for o in state["objects"] if o["state"]["id"] == curve)
+    points = next(o["state"]["points"] for o in state["objects"] if o["kind"] == "curve")
     assert len(points) == 3 and points[1]["left_mode"] == "FREE"
     assert abs(points[1]["position"][0]) < 0.01
 
 
 def curve_requests():
     return [
-        dict(id="body", operation="primitive.create", arguments=dict(kind="BODY")),
-        dict(id="definition", operation="primitive.inspect", arguments=dict(entity="$body")),
-        dict(
-            operation="curve.split",
-            arguments=dict(
-                entity="$body", curve="$definition.primitive.curves.0.id", segment=0, parameter=0.5
-            ),
-        ),
+        dict(id="curve", operation="curve.create", arguments={}),
+        dict(operation="curve.subdivide", arguments=dict(curve="$curve", segment=0, parameter=0.5)),
         dict(operation="wait", arguments={}),
         dict(
             operation="save", arguments=dict(path="curve-edits.anthroforge", blocked_policy="wait")

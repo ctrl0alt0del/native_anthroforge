@@ -20,7 +20,7 @@ def receipt(folder):
         path = folder / name
         with path.open("rb") as stream:
             records[name] = hashlib.file_digest(stream, "sha256").hexdigest()
-    return dict(schema=1, abi=6, cuda="12.8.1", architecture=89, cudart="static", binaries=records)
+    return dict(schema=1, abi=7, cuda="12.8.1", architecture=89, cudart="static", binaries=records)
 
 
 def copy_runtime(runtime):

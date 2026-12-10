@@ -16,11 +16,15 @@ def eligible(document: Document, curve: str) -> tuple[SurfaceReference, ...]:
             for ref in surface_providers.references(document)
             if ref.role != "TISSUE_BASE"
             and ref.target not in downstream
-            and anatomical_surfaces.usable(
-                anatomical_surfaces.result(document.registry.anatomy[ref.target], ref.role)
-            )
+            and anatomical_surfaces.usable(surface_providers.result(document, ref))
         )
     )
+
+
+def require_attachable(target: SurfaceReference) -> None:
+    """Spec 8: objects attach to guide layers and tissues; SCP geometry is read-only."""
+    if target.role == "SCP_GEOMETRY":
+        raise ValueError("Attach to a guide layer or a tissue; SCP surfaces are read-only.")
 
 
 def require_independent(document: Document, curve: str, target: SurfaceReference) -> None:

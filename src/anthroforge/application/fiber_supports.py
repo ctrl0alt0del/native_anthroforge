@@ -4,7 +4,6 @@ from dataclasses import replace
 from typing import Any
 
 from anthroforge.core.fiber_support_policy import FiberSupportPolicy
-from anthroforge.core.fiber_support_policy import deformation_targets as deformation_targets
 from anthroforge.core.fiber_support_policy import selected_targets as selected_targets
 from anthroforge.native import attachment_fields, components, point_attachments
 
@@ -52,7 +51,7 @@ def capture(
     policy: FiberSupportPolicy = DEFAULT_POLICY,
 ) -> tuple[Any, Any]:
     parents = resolve_parents(engine, document, resources, candidates, request, cancel)
-    targets = selected_targets(candidates, parents, policy)
+    targets = selected_targets(parents, policy)
     request = replace(request, parents=[targets.index(parent) for parent in parents])
     return capture_field(engine, document, resources, targets, request, cancel)
 

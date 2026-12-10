@@ -27,14 +27,14 @@ ColumnLayout {
     Label { text:"Deformation supports"; color:Theme.muted }
     UiButton { objectName:"fiberRebindAll"; text:"Rebind all points"; hint:"Recapture current positions on their existing targets"; onClicked:App.runtime.run("construction.curve.rebind",{curve:panel.curve.id}) }
     UiButton { objectName:"fiberReviewPins"; text:"Review pin repairs"; onClicked:App.issuePanel.reviewPins(panel.curve.id) }
-    UiCheck { objectName:"fiberSupportsAutomatic"; text:"Automatic supports"; checked:panel.policy.automatic; onClicked:panel.update({automatic:checked}); hint:"Extra surfaces that deform the Fiber; routing obstacles are configured separately" }
+    Label { text:"Bound surfaces always deform the curve. Include or exclude others below; routing obstacles are configured separately."; color:Theme.muted; wrapMode:Text.WordWrap; Layout.fillWidth:true }
     ListView {
         Layout.fillWidth:true; Layout.preferredHeight:Math.min(contentHeight,180)
         clip:true; model:panel.rows; ScrollBar.vertical:ScrollBar {}
         delegate:RowLayout {
             required property var modelData
             width:ListView.view.width; spacing:Theme.gap
-            Label { Layout.fillWidth:true; text:modelData.mode+" · "+(App.selection.objectRecord(modelData.target).name || modelData.target)+" · "+modelData.role; elide:Text.ElideMiddle; color:Theme.muted; ToolTip.visible:hovered.hovered; ToolTip.text:text; HoverHandler { id:hovered } }
+            Label { Layout.fillWidth:true; text:modelData.mode+" · "+(App.construction.surfaceRoles().find(r=>r.id===modelData.target && r.role===modelData.role)?.name || modelData.target); elide:Text.ElideMiddle; color:Theme.muted; ToolTip.visible:hovered.hovered; ToolTip.text:text; HoverHandler { id:hovered } }
             UiButton { text:"Remove"; onClicked:panel.remove(modelData) }
         }
     }

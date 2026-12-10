@@ -13,7 +13,6 @@ RELATIONSHIPS = frozenset(
         "source",
         "curves",
         "primitive",
-        "deformers",
         "name",
     )
 )

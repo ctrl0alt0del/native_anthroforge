@@ -6,7 +6,6 @@ from uuid import uuid4
 
 from anthroforge.core.document import Document
 from anthroforge.core.jobs import Job
-from anthroforge.core.primitive_sampling import counts
 from anthroforge.core.scheduling import Workload
 from anthroforge.core.surfaces import Surface
 from anthroforge.native.mesh import NativeCancellation
@@ -60,19 +59,9 @@ def workload(session: "Session", entity: str, document: Document) -> Workload:
 
 
 def primitive_workload(session: "Session", entity: str, document: Document) -> Workload:
-    item = document.entity(entity)
-    primitive = item.primitive
-    points = (
-        sum(len(source_curve(document, c.id).points) for c in primitive.curves) if primitive else 0
-    )
-    vertices = sum(counts(primitive).values()) if primitive else 0
-    return Workload(
-        entities=len(document.entities),
-        affected=1,
-        candidates=points,
-        triangles=vertices * (primitive.strips if primitive else 1) * 2,
-        stages=stages(session, document, entity),
-    )
+    """An SCP's construction reads its stored mesh or graph asset."""
+    stage_work = stages(session, document, entity)
+    return Workload(entities=len(document.entities), affected=1, stages=stage_work)
 
 
 def compute(session: "Session", entity: str, payload: Any, cancel: Any) -> Any:
@@ -91,8 +80,9 @@ def compute_geometry(
     if isinstance(item, Surface):
         return surface_evaluation.product(session.engine, document, resources, item, cancel.handle)
     meshes = {key: asset.mesh for key, asset in resources.meshes.items()}
+    graphs = {key: asset for key, asset in resources.meshes.items() if asset.graph}
     evaluator = Evaluation(
-        session.engine, document, meshes, cast(NativeCancellation, cancel), resources.paths
+        session.engine, document, meshes, cast(NativeCancellation, cancel), graphs
     )
     return evaluator.geometry(document.entity(entity))
 
@@ -115,16 +105,24 @@ def completed(session: "Session", entity: str, job: Job, state: str) -> None:
         geometry_outputs.failed(session, entity, job.error)
 
 
-def propagate_result(session: "Session", entity: str) -> None:
+def pose_targets(session: "Session", entity: str) -> set[str]:
+    """The poses a new construction result moves: its descendants, and its own when its joint
+    reads its own graph frames."""
     from anthroforge.core.entities import descendants
 
+    targets = descendants(session.document.entities, entity) - {entity}
+    item = session.document.index.entities.get(entity)
+    if item is not None and item.joint is not None:
+        targets.add(entity)
+    return targets
+
+
+def propagate_result(session: "Session", entity: str) -> None:
     from . import evaluation
     from .dependent_tasks import changed
-    from .shortcut_attachment_evaluation import request
 
     changed(session, {dep.Port(entity, "geometry")})
-    request(session, {c.id for c in session.document.shortcut_edits if c.owner == entity})
-    targets = descendants(session.document.entities, entity) - {entity}
+    targets = pose_targets(session, entity)
     live = {key for key in targets if mode(session.document, key) != "MANUAL"}
     if live and session.document.attachments_enabled:
         evaluation.request(session, live)

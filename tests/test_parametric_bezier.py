@@ -3,15 +3,11 @@
 from dataclasses import asdict, replace
 
 import numpy as np
-import pytest
 
-from anthroforge.application import storage
 from anthroforge.core.parametric import Interval, ParametricSettings
 from anthroforge.native import parametric, paths
-from tests.conftest import CUBE
 from tests.test_fiber_creation import bind, path
 from tests.test_parametric_consumers import imported
-from tests.test_primitives import mesh
 
 
 def parabola(session):
@@ -51,31 +47,6 @@ def convert(session, key):
     session.wait(5)
 
 
-def hooked_body(session, key):
-    body = session.command("primitive.from_curves", curves=[key], kind="BODY")
-    session.wait(5)
-    control = session.command("control.create", entity=body)
-    session.command(
-        "deformer.add", control=control, target=dict(owner=body, stage="CURVE", component=key)
-    )
-    session.command("control.transform", control=control, values=[0, 0, 0.25, 0, 0, 0, 1, 1, 1])
-    session.wait(5)
-    return body
-
-
-def test_body_and_hook_keep_shape_through_parametric_bezier_conversion(session):
-    key = parabola(session)
-    body = hooked_body(session, key)
-    before = mesh(session, body).array(0).copy()
-    convert(session, key)
-    assert not session.scheduler.errors
-    np.testing.assert_array_equal(mesh(session, body).array(0), before)
-    session.command("curve.engine", curve=key, engine="BEZIER")
-    session.wait(5)
-    np.testing.assert_array_equal(mesh(session, body).array(0), before)
-    assert storage.decode_document(storage.document_state(session.document)) == session.document
-
-
 def test_fiber_preserves_bezier_path_and_sampling_then_follows_parent(session):
     parent, key = imported(session), parabola(session)
     convert(session, key)
@@ -89,17 +60,3 @@ def test_fiber_preserves_bezier_path_and_sampling_then_follows_parent(session):
         path(session, fiber.id)[:, :3], before[:, :3] + [0, 0, 1], atol=1e-12
     )
     assert key == fiber.id
-
-
-def test_bezier_segment_sampling_reports_incoming_attachment_lock(session):
-    key = parabola(session)
-    convert(session, key)
-    body = session.command("primitive.from_curves", curves=[key], kind="BODY")
-    session.wait(5)
-    session.command("import", path=str(CUBE), units=0.1, parent=body)
-    session.wait(5)
-    ref = dict(target=key, path=["engine_settings", "bezier_resolution"])
-    state = session.command("property.get", reference=ref)
-    assert not state["writable"] and "Topology is locked" in state["reason"]
-    with pytest.raises(ValueError, match="Topology is locked"):
-        session.command("curve.parametric.configure", curve=key, changes=dict(bezier_resolution=9))

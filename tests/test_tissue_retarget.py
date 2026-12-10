@@ -99,27 +99,35 @@ def assert_no_rebuild(session, target, existing):
 
 
 def final_anchor(session, target, role="TISSUE_FINAL"):
-    point = session.command("construction.point.create", position=[0, 0.2, 0.1])
-    result = session.command("anchor.create", source=point, parent=target, role=role)
-    session.wait(5)
-    return result["object_id"]
+    """A tissue whose goal is bound to the target's surface; returns the tissue and its goal."""
+    from tests.test_tissue_target_regions import bind_region
+
+    child = session.command("tissue.create", source=anchor(session, ""), preset="CUSTOM")
+    session.wait()
+    region = session.command("tissue.constraint.add", target=child, mask="ALL")
+    session.wait()
+    return child, bind_region(session, child, region, target, role).id
+
+
+def goal(session, child, key):
+    return next(r for r in session.document.object(child).constraints if r.id == key)
 
 
 def test_final_surface_binding_is_reviewed_and_preserves_reference_role(session):
     bone, _, target = assembly(session)
-    attached = final_anchor(session, target)
-    before = session.document.object(attached)
+    attached, key = final_anchor(session, target)
+    before = goal(session, attached, key)
     token, state = assess(session, target, anchor(session, bone))
     assert any(row["target"] == attached for row in state["changes"])
     apply(session, token, state)
     current = session.document.object(attached)
-    assert current.result.status == "ready", current.result.error
-    assert current.binding.reference == before.binding.reference
+    assert current.intrinsic_result.status == "ready", current.intrinsic_result.error
+    assert goal(session, attached, key).reference == before.reference
 
 
 def test_unavailable_base_role_never_silently_changes_to_final(session):
     bone, _, target = assembly(session)
-    attached = final_anchor(session, target, "TISSUE_BASE")
+    attached, key = final_anchor(session, target, "TISSUE_BASE")
     new_source = anchor(session, bone)
     before = session.document
     session.command("tissue.source.replace.assess", target=target, source=new_source)
@@ -128,7 +136,7 @@ def test_unavailable_base_role_never_silently_changes_to_final(session):
     assert state["state"] == "failed", state
     assert "base" in state["error"].lower(), state
     assert session.document == before
-    assert session.document.object(attached).binding.reference.role == "TISSUE_BASE"
+    assert goal(session, attached, key).reference.role == "TISSUE_BASE"
 
 
 def test_cross_family_field_loss_requires_review(session):

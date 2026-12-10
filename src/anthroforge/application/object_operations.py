@@ -159,15 +159,16 @@ def install_new_curve(session: "Session", curve: Curve, layer: str = "") -> str:
     return curve.id
 
 
+def straight_curve(y: float = 0.0) -> Curve:
+    """A unit straight curve along x, the default for a new curve."""
+    return Curve((CurvePoint(position=(-0.5, y, 0.0)), CurvePoint(position=(0.5, y, 0.0))))
+
+
 def new_curve(name: str, points: list[dict[str, Any]] | None, parent: str, owner: str) -> Curve:
     from .construction_codec import tuples
-    from .primitive_operations import straight_curve
 
-    authored = (
-        tuple(CurvePoint(**tuples(p)) for p in points)
-        if points is not None
-        else straight_curve().points
-    )
+    straight = straight_curve().points
+    authored = tuple(CurvePoint(**tuples(p)) for p in points) if points is not None else straight
     return Curve(authored, name=require_name(name), parent=parent, owners=(owner,) if owner else ())
 
 
@@ -221,13 +222,13 @@ def inspect(session: "Session", target: str) -> dict[str, Any]:
 
 def delete(session: "Session", target: str) -> None:
     from .control_frames import remove_supports
-    from .object_removal import require_removable, retain_frames, retain_objects
+    from .object_removal import require_removable, retain_objects
 
     item = editable(session, target)
     require_removable(session, item)
     parent = session.document.object(item.parent) if item.parent else None
     objects = tuple(o for o in retain_objects(session, item, parent) if o.id != target)
-    entities = retain_frames(session, session.document.entities, target)
+    entities = session.document.entities
     session.scheduler.invalidate({target})
     install_removal(
         session, objects=objects, entities=entities, controls=remove_supports(session, {target})

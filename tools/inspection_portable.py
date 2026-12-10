@@ -12,7 +12,7 @@ def request(operation, **arguments):
 
 def rulers():
     return [
-        dict(id="mesh", **request("import", path="examples/primitives/cube.obj", units=1)),
+        dict(id="mesh", **request("import", path="examples/graphs/box.afgraph")),
         request("wait"),
         sample("first", [1, 0, 0]),
         sample("second", [0, 1, 0]),

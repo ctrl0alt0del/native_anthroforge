@@ -25,7 +25,7 @@ def settle(controller):
 
 def prepare(controller, source):
     controller.capture_mode = True
-    controller.project_view.importMesh(source, 0.001, "", False)
+    controller.project_view.importGraph(source, "")  # A graph SCP file records its units.
     settle(controller)
     root = controller.session.document.entities[0].id
     leaf = controller.run("scp.duplicate", {"entity": root, "parent": root})

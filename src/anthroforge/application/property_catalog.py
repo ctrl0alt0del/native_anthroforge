@@ -6,7 +6,7 @@ from numbers import Real
 from typing import Any, get_args
 
 from anthroforge.core import numeric_properties as numeric
-from anthroforge.core.construction import Control, Curve
+from anthroforge.core.construction import Curve
 from anthroforge.core.entities import SCP
 from anthroforge.core.points import Point
 from anthroforge.core.reference_images import ReferenceImage
@@ -14,9 +14,8 @@ from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
 
 ROOTS = {
-    SCP: ("geometry_offset", "primitive", "deformers", "thickness"),
+    SCP: ("geometry_offset",),
     Curve: ("points", "engine_settings", "start", "span"),
-    Control: ("resolution", "points", "weights", "deformers"),
     Point: ("position",),
     Surface: ("curves", "strips", "patch_resolution", "branches"),
     ReferenceImage: ("width",),
@@ -33,9 +32,6 @@ EXCLUDED = frozenset(("bind", "matrix", "indices", "members", "stations", "resul
 DIMENSIONS = {
     "SCP": {"geometry_offset": "LENGTH"},
     "CurvePoint": {"position": "LENGTH", "left": "LENGTH", "right": "LENGTH", "tilt": "ANGLE"},
-    "BodyPiece": dict.fromkeys(("width", "depth", "length", "position"), "LENGTH"),
-    "Deformer": dict.fromkeys(("center", "radius", "displacement"), "LENGTH"),
-    "Thickness": {"thickness": "LENGTH"},
     "RoutingSettings": {"radius": "LENGTH"},
     "Point": {"position": "LENGTH"},
     "Anchor": {"position": "LENGTH"},
@@ -52,12 +48,8 @@ DIMENSIONS = {
         "LENGTH",
     ),
     "SectionProfile": {"depths": "LENGTH"},
-    "Segment": {"length": "LENGTH", "radius": "LENGTH", "bend": "ANGLE"},
-    "SegmentChain": {"spread": "ANGLE"},
-    "Control": {"points": "LENGTH"},
     "TissuePart": {"connector_fullness": "LENGTH"},
     "TissueConstraint": {"offset": "LENGTH"},
-    "Shrinkwrap": {"offset": "LENGTH"},
     "StackSettings": dict.fromkeys(
         ("search", "clearance", "radius", "blend", "adjustment", "displacement"), "LENGTH"
     ),
@@ -75,9 +67,11 @@ def roots(item: Any) -> tuple[str, ...]:
 
 
 def descriptors(item: Any) -> Iterator[numeric.NumericDescriptor]:
+    from .property_graph_controls import descriptors as graph_controls
     from .property_transforms import descriptors as transforms
 
     yield from transforms(item)
+    yield from graph_controls(item)
     for name in roots(item):
         if hasattr(item, name):
             for value in walk_field(item.id, item, name, ()):
@@ -117,9 +111,7 @@ def member_label(items: Any, child: Any) -> str:
         return str(child.name)
     if len(child.id) < 16:
         return str(child.id).replace("_", " ").title()
-    prefix = {"CurvePoint": "Point", "BodyPiece": "Piece", "CurveUse": "Source"}.get(
-        type(child).__name__, "Item"
-    )
+    prefix = {"CurvePoint": "Point", "CurveUse": "Source"}.get(type(child).__name__, "Item")
     return prefix + " " + str(next(i + 1 for i, value in enumerate(items) if value is child))
 
 
@@ -198,12 +190,15 @@ def resolve(document: Any, reference: numeric.PropertyRef) -> numeric.NumericDes
 
 
 def resolved_object(document: Any, reference: numeric.PropertyRef) -> numeric.NumericDescriptor:
+    from . import property_graph_controls as graph_controls
     from .property_transforms import descriptors as transforms
 
     item = document.object(reference.target)
     if reference.path[0] in ("transform", "world_transform"):
         candidates = (v for v in transforms(item) if v.reference.path == reference.path)
         value = next(candidates, None)
+    elif graph_controls.owns(reference.path):
+        value = graph_controls.addressed(item, reference.path)
     elif reference.path[0] in roots(item):
         value = described(item, addressed(item, reference, reference.path))
     else:

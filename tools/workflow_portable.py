@@ -5,13 +5,13 @@ from zipfile import ZipFile
 
 
 def workflow(executable, cwd, invoke):
-    state = json.loads(invoke(executable, cwd, "--cli", "inspect", "primitives.anthroforge"))
+    state = json.loads(invoke(executable, cwd, "--cli", "inspect", "graph-scps.anthroforge"))
     entity = next(e["id"] for e in state["entities"] if e["primitive"])
     control = state["controls"][0]["id"]
     batch = cwd / "workflow.json"
     batch.write_text(json.dumps(requests(entity, control)), encoding="utf-8")
     output = invoke(
-        executable, cwd, "--cli", "run", str(batch), "--project", "primitives.anthroforge"
+        executable, cwd, "--cli", "run", str(batch), "--project", "graph-scps.anthroforge"
     )
     rows = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
     assert all(row["ok"] for row in rows), rows

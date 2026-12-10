@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from tests.graph_fixtures import surface_point
 from tests.test_fiber_creation import scene
 
 
@@ -22,22 +23,35 @@ def test_confirmation_publishes_once_and_undo_restores_gesture(session):
     before, cursor = session.document.object(curve), session.history.cursor
     job = confirm(session, target, curve)
     session.wait()
-    task = session.scheduler.registry.by_id[job]
-    assert task.state == "succeeded" and not task.obsolete, task.error
-    assert task.assessment.workload.triangles == 12
-    assert_location(session, curve)
+    assert_published(session, session.scheduler.registry.by_id[job], target)
+    assert_location(session, target, curve)
     assert session.history.cursor == cursor + 1
     session.navigate(-1)
     assert session.document.object(curve).points == before.points
     session.navigate(1)
     session.wait()
-    assert_location(session, curve)
+    assert_location(session, target, curve)
 
 
-def assert_location(session, curve):
-    np.testing.assert_allclose(
-        session.document.object(curve).points[1].position, [0, 0.25, 0.51], atol=1e-6
-    )
+def assert_published(session, task, target):
+    """The job succeeded, and its workload counted the target's accepted triangles."""
+    assert task.state == "succeeded" and not task.obsolete, task.error
+    triangles = session.assets[session.document.entity(target).result.asset].mesh.counts[3]
+    assert task.assessment.workload.triangles == triangles
+
+
+# The 0.01 offset follows the surface normal, which tilts up to 1e-4 off vertical on the box.
+TOLERANCE = 1e-4
+
+
+def snapped(session, target):
+    """The snapped middle point: the target's surface under the ray, plus the 0.01 offset."""
+    return surface_point(session, target, 0, 0.25) + [0, 0, 0.01]
+
+
+def assert_location(session, target, curve):
+    position = session.document.object(curve).points[1].position
+    np.testing.assert_allclose(position, snapped(session, target), atol=TOLERANCE)
 
 
 def test_cancelled_gesture_never_publishes_confirmation(session):
@@ -57,7 +71,7 @@ def test_confirmation_preserves_unrelated_later_edits(session):
     session.wait()
     item = session.document.object(curve)
     assert item.name == "Renamed during placement"
-    np.testing.assert_allclose(item.points[1].position, [0, 0.25, 0.51], atol=1e-6)
+    np.testing.assert_allclose(item.points[1].position, snapped(session, target), atol=TOLERANCE)
 
 
 def test_later_point_edit_supersedes_pending_placement(session):
@@ -69,7 +83,7 @@ def test_later_point_edit_supersedes_pending_placement(session):
     assert session.document.object(curve).points[1].position == (2, 3, 4)
     session.navigate(-1)
     session.wait()
-    assert_location(session, curve)
+    assert_location(session, target, curve)
 
 
 def test_changed_target_restarts_capture_and_undo_recovers_previous_target(session):
@@ -78,11 +92,11 @@ def test_changed_target_restarts_capture_and_undo_recovers_previous_target(sessi
     session.command("scp.transform", entity=target, values=[0, 0, 0.2, 0, 0, 0, 1, 1, 1])
     session.wait()
     np.testing.assert_allclose(
-        session.document.object(curve).points[1].position, [0, 0.25, 0.71], atol=1e-6
+        session.document.object(curve).points[1].position, snapped(session, target), atol=TOLERANCE
     )
     session.navigate(-1)
     session.wait()
-    assert_location(session, curve)
+    assert_location(session, target, curve)
 
 
 def test_moving_transform_parent_does_not_double_apply_snap_displacement(session):
@@ -90,8 +104,9 @@ def test_moving_transform_parent_does_not_double_apply_snap_displacement(session
     session.command("object.reparent", target=curve, parent=target)
     session.wait()
     confirm(session, target, curve)
+    expected = snapped(session, target)
     session.command("scp.transform", entity=target, values=[0, 0, 0.2, 0, 0, 0, 1, 1, 1])
     session.wait()
     np.testing.assert_allclose(
-        session.document.object(curve).points[1].position, [0, 0.25, 0.51], atol=1e-6
+        session.document.object(curve).points[1].position, expected, atol=TOLERANCE
     )

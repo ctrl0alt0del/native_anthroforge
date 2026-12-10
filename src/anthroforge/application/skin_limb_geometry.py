@@ -1,50 +1,54 @@
-"""Resolve a selected limb from its captured attachment and source polygon."""
+"""Resolve a selected limb from its parent-child joint.
+
+Until 0.5.2 a limb read its child's attachment face and the surface point it was bound to.
+SCP surface attachment left in milestone 3 stage D part 3: a graph pair joins at two graph
+controls, so the limb runs between their world origins and its automatic radius is the child's
+cross-section at its joint control. A child that follows its parent's origin has no joint; its
+limb runs between the two origins and needs an authored radius.
+"""
 
 from typing import Any
 
 import numpy as np
 
 from anthroforge.core.entities import IDENTITY
+from anthroforge.core.joints import graph_pair
 from anthroforge.core.mirroring import MirrorInstance
 from anthroforge.core.results import geometry_asset
-from anthroforge.native.attachments import anchor_points
-from anthroforge.native.scene import entity_frame
+
+from . import attachment_ends, graph_hooks, joint_operations
+from .graph_joints import transformed
+
+BAND = 0.05  # Cross-section half-width, as a fraction of the child's extent along the lever.
 
 
-def dimensions(engine: Any, item: Any, meshes: Any) -> float:
-    binding = item.attachment.binding
-    if not binding or item.attachment.child_mode != "FACE_CENTER":
-        raise ValueError(f"{item.name}: automatic radius needs a captured attachment face.")
-    mesh = meshes[geometry_asset(item)].mesh
-    idx = int(binding[27])
-    offsets = mesh.array(2)
-    if not 0 <= idx < len(offsets) - 1:
-        raise ValueError(f"{item.name}: attachment polygon is unavailable.")
-    ring = mesh.array(0)[mesh.array(1)[offsets[idx] : offsets[idx + 1]]]
-    linear = np.asarray(entity_frame(engine, item)).reshape(4, 4)[:3, :3]
-    radius = float(np.linalg.norm((ring - ring.mean(axis=0)) @ linear.T, axis=1).max())
+def dimensions(engine: Any, document: Any, item: Any, assets: Any) -> float:
+    """The child's largest radial distance in its cross-section at the joint control."""
+    vertices, origin, lever = joint_section(engine, document, item, assets)
+    along = (vertices - origin) @ lever
+    near = np.abs(along) <= np.abs(along).min() + BAND * float(np.ptp(along))
+    ring = vertices[near] - np.outer(along[near], lever)
+    radius = float(np.linalg.norm(ring - ring.mean(axis=0), axis=1).max())
     if not np.isfinite(radius) or radius <= 0:
-        raise ValueError(f"{item.name}: attachment polygon has no measurable radius.")
+        raise ValueError(f"{item.name}: the joint cross-section has no measurable radius.")
     return radius
 
 
-def attached_points(request: Any, item: Any) -> Any:
-    parent = request.document.index.entities.get(item.parent)
-    if parent is None or not item.attachment.binding:
-        raise ValueError(f"{item.name}: limb needs a captured parent-child attachment.")
-    assets = request.resources.meshes
-    surface, ref = assets.get(geometry_asset(parent)), assets.get(item.attachment.material_asset)
-    return anchor_points(
-        request.engine,
-        item,
-        parent,
-        surface.mesh.handle if surface else 0,
-        ref.mesh.handle if ref else 0,
-    )
+def joint_section(engine: Any, document: Any, item: Any, assets: Any) -> tuple[Any, Any, Any]:
+    """World vertices of the child, its joint control's origin and unit lever."""
+    parent = document.index.entities.get(item.parent)
+    if parent is None or item.joint is None or not graph_pair(item, parent):
+        raise ValueError(f"{item.name}: automatic radius needs a graph joint; set the radius.")
+    child = graph_hooks.hooked(engine, document, item, assets)
+    frames, world = joint_operations.frames(engine, child, assets), joint_operations.world(item)
+    index = frames.index(item.joint.child)
+    vertices = transformed(world, assets[geometry_asset(item)].mesh.array(0))
+    lever = world[:3, :3] @ frames.axes[index][:, 0]
+    return vertices, transformed(world, frames.origins[index]), lever / np.linalg.norm(lever)
 
 
 def anchors(request: Any, item: Any, instance: str) -> tuple[Any, Any, Any]:
-    points = attached_points(request, item)
+    points = attachment_ends.ends(request, item)
     mirror = MirrorInstance(item.id, instance)
     reflection = request.document.mirrors.plane(mirror).frame if instance else IDENTITY
     matrix = np.asarray(reflection).reshape(4, 4)
@@ -71,9 +75,9 @@ def settings(request: Any, src: Any, declaration: Any, base: Any) -> dict[str, A
 def limb_radius(request: Any, item: Any, shape: Any, base: Any) -> float:
     if base and shape.boundary_radius is not None:
         return float(shape.boundary_radius)
-    if item.attachment.child_mode == "FACE_CENTER":
-        return dimensions(request.engine, item, request.resources.meshes)
+    if item.joint is not None:
+        return dimensions(request.engine, request.document, item, request.resources.meshes)
     if shape.boundary_radius is None or (base is None and shape.rest_radius is None):
-        raise ValueError(f"{item.name}: automatic radius needs a captured attachment face.")
-    # Manual-only attachments have no anatomical face. Use the default aperture-to-radius ratio.
+        raise ValueError(f"{item.name}: automatic radius needs a graph joint; set the radius.")
+    # An origin-following child has no joint section. Use the default aperture-to-radius ratio.
     return float(shape.boundary_radius) / 0.75

@@ -75,7 +75,7 @@ def test_ordinary_surface_cannot_supply_a_vcp_or_a_membrane(session):
 def test_anatomically_attached_curve_keeps_consumers_and_cannot_supply_a_vcp(session):
     target, original, curves = surface_scene(session)
     attached = created(session, "construction.curve.attach", curve=curves[0])
-    assert attached.id == curves[0] and attached.bindings[0].target == target
+    assert attached.id == curves[0] and attached.bindings[0].target == "root"
     assert [u.curve for u in session.document.object(original.id).curves] == list(curves)
     with pytest.raises(ValueError, match="Anchor, Fiber or Membrane"):
         session.command("tissue.create", source=attached.id)
@@ -86,23 +86,6 @@ def test_nonguided_point_needs_a_guide_before_creating_an_anchor(session):
     before, cursor = session.document, session.history.cursor
     with pytest.raises(ValueError, match="guided Point"):
         session.command("anchor.create", source=source)
-    assert session.document == before and session.history.cursor == cursor
-
-
-def test_ordinary_point_attachment_uses_same_nearest_default(session):
-    target, _ = scene(session)
-    source = session.command("construction.point.create", position=[0, 0, 0.7])
-    anchor = created(session, "construction.point.attach", source=source)
-    assert anchor.binding.reference.target == target
-
-
-@pytest.mark.parametrize("role", ["TISSUE_BASE", "TISSUE_FINAL", "UNKNOWN"])
-def test_ordinary_point_attachment_does_not_substitute_a_requested_surface_role(session, role):
-    scene(session)
-    source = session.command("construction.point.create", position=[0, 0, 0.7])
-    before, cursor = session.document, session.history.cursor
-    with pytest.raises(ValueError, match="explicit parent"):
-        session.command("construction.point.attach", source=source, role=role)
     assert session.document == before and session.history.cursor == cursor
 
 

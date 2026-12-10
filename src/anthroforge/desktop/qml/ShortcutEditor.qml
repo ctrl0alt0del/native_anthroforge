@@ -75,16 +75,11 @@ ScrollView {
     }
     ShortcutPages {
         id: topics; objectName: "shortcutTopics"; Accessible.name: "Shortcut settings"
-        visible: !editor.purpose
+        visible: !editor.purpose && editor.details.kind === "DRIVER"
         onCurrentChanged: if (editor.contentItem) editor.contentItem.contentY = 0
-        topics: editor.details.kind === "DRIVER" ? ["Value", "Attachment policy", "Formulas"] : ["Value", "Attachment policy"]
+        topics: editor.details.kind === "DRIVER" ? ["Value", "Formulas"] : ["Value"]
     }
     ShortcutPropertyValue { visible: !editor.purpose && topics.current === "Value" && editor.details.kind === "PROPERTY"; adapter: editor.adapter; details: editor.details; Layout.fillWidth: true }
-    Loader {
-        id: policyPage; active: topics.current === "Attachment policy"
-        visible: active && !editor.purpose; Layout.fillWidth: true
-        sourceComponent: ShortcutPolicies { adapter: editor.adapter.policies }
-    }
     UiSection {
         title: "Value type and units"; expanded: false
         visible: !editor.purpose && editor.details.kind === "DRIVER" && topics.current === "Formulas"

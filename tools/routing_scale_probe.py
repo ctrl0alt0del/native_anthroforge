@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def scene(session, count):
-    key = session.command("import", path=str(ROOT / "examples/primitives/cube.obj"), units=1)
+    key = session.command("import", path=str(ROOT / "examples/graphs/box.afgraph"))
     session.wait(30)
     root = session.document.entity(key["entity_id"])
     copies = tuple(obstacle(session, root, i) for i in range(1, count))

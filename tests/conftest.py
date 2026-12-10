@@ -48,10 +48,11 @@ def session():
 
 @pytest.fixture
 def assembly(session):
-    root = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
-    session.command("wait")
-    child = session.command("import", path=str(CUBE), units=0.2, parent=root)["entity_id"]
-    session.command("wait")
-    session.command("scp.transform", entity=child, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
+    """A box graph SCP (half extents 1.25, 0.75, 0.5) with a capsule graph child beside it."""
+    from tests.graph_fixtures import add_graph
+
+    root = add_graph(session, "box")
+    child = add_graph(session, "capsule", parent=root)
+    session.command("scp.transform", entity=child, values=[7, 0, 0, 0, 0, 0, 1, 1, 1])
     session.command("wait")
     return root, child

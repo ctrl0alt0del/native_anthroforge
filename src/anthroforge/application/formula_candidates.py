@@ -5,14 +5,12 @@ from typing import Any
 from anthroforge.core.numeric_properties import read_path
 
 from . import formula_inputs, property_writes
+from . import property_graph_controls as graph_controls
 
 
 def group(document: Any, reference: Any) -> tuple[Any, ...]:
-    parent = (
-        read_path(document.object(reference.target), reference.path[:-1])
-        if reference.path[0] != "transform"
-        else None
-    )
+    plain = reference.path[0] != "transform" and not graph_controls.owns(reference.path)
+    parent = read_path(document.object(reference.target), reference.path[:-1]) if plain else None
     field = reference.path[-1]
     if type(parent).__name__ == "TissueInflation" and field in ("minimum", "amount"):
         field = "thickness_limits"

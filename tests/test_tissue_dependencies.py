@@ -5,9 +5,10 @@ from dataclasses import replace
 import pytest
 
 from anthroforge.application import construction_policy, object_revisions
-from anthroforge.core.points import AttachedPoint
 from anthroforge.core.results import EvaluationResult, Port
-from anthroforge.core.surface_references import SurfaceBinding, SurfaceReference
+from anthroforge.core.surface_references import SurfaceReference
+from anthroforge.core.tissue_constraints import TissueConstraint
+from anthroforge.core.tissues import TissueVCP
 from tests.test_tissue_contracts import membrane_document
 
 
@@ -43,9 +44,13 @@ def test_final_revision_reads_final_result_instead_of_unstacked_display():
     assert construction_policy.revision(document, Port(tissue.id, "final")).accepted == 7
 
 
+CAPTURE = dict(mask="ALL", binding_asset="binding", material_asset="material", topology="topology")
+
+
 def test_tissue_target_locks_source_membrane_and_every_consumed_fiber_until_unbound():
     document, tissue = membrane_document()
-    anchor = AttachedPoint(binding=SurfaceBinding(SurfaceReference(tissue.id, "TISSUE_FINAL")))
+    goal = TissueConstraint(reference=SurfaceReference(tissue.id, "TISSUE_FINAL"), **CAPTURE)
+    anchor = TissueVCP(source=tissue.source, constraints=(goal,))
     attached = replace(document, objects=(*document.objects, anchor))
     curve = document.object(tissue.source).curves[0].curve
     for key in (tissue.id, tissue.source, curve):

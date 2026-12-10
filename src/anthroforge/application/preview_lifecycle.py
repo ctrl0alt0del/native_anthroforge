@@ -11,6 +11,7 @@ SLOTS = (
     "conversion",
     "mesh_replacement",
     "tissue_retarget",
+    "graph_replacement",
     "surface_preview",
     "tissue_preview",
     "skin_fit_preview",

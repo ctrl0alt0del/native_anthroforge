@@ -10,7 +10,6 @@ from . import (
     property_catalog,
     property_operations,
     shortcut_codec,
-    shortcut_operations,
     shortcut_ownership,
 )
 from .property_guards import driven, validate_writers
@@ -90,15 +89,12 @@ def install(session: Any, value: DrivingShortcut) -> None:
     drivers = tuple(changed if d.id == value.id else d for d in session.document.driving_shortcuts)
     candidate = replace(session.document, driving_shortcuts=drivers)
     validate_writers(candidate)
-    shortcut_operations.validate_policy(candidate, value)
     session.replace_document(driving_shortcuts=drivers)
 
 
 def configure(session: Any, driver: str, changes: dict[str, Any]) -> None:
-    if set(changes) - {"label", "numeric_type", "dimension", "value", "exposed", "policy"}:
+    if set(changes) - {"label", "numeric_type", "dimension", "value", "exposed"}:
         raise ValueError("Unknown driver setting; use driver.value or formula operations.")
-    if "policy" in changes:
-        changes = dict(changes, policy=shortcut_codec.policy(changes["policy"]))
     install(session, replace(selected(session, driver), **changes))
 
 

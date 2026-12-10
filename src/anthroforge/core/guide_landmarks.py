@@ -9,7 +9,16 @@ def physical_contributors(item: Any) -> frozenset[str]:
     witnesses = [getattr(item, "guide", None), getattr(item, "guide_interior", None)]
     if getattr(item, "engine", "") == "GEODESIC":
         witnesses.extend(point.guide for point in item.points)
+    witnesses.extend(getattr(binding, "guide", None) for binding in getattr(item, "bindings", ()))
     return frozenset(owner for hit in witnesses if hit for owner in hit.contributors)
+
+
+def bound_anatomy(binding: Any) -> frozenset[str]:
+    """What a binding attaches to: its target, or on a guide layer the bones its landmark reads."""
+    if getattr(binding, "role", "") != "GUIDE_LAYER":
+        return frozenset({binding.target})
+    guide = getattr(binding, "guide", None)
+    return frozenset(guide.contributors) if guide else frozenset()
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,6 +7,7 @@ import pytest
 
 from anthroforge.core.entities import IDENTITY
 from anthroforge.native import inspection_placement, surface_queries
+from tests.graph_fixtures import surface_point
 from tests.test_fiber_creation import bind, scene
 from tests.test_surface_query_modes import capture, compound, material_point
 
@@ -65,6 +66,7 @@ def test_bound_point_report_uses_existing_support_and_retains_offsets(session):
     result = session.command("geometry.binding.status")
     assert result["state"] == "ready", result
     report = result["report"]
-    assert report["confirmed"]["reference"]["target"] == target
-    assert report["support_distance"] == pytest.approx(0.2, abs=1e-6)
+    assert report["confirmed"]["reference"]["target"] == "root"
+    gap = 0.7 - surface_point(session, target, -0.4, 0)[2]
+    assert 0 <= report["support_distance"] < gap  # The guide layer encloses the bone.
     assert session.document is before

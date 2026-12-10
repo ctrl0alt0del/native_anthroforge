@@ -8,8 +8,8 @@ from anthroforge.core.skin import SkinStage
 
 
 def setup(session):
-    source = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
-    bone = session.command("import", path=str(source), units=1)["entity_id"]
+    source = Path(__file__).resolve().parents[1] / "examples/graphs/box.afgraph"
+    bone = session.command("import", path=str(source))["entity_id"]
     session.wait()
     seed_topology(session, bone)
     session.command("skin.reference.build")

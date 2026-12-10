@@ -5,12 +5,13 @@ from time import perf_counter as monotonic
 
 import numpy as np
 
+from anthroforge.application import attachment_ends
 from anthroforge.application.variant_policy import allowed as variant_allowed
 from anthroforge.application.variant_policy import included as variant_included
 from anthroforge.core.presentation import pickable, visible
 from anthroforge.core.results import geometry_asset
 from anthroforge.native import components, scene
-from anthroforge.native.attachments import anchor_points, ordered
+from anthroforge.native.attachments import ordered
 
 from .presentation import geometry_flags
 from .values import qml
@@ -32,11 +33,19 @@ def record(controller, entity, depth):
 
 
 def entity_metadata(entity):
-    names = ("id", "name", "parent", "asset", "matrix", "color", "update_mode", "status", "error")
+    names = ("id", "name", "parent", "matrix", "color", "update_mode", "status", "error")
     row = {name: getattr(entity, name) for name in names}
+    row["asset"] = geometry_asset(entity)  # The accepted surface; a grouping SCP has none.
     row["attachment"] = asdict(entity.attachment)
+    row["joint"] = joint_metadata(entity.joint)
     row["primitive"] = {"kind": entity.primitive.kind} if entity.primitive else None
     return row
+
+
+def joint_metadata(joint):
+    if joint is None:
+        return None
+    return {"parent": joint.parent.text(), "child": joint.child.text(), "manual": joint.manual}
 
 
 def geometry_metadata(session, entity):
@@ -104,24 +113,18 @@ def control_flags(session, control):
         pickable=not readonly and control.id not in workspace.unpickable,
         unassigned=not associations(session.document, control.id),
     )
-    category = "cages" if control.kind == "LATTICE" else "hooks"
-    flags["visible"] &= visible(workspace, category)
-    flags["pickable"] &= flags["visible"] and pickable(workspace, category)
+    flags["visible"] &= visible(workspace, "hooks")
+    flags["pickable"] &= flags["visible"] and pickable(workspace, "hooks")
     return flags
 
 
 def markers(session, entity):
+    """The child and parent ends of the selected child's attachment, for the viewport marker."""
     if not entity.parent or not entity.attachment.binding:
         return []
-    parent = session.document.entity(entity.parent)
-    key = geometry_asset(parent)
-    handle = session.assets[key].mesh.handle if key else 0
     try:
-        reference = session.assets.get(entity.attachment.material_asset)
-        return anchor_points(
-            session.engine, entity, parent, handle, reference.mesh.handle if reference else 0
-        )
-    except ValueError:
+        return attachment_ends.ends(session, entity)
+    except (ValueError, KeyError):
         return []
 
 

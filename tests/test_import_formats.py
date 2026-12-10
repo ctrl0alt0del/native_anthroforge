@@ -55,10 +55,15 @@ def test_triangulation_preserves_outward_winding(session):
 
 
 @pytest.mark.parametrize("face", ["1 2 99", "1 2 2", "1 2", "1 2 3 4"])
-def test_bad_mesh_never_creates_scp(session, tmp_path, face):
+def test_bad_mesh_is_refused(session, tmp_path, face):
     path = tmp_path / "invalid.obj"
     path.write_text("v 0 0 0\nv 1 1 0\nv 0 1 0\nv 1 0 0\nf " + face)
-    result = session.command("import", path=str(path), units=1)
-    session.command("wait")
-    assert not session.document.entities
-    assert session.scheduler.registry.by_id[result["job_id"]].state == "failed"
+    with pytest.raises(Exception):
+        session.engine.import_mesh(path, 1, False)
+
+
+def test_a_mesh_file_never_becomes_an_scp(session):
+    """Since 0.5.2 a mesh enters through the SCP graph editor (stage D part 3)."""
+    with pytest.raises(ValueError, match="Only graph SCP files"):
+        session.command("import", path="examples/primitives/cube.obj")
+    assert not session.document.entities and not session.scheduler.active_jobs

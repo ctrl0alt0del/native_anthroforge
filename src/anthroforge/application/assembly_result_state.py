@@ -85,7 +85,7 @@ def affected_result(item: Any, field: str, outputs: set[str]) -> bool:
     if isinstance(item, TissueVCP):
         phase = "final" if field == "result" else field.removesuffix("_result")
         return phase in outputs
-    return bool(outputs & {"path", "binding", "geometry", "cage", "control"})
+    return bool(outputs & {"path", "binding", "geometry", "control"})
 
 
 def changed_outputs(document: Any, owners: set[str], ports: set[Port] | None = None) -> set[Port]:

@@ -1,24 +1,9 @@
-"""Retain material coordinates when both endpoints are copied into a new branch."""
+"""Copied children keep their binding: an origin or joint binding is relative to the parent, so
+a child copied with its parent follows the copy unchanged. Until 0.5.2 surface bindings also
+moved their material domain to the copied parent (milestone 3 stage D part 3)."""
 
 from dataclasses import replace
 from typing import Any
-
-from anthroforge.native import attachment_domains
-
-
-def rebase(settings: Any, original: Any, parent: Any, assets: Any) -> Any:
-    if not settings or not settings.material_domain or not settings.material_asset:
-        return settings
-    asset = assets.get(settings.material_asset)
-    if asset is None:
-        return settings
-    mesh = asset.mesh
-    if settings.material_domain != attachment_domains.identity(
-        mesh, attachment_domains.producer(original)
-    ):
-        return settings
-    domain = attachment_domains.identity(mesh, attachment_domains.producer(parent))
-    return replace(settings, material_domain=domain)
 
 
 def branch(session: Any, copies: Any, mapping: Any) -> tuple[Any, ...]:
@@ -30,15 +15,8 @@ def branch(session: Any, copies: Any, mapping: Any) -> tuple[Any, ...]:
 def copied(row: Any, originals: Any, lookup: Any, session: Any) -> Any:
     if row.parent not in lookup:
         return replace(row, pose_receipt=None)
-    original = session.document.entity(originals[row.id].parent)
-    parent = lookup[row.parent]
-    settings = rebase(row.attachment, original, parent, session.assets)
+    original = originals[row.id].parent
     receipt = row.pose_receipt
-    if receipt and receipt.parent == original.id:
-        receipt = replace(
-            receipt,
-            parent=parent.id,
-            settings=rebase(receipt.settings, original, parent, session.assets),
-            effective=rebase(receipt.effective, original, parent, session.assets),
-        )
-    return replace(row, attachment=settings, pose_receipt=receipt)
+    if receipt and receipt.parent == original:
+        receipt = replace(receipt, parent=row.parent)
+    return replace(row, pose_receipt=receipt)

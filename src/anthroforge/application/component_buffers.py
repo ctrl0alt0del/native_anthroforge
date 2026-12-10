@@ -3,10 +3,8 @@
 from typing import Any
 
 from anthroforge.core.component_reads import ComponentBuffer
-from anthroforge.core.construction import Curve, body_closed
-from anthroforge.core.primitive_sampling import count
-from anthroforge.native import bodies, components, construction
-from anthroforge.native.geometry_modifiers import subdivide
+from anthroforge.core.construction import Curve
+from anthroforge.native import components, construction
 from anthroforge.native.scene import entity_frame
 
 from . import curve_sources
@@ -70,9 +68,8 @@ def curve_reference(session: Any, item: Any, value: Any, point: Any, part: str, 
 
 
 def control(session: Any, item: Any) -> Any:
-    local = item.points if item.kind == "LATTICE" else ((0, 0, 0),)
-    ref = dict(owner=item.id, part="lattice" if item.kind == "LATTICE" else "control")
-    return buffer(session, local, display_frame(session, item), ref)
+    ref = dict(owner=item.id, part="control")
+    return buffer(session, ((0, 0, 0),), display_frame(session, item), ref)
 
 
 def imported(session: Any, item: Any) -> Any:
@@ -82,23 +79,5 @@ def imported(session: Any, item: Any) -> Any:
         mesh.array(0),
         entity_frame(session.engine, item),
         dict(owner=item.id, part="vertex"),
-        owner=mesh,
-    )
-
-
-def base(session: Any, item: Any, piece: Any) -> Any:
-    density = count(session.document.entity(item.id).primitive, piece.curve)
-    value = next(c for c in item.primitive.curves if c.id == piece.curve)
-    mesh = bodies.base(session.engine, piece, density, body_closed(piece, value, item.primitive), 0)
-    return base_buffer(session, item, value, piece, mesh)
-
-
-def base_buffer(session: Any, item: Any, value: Any, piece: Any, mesh: Any) -> Any:
-    mesh = subdivide(mesh, piece.subdivision)
-    return buffer(
-        session,
-        mesh.array(0),
-        curve_frame(session, item, value),
-        dict(owner=item.id, piece=piece.id, part="base"),
         owner=mesh,
     )

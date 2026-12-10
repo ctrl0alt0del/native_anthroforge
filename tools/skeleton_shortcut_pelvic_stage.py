@@ -1,4 +1,4 @@
-"""Integrate retained body shaping and attachment override intent into the assembly."""
+"""Integrate retained body shaping into the assembly (attachment overrides left in 0.5.2)."""
 
 import json
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 
 from skeleton_shortcut_batch import FormulaBatch
 from skeleton_shortcut_guides import settled
-from skeleton_shortcut_pelvis import migrate, policies
+from skeleton_shortcut_pelvis import migrate
 
 from anthroforge.application.session import Session
 
@@ -18,7 +18,6 @@ def configure(session, mappings, frames, definitions, compact=False):
     batch = FormulaBatch(session)
     migrate_definition(batch, mappings, frames, compact)
     batch.flush()
-    policies(session, mappings, definitions)
     diagnose_cycles(session)
     session.commit()
     settled(session)

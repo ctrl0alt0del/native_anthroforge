@@ -3,11 +3,10 @@
 from dataclasses import asdict, replace
 from typing import Any
 
-from anthroforge.core.entities import descendants
 from anthroforge.core.numeric_properties import PropertyRef, decode_reference
 from anthroforge.core.shortcuts import Shortcut
 
-from . import property_catalog, shortcut_codec, shortcut_ownership
+from . import property_catalog, shortcut_ownership
 
 
 def wrapper(session: Any, reference: dict[str, Any]) -> Shortcut:
@@ -20,12 +19,6 @@ def expose(session: Any, reference: dict[str, Any], label: str = "", exposed: bo
     value = replace(wrapper(session, reference), exposed=exposed, label=label)
     install(session, value)
     return value.id
-
-
-def configure(session: Any, reference: dict[str, Any], policy: dict[str, Any]) -> None:
-    value = replace(wrapper(session, reference), policy=shortcut_codec.policy(policy))
-    validate_policy(session.document, value)
-    install(session, value)
 
 
 def set_value(
@@ -48,26 +41,7 @@ def component_reference(reference: PropertyRef, component: int | None) -> Proper
 
 
 def editable_wrapper(session: Any, reference: dict[str, Any]) -> Shortcut:
-    selected = wrapper(session, reference)
-    validate_policy(session.document, selected)
-    return selected
-
-
-def validate_policy(document: Any, shortcut: Any) -> None:
-    policy = shortcut.policy
-    owner = shortcut_ownership.attachment_scope(document, shortcut)
-    if policy.scope and (
-        owner not in document.index.entities
-        or owner not in shortcut_ownership.owners(document, shortcut)
-    ):
-        raise ValueError("Choose an attachment scope among the shortcut's controlled SCPs.")
-    if not owner and (policy.backsolve or policy.descendants):
-        raise ValueError(
-            "Attachment policies require one inferred owning SCP or an explicit scope."
-        )
-    allowed = descendants(document.entities, owner) - {owner} if owner else set()
-    if any(v.target not in allowed for v in policy.descendants):
-        raise ValueError("Attachment overrides apply only to descendants of the attachment scope.")
+    return wrapper(session, reference)
 
 
 def install(session: Any, shortcut: Shortcut) -> None:

@@ -72,11 +72,11 @@ def gesture_values(state: EditorState, control: int, mode: str, values: Any) -> 
     elif mode == ROTATE:
         result = shape.turned(state, control, np.radians(v[3:6]))
     else:
-        result = shape.scaled(state, control, _scale_factors(v[6:9]))
+        result = shape.scaled(state, control, scale_factors(v[6:9]))
     return shape.symmetric(state, result)
 
 
-def _scale_factors(factors: NDArray[Any]) -> NDArray[Any]:
+def scale_factors(factors: NDArray[Any]) -> NDArray[Any]:
     """Gizmo axes are the node frame (tangent, width, thickness): the centre scales uniformly;
     there is no scale along the branch."""
     if np.allclose(factors, factors[0]):

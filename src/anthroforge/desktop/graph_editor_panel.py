@@ -16,6 +16,7 @@ from anthroforge.application.graph_editor import EditorState, History, Session
 
 from . import graph_editor_status as status
 from .graph_editor_actions import ACTIONS
+from .graph_editor_bones import BoneLink, applied_notice
 from .graph_editor_gesture_state import GestureState
 from .graph_editor_jobs import EditorJobs
 from .graph_editor_picking import pick
@@ -26,6 +27,7 @@ class GraphEditorPanel(QObject):
     changed = Signal()
     sceneChanged = Signal()
     fileChanged = Signal()
+    newRequested = Signal()  # New SCP from mesh in the main window: ask for the mesh.
 
     def __init__(self, controller: Any) -> None:
         super().__init__(controller)
@@ -35,8 +37,9 @@ class GraphEditorPanel(QObject):
         self.history: History | None = None
         self.path: Path | None = None
         self.saved: Any = None
-        self.view, self.error, self.pending = View(), "", None
+        self.view, self.error, self.pending, self.applying = View(), "", None, None
         self.notice = ""  # The outcome of Add to document, shown until the next edit.
+        self.bone = BoneLink(controller, self._concluded)  # `applying`: the document in flight.
         self.jobs = EditorJobs(self, self._finished)
         self.scene = EditorScene(controller.session.engine)
         self.gestures = GestureState(self)
@@ -51,7 +54,15 @@ class GraphEditorPanel(QObject):
     @Slot(bool)
     def setOpen(self, value: bool) -> None:
         self._open = bool(value)
+        if not self._open:
+            self.bone.release()
         self.changed.emit()
+
+    @Slot()
+    def startNewFromMesh(self) -> None:
+        """New SCP from mesh (specification_052 Q14): open the editor and ask for the mesh."""
+        self.setOpen(True)
+        self.newRequested.emit()
 
     @Property("QVariantMap", notify=changed)
     def state(self) -> dict[str, Any]:
@@ -88,7 +99,9 @@ class GraphEditorPanel(QObject):
     def _outcome(self, current: EditorState | None) -> dict[str, Any]:
         """The last failure, the last Add to document notice, and whether a bone can be added."""
         can_add = current is not None and current.document.graph is not None
-        return dict(error=self.error, notice=self.notice, canAdd=can_add)
+        editing = self.bone.name
+        outcome = dict(error=self.error, notice=self.notice, canAdd=can_add, editing=editing)
+        return dict(outcome, canApply=bool(editing) and can_add)
 
     def _stage_state(self, current: EditorState) -> dict[str, Any]:
         residual = self.gestures.residual(current)
@@ -103,12 +116,14 @@ class GraphEditorPanel(QObject):
 
     @Slot(str, float, bool)
     def newFromMesh(self, url: str, units: float, y_up: bool) -> None:
+        self.bone.release()
         path, engine = Path(QUrl(url).toLocalFile()), self.controller.session.engine
         settings = prep.ImportSettings(units, y_up)
         self._start("New from mesh", lambda: (graph_editor.start(engine, path, settings), None))
 
     @Slot(str)
     def openFile(self, url: str) -> None:
+        self.bone.release()
         path, engine = Path(QUrl(url).toLocalFile()), self.controller.session.engine
         self._start("Open", lambda: (graph_editor.open_file(engine, path), path))
 
@@ -148,6 +163,43 @@ class GraphEditorPanel(QObject):
         self.changed.emit()
         return added
 
+    @Slot(str, result=bool)
+    def editEntity(self, entity: str) -> bool:
+        """Edit in graph editor (specification_052 Q5): open a document bone, held until closed."""
+        try:
+            started = self.bone.open(entity)
+        except ValueError as error:
+            return self._fail(error)
+        self.setOpen(True)
+        self._opened(started, None)
+        self.saved = started[1].document
+        self.changed.emit()
+        return True
+
+    @Slot(result=bool)
+    def applyToDocument(self) -> bool:
+        """Write the editor's bone back to the held document bone as one undoable change."""
+        current = self.current
+        if current is None or not self.bone.entity or current.document.graph is None:
+            return False
+        self.applying, self.notice, self.error = current.document, "", ""
+        self.bone.apply(current.document)  # Concludes at once unless a review is needed.
+        if self.applying is not None:
+            self.notice = "Review the bindings the new surface breaks."
+            self.changed.emit()
+        return self.saved is current.document
+
+    def _concluded(self, outcome: dict[str, Any]) -> None:
+        """An Apply's outcome: applied with its report, refused, or canceled."""
+        document, self.applying = self.applying, None
+        if document is None:
+            return
+        report = outcome.get("report")
+        self.saved = document if report is not None else self.saved
+        self.notice = applied_notice(self.bone.name, report) if report is not None else ""
+        self.error = "" if report is not None else str(outcome.get("error", ""))
+        self.changed.emit()
+
     def _stem(self, document: Any) -> str:
         return self.path.stem if self.path else Path(document.inputs.file_name).stem
 
@@ -161,6 +213,7 @@ class GraphEditorPanel(QObject):
 
     @Slot()
     def closeFile(self) -> None:
+        self.bone.release()
         self.session = self.history = self.path = self.saved = None
         self.view, self.error, self.pending = View(), "", None
         self.fileChanged.emit()

@@ -21,7 +21,7 @@ from anthroforge.desktop.runtime import native_runtime
 
 def setup(controller, window):
     bone = controller.run(
-        "import", dict(path=str(Path("examples/primitives/cube.obj").resolve()), units=1)
+        "import", dict(path=str(Path("examples/graphs/box.afgraph").resolve()))
     )
     controller.session.wait()
     controller.selection_view.select(bone["entity_id"])

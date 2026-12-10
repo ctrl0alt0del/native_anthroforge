@@ -4,7 +4,7 @@ import numpy as np
 
 from anthroforge.native import material_pins
 from anthroforge.native.tissue_stacking import MaterialLease
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_fiber_creation import bind, path
 from tests.test_surface_branches import branched
 from tests.test_surface_workflow import curve, surface
@@ -22,7 +22,7 @@ def protected_curve(session, y):
 
 
 def assembly(session):
-    bone = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
+    bone = add_graph(session, "box")
     session.wait()
     fibers = [bind(session, bone, protected_curve(session, y)).id for y in (0, 0.3, 0.6)]
     membrane = surface(session, fibers, strips=2, exact=False)

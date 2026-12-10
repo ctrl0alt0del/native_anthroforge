@@ -6,13 +6,14 @@ from typing import Any
 from anthroforge.core.construction import Curve
 from anthroforge.core.curve_engines import fields as curve_fields
 from anthroforge.core.curve_uses import CurveUse
-from anthroforge.core.entities import Attachment
+from anthroforge.core.entities import attachment_from
 from anthroforge.core.fiber_support_policy import FiberSupportPolicy
 from anthroforge.core.fibers import AttachedCurve, Fiber, FiberBinding, FiberEdit
+from anthroforge.core.guide_landmarks import GuideLandmark
 from anthroforge.core.membranes import Membrane
 from anthroforge.core.mirroring import SymmetricHalf
 from anthroforge.core.object_registry import Authored
-from anthroforge.core.points import Anchor, AttachedPoint, Point
+from anthroforge.core.points import Anchor, Point
 from anthroforge.core.reference_images import ImageCalibration, ReferenceImage
 from anthroforge.core.results import EvaluationResult
 from anthroforge.core.surface_branches import SurfaceBranch
@@ -30,7 +31,6 @@ KINDS = {
     Surface: "surface",
     ReferenceImage: "reference_image",
     Point: "point",
-    AttachedPoint: "attached_point",
     Anchor: "guide_anchor",
     Membrane: "guide_membrane",
     TissueVCP: vcp_format.GUIDED,
@@ -44,13 +44,13 @@ def encode(item: Authored) -> dict[str, Any]:
 
 def decode(data: dict[str, Any]) -> Authored:
     vcp_format.require({"objects": [data]}, "construction record")
-    kind, state = data["kind"], tuples(data["state"])
+    kind, state = str(data["kind"]), tuples(data["state"])
     state["result"] = EvaluationResult(**result_fields(state.get("result", {})))
     if kind in ("curve", "attached_curve", "guide_fiber"):
         return decode_curve(kind, state)
     if kind in ("surface", "guide_membrane"):
         return decode_surface(kind, state)
-    if kind in ("point", "attached_point", "guide_anchor"):
+    if kind in ("point", "guide_anchor"):
         return tissue_codec.point(kind, state)
     if kind == vcp_format.GUIDED:
         return tissue_codec.tissue(state)
@@ -108,7 +108,9 @@ def decode_support_policy(data: dict[str, Any]) -> FiberSupportPolicy:
 def decode_binding(data: dict[str, Any]) -> FiberBinding:
     state = dict(data)
     value = state.get("attachment")
-    state["attachment"] = Attachment(**tuples(value)) if value else None
+    state["attachment"] = attachment_from(value) if value else None
+    if state.get("guide"):
+        state["guide"] = GuideLandmark(**tuples(state["guide"]))
     return FiberBinding(**state)
 
 

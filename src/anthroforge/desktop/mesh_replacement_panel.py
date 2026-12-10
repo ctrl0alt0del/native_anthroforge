@@ -7,7 +7,8 @@ from .replacement_panel import ReplacementPanel
 
 class MeshReplacementPanel(ReplacementPanel):
     def __init__(self, controller):
-        super().__init__(controller, "mesh_replacement", "scp.mesh.replace", "Replace source mesh")
+        heading = "Replace graph SCP source"
+        super().__init__(controller, "mesh_replacement", "scp.mesh.replace", heading)
 
     @Slot(str)
     def assess(self, url):

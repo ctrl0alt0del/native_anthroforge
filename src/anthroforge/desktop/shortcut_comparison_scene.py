@@ -6,7 +6,7 @@ from anthroforge.application.point_evaluation import position
 from anthroforge.application.workspace_policy import included
 from anthroforge.core.entities import SCP
 from anthroforge.core.object_registry import kind as object_kind
-from anthroforge.core.points import AttachedPoint, Point
+from anthroforge.core.points import Anchor, Point
 from anthroforge.core.presentation import visible
 from anthroforge.core.results import geometry_asset
 from anthroforge.native import scene
@@ -55,7 +55,7 @@ def points(baseline, workspace):
         dict(id=item.id, position=position(context.engine, context.document, item))
         for item in context.document.objects
         if isinstance(item, Point)
-        and (not isinstance(item, AttachedPoint) or item.resolved_position)
+        and (not isinstance(item, Anchor) or item.resolved_position)
         and item.id not in workspace.hidden
         and visible(workspace, category(item))
     ]

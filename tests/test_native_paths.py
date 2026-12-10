@@ -7,10 +7,10 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from anthroforge.application.primitive_operations import straight_curve
-from anthroforge.core.construction import CurvePoint, ResolvedPrimitive
+from anthroforge.application.object_operations import straight_curve
+from anthroforge.core.construction import CurvePoint
 from anthroforge.core.curve_engines import decode
-from anthroforge.native import bodies, construction, paths
+from anthroforge.native import paths
 from anthroforge.native.mesh import NativeCancellation
 
 
@@ -19,12 +19,11 @@ def triangle():
     return replace(source, points=(*source.points, CurvePoint(position=(0, 1, 0))), closed=True)
 
 
-def test_native_bezier_path_preserves_existing_open_curve_evaluation(session):
+def test_native_bezier_path_evaluates_an_open_curve(session):
     curve = straight_curve()
     path = paths.evaluate(session.engine, curve)
-    expected = bodies.path(session.engine, curve, 0)
-    np.testing.assert_array_equal(path.array(), expected)
-    assert path.count == len(expected) and not path.closed
+    assert path.count == len(path.array()) and not path.closed
+    np.testing.assert_allclose(path.array()[[0, -1], :3], [p.position for p in curve.points])
     assert path.bytes >= path.array().nbytes
 
 
@@ -87,25 +86,3 @@ def test_zero_length_path_does_not_publish_nan_frames(session):
     )
     with pytest.raises(ValueError, match="zero length|degenerate"):
         paths.evaluate(session.engine, curve)
-
-
-@pytest.mark.parametrize("closed", [False, True])
-def test_accepted_path_body_preserves_existing_blender_curve_modifier_samples(session, closed):
-    curve = replace(triangle(), closed=closed)
-    path = paths.evaluate(session.engine, curve)
-    samples = paths.body(path, len(curve.points) - 1 if closed else 0)
-    np.testing.assert_allclose(samples, bodies.path(session.engine, curve, 0), atol=1e-12)
-
-
-@pytest.mark.parametrize("closed", [False, True])
-def test_accepted_path_loft_matches_existing_sampling_ranges_and_transform(session, closed):
-    matrix = session.engine.transform([0.5, 0.2, 0.3, 12, 18, 24, 1, 2, 3])
-    curve = replace(triangle(), closed=closed, matrix=matrix)
-    definition = ResolvedPrimitive(
-        "LOFT", curves=(curve, replace(curve, id="other")), samples=64, start=0.1, span=0.8
-    )
-    path = paths.evaluate(session.engine, curve)
-    samples = paths.sample(path, 64, 0.1, 0.8, matrix)
-    np.testing.assert_allclose(
-        samples, construction.sample_curve(session.engine, curve, definition), atol=1e-12
-    )

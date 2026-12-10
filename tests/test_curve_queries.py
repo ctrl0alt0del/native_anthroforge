@@ -86,35 +86,17 @@ def test_invalid_split_is_rejected(session, segment, parameter):
         curve_queries.split(session.engine, curved(), segment, parameter)
 
 
-def test_split_command_keeps_attachment_topology_and_one_undo(session):
-    entity = session.command("primitive.create", kind="LOFT")
-    session.command("wait")
-    session.command("scp.empty", name="Child", parent=entity)
-    before = session.document.entity(entity)
-    triangles = session.assets[before.asset].mesh.array(3).copy()
-    cursor = session.history.cursor
-    added = split_first(session, entity)
-    session.command("wait")
-    after = session.document.entity(entity)
-    assert session.document.object(after.primitive.curves[0].id).points[1].id == added
-    np.testing.assert_array_equal(session.assets[after.asset].mesh.array(3), triangles)
-    assert session.history.cursor == cursor + 1
-    session.command("undo")
-    assert session.document.entity(entity).primitive == before.primitive
-
-
-def split_first(session, entity):
-    curve = session.document.object(session.document.entity(entity).primitive.curves[0].id)
-    return session.command("curve.split", entity=entity, curve=curve.id, segment=0, parameter=0.4)
+def split_first(session, curve):
+    return session.command("curve.subdivide", curve=curve, segment=0, parameter=0.4)
 
 
 def test_split_editable_parameters_roundtrip(session, tmp_path):
-    entity = session.command("primitive.create", kind="BODY")
-    point = split_first(session, entity)
+    key = session.command("curve.create")
+    point = split_first(session, key)
     session.command("wait")
-    before = session.document.entity(entity).primitive
+    before = session.document.object(key)
     path = str(tmp_path / "split.anthroforge")
     session.command("save", path=path, blocked_policy="wait")
     session.command("open", path=path)
-    assert session.document.entity(entity).primitive == before
-    assert session.document.object(before.curves[0].id).points[1].id == point
+    assert session.document.object(key).points == before.points
+    assert before.points[1].id == point

@@ -3,14 +3,12 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from anthroforge.core.construction import Curve, Primitive
+from anthroforge.core.construction import Curve
 from anthroforge.core.curve_uses import CurveUse
-from anthroforge.core.entities import SCP
 from anthroforge.core.surfaces import Surface, SurfaceAlignment
 from anthroforge.core.tissues import TissueVCP
 
 from . import (
-    construction_copy,
     construction_tasks,
     curve_consumers,
     curve_copy,
@@ -39,7 +37,7 @@ def independent_curve(session: "Session", entity: str, curve: str) -> str:
     from .surface_independence import independent
 
     item, _ = curve_consumers.selected_use(session, entity, curve)
-    if isinstance(item, Surface) and item.branches:
+    if item.branches:
         copied_id = independent(session, item, curve)
         construction_tasks.edited(session, {entity})
         return copied_id
@@ -51,35 +49,13 @@ def independent_curve(session: "Session", entity: str, curve: str) -> str:
     return copied.id
 
 
-def install(
-    session: "Session", item: SCP | Surface, copied: Curve, mapping: dict[str, str]
-) -> None:
-    changed = curve_consumers.revised(item, remapped(item, mapping))
+def install(session: "Session", item: Surface, copied: Curve, mapping: dict[str, str]) -> None:
+    changed = curve_consumers.revised(item, remapped_surface(item, mapping))
     session.scheduler.invalidate({item.id})
     state = shortcut_copies.state(session.document, mapping, frozenset({item.id}))
-    collection = "entities" if isinstance(changed, SCP) else "objects"
-    state[collection] = tuple(
-        changed if o.id == item.id else o for o in getattr(session.document, collection)
-    )
-    state["objects"] = (*state.get("objects", session.document.objects), copied)
+    objects = tuple(changed if o.id == item.id else o for o in session.document.objects)
+    state["objects"] = (*objects, copied)
     session.replace_document(**state)
-
-
-def remapped(item: SCP | Surface, identities: dict[str, str]) -> SCP | Surface:
-    if isinstance(item, Surface):
-        return remapped_surface(item, identities)
-    assert isinstance(item.primitive, Primitive)
-    uses = tuple(
-        replace(use, curve=identities.get(use.curve, use.curve)) for use in item.primitive.curves
-    )
-    pieces = tuple(
-        replace(p, curve=identities.get(p.curve, p.curve)) for p in item.primitive.pieces
-    )
-    ids = {**{b.id: b.id for b in item.deformers}, **identities}
-    deformers = tuple(construction_copy.binding(b, ids) for b in item.deformers)
-    return replace(
-        item, primitive=replace(item.primitive, curves=uses, pieces=pieces), deformers=deformers
-    )
 
 
 def remapped_surface(item: Surface, identities: dict[str, str]) -> Surface:

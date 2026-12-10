@@ -1,9 +1,9 @@
 """Small construction interaction workflows built from application commands."""
 
-from anthroforge.application import control_frames, deformer_operations
-from anthroforge.core.construction import Target
+from anthroforge.application import control_frames
 from anthroforge.core.entities import IDENTITY
 from anthroforge.native import components, construction
+from anthroforge.native.scene import entity_frame
 
 from . import authoring_state
 
@@ -12,131 +12,9 @@ def selected_rows(editor):
     return [row for row in editor.rows if authoring_state.component_key(row[0]) in editor.selection]
 
 
-def add_deformer(editor, kind, piece=""):
-    controller = editor.controller
-    if not controller.selection:
-        return
-    controller.run("begin", {})
-    try:
-        control = create_control(editor, kind)
-        bind_created_control(editor, control, kind, piece)
-        controller.run("commit", {})
-        controller.selection_view.select(control)
-    except Exception as error:
-        controller.run("cancel", {})
-        report_error(controller, error)
-
-
-def bind_created_control(editor, control, kind, piece):
-    if not piece:
-        return bind_selection(editor, control, kind)
-    target = dict(owner=editor.controller.selection, stage="BASE", component=piece)
-    editor.controller.session.command("deformer.add", control=control, target=target)
-
-
-def create_control(editor, kind):
-    session, parent = editor.controller.session, editor.parent_scp()
-    options = dict(kind=kind, entity=parent, name=kind.title())
-    rows = selected_rows(editor)
-    if kind == "HOOK" and rows:
-        center = authoring_state.selection_center(editor, [row[1] for row in rows])
-        inverse = construction.matrix(
-            session.engine, session.document.entity(parent).matrix, IDENTITY, relative=True
-        )
-        local = session.engine.world_point(inverse, center)
-        options["values"] = [*local, 0, 0, 0, 1, 1, 1]
-    return session.command("control.create", **options)
-
-
 def report_error(controller, error):
     controller.message = str(error)
     controller.notify()
-
-
-def bind_selection(editor, control, kind):
-    session, selected = editor.controller.session, editor.controller.selection
-    rows = selected_rows(editor)
-    if kind == "HOOK" and rows:
-        groups = binding_groups(rows)
-        for (stage, component), indices in groups.items():
-            target = dict(
-                owner=selected,
-                stage=stage,
-                component=component,
-            )
-            session.command("deformer.add", control=control, target=target, indices=indices)
-    else:
-        stage = "LATTICE" if editor.state.get("kind") == "LATTICE" else "GEOMETRY"
-        session.command("deformer.add", control=control, target=dict(owner=selected, stage=stage))
-
-
-def binding_groups(rows):
-    groups = {}
-    for reference, _, _ in rows:
-        key = reference_target(reference)
-        groups.setdefault(key, []).append(reference["index"])
-    return groups
-
-
-def reference_target(reference):
-    if reference.get("curve"):
-        return "CURVE", reference["curve"]
-    if reference.get("piece"):
-        return "BASE", reference["piece"]
-    return ("LATTICE" if reference["part"] == "lattice" else "GEOMETRY"), ""
-
-
-def binding_members(editor, binding, assign):
-    session = editor.controller.session
-    target = deformer_operations.locate(session, binding).target
-    if not assign:
-        enter_members(editor, target)
-    rows = [r for r in editor.rows if reference_target(r[0]) == (target.stage, target.component)]
-    if assign:
-        selected = selected_indices(editor, rows)
-        editor.controller.run("deformer.update", dict(binding=binding, indices=selected))
-    else:
-        indices = member_indices(session, binding, rows)
-        editor.selection = [
-            authoring_state.component_key(r[0]) for r in rows if r[0]["index"] in indices
-        ]
-        editor.notify()
-
-
-def selected_indices(editor, rows):
-    return [r[0]["index"] for r in rows if authoring_state.component_key(r[0]) in editor.selection]
-
-
-def enter_members(editor, target):
-    editor.controller.viewport_view.cancelViewportTools()
-    editor.controller.selection_view.select(target.owner)
-    editor.category = target.stage
-    editor.setEditing(True)
-
-
-def member_indices(session, binding, rows):
-    current = deformer_operations.locate(session, binding)
-    return (
-        session.command("deformer.members", binding=binding)
-        if current.restrict
-        else [r[0]["index"] for r in rows]
-    )
-
-
-def selected_weights(editor, binding, value):
-    current = next(b for b in editor.state["deformers"] if b["id"] == binding)
-    target = current["target"]
-    rows = [
-        r for r in editor.rows if reference_target(r[0]) == (target["stage"], target["component"])
-    ]
-    selected = {
-        r[0]["index"] for r in rows if authoring_state.component_key(r[0]) in editor.selection
-    }
-    if not selected:
-        raise ValueError("Select target points or vertices before assigning their weight.")
-    weights = current["weights"] or [1.0] * len(rows)
-    weights = [value if index in selected else old for index, old in enumerate(weights)]
-    editor.controller.run("deformer.update", dict(binding=binding, weights=weights))
 
 
 def start_transform(editor, mode):
@@ -222,10 +100,8 @@ def drag_control(editor, delta):
 
 
 def point_target(reference):
-    if reference["part"] == "tissue_control":
-        return Target(reference["owner"], "GEOMETRY")
-    stage = "LATTICE" if reference["part"] == "lattice" else "CURVE"
-    return Target(reference["owner"], stage, reference.get("curve", ""))
+    """The object whose frame a dragged point's local position is expressed in."""
+    return reference["owner"]
 
 
 def local_positions(editor, points):
@@ -244,12 +120,12 @@ def local_positions(editor, points):
     return result
 
 
-def target_frame(session, target):
-    if target.owner in session.document.registry.authored:
+def target_frame(session, owner):
+    if owner in session.document.registry.authored:
         from anthroforge.application.curve_sources import world
 
-        return world(session.engine, session.document, target.owner)
-    return deformer_operations.frame(session, target)
+        return world(session.engine, session.document, owner)
+    return entity_frame(session.engine, session.editable(owner))
 
 
 def apply_points(editor, points):
@@ -272,12 +148,6 @@ def update_curve_point(session, entity, curve, point, options):
         session.command("point.update", entity=entity, curve=curve, point=point, **options)
 
 
-def update_lattice_point(session, reference, value):
-    session.command(
-        "lattice.point", control=reference["owner"], index=reference["index"], position=value
-    )
-
-
 def update_tissue_control(session, reference, value):
     session.command(
         "tissue.inflation",
@@ -288,17 +158,4 @@ def update_tissue_control(session, reference, value):
     )
 
 
-DIRECT_POINTS = {"lattice": update_lattice_point, "tissue_control": update_tissue_control}
-
-
-def split_scp(editor):
-    rows = [
-        row
-        for row in editor.componentRows
-        if row["key"] in editor.selection and row.get("part") == "position"
-    ]
-    points = list(dict.fromkeys(row["point"] for row in rows))
-    result = editor.controller.run("scp.split", dict(entity=editor.state["id"], points=points))
-    if result:
-        editor.setEditing(False)
-        editor.controller.selection_view.select(result["controls"][-1])
+DIRECT_POINTS = {"tissue_control": update_tissue_control}

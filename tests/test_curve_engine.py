@@ -51,21 +51,6 @@ def test_same_engine_and_invalid_engine_leave_document_history_and_jobs_unchange
     assert len(session.scheduler.jobs) == jobs
 
 
-def test_engine_change_checks_shared_consumer_topology_and_unlocks(session):
-    key = source(session)
-    consumer = session.command("primitive.from_curves", curves=[key], kind="BODY")
-    child = session.command("scp.empty", name="Attached child", parent=consumer)
-    session.wait()
-    cursor = session.history.cursor
-    with pytest.raises(ValueError, match=child):
-        session.command("curve.engine", curve=key, engine="POLYLINE")
-    assert session.document.object(key).engine == "BEZIER" and session.history.cursor == cursor
-    session.command("scp.delete", entity=child)
-    session.command("curve.engine", curve=key, engine="POLYLINE")
-    session.wait()
-    assert session.document.entity(consumer).result.status == "ready"
-
-
 def test_manual_engine_change_retains_accepted_path_until_explicit_evaluation(session):
     key = source(session)
     session.command("update_mode", entity=key, mode="MANUAL")

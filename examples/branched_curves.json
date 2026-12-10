@@ -1,5 +1,5 @@
 [
-  {"id":"bone","operation":"import","arguments":{"path":"examples/primitives/cube.obj","units":1}},
+  {"id":"bone","operation":"import","arguments":{"path":"examples/graphs/box.afgraph"}},
   {"operation":"wait"},
   {"id":"main","operation":"curve.create","arguments":{"name":"Main boundary","engine":"POLYLINE","points":[{"id":"root0","position":[0,0,0]},{"id":"root1","position":[0.2,0,0]},{"id":"root2","position":[0.7,0,0]},{"id":"root3","position":[1,0,0]}]}},
   {"id":"opposite","operation":"curve.create","arguments":{"name":"Opposite boundary","engine":"POLYLINE","points":[{"position":[0,0.3,0]},{"position":[0.2,0.3,0]},{"position":[0.7,0.3,0]},{"position":[1,0.3,0]}]}},

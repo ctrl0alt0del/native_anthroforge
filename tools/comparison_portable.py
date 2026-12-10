@@ -3,13 +3,13 @@
 import json
 from zipfile import ZipFile
 
-from shortcuts_portable import consumer_requests, request
+from shortcuts_portable import request, subject_requests
 
 
 def comparison(executable, cwd, invoke):
     commands = json.loads((cwd / "examples/shortcuts_parametric.json").read_text())
     commands = [r for r in commands if r["operation"] != "save"]
-    commands.extend(consumer_requests())
+    commands.extend(subject_requests())
     commands.extend(comparison_requests())
     (cwd / "comparison.json").write_text(json.dumps(commands))
     output = invoke(executable, cwd, "--cli", "run", "comparison.json")

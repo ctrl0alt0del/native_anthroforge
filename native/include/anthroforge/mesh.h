@@ -56,19 +56,9 @@ AF_API int af_pick(uint64_t mesh, const double* matrix, const double* origin,
 /* Binding has 28 doubles; geometry offsets are local to each transform origin. */
 AF_API int af_capture(uint64_t child, uint64_t parent, const double* child_matrix,
     const double* parent_matrix, const double* child_offset, const double* parent_offset,
-    int parent_mode, int child_mode, int lock, int flow, double* binding);
-AF_API int af_propagate(int count, const uint64_t* meshes, const int* parents,
-    double* matrices, const double* offsets, const double* bindings, const int* modes,
-    const int* follows, const int* flows, const int* active, int* status, uint64_t cancel, const uint64_t* references);
-/* Optional per-child parent reflection frames; output ownership remains original SCPs. */
-AF_API int af_propagate_spatial(int count,const uint64_t* meshes,const int* parents,
-    double* matrices,const double* offsets,const double* bindings,const int* modes,
-    const int* follows,const int* flows,const int* active,int* status,uint64_t cancel,
-    const uint64_t* references,const double* reflections);
+    int parent_mode, int child_mode, int lock, double* binding);
 AF_API int af_move_origin(const double* matrix, const double* offset,
     const double* binding, double* updated_matrix, double* updated_offset);
-AF_API int af_anchor_points(uint64_t parent, const double* child_matrix,
-    const double* parent_matrix, const double* parent_offset, const double* binding, double* points, uint64_t reference);
 /* Indexed canonical polygon correspondence, independent of coordinates and tessellation. */
 AF_API int af_mesh_same_topology(uint64_t first,uint64_t second,uint64_t cancel);
 AF_API int af_mesh_same_content(uint64_t first,uint64_t second,uint64_t cancel);

@@ -49,7 +49,7 @@ def test_a_bone_without_shape_bakes_its_rest_surface_and_one_without_graph_is_re
 
 
 def test_import_creates_a_graph_scp_at_the_source_position(session, afgraph, document):  # noqa: F811
-    target = session.command("import", path=str(afgraph), units=0.001, y_up=True)["entity_id"]
+    target = session.command("import", path=str(afgraph))["entity_id"]
     session.wait()
     item = session.document.entity(target)
     assert item.primitive.kind == "GRAPH" and item.name == graph_assets.recorded_name(afgraph)
@@ -69,27 +69,26 @@ def test_add_to_document_takes_the_root_as_parent_and_reopens_identically(
     assert item.parent == root and item.primitive.kind == "GRAPH" and item.name == "L3"
     path = tmp_path / "bones.anthroforge"
     session.command("save", path=str(path), blocked_policy="wait")
-    assert _version(path) == storage.GRAPH_VERSION
+    assert _version(path) == storage.VERSION
     session.command("open", path=str(path))
     reopened = session.assets[session.document.entity(added).primitive.source]
     assert reopened.graph == data and reopened.digest == sha256(data).hexdigest()
 
 
-def test_a_project_without_graph_scps_keeps_the_previous_version(session, tmp_path):
-    session.command("import", path=str(CUBE), units=1)
-    session.wait()
-    path = tmp_path / "cube.anthroforge"
+def test_every_project_is_written_with_the_one_current_version(session, tmp_path):
+    session.command("scp.empty", name="Root")
+    path = tmp_path / "groups.anthroforge"
     session.command("save", path=str(path), blocked_policy="wait")
-    assert _version(path) == storage.VERSION < storage.GRAPH_VERSION
+    assert _version(path) == storage.VERSION == 16 and storage.READ_VERSIONS == (16,)
 
 
 def test_a_graph_scp_source_is_replaced_only_by_a_graph_scp_file(session, afgraph):
     root = _root(session)
-    target = session.command("import", path=str(afgraph), units=1, parent=root)["entity_id"]
+    target = session.command("import", path=str(afgraph), parent=root)["entity_id"]
     session.wait()
-    with pytest.raises(ValueError, match="graph SCP file"):
+    with pytest.raises(ValueError, match="Only graph SCP files"):
         session.command("scp.mesh.replace.assess", target=target, path=str(CUBE))
-    with pytest.raises(ValueError, match="a mesh file"):
+    with pytest.raises(ValueError, match="graph SCP"):
         session.command("scp.mesh.replace.assess", target=root, path=str(afgraph))
     _replace(session, target, afgraph)
     after = session.document.entity(target)
@@ -98,12 +97,23 @@ def test_a_graph_scp_source_is_replaced_only_by_a_graph_scp_file(session, afgrap
 
 def test_a_graph_scp_is_mirrored_like_any_scp(session, afgraph):
     root = session.command("scp.empty", name="Pelvis")
-    target = session.command("import", path=str(afgraph), units=1, parent=root)["entity_id"]
+    target = session.command("import", path=str(afgraph), parent=root)["entity_id"]
     session.wait()
     session.command("mirror.configure", target=root, enabled=True)
     session.wait()
     assert f"mirror/{root}/{target}" in session.document.mirrors.instances
     assert session.document.entity(target).result.status == "ready"
+
+
+@pytest.mark.parametrize(
+    "record", [dict(primitive=dict(kind="IMPORTED", source="a")), dict(asset="a", primitive=None)]
+)
+def test_a_saved_imported_scp_is_refused(record):
+    """Imported mesh SCPs went in 0.5.2 (stage D part 3); opening names their replacement."""
+    from anthroforge.application.construction_codec import entity_construction
+
+    with pytest.raises(ValueError, match="New SCP from mesh"):
+        entity_construction(dict(name="Bone", **record))
 
 
 def _replace(session, target, path):
@@ -117,9 +127,7 @@ def _replace(session, target, path):
 
 
 def _root(session):
-    root = session.command("import", path=str(CUBE), units=1)["entity_id"]
-    session.wait()
-    return root
+    return session.command("scp.empty", name="Root")
 
 
 def _version(path):

@@ -29,8 +29,8 @@ def settle(controller):
 
 def exercise(controller, engine):
     root = engine.rootObjects()[0]
-    source = Path("examples/primitives/cube.obj").resolve()
-    controller.run("import", dict(path=str(source), units=1.0))
+    source = Path("examples/graphs/box.afgraph").resolve()
+    controller.run("import", dict(path=str(source)))
     settle(controller)
     button = find(root, "placeFiberPoints")
     assert QMetaObject.invokeMethod(button, "clicked", Qt.DirectConnection)

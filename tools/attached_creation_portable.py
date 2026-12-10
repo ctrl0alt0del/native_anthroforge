@@ -17,7 +17,7 @@ def automatic_construction(executable, cwd, invoke):
 
 def commands():
     return [
-        dict(id="bone", **request("import", path="examples/primitives/cube.obj", units=1)),
+        dict(id="bone", **request("import", path="examples/graphs/box.afgraph")),
         request("wait"),
         *curves(),
         request("tissue.create", fibers=["$firstFiber", "$secondFiber"], name="Sheet"),

@@ -4,7 +4,7 @@ from weakref import WeakKeyDictionary
 
 import numpy as np
 
-from anthroforge.core.construction import Thickness
+from anthroforge.core.solidify import SolidifySettings
 from anthroforge.native.construction import solidify
 
 _surface_ready = WeakKeyDictionary()
@@ -39,7 +39,7 @@ def thicken_open(request, points, faces):
     points, faces = supported_faces(points, faces)
     offsets = np.arange(0, faces.size + 1, 3)
     sheet = request.engine.create_mesh(points, faces.ravel(), offsets)
-    settings = Thickness(thickness=request.minimum_thickness, offset=0.0)
+    settings = SolidifySettings(thickness=request.minimum_thickness, offset=0.0)
     volume = solidify(sheet, settings, request.cancel)
     return volume.array(0).copy(), volume.array(3).copy(), 0
 

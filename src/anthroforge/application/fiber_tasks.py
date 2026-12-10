@@ -22,6 +22,7 @@ from . import (
     fiber_capture_intent,
     fiber_defaults,
     fiber_supports,
+    guide_bindings,
     surface_providers,
 )
 from .attachment_candidates import eligible
@@ -41,7 +42,7 @@ def capture_targets(document: Any, spec: "FiberCreation") -> tuple[Any, ...]:
             {
                 ref
                 for ref in eligible(document, spec.identities[spec.source])
-                if ref.role == "SCP_GEOMETRY"
+                if ref.role == "GUIDE_LAYER"
             }
             | {b[1] for b in spec.bindings if b[1] is not None}
         )
@@ -122,6 +123,7 @@ def compute(session: "Session", spec: "FiberCreation", payload: Any, cancel: Any
     asset = attachment_assets.compact(field, captures)
     curve = attachment_source(item, original.authored)
     fiber = build_fiber(curve, replace(spec, attachment_asset=str(uuid4())), asset)
+    fiber = guide_bindings.with_landmarks(document, resources, fiber)
     return document, fiber, PathAsset(original.path, replace(fiber, result=EvaluationResult())), asset
 
 
@@ -157,7 +159,7 @@ def captured_binding(point: str, target: Any, scope: str, indices: Any, asset: A
     return FiberBinding(
         point,
         target.target,
-        Attachment(child_mode="OBJECT_ORIGIN", binding=binding),
+        Attachment(binding=binding),
         scope,
         target.role,
         capture.material_asset,
@@ -188,7 +190,7 @@ def publish_ready(session: Any, origin: int, payload: Any, ports: Any, restart: 
 
 
 def merge(document: Any, item: AttachedCurve) -> Any:
-    if any(s.reference.target not in document.registry.anatomy for s in item.supports):
+    if not all(surface_providers.exists(document, s.reference) for s in item.supports):
         return document
     if not matches(document, item.result):
         item = replace(item, result=EvaluationResult(status="pending"))

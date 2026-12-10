@@ -2,8 +2,7 @@
   {
     "operation": "import",
     "arguments": {
-      "path": "examples/primitives/cube.obj",
-      "units": 1,
+      "path": "examples/graphs/box.afgraph",
       "name": "Skeletal support"
     },
     "id": "support"

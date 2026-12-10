@@ -5,7 +5,7 @@ import pytest
 
 from anthroforge.native import routing, routing_trace
 from anthroforge.native.mesh import NativeCancellation
-from tests.conftest import CUBE
+from tests.graph_fixtures import add_graph
 from tests.test_fiber_creation import bind, scene
 from tests.test_native_routing import curve
 from tests.test_routing_workflow import accepted, convert, create
@@ -71,7 +71,7 @@ def test_native_trace_cancellation_is_not_reported_as_solver_failure(session):
 
 
 def test_failed_planner_keeps_reference_evidence_and_accepted_result(session):
-    bone = session.command("import", path=str(CUBE), units=1)["entity_id"]
+    bone = add_graph(session, "box")
     session.wait()
     key = create(session, (bone,))
     old = session.document.object(key)

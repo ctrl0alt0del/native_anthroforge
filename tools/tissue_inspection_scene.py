@@ -61,8 +61,7 @@ def obstacle(controller):
     session = controller.session
     key = session.command(
         "import",
-        path="examples/primitives/cube.obj",
-        units=1,
+        path="examples/graphs/box.afgraph",
         parent=session.document.entities[0].id,
     )["entity_id"]
     session.wait()

@@ -7,13 +7,13 @@ import pytest
 
 from anthroforge.core.construction import Curve
 from anthroforge.core.fibers import AttachedCurve
+from tests.graph_fixtures import add_graph, attach_target
 
 CUBE = Path(__file__).resolve().parents[1] / "examples/primitives/cube.obj"
 
 
 def scene(session, closed=False):
-    target = session.command("import", path=str(CUBE), units=1.0)["entity_id"]
-    session.wait()
+    target = add_graph(session, "box")
     positions = [[-0.4, 0, 0.7], [0, 0.25, 0.8], [0.4, 0, 0.7]]
     source = session.command(
         "curve.create", points=[dict(position=p) for p in positions], closed=closed
@@ -26,7 +26,9 @@ def bind(session, target, source):
     curve = session.document.object(source)
     points = curve.points[:1] if curve.closed else (curve.points[0], curve.points[-1])
     session.command(
-        "construction.curve.attach", curve=source, bindings=[dict(point=p.id, target=target) for p in points]
+        "construction.curve.attach",
+        curve=source,
+        bindings=[dict(point=p.id, target=attach_target(session, target)) for p in points],
     )
     session.wait()
     fibers = [item for item in session.document.objects if isinstance(item, AttachedCurve)]

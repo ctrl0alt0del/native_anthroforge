@@ -29,7 +29,7 @@ def setup():
     return [
         literal,
         named("root_state", "inspect"),
-        named("bone", "import", path="examples/primitives/cube.obj", units=1, parent="$root"),
+        named("bone", "import", path="examples/graphs/box.afgraph", parent="$root"),
         request("wait"),
         request("mirror.configure", target="$root", enabled=True, shift=1),
         named("skin", "skin.contributor.inspect", owner="$bone.entity_id"),
@@ -80,7 +80,7 @@ def assess_mesh():
         "review",
         "scp.mesh.replace.assess",
         target="$bone.entity_id",
-        path="examples/primitives/cube.obj",
+        path="examples/graphs/box.afgraph",
     )
 
 

@@ -77,7 +77,7 @@ def test_pending_tissues_publish_once_and_repeat_is_a_noop(session):
 
 def test_geometry_pending_batches_anatomy_and_surface_and_ignores_empty_changes(session):
     document, tissue = membrane_document()
-    bone = replace(document.entities[0], primitive=Primitive("IMPORTED", source="fixture"))
+    bone = replace(document.entities[0], primitive=Primitive("GRAPH", source="fixture"))
     session.document = replace(document, entities=(bone,))
     targets = {bone.id, tissue.source}
     with patch.object(session, "replace_document", wraps=session.replace_document) as publish:

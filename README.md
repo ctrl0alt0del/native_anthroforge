@@ -229,8 +229,8 @@ It retains explicit units, SCP hierarchy and transforms,
 attachments and anchor controls, transactions/undo, background calculation scheduling,
 portable project files, focused workspaces, precise picking and diagnostics.
 The [primitive specification](docs/primitives_012.md) defines the implemented scope.
-Try **Create Primitive**, then **Edit Primitive**, or run the shared authoring example
-[examples/primitives.json](examples/primitives.json). Skin construction and export are
+Since 0.5.2 every authored SCP is a graph SCP: try **New SCP from mesh…**, then edit its graph,
+or run the shared authoring example [examples/graph_scps.json](examples/graph_scps.json). Skin construction and export are
 later milestones. Editable anatomy is preserved permanently; Apply/Bake is unavailable.
 
 ## Development

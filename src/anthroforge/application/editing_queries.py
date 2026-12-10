@@ -13,7 +13,6 @@ from . import (
     component_restrictions,
     component_tissue,
     curve_edit_state,
-    curve_sources,
     query_pages,
 )
 from .choice_queries import revision
@@ -21,7 +20,7 @@ from .construction_policy import topology_locks
 from .query_projection import plain
 
 CATEGORIES = frozenset(
-    ("CURVE", "BASE", "VERTEX", "GEOMETRY", "CONTROL", "LATTICE", "TISSUE_CONTROL", "TISSUE_FIELD")
+    ("CURVE", "BASE", "VERTEX", "GEOMETRY", "CONTROL", "TISSUE_CONTROL", "TISSUE_FIELD")
 )
 MEMBERSHIP = frozenset(("vertex", "base", "field"))
 
@@ -52,14 +51,13 @@ def capture(session: Any, target: Any, category: Any, context: Any) -> Any:
         records,
         tuple(provenance(session.document, item, resolved).items()),
         edit_reason(session, item),
-        component_restrictions.weight_binding(session, item, context),
         component_restrictions.writers(session.document),
     )
 
 
 def resolve(session: Any, item: Any) -> Any:
     if isinstance(item, SCP):
-        return curve_sources.for_editing(session, item)
+        return item
     return curve_edit_state.current(session, item)
 
 
@@ -91,11 +89,7 @@ def groups(session: Any, item: Any, category: Any, context: Any) -> Any:
 def primitive_groups(session: Any, item: Any, category: Any) -> Any:
     if not isinstance(item, SCP) or not item.primitive:
         return ()
-    if item.primitive.kind == "BODY" and category == "BASE":
-        return tuple(buffers.base(session, item, p) for p in item.primitive.pieces)
-    if item.primitive.from_mesh:
-        return (buffers.imported(session, item),)
-    return tuple(buffers.curve(session, item, curve) for curve in item.primitive.curves)
+    return (buffers.imported(session, item),)
 
 
 def edit_reason(session: Any, item: Any) -> Any:
@@ -193,7 +187,7 @@ def component(group: Any, index: Any, value: ComponentRead) -> Any:
         frame=group.frame,
         position_editable=not position_reason,
         position_reason=position_reason,
-        **component_restrictions.weights(ref, value.weight_binding, value.reason, value.writers),
+        **component_restrictions.weights(ref, value.reason, value.writers),
     )
 
 

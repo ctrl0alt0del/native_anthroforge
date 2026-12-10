@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import numpy as np
+from acceptance_support import settle, source_curve
 from curve_interaction_acceptance import CTRL, LEFT, fixture, move, point_row, screen
-from primitive_acceptance import settle, source_curve
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QGuiApplication, QKeyEvent, QQuaternion, QVector3D, QWheelEvent
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -263,7 +263,7 @@ def object_gesture(controller, window, code):
 
 
 def current_matrix(controller):
-    return controller.session.document.entity(controller.selection).matrix
+    return controller.session.document.registry.records[controller.selection].matrix
 
 
 def gizmo_view(controller, window, point_id):

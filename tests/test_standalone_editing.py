@@ -1,12 +1,9 @@
 """Standalone path edits use shared transactions, locks and inspection contracts."""
 
-import json
-
 import numpy as np
 import pytest
 
 from anthroforge.application.curve_sources import world
-from tests.test_shared_curves import assembly
 
 
 def test_polyline_subdivision_preserves_path_and_undo(session):
@@ -22,21 +19,6 @@ def test_polyline_subdivision_preserves_path_and_undo(session):
     assert session.document.object(key).points == curve.points
     session.command("redo")
     assert session.document.object(key).points[1].id == point
-
-
-def test_curve_inspection_describes_path_and_consumer_locks(session):
-    _, curve, first, _ = assembly(session)
-    child = session.command("scp.empty", name="Attachment", parent=first)
-    session.wait(5)
-    row = session.command("inspect.target", entity=curve)
-    assert row["kind"] == "CURVE" and row["geometry"]["kind"] == "PATH"
-    assert row["topology_locks"][0]["consumer"] == first
-    assert row["topology_locks"][0]["id"] == child
-    assert not row["attachment"]["bindings"]
-    assert all(p["name"] != "Unavailable object" for r in row["relationships"] for p in r["inputs"])
-    with pytest.raises(ValueError, match=child):
-        session.command("curve.update", entity=first, curve=curve, resolution=32)
-    json.dumps(session.command("inspect.snapshot"))
 
 
 def test_world_transform_keeps_ordinary_parenting_distinct(session):

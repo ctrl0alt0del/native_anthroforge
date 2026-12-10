@@ -2,7 +2,6 @@
 
 from dataclasses import replace
 
-from anthroforge.application import curve_sources
 from anthroforge.application.curve_edit_state import current
 from anthroforge.core.construction import Curve
 from anthroforge.core.entities import IDENTITY, SCP
@@ -11,19 +10,12 @@ from anthroforge.core.entities import IDENTITY, SCP
 def owner(editor):
     session = editor.controller.session
     item = session.document.registry.records.get(editor.controller.selection)
-    return (
-        curve_sources.for_editing(session, item)
-        if isinstance(item, SCP)
-        else current(session, item)
-    )
+    return item if isinstance(item, SCP) else current(session, item)
 
 
 def curves(editor):
     item = owner(editor)
-    if isinstance(item, Curve):
-        return (replace(item, matrix=IDENTITY),)
-    definition = getattr(item, "primitive", None)
-    return definition.curves if definition else ()
+    return (replace(item, matrix=IDENTITY),) if isinstance(item, Curve) else ()
 
 
 def frame(session, item, curve=None):

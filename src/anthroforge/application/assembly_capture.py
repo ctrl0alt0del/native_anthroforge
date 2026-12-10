@@ -24,9 +24,7 @@ class Capture:
         parents = fiber_supports.resolve_parents(
             engine, document, resources, item.edit.candidates, request, cancel
         )
-        targets = fiber_supports.selected_targets(
-            item.edit.candidates, parents, item.support_policy
-        )
+        targets = fiber_supports.selected_targets(parents, item.support_policy)
         request = replace(request, parents=[targets.index(p) for p in parents])
         return self.capture(engine, document, resources, targets, request, cancel)
 

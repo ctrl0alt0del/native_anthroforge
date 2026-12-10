@@ -18,18 +18,19 @@ Open AnthroForge.exe in the complete AnthroForge.dist folder. Keep the folder's 
 QML files and other runtime files together. Blender, Python and a Qt SDK are not
 required to run this distribution.
 
-1. Choose **Import mesh**, select examples/primitives/cube.obj, choose **metres**,
-   and import. The cube is centred at the origin and has sides of one metre.
-2. Select the root in the hierarchy. Import cube.obj again with **metres**,
-   choosing the root as its parent. Each file becomes one independent SCP.
-3. Select the child, set each scale component to 0.2 and its X position to 1 metre.
+1. Choose **Import graph SCP…** and select examples/graphs/box.afgraph. A graph SCP file
+   records its own units and up axis, so no options follow. To make a bone from an
+   OBJ/STL/PLY mesh, use **New SCP from mesh…**, which opens the SCP graph editor (since 0.5.2
+   mesh files no longer become SCPs directly).
+2. Select the root in the hierarchy and import examples/graphs/small_box.afgraph; it
+   becomes the root's child. Each file becomes one independent SCP.
+3. Select the child and set its X position to 2 metres.
    Edit Position/Rotation/Scale in the inspector or drag the coloured axis handles.
    Entering a value commits it; a completed drag is one undo action. Escape cancels.
-4. Move the parent and observe the child attachment. The inspector exposes parent
-   and child anchor modes, face/vertex locks, follow rotation and rotation strategy.
-   Pick a lock on the selected child, or clear it and recapture.
-5. Save as a .anthroforge project, close, then reopen. The file contains its mesh data;
-   the original OBJ/STL/PLY file is no longer needed.
+4. Move the parent and observe the child follow its origin, or a graph joint once one is
+   set. The inspector exposes Follow rotation and Recapture.
+5. Save as a .anthroforge project, close, then reopen. The file contains its graph SCP
+   data; the original .afgraph file is no longer needed.
 
 Right/middle drag orbits; Shift plus that drag pans; the wheel zooms; F frames the
 selection. **G/R/S** starts Move/Rotate/Scale: move the mouse, then left-click or press
@@ -112,7 +113,7 @@ From PowerShell in the portable application directory:
 ```powershell
 ./AnthroForge.exe --cli doctor --require-native
 ./AnthroForge.exe --cli run examples/assembly.json
-./AnthroForge.exe --cli run examples/primitives.json
+./AnthroForge.exe --cli run examples/graph_scps.json
 ./AnthroForge.exe --cli inspect assembly.anthroforge
 ./AnthroForge.exe --cli render assembly.anthroforge assembly.png --revision 11
 ```
@@ -146,39 +147,26 @@ export geometry, edit mesh vertices, migrate Blender projects, merge documents, 
 undo across sessions, or provide crash recovery. Fibres, muscles, tissues, skin and
 topology are later milestones. Simple Solidify is supported; Complex mode is deferred.
 
-## Create and edit primitives
+## Bring in bones and attach (0.5.2)
 
-1. Choose **Create Primitive > Loft**. A new SCP starts with two Bézier curves.
-   **Edit Primitive** exposes its curve points and handles. Click a curve to select its
-   points, click a point/handle for a component, and Ctrl-click to extend selection.
-   Use Move/Rotate/Scale or the matching numeric fields. Radius and tilt are geometric
-   parameters; tilt is in radians. Control cages show authored coordinates before deformers.
-2. In **Curves**, add/copy/remove and reorder curves. Adjacent pairs form connected
-   strips with shared boundaries. Sampling start/span can be overridden per curve.
-   Closed cross-sections can be capped; **Thickness** adds an editable shell.
-3. Create a **Box**, **Cylinder** or **Capsule** to start a curve-driven body. Edit its
-   path and body width/depth. It fits the entire curve by default; disable that option
-   for a fixed length and position along the path. Additional curves create body pieces.
-4. Select an SCP and use **Deformers > Add Lattice**. The fitted cage appears separately
-   in the outliner. Select cage points and move them, or edit coordinates numerically.
-   Resolution, interpolation and Outside are cage settings. Resizing uses Blender's
-   linear transfer semantics and clears cage weights; it need not preserve exact shape.
-5. Select curve controls, cage points or imported/base vertices, then **Add Hook**
-   in Deformers. The new shared control initially preserves their positions. Move that control
-   to deform the selected target. Imported/base vertices permit membership and weights,
-   without direct coordinate editing. **Select members**, **Assign selected**, and
-   selected-weight editing are available in the binding inspector.
-6. Deformer bindings expose enabled state, order, strength and weights; Hooks also have
-   falloff, custom curve points/handle modes, reset and recenter. A shared control can be
-   bound to another SCP through its inspector. Curve/BASE/LATTICE bindings are scoped to
-   their construction target; generated-geometry bindings act afterward.
-7. A control can follow the document or an SCP, preserving world placement when changed.
-   Local attachments can use an SCP surface or another control. The inspector lists
-   affected SCPs. Removing a binding preserves the control and its other consumers.
-   Deleting the shared control displays its affected SCPs before removing their bindings.
-8. Topology edits lock while children or incoming surface attachments exist. Shape edits
-   remain available. Remove those dependents to unlock topology. A real dependency cycle
-   retains previous results and finishes as a failure shown in Activity.
+Since 0.5.2 every SCP with geometry is a graph SCP; curve-built primitives (Loft, Box,
+Cylinder, Capsule, segment chains), mesh import, lattices and surface locks are gone. The
+[0.5.2 specification](specification_052.md) is the full contract.
+
+1. **New SCP from mesh…** opens the graph editor with the mesh loaded; **Add to document**
+   places the bone. An existing `.afgraph` file can be added directly. SCPs without geometry
+   stay grouping nodes.
+2. A child bone attaches to its parent graph control to graph control (a joint). Reshaping
+   or rebuilding a bone keeps its joints; a change that leaves catalogue regions on the old
+   surface is listed for approval first.
+3. Hooks are standalone objects that follow nothing or one graph control and bind graph
+   controls, curve points and Points.
+4. Curves and tissue goals attach to **guide layers** (or tissues), never to SCP surfaces.
+   **Attach curve…** binds to the nearest built guide layer; bound points keep guide
+   landmarks and follow a rebuilt, remeshed layer. Catalogue regions can name triangles of
+   an SCP or a guide layer. Routing, collisions, snapping and measurements still read SCP
+   surfaces.
+5. Topology edits of a curve lock only while records bind to a surface built from it.
 
 Live, On Release and Manual apply per SCP even when controls are shared. During work,
 the previous complete mesh remains visible until its replacement is ready. A Live target

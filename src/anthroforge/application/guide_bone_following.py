@@ -8,7 +8,6 @@ between bones blend the bones by surface distance. The Kinetic Facade corrects t
 from typing import Any
 
 import numpy as np
-from scipy.spatial import cKDTree
 
 NEIGHBOURS = 16  # Bone points per affine fit.
 BLEND = 0.003  # Metres: how far past the nearest bone another bone still takes part.
@@ -18,6 +17,8 @@ RIDGE = 1e-2  # Pulls a poorly spread fit toward a pure translation.
 def followed(guide: Any, reference: Any, current: Any, parts: Any, allowed: Any) -> Any:
     """guide: captured guide points; reference/current: bone points at capture and now; parts: one
     slice per source; allowed: (points, sources) mask of each point's captured contributors."""
+    from scipy.spatial import cKDTree  # Loaded on first use: the headless server must start lean.
+
     trees = [cKDTree(reference[part]) for part in parts]
     distances = np.stack([tree.query(guide)[0] for tree in trees], 1)
     owner = np.where(allowed, distances, np.inf).min(1, keepdims=True)

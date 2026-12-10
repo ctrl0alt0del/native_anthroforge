@@ -61,5 +61,6 @@ owner no longer fully isolates a point from a nearer bone. Decision pending.
 Measured (74-edit probe sweep, 2,616-vertex fixture): 68 zero-issue vs 67 today, no regression; prediction
 110-130 ms; e.g. wide pelvis facade 644 -> 200 ms, stretch max 16.9 -> 5.3; male x1 17.7 -> 4.3.
 Guide test suites: same 6 failures as the unchanged code (pre-existing layer lifecycle/boundary/mirroring),
-90 passed; `test_authoring_transport` hangs in this environment on both sides of the run and was excluded.
+90 passed. `test_authoring_transport` hung while the module imported scipy at load time (the headless
+server it starts then stalled); scipy is now imported on first use and the test passes (2 passed).
 Not yet: production-size timing, packaged build.

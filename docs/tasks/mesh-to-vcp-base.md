@@ -28,7 +28,8 @@ authored point, curve or surface base, not kept as an independent base.
    - Not recommended: attaching the mesh itself to the guide with the attachment capture. It is
      faithful and fast but is not a tissue: no inflation editing, stacking or mirroring.
 
-Open decisions: fit only or fit plus captured remainder; where the command lives (a main-window
+Open decisions: fit only or fit plus captured remainder (the shape probe below recommends fit plus
+a 5 mm remainder); where the command lives (a main-window
 **New VCP from mesh…** next to **New SCP from mesh…** is the natural place); which guide layer
 a muscle uses (the layer directly beneath it; deep muscles are converted first because each upper
 layer's guide is built from accepted muscles below it).
@@ -110,6 +111,67 @@ anatomical base. Its rib side keeps all nine slips as teeth.
 Probe: `build/mesh-vcp-footprint/footprint_probe.py`, `test_footprint_app.py` and `render.py`
 (local; the BodyParts3D meshes stay out of Git).
 
+## Shape probe
+
+**Question.** Over each extracted footprint, can Section Profile inflation reproduce the muscle
+(fit only), and how much does a stored remainder add (fit plus remainder)?
+
+**Method.**
+1. Refine the footprint region of Guide-0 to about 1.3 mm edges.
+2. On each line along the guide normal (smoothed over 4 mm, outward positive), find the muscle's
+   first and last inside offsets, `lo` and `hi`, by winding number at 0.5 mm steps up to ±50 mm.
+3. A tissue part inflates side a outward and side b inward from its base, so it covers `[-b, a]`.
+   The closest it can come to the muscle is `a = max(hi, 0)` and `b = max(-lo, 0)`. Anything
+   between the base and the muscle is **overfill**: no setting can remove it.
+4. Fit each side's nine Section Profile settings (four depths, four peaks, roundness) by weighted
+   least squares. The profile is a port of the native `section_profile` formula, on a probe chart:
+   `u` runs along the footprint by surface distance between its ends, and `v` runs across it,
+   harmonic between the two side arcs.
+5. Store the remainder of each side as one averaged value per cell, at 10, 5 or 2 mm cells. Read
+   it back at every vertex by interpolating the four nearest cells, so no vertex reads its own
+   value.
+6. Errors are the larger of the two sides' surface errors, area weighted, measured against the
+   best two-sided tissue. Overfill is reported separately.
+
+| Muscle | Thickness p95 | Base touches / floats above / inside | Gap median / p95 | Overfill | Fit only, p95 | Fit + remainder p95 at 10 / 5 / 2 mm |
+|---|---:|---|---|---:|---:|---|
+| Sartorius | 8.5 mm | 2% / 97% / 0% | 29 / 38 mm | 471% | 6.9 mm | 10.3 / 9.6 / 8.6 mm |
+| Serratus | 14.0 mm | 18% / 0% / 80% | 8 / 33 mm | 169% | 33.1 mm | 6.6 / 6.0 / 3.6 mm |
+| Extensor digitorum longus | 13.0 mm | 53% / 19% / 14% | 0.5 / 5 mm | 15% | 4.5 mm | 2.9 / 2.5 / 1.8 mm |
+| Flexor digitorum profundus | 19.5 mm | 67% / 10% / 15% | 0 / 5 mm | 8% | 4.9 mm | 3.3 / 2.9 / 1.9 mm |
+| Extensor digitorum | 10.5 mm | 30% / 63% / 0% | 5 / 13 mm | 97% | 3.0 mm | 3.7 / 4.1 / 3.4 mm |
+
+The remainder holds about 400, 1,150 and 5,000 values per muscle at 10, 5 and 2 mm (both sides).
+
+**Findings.**
+- **Placement decides first.** Inflation grows from the base, so a muscle that does not touch its
+  base gets the gap filled. Only the two muscles that lie on Guide-0 can be represented from it:
+  the extensor digitorum longus and the flexor digitorum profundus, with 8–15% overfill. The
+  sartorius lies on the thigh muscles 29 mm above the bone guide. The extensor digitorum lies on
+  the deep forearm extensors. The serratus lies inside the guide. For these three the overfill is
+  97–471% and no fit or remainder helps.
+  For the sartorius and the extensor digitorum the remainder even makes p95 worse. The best
+  tissue height jumps from 0 to the gap plus the thickness at the muscle's edge, and the
+  interpolation smears that cliff.
+- **Fit only is coarse.** On the two well-placed muscles, two sides of nine settings leave a p95
+  error of 4.5–4.9 mm, 25–34% of the thickness. The error gathers where the tendons split and on
+  the belly's peak. Many fitted settings sit at their bounds (peaks 0.02 or 0.98, roundness 0.1),
+  so the single tent across the width limits the fit; a branched footprint shares one profile
+  across all its tendons.
+- **The remainder roughly halves the error.** A 5 mm remainder brings p95 to 2.5–2.9 mm; 2 mm brings
+  it to 1.8–1.9 mm. It stays near 2 mm because a height along the base normal cannot follow an
+  overhanging edge or a tendon narrower than the cell.
+- **Recommendation.** Fit plus remainder, at 5 mm, for a muscle that touches its base layer. The
+  remainder is added on top of the fitted settings, so editing a depth or a peak still changes the
+  shape as an offset from the captured one. Convert deep muscles first and extract each footprint
+  on the cumulative guide layer that includes the muscles beneath it. Report the gap and the
+  overfill, and refuse a base whose overfill exceeds a set limit (25% would separate these five).
+- **New data.** The remainder is a per-side height field over the tissue chart, in length units.
+  A TissueField holds 0..1 weights, so the remainder needs a new tissue input (proposal step 3).
+
+Probe: `build/mesh-vcp-footprint/shape_probe.py` and `render_shape.py`; maps in
+`build/mesh-vcp-footprint/shots/shape-*.png`.
+
 ## Limits
 
 - The Python probe took 8–43 s per muscle because it refines the whole cropped guide to 0.5 mm.
@@ -126,4 +188,8 @@ Probe: `build/mesh-vcp-footprint/footprint_probe.py`, `test_footprint_app.py` an
   beneath it; the sartorius here lies a median 28 mm above Guide-0.
 - The paint path was exercised with one loop. A footprint that circles a bone (two loops) and the
   tissue's later stages after commit were not checked.
-- Fiber direction and the shape fit are not probed.
+- Fiber direction is not probed.
+- The shape probe's chart stands in for the app's tissue grid, and its remainder is interpolated in
+  3D cells; a production remainder lives on the tissue grid. Heights are quantized at 0.5 mm along
+  smoothed guide normals. A layered base was not tested, because the fixture has no tissues for the
+  muscles beneath the sartorius or the extensor digitorum.

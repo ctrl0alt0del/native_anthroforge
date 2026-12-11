@@ -11,7 +11,7 @@ The [architecture design](guided-vcp-architecture.md) maps the agreed behavior t
 1. Give each document one Guiding Surface with a stable identity, alongside SCPs, VCPs and constructions. It owns two separately inspectable surfaces. The SCP-based surface supports VCP authoring, and the VCP-based surface supplies Final Skin. A new document owns this entity before it has enough geometry to evaluate either surface.
 2. GEODESIC and ROUTED implement the same curve-engine contract. ROUTED remains selectable for ordinary curves. VCP curves use GEODESIC. Authors place ordered landmarks on the SCP-based guide, and each segment takes the shortest surface path between successive landmarks. Extra landmarks let the author choose which side of a structure the path follows.
 3. A VCP references its guided construction directly. Creating tissue no longer requires converting Point to Anchor, Curve to Fiber, or Surface to Membrane, or selecting an SCP parent. Ordinary construction tools remain available for their other uses.
-4. The three authored VCP bases are point, curve and surface. A generated triangle mesh can still represent the evaluated result. Importing a mesh as an independent VCP base falls outside this model.
+4. The three authored VCP bases are point, curve and surface. A generated triangle mesh can still represent the evaluated result. Importing a mesh as an independent VCP base falls outside this model. Converting a mesh into a guided surface base is proposed in [Turning a mesh into a VCP base](mesh-to-vcp-base.md).
 5. Opening a project that contains a legacy VCP raises an unsupported-format error. Bones-only import can extract SCPs from a mixed archive.
 
 ## Geometry contract

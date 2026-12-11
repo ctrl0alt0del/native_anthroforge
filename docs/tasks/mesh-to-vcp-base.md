@@ -99,8 +99,16 @@ lab's own tip targets from the earlier graph experiment. ρ = 3 mm, reach 50 mm,
   2.5 mm (95th percentile) and 3.3 mm of the patch's boundary vertices, mostly from simplifying to
   landmarks.
 
-Probe: `build/mesh-vcp-footprint/footprint_probe.py` and `test_footprint_app.py` (local; the
-BodyParts3D meshes stay out of Git).
+**Visual check** (`build/mesh-vcp-footprint/shots`, two views per muscle). The lab's rays split the
+deep flexor into 16 patches, the extensor digitorum into 6 and the foot extensor into 4; the new
+footprints keep each muscle's tendons as fingers of one region. The sartorius footprints agree.
+The serratus images show a limit the numbers did not: the deep part of the muscle runs between the
+scapula and the ribs, inside the guide, where the hull has no surface. Its footprint therefore
+includes the hull over the back of the scapula — the nearest guide surface, but not the muscle's
+anatomical base. Its rib side keeps all nine slips as teeth.
+
+Probe: `build/mesh-vcp-footprint/footprint_probe.py`, `test_footprint_app.py` and `render.py`
+(local; the BodyParts3D meshes stay out of Git).
 
 ## Limits
 
@@ -110,6 +118,10 @@ BodyParts3D meshes stay out of Git).
   several percent; this widens the closing slightly.
 - The closing width and hole limit are tuning values. Gaps between separate slips wider than 2ρ
   stay as holes or separate regions unless the muscle joins them.
+- The footprint lands on the nearest guide surface, which is the muscle's base only when the muscle
+  lies on that surface. When most of the mesh is inside the guide (the serratus is 90% inside
+  Guide-0), the share inside must be reported as a warning; a correct base needs a guide that has a
+  surface where the muscle lies, such as a separate layer between scapula and ribs.
 - A muscle lying on other muscles projects onto the bone guide unless a muscle guide layer exists
   beneath it; the sartorius here lies a median 28 mm above Guide-0.
 - The paint path was exercised with one loop. A footprint that circles a bone (two loops) and the

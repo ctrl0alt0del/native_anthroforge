@@ -82,12 +82,26 @@ def run_build(request: DraftRequest, folder: Path, installed: Any, prepared: Any
         material = read_material(folder / "output", request.skeletal)
     except Exception as error:
         checkpoints = skin_avbd_checkpoints.collect(folder, prepared, False)
-        raise CheckpointFailure(error, checkpoints) from error
+        reason = describe_failure(request.document, folder, error)
+        raise CheckpointFailure(reason, checkpoints) from error
     unavailable = ["mesh_quality", "coverage", "source_intersections"]
     checkpoints = skin_avbd_checkpoints.collect(folder, prepared, True)
     return DraftOutput(
         mesh, dict(quality=dict(unavailable=unavailable), construction=evidence), checkpoints, material
     )
+
+
+def describe_failure(document, folder, error):
+    failed = folder / "output/failed-node.json"
+    if not failed.is_file():
+        return error
+    key = json.loads(failed.read_text())
+    for item in document.guiding_surface.combined_passes:
+        if key == "pass/" + item.id:
+            members = ", ".join(document.entity(k).name for k in item.member_ids)
+            parent = document.entity(item.parent_id).name
+            return ValueError(f"{item.label} under {parent} ({members} and mirrors). {error}")
+    return error
 
 
 def read_material(output: Path, skeletal: bool) -> dict[str, Any]:

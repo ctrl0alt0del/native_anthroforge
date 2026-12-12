@@ -39,7 +39,9 @@ from .resources import Resources
 FORMAT = "anthroforge-project"
 VERSION = 16  # 0.5.2: graph SCPs only; curves, goals and regions attach to guide layers.
 FULL_HISTORY_VERSION = 17
-READ_VERSIONS = (VERSION, FULL_HISTORY_VERSION)
+PASS_VERSION = 18
+PASS_HISTORY_VERSION = 19
+READ_VERSIONS = (VERSION, FULL_HISTORY_VERSION, PASS_VERSION, PASS_HISTORY_VERSION)
 LAST_READER = "0.5.1"  # The last build that opens projects saved before version 16.
 STATE_RECORDS = (
     "entities",
@@ -98,6 +100,10 @@ def manifest(document: Document, resources: Resources) -> dict[str, Any]:
 
 
 def project_version(document: Document) -> int:
+    if document.guiding_surface.combined_passes:
+        return PASS_VERSION
+    if any(project_version(s.scene) == PASS_VERSION for s in document.reconstruction.snapshots):
+        return PASS_VERSION
     return VERSION
 
 
@@ -109,7 +115,7 @@ def require_version(data: dict[str, Any]) -> None:
     if isinstance(version, int) and version < VERSION:
         raise ValueError(
             f"This project was saved by an older AnthroForge (format {version}). Open it in "
-            f"AnthroForge {LAST_READER} or earlier; 0.5.2 opens only projects it saved."
+            f"AnthroForge {LAST_READER} or earlier; 0.5.3 reads projects from 0.5.2 onward."
         )
     if version not in READ_VERSIONS:
         raise ValueError("Unsupported AnthroForge project format/version.")
@@ -160,7 +166,8 @@ def write_archive(
 def write_contents(archive: Any, document: Document, resources: Resources, recovery: Any) -> None:
     data = manifest(document, resources)
     if isinstance(archive, packed_project.Writer):
-        data["version"] = FULL_HISTORY_VERSION
+        grouped = data["version"] == PASS_VERSION
+        data["version"] = PASS_HISTORY_VERSION if grouped else FULL_HISTORY_VERSION
     archive.writestr("manifest.json", json.dumps(data, indent=2, allow_nan=False))
     if recovery is not None:
         archive.writestr("recovery.json", json.dumps(recovery, allow_nan=False))
@@ -285,9 +292,21 @@ def decode_guiding_surface(data: dict[str, Any]) -> GuidingSurface:
     config = state if "draft_settings" in state else previous
     return GuidingSurface(
         layers=decode_layers(state), active=state.get("active", ROOT),
+        combined_passes=decode_passes(state),
         checkpoints=tuple(Checkpoint(**row) for row in config.get("checkpoints", ())),
         **skin_builder_codec.upgrade(config),
     )
+
+
+def decode_passes(state):
+    from anthroforge.core.guide_passes import CombinedPass
+
+    items = []
+    for row in state.get("combined_passes", ()):
+        if not isinstance(row.get("member_ids"), (tuple, list)):
+            raise ValueError("Expected a list of combined Qhull pass members.")
+        items.append(CombinedPass(**(row | {"member_ids": tuple(row["member_ids"])})))
+    return tuple(items)
 
 
 def decode_layers(state: dict[str, Any]) -> tuple[GuideLayer, ...]:
@@ -300,7 +319,7 @@ def read_package(path: Path, engine: GeometryEngine) -> tuple[Document, Resource
     archive = packed_project.Reader(path)
     data = json.loads(archive.read("manifest.json"))
     require_version(data)
-    archive.packed = data["version"] == FULL_HISTORY_VERSION
+    archive.packed = data["version"] in (FULL_HISTORY_VERSION, PASS_HISTORY_VERSION)
     vcp_format.require(data["document"])
     document = decode_document(data["document"])
     resources = resource_storage.read(archive, data, engine)

@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-PROTOCOL = 6
+from anthroforge.avbd_runtime.build_tree import PROTOCOL, GuideBuildTree
 
 
 @lru_cache(maxsize=2048)
@@ -72,10 +72,8 @@ def prefixes(folder: Path, runtime_id: str) -> tuple[tuple[str, ...], tuple[str,
     recipe = json.loads((folder / "recipe.json").read_text())
     meshes = mesh_digests(folder / "bones.bin")
     current = initial_identity(folder, runtime_id, recipe)
-    bones, tissues = [], []
-    for row in recipe["bones"]:
-        current = digest((current, row, meshes[row["mesh_index"]]))
-        bones.append(current)
+    bones = enclosure_prefixes(recipe, meshes, current)
+    current, tissues = bones[-1], []
     for row in recipe["muscles"]:
         geometry = [
             mesh_digests(folder / row["assets"] / (name + ".bin")) for name in ("base", "muscle")
@@ -83,6 +81,20 @@ def prefixes(folder: Path, runtime_id: str) -> tuple[tuple[str, ...], tuple[str,
         current = digest((current, row, geometry))
         tissues.append(current)
     return tuple(bones), tuple(tissues)
+
+
+def enclosure_prefixes(recipe, meshes, current):
+    completed = {"": current}
+    prefixes = []
+    for node in GuideBuildTree.read(recipe).nodes:
+        rows = [recipe["bones"][i] for i in node.slots]
+        data = [(r, meshes[r["mesh_index"]]) for r in rows]
+        partitions = [p.slots for p in node.patches]
+        policy = (node.key, partitions, node.allow_alias)
+        current = digest((current, completed[node.required], policy, data))
+        completed[node.key] = current
+        prefixes.append(current)
+    return prefixes
 
 
 def initial_identity(folder: Path, runtime_id: str, recipe: Any) -> str:

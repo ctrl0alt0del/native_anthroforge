@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, replace
 from typing import Mapping
 from uuid import uuid4
 
+from .guide_passes import CombinedPass
 from .skin import SkinStage
 from .skin_checkpoints import Checkpoint
 from .skin_draft import AppliedDraftConfiguration, BuilderConfiguration, DraftSettings
@@ -29,6 +30,7 @@ class GuidingSurface:
     applied_draft: AppliedDraftConfiguration | None = None
     migration_draft: BuilderConfiguration | None = None
     checkpoints: tuple[Checkpoint, ...] = ()
+    combined_passes: tuple[CombinedPass, ...] = ()
 
     def __post_init__(self) -> None:
         ids = tuple(row.id for row in self.layers)

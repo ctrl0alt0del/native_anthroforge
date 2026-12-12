@@ -96,8 +96,16 @@ class Selection:
         for group in ("entities", "controls", "objects"):
             scene[group] = [raw for g, _, r, raw in records(self.scene) if g == group and r["id"] in self.selected]
         self.filter_links(scene)
+        self.filter_passes(scene)
         scene["reconstruction"] = reconstruction(self.scene.get("reconstruction", {}), variants)
         return storage.decode_document(scene)
+
+    def filter_passes(self, scene):
+        guide = scene.get("guiding_surface", {})
+        if "combined_passes" in guide:
+            complete = [row for row in guide["combined_passes"]
+                        if {row["parent_id"], *row["member_ids"]} <= self.selected]
+            scene["guiding_surface"] = dict(guide, combined_passes=complete)
 
     def filter_mirrors(self, scene: Any) -> None:
         rules = []

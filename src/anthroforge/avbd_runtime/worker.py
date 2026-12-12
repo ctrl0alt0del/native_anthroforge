@@ -63,4 +63,6 @@ def receipt(output: Path, kind: str, index: int, files: Any, state: Any) -> None
     records = read(path) if path.exists() else []
     owned = {key: str(value.relative_to(output)) for key, value in files.items()}
     records.append(dict(kind=kind, index=index, files=owned, state=state))
-    write(path, records)
+    pending = path.with_suffix(".tmp")
+    write(pending, records)
+    pending.replace(path)

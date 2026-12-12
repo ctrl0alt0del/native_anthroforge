@@ -21,7 +21,9 @@ def structure(document: Any) -> list[Any]:
 
     tree = [[e.id, e.parent] for e in document.entities]
     instances = sorted(identity(row) for row in skeletal_sources(document))
-    return [tree, instances]
+    from anthroforge.core import guide_passes
+    passes = guide_passes.signature(document.guiding_surface)
+    return [tree, instances, repr(passes)] if passes else [tree, instances]
 
 
 def masks(mesh: Any, payload: Any) -> Any:

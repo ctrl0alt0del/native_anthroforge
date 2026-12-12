@@ -5,6 +5,10 @@ and why an approach changed**. Update the current inventory and add a change rec
 in the same change set as the implementation. A passing solver return is not proof
 that a shape is correct; records must connect the observed problem to the actual result.
 
+For the current skeletal guide, the [operation compiler](../src/anthroforge/application/guide_build_plan.py)
+groups explicitly chosen siblings and forwards the parent's checkpoint through empty
+groups. See CH-106 for numerical behavior and validation.
+
 Initial inventory: **0.2.2**, source `a93b5149e853eefd71a7875a3885a3a68a1d4a3a`,
 2026-10-20. The historical entries below are backfilled from identified implementation
 and qualification records, not a claim to reconstruct every earlier commit.
@@ -4459,3 +4463,56 @@ This reduced the capsule's worst step to 0.0152 but lost one stationary scapula
 control in the 10,830-case sweep before conflict handling. Even after restoring
 hard limits for remaining conflicts, the largest step increased on femur and scapula
 in one-degree sweeps at 20% of the diagonal. Keep this experiment out of 0.5.2.
+
+## CH-106 — Combined Qhull extensions (0.5.3, 2026-12-12)
+
+The previous scheduler used the anatomy traversal as its work list. Its
+mirror optimization prepared separate child proposals before a shared solve.
+That cannot seed one continuous convex patch across the rib cage. The new
+[build tree](../src/anthroforge/avbd_runtime/build_tree.py) describes an
+ordered series of operations. Each has a required predecessor and one or
+two patches referring to ordered physical slots. The worker extends the
+current cumulative guide, retaining intervening siblings. Starting again
+at the logical parent would drop those siblings. A group's children use
+its completion key. Unassigned sources keep legacy pairing, retry and
+coincident-source behavior.
+
+A [shared patch](../src/anthroforge/avbd_runtime/hull_patch.py) passes the
+concatenated volume vertices to the existing child proposal once. All
+physical inputs remain separate for obstacles, validation and bindings.
+The maximum effective member density controls remeshing. On the accepted
+seed, retained faces inherit parent masks and seams include incident parent
+bits. For new triangles, intersect rays from the original hull vertex mean
+through the remeshed corners and center with the hull facets. Union the
+physical bits of each intersected facet, including shared edge ties and
+coincident vertex owners. Reject missing correspondence or changed solver
+face order. This reconstructs geometric correspondence after remeshing.
+It cannot prove the sequence of edits inside the native remesher. Fully
+interior inputs can have no extreme vertices. A broad hull can span
+unwanted gaps, so the author chooses siblings explicitly.
+
+[Replay](../tools/check_combined_qhull.py) used detached T-pose surfaces
+with synthetic sibling links. The original hierarchy cannot express this
+set as one pass. The warm checkpoint followed 12 vertebrae. The patch
+contained 12 ribs, their 12 mirrors and three sternum parts. Two clavicles
+followed. The 20,296 input points produced exactly the same 916 extreme
+points as an independent SciPy convex hull. The accepted chest had 37,530
+faces with nonempty support. The native audit reported a closed, valid
+surface and zero self-intersections, crossings, outside or degenerate
+elements. Front, side and transverse inspection showed a continuous
+surface across rib spaces and sternum, with visible lateral ridges.
+
+| Worker run | Seconds | Peak sampled aggregate RSS, bytes | Outcome |
+| --- | ---: | ---: | --- |
+| Combined | 33.19 | 1,212,211,200 | 14 completed operations |
+| Restore before chest | 16.32 | 1,213,935,616 | Identical final files |
+| Restore after chest | 7.99 | 1,275,039,744 | Identical final files |
+| Separate | 68.27 | 1,660,477,440 | Disconnected or nonzero-genus join after 20 checkpoints |
+
+The 12 files of the chest checkpoint totalled 12,766,794 bytes. Both
+restores reproduced all 12 files of the final checkpoint byte for byte,
+including material, contacts, velocity and contributor masks. Sampling
+the worker process tree every 100 ms can count shared pages more than once
+and excludes GPU allocation. One failed control supplies no speedup estimate.
+The script reads only user-provided surfaces and writes to a new output
+directory. See the [task record](tasks/combined-qhull-053.md) for limitations.

@@ -12,11 +12,13 @@ def skeletal_sources(document: Any) -> tuple[skin_sources.Source, ...]:
 
 
 def seed_requirement(document: Any, sources: Any, resources: Any) -> str:
+    from . import guide_build_plan
     from .skin_jobs import pending
 
     if owners := pending(document, inputs(document)):
         return f"Waiting for {document.object(owners[0]).name} to finish evaluation."
-    return collapsed_source(document, sources, resources)
+    reason = collapsed_source(document, sources, resources)
+    return reason or guide_build_plan.conflict(document, sources)
 
 
 def collapsed_source(document: Any, sources: Any, resources: Any) -> str:
@@ -41,7 +43,10 @@ def inputs(document: Any) -> set[Port]:
 def signature(document: Any, port: Port) -> ReadRevision:
     config = document.guiding_surface.draft_settings.configuration()
     tree = tuple((e.id, e.parent, e.attachment) for e in document.entities)
+    from anthroforge.core import guide_passes
     values = tuple(map(repr, (config, tree, skeletal_sources(document))))
+    if passes := guide_passes.signature(document.guiding_surface):
+        values += (repr(passes),)
     return ReadRevision(port.owner, port.output, 0, 0, values)
 
 

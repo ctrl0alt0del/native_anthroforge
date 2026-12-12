@@ -32,12 +32,25 @@ def captures(folder, bones=("a", "b"), tissues=("c", "d")):
         (folder / row["assets"]).mkdir()
         for name in ("base", "muscle"):
             skin_avbd_capture.write_meshes(folder / row["assets"] / (name + ".bin"), [mesh])
-    (folder / "recipe.json").write_text(json.dumps(dict(bones=rows, muscles=muscles)))
+    write_recipe(folder, rows, muscles)
     return identity.prefixes(folder, "runtime")
 
 
+def write_recipe(folder, rows, muscles):
+    from anthroforge.avbd_runtime.build_tree import PROTOCOL
+
+    operations = [dict(key=r["id"], required="", patches=[dict(slots=[i])], allow_alias=True)
+                  for i, r in enumerate(rows)]
+    recipe = dict(protocol=PROTOCOL, operations=operations, bones=rows, muscles=muscles)
+    (folder / "recipe.json").write_text(json.dumps(recipe))
+
+
 def bundle(kind, source, prefix, durable=True):
-    asset = assets.create({"warm.bin": b"accepted"}, dict(kind=kind))
+    state = dict(kind=kind)
+    if kind == "ENCLOSURE" and source in ("a", "b"):
+        count = 1 if source == "a" else 2
+        state.update(completed=count, key=source, rows=[dict(entity=k) for k in "ab"[:count]])
+    asset = assets.create({"warm.bin": b"accepted"}, state)
     return assets.Bundle(
         Checkpoint("AVBD", checkpoints.VERSION, kind, source, prefix, asset.digest, durable), asset
     )

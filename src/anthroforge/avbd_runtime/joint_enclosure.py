@@ -54,15 +54,15 @@ def apply(run, indices, process):
     frames = solve(stage, run, indices, process, obstacles)
     mirror_patches.provenance(stage, run.stages.parent, origins, generated, indices[-1])
     run.stages.parent, run.stages.obstacles = stage, obstacles
-    record_pair(run, indices, stage, frames, perf_counter() - start)
+    record_group(run, indices, stage, frames, perf_counter() - start, "joint")
 
 
-def record_pair(run, indices, stage, frames, seconds):
+def record_group(run, indices, stage, frames, seconds, execution):
     material = worker.module("local_skin_stage").MATERIAL
     for i in indices:
         step = run.steps[i]
         # Each source has a logical stage. Charge the shared solve once, at its checkpoint.
-        row = dict(stage=step.name, entity=step.id, folder=str(stage), execution="joint")
+        row = dict(stage=step.name, entity=step.id, folder=str(stage), execution=execution)
         row.update(material=material, frames=0, seconds=0)
         if i == indices[-1]:
             row.update(frames=frames, seconds=seconds)

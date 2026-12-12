@@ -32,7 +32,7 @@ from .skin_results import ComputedStage
 
 def operation(document: Any, resources: Any) -> str:
     stage = document.guiding_surface.layers[0].stage
-    if not stage.asset:
+    if not stage.asset or (not stage.attachment and document.guiding_surface.combined_passes):
         return "build"
     if stage.attachment:
         info = json.loads(resources.skin[stage.attachment].metadata)

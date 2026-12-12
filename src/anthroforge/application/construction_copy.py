@@ -75,10 +75,18 @@ def duplicate(session: "Session", ids: set[str], parent: str) -> dict[str, str]:
     session.replace_document(
         entities=(*session.document.entities, *attachment_copies.branch(session, copies, mapping)),
         objects=(*session.document.objects, *copied_curves(session, mapping)),
+        guiding_surface=copy_passes(session.document.guiding_surface, mapping),
         junctions=junctions,
         **shortcut_copies.state(session.document, mapping),
     )
     return {key: mapping[key] for key in ids}
+
+
+def copy_passes(guide, mapping):
+    from anthroforge.core.guide_passes import remap
+
+    added = remap(guide.combined_passes, mapping, lambda _: str(uuid4()))
+    return replace(guide, combined_passes=(*guide.combined_passes, *added))
 
 
 def copied_curves(session: "Session", mapping: dict[str, str]) -> tuple[Curve, ...]:

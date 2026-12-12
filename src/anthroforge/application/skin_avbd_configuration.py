@@ -85,4 +85,7 @@ def signature(document: Any) -> tuple[str, ...]:
     tissues = [(o.id, skin_source_policy.profile(document, o))
                for o in document.objects if isinstance(o, TissueVCP)]
     record = document.guiding_surface.draft_settings.configuration("AVBD")
-    return tuple(map(repr, (record, tree, tissues)))
+    from anthroforge.core import guide_passes
+    passes = guide_passes.signature(document.guiding_surface)
+    base = tuple(map(repr, (record, tree, tissues)))
+    return (*base, repr(passes)) if passes else base

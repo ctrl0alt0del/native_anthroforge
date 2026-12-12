@@ -51,6 +51,7 @@ ColumnLayout {
     function showOptions(row, anchor) {
         if (!row.id) return
         actions.item = row
+        actions.passes = row.role === "owner" && !row.readonly ? App.skinPanel.passOptions(row.id) : ({choices:[]})
         actions.popup(anchor, 0, anchor.height)
     }
     function changeFlag(field, key) {
@@ -106,8 +107,27 @@ ColumnLayout {
         }
         Label { anchors.centerIn: parent; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; visible: !hierarchy.count; text: search.text ? "No matching objects" : "No objects in this stage"; color: Theme.muted }
     }
+    CombinedPassDialog { id: choosePass }
     UiMenu {
         id: actions; property var item: ({})
+        property var passes: ({choices:[]})
+        readonly property var assigned: passes.choices.find(p => p.id === passes.current)
+        UiMenuItem {
+            objectName: "addToCombinedPass"
+            visible: actions.passes.choices.length > (actions.assigned ? 1 : 0)
+            text: actions.assigned ? "Move to combined Qhull pass…" : "Add to combined Qhull pass"
+            enabled: visible && !actions.passes.reason && !App.runtime.state.waiting
+            detail: actions.passes.reason || ""
+            onTriggered: choosePass.choose(actions.item.id, actions.passes)
+        }
+        UiMenuItem {
+            objectName: "removeFromCombinedPass"
+            visible: !!actions.assigned
+            text: "Remove from pass"
+            detail: actions.assigned?.label || ""
+            enabled: visible && !App.runtime.state.waiting
+            onTriggered: App.runtime.run("guide.pass.remove", {member: actions.item.id, pass_id: actions.passes.current})
+        }
         UiMenuItem { text: App.runtime.state.hidden.includes(actions.item.id) ? "Show object" : "Hide object"; onTriggered: browser.changeFlag("hidden", actions.item.id) }
         UiMenuItem { text: App.runtime.state.unpickable.includes(actions.item.id) ? "Enable viewport picking" : "Disable viewport picking"; onTriggered: browser.changeFlag("unpickable", actions.item.id) }
         UiMenuItem { text: "Delete object…"; enabled: !actions.item.readonly && !App.runtime.state.waiting; onTriggered: browser.deleteRequested(actions.item.id) }

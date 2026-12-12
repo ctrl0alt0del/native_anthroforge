@@ -20,6 +20,31 @@ If an SCP collapses to a line or point, layer 0 identifies the shape and waits. 
 
 For existing projects, opening a file containing older VCPs identifies the unsupported record and scope. To reuse its skeleton, choose **Import Anatomy from Project** and select the bones. When importing current-format muscles, choose the lower supporting anatomy or explicitly map source guides and review the proposed footprint.
 
+## Combine ribs and sternum in a single extension
+
+In 0.5.3, all authored members must be direct children of the same SCP.
+Grouping leaves the skeleton intact. A sternum in a chain or ribs under
+different vertebrae cannot join one pass in that hierarchy.
+
+1. Open **Guide surface → Guide settings → Combined Qhull passes**. Choose
+   the shared parent, optionally name the pass, and select **Create combined pass**.
+2. Open a child's SCP options with the pointer or Shift+F10. Choose
+   **Add to combined Qhull pass**. When the parent has several passes,
+   select one and confirm. Escape cancels the choice.
+3. Repeat for the remaining siblings. Generated mirrors join automatically.
+   The panel shows physical input count and the highest effective patch
+   density. **On rebuild** shows a pending density change, when applicable.
+4. Use **Move to combined Qhull pass** or **Remove from pass** in a member's
+   menu. **Delete** in Guide settings releases all members. Undo restores
+   the previous assignment and pass ID.
+
+Each membership edit requests a fresh extension with the full membership,
+using applied guide settings. The guide retains earlier siblings, then
+processes children of participating SCPs after the combined checkpoint.
+Use **Follow geometry** for all members. A multi-input pass requires an
+existing guide seed. Empty passes do no work. An explicit developer bone
+order and an active pass cannot be used together.
+
 ## Final topology
 
 Under **Topology**, choose QuadWild or Instant Meshes, **Document target quads**, refinement
@@ -146,12 +171,14 @@ same operations used by the desktop.
 
 ### Full-history project storage
 
-Saving an extended project (`.anthroforgex`) writes format 17. Each durable
+Saving an extended project (`.anthroforgex`) without passes writes format 17. Each durable
 checkpoint keeps its original builder version, source, prefix, state and file
 checksums. Raw restart files are stored once per SHA-256 digest in independently
 compressed Zstandard frames. The embedded source member of each graph is shared
 by digest, with the original archive bytes reconstructed for graph editing and
-export. Ordinary projects keep the format 16 save policy. This build reads both.
+export. Ordinary projects without passes use format 16. A pass definition in the project
+or any reconstruction snapshot selects format 18 for ordinary saves or 19 for
+extended saves. This build reads all four. Use 0.5.3 or later to reopen pass-bearing files.
 
 The reader checks checkpoint references at open, pins that archive generation
 while the document or its snapshots use it, and validates the restored bytes

@@ -91,21 +91,41 @@ def options(session, member):
     return dict(choices=choices, current=current, reason=unavailable(doc, entity) if attached else "")
 
 
+def parent_path(doc, key):
+    parts = []
+    current = key
+    while current:
+        entity = doc.entity(current)
+        parts.append(entity.name)
+        current = entity.parent
+    return " / ".join(reversed(parts)) + f" · {key[:8]}"
+
+
+def parents(session):
+    doc = session.document
+    return [dict(id=e.id, label=parent_path(doc, e.id)) for e in doc.entities]
+
+
 def describe(doc, item, config, physical):
     ids = set(item.member_ids)
     members = [dict(id=e.id, name=e.name) for e in doc.entities if e.id in ids]
     density = {c.owner: c.patch_remesh_density for c in config.contributors}
     values = [density.get(k) or config.patch_remesh_density for k in ids]
     return dict(id=item.id, label=item.label, parent=item.parent_id, members=members,
-                parent_name=doc.entity(item.parent_id).name, density=max(values, default=None),
+                parent_name=parent_path(doc, item.parent_id), density=max(values, default=None),
                 physical=sum(r.owner in ids for r in physical))
 
 
-def list_passes(session, parent=None):
+def list_passes(session, parent=None, *, layer=None):
     doc = session.document
     passes = doc.guiding_surface.combined_passes
     if not passes:
         return []
-    config = skin_avbd_settings.decode(skin_builder_configuration.automatic(doc.guiding_surface))
+    active = skin_builder_configuration.automatic(doc.guiding_surface)
+    config = skin_avbd_settings.decode(active if active.builder == "AVBD" else doc.guiding_surface.draft_settings.configuration("AVBD"))
     physical = guiding_surface.skeletal_sources(doc)
-    return [describe(doc, p, config, physical) for p in passes if parent is None or p.parent_id == parent]
+    layer = layer or guiding_surface.states(session)["layers"][0]
+    rows = [describe(doc, p, config, physical) for p in passes if parent is None or p.parent_id == parent]
+    for row in rows:
+        row["state"] = layer["state"] if row["members"] else "empty"
+    return rows

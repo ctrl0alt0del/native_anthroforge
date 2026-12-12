@@ -148,7 +148,7 @@ class Preparation:
             self.provenance(),
             tuple(self.mapping.references),
             self.readset(),
-            tuple(self.mapping.findings),
+            (*self.mapping.findings, *assembly_guide.omissions(self)),
             evidence=self.evidence,
             selection=self.selection.reasons,
             mappings=tuple(self.mapping.rows),

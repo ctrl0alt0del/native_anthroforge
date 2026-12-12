@@ -87,4 +87,5 @@ def signature(document: Any) -> tuple[str, ...]:
     record = document.guiding_surface.draft_settings.configuration("AVBD")
     from anthroforge.core import guide_passes
     passes = guide_passes.signature(document.guiding_surface)
-    return tuple(map(repr, (record, tree, tissues, passes)))
+    base = tuple(map(repr, (record, tree, tissues)))
+    return (*base, repr(passes)) if passes else base

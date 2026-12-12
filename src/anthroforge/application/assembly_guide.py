@@ -26,11 +26,22 @@ def prepare(preparation: Any) -> Any:
 
 
 def imported_passes(preparation):
-    from uuid import uuid4
+    from uuid import NAMESPACE_URL, uuid5
+
     from anthroforge.core.guide_passes import remap
 
     source = preparation.source.document.guiding_surface
-    return remap(source.combined_passes, preparation.ids, lambda: str(uuid4()))
+    ids = preparation.ids
+    return remap(source.combined_passes, ids,
+                 lambda p: str(uuid5(NAMESPACE_URL, ids[p.parent_id] + "/" + p.id)))
+
+
+def omissions(preparation):
+    for item in preparation.source.document.guiding_surface.combined_passes:
+        keys = {item.parent_id, *item.member_ids}
+        if keys.intersection(preparation.ids) and keys.difference(preparation.ids):
+            message = f"Skipped incomplete combined Qhull pass {item.label}."
+            yield dict(reference=item.id, message=message, blocking=False)
 
 
 def merged(record: Any, source: Any, preparation: Any, strategy: str) -> Any:

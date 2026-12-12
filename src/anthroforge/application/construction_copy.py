@@ -85,7 +85,7 @@ def duplicate(session: "Session", ids: set[str], parent: str) -> dict[str, str]:
 def copy_passes(guide, mapping):
     from anthroforge.core.guide_passes import remap
 
-    added = remap(guide.combined_passes, mapping, lambda: str(uuid4()))
+    added = remap(guide.combined_passes, mapping, lambda _: str(uuid4()))
     return replace(guide, combined_passes=(*guide.combined_passes, *added))
 
 

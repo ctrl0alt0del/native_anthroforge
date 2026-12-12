@@ -7,6 +7,8 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 from anthroforge.core import enclosure_parameters
 from anthroforge.application import guiding_surface, skin_builder_configuration, skin_pipeline_status, skin_reports
 
+from anthroforge.application import guide_pass_operations
+
 from . import skin_contributor, skin_scene
 from .controller_actions import local_path
 from .skin_export import SkinExport
@@ -54,6 +56,10 @@ class SkinPanel(QObject):
         )
         self.changed.emit()
 
+    @Slot(str, result="QVariantMap")
+    def passOptions(self, member):
+        return qml(guide_pass_operations.options(self.controller.session, member))
+
     @Slot(str)
     def importDraftPlan(self, path):
         self.controller.run("skin.draft.plan.import", {"path": local_path(path)})
@@ -94,7 +100,9 @@ def configuration_state(skin, envelope):
 
 
 def guide_status(session):
-    return guiding_surface.states(session)
+    state = guiding_surface.states(session)
+    passes = guide_pass_operations.list_passes(session, layer=state["layers"][0])
+    return state | dict(passes=passes, parents=guide_pass_operations.parents(session))
 
 
 def tissue_layer(session, selected):

@@ -27,9 +27,10 @@ Pane {
             Layout.fillWidth: true; padding: Theme.compactGap
             background: Rectangle { radius: Theme.radius + 2; color: Theme.header }
             contentItem: GridLayout {
-                columns: editor.expanded && editor.width < modes.implicitWidth + 96 ? 1 : 2
+                columns: editor.expanded && editor.width < modes.implicitWidth + Math.max(96, caption.implicitWidth) ? 1 : 2
                 columnSpacing: Theme.compactGap; rowSpacing: Theme.compactGap
                 UiButton {
+                    id: caption
                     visible: !!editor.stateKey; objectName: editor.title + "Toggle"
                     text: editor.expanded ? modes.current : editor.title
                     hint: (editor.expanded ? "Collapse " : "Expand ") + editor.title.toLowerCase()

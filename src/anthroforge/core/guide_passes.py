@@ -61,6 +61,6 @@ def signature(guide):
 
 def remap(passes, ids, new_id):
     return tuple(
-        CombinedPass(new_id(), ids[p.parent_id], p.label, tuple(ids[k] for k in p.member_ids))
+        CombinedPass(new_id(p), ids[p.parent_id], p.label, tuple(ids[k] for k in p.member_ids))
         for p in passes if p.parent_id in ids and all(k in ids for k in p.member_ids)
     )

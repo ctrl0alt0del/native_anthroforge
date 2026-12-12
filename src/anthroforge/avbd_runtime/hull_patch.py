@@ -54,26 +54,36 @@ def hull_support(folder, pieces, slots):
     ids = np.fromfile(folder / "source-vertices.bin", "<i4")
     faces = guide_ancestry.faces(folder)
     vertices = np.fromfile(folder / "latest.bin", "<f8").reshape(-1, 3)
-    normals = np.fromfile(folder / "normals.bin", "<f8").reshape(-1, 3)
-    if len(faces) != len(normals) or not np.array_equal(vertices, points[ids]):
+    if ids.size != len(vertices) or np.any((ids < 0) | (ids >= len(points))):
+        raise ValueError("Invalid Qhull vertex index.")
+    if not np.array_equal(vertices, points[ids]) or np.any((faces < 0) | (faces >= len(ids))):
         raise ValueError("Invalid Qhull vertex correspondence.")
     center = vertices.mean(axis=0)
-    offsets = np.einsum("ij,ij->i", vertices[faces[:, 0]] - center, normals)
-    if not np.all(offsets > 0):
-        raise ValueError("Degenerate hull support plane.")
-    return center, normals / offsets[:, None], np.bitwise_or.reduce(masks[ids][faces], axis=1)
+    cones = np.linalg.inv(vertices[faces] - center)
+    return center, cones, np.bitwise_or.reduce(masks[ids][faces], axis=1)
+
+
+def ray_masks(rays, cones, masks):
+    # A ray intersects a facet iff it is a nonnegative combination of its three
+    # corner directions. Test all tied facets to retain shared edge support.
+    scores = np.einsum("ij,kj->ik", rays, cones.sum(axis=2))
+    best = scores.max(axis=1, keepdims=True)
+    rows, candidates = np.nonzero(np.isclose(scores, best, atol=1e-12, rtol=1e-9))
+    weights = np.einsum("ij,ijk->ik", rays[rows], cones[candidates])
+    hits = (weights >= -1e-8 * best[rows]).all(axis=1)
+    result = np.zeros((len(rays), masks.shape[1]), dtype="<u8")
+    np.bitwise_or.at(result, rows[hits], masks[candidates[hits]])
+    if not np.all(best > 0) or not np.all(result.any(axis=1)):
+        raise ValueError("Undefined hull correspondence.")
+    return result
 
 
 def projected_masks(points, support):
-    center, planes, masks = support
+    center, cones, masks = support
     result = np.empty((len(points), masks.shape[1]), dtype="<u8")
     for start in range(0, len(points), 256):
         rays = points[start:start + 256] - center
-        distances = np.einsum("ij,kj->ik", rays, planes)
-        hits = distances.argmax(axis=1)
-        if not np.all(distances.max(axis=1) > 0):
-            raise ValueError("Undefined hull correspondence.")
-        result[start:start + len(rays)] = masks[hits]
+        result[start:start + len(rays)] = ray_masks(rays, cones, masks)
     return result
 
 

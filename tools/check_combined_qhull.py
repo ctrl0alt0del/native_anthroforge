@@ -4,6 +4,7 @@ import argparse
 import io
 import json
 import re
+import shutil
 import subprocess
 import time
 import zipfile
@@ -90,14 +91,38 @@ def main():
     for key in ("project", "runtime", "folder"):
         parser.add_argument(key, type=Path)
     parser.add_argument("--separate", action="store_true")
+    parser.add_argument("--resume", type=Path, help="Completed replay to reuse")
+    parser.add_argument("--boundary", type=int, help="Number of operations to restore")
     args = parser.parse_args()
     args.folder.mkdir(parents=True)
+    if args.resume:
+        restore(args)
+    else:
+        prepare(args)
+    execute(args)
+
+
+def restore(args):
+    for name in ("bones.bin", "frame.bin", "recipe.json"):
+        shutil.copyfile(args.resume / name, args.folder / name)
+    rows = json.loads((args.resume / "output/checkpoints.json").read_text())
+    if not args.boundary or not 1 <= args.boundary <= len(rows):
+        raise ValueError("Choose a completed checkpoint boundary.")
+    row = rows[args.boundary - 1]
+    path = args.folder.resolve() / "resume"
+    for key, file in row["files"].items():
+        (path / key).parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(args.resume / "output" / file, path / key)
+    resume = dict(ENCLOSURE=dict(folder=str(path), state=row["state"]))
+    (args.folder / "resume.json").write_text(json.dumps(resume))
+
+
+def prepare(args):
     session = Session()
     try:
         capture(args, session)
     finally:
         session.close()
-    execute(args)
 
 
 def execute(args):
@@ -105,10 +130,36 @@ def execute(args):
     root = args.runtime.resolve()
     start = time.perf_counter()
     command = [root / "python/python.exe", "-I", "-B", bootstrap, root, args.folder.resolve()]
-    result = subprocess.run(command, cwd=root)
+    result = measured(command, root)
     print("Elapsed seconds", time.perf_counter() - start)
-    print((args.folder / "output/result.json").read_text())
+    print((args.folder / "output/result.json").read_text()[:500])
     result.check_returncode()
+
+
+def measured(command, root):
+    import psutil
+
+    with subprocess.Popen(command, cwd=root) as process:
+        worker = psutil.Process(process.pid)
+        peak = 0
+        while process.poll() is None:
+            try:
+                processes = [worker, *worker.children(recursive=True)]
+            except psutil.NoSuchProcess:
+                break
+            peak = max(peak, sum(rss(p) for p in processes))
+            time.sleep(0.1)
+    print("Peak sampled aggregate worker RSS bytes", peak)
+    return subprocess.CompletedProcess(command, process.returncode)
+
+
+def rss(process):
+    import psutil
+
+    try:
+        return process.memory_info().rss
+    except psutil.NoSuchProcess:
+        return 0
 
 
 if __name__ == "__main__":

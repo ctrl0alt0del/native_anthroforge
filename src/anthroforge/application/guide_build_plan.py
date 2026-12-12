@@ -55,15 +55,25 @@ def predecessor(key, completed, parents):
     return completed.get(key, "")
 
 
+def configure_patch(item, batch, start):
+    if not start:
+        if len(batch) > 1:
+            raise ValueError(f"{item.label} needs a single-surface seed before this extension.")
+        return
+    if any(r.get("settings") != batch[0].get("settings") for r in batch):
+        raise ValueError(f"{item.label} has conflicting extension settings.")
+    density = max(r.get("patch_remesh_density", 1.0) for r in batch)
+    for row in batch:
+        row["patch_remesh_density"] = density
+
+
 def operation(batch, item, completed, parents, start):
     slots = tuple(range(start, start + len(batch)))
     for slot, row in zip(slots, batch, strict=True):
         row.update(mesh_index=slot, name=f"bone-{slot}")
     owner = batch[0]["source"]["owner"]
     if item:
-        density = max(r.get("patch_remesh_density", 1.0) for r in batch)
-        for row in batch:
-            row["patch_remesh_density"] = density
+        configure_patch(item, batch, start)
         parent = predecessor(item.parent_id, completed, parents)
         return BuildNode("pass/" + item.id, parent, (Patch(slots),), False)
     parent = predecessor(owner, completed, parents)

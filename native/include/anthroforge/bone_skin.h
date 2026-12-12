@@ -8,6 +8,10 @@ extern "C" {
    width as a fraction of the bounding-box diagonal (prototype default 0.035). */
 AF_API uint64_t af_bone_skin_bind(uint64_t built,const double* points,int64_t count,
     const int64_t* source,double blend);
+/* Surface variant. Copies outward-oriented triangle indices and protects interior graph
+   controls on translation. Point-only consumers continue to use af_bone_skin_bind. */
+AF_API uint64_t af_bone_skin_bind_surface(uint64_t built,const double* points,int64_t count,
+    const int64_t* source,double blend,const int64_t* triangles,int64_t face_count);
 /* Sizes: points, weight entries. */
 AF_API int af_bone_skin_sizes(uint64_t binding,int64_t* sizes);
 /* Anchors (branch, arc) per point and the weights in compressed rows; any pointer may be NULL. */

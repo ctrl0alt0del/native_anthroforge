@@ -118,6 +118,7 @@ native algorithms and retained material-binding semantics. Final evidence is bel
 | G07 | Lattice deformation: grid generation/resizing, interpolation, cage/object frames, weighted influence and Outside behavior. | [lattices.cpp](../native/src/lattices.cpp) | [primitive parity](../tests/test_primitive_parity.py), [anatomical primitives](../tests/test_anatomy_primitives.py) |
 | G08 | Thickness: Blender Simple Solidify behavior, weighted offsets, rims, even thickness, normal handling and clamping. Ordered after applicable deformation; Complex mode is absent. | [solidify.cpp](../native/src/solidify.cpp) | [primitive parity](../tests/test_primitive_parity.py) |
 | G09 | Source-linked spatial reflection (0.3.5): reuse source assets with a native-composed reflection frame and distinct instance/role references. Shared targets reflect source bindings without a second anchor/contact claim. No independent mirror solver. | [mirror providers](../src/anthroforge/application/mirror_surfaces.py), [relationship resolution](../src/anthroforge/core/mirror_resolution.py) | [mirror contracts](../tests/test_mirroring.py), [desktop projection](../tests/test_mirroring_desktop.py); [runtime qualification](mirroring_035.md) |
+| G12 | Graph SCP surface translations preserve triangle identities and check initially enclosed controls using signed winding. | [surface binding](../native/src/bone_skin_surface.cpp), [directional bounds](../native/src/bone_skin_direction.cpp) | [translation regression](../tests/test_graph_surface_translation.py) |
 
 ### Curves and path engines
 
@@ -4371,3 +4372,47 @@ When a stored graph has coincident samples, its zero tangent supplies no rest
 orientation for a joint. The control uses the SCP's local coordinate axes at that
 sample and still applies its native skinning rotation. This avoids a division by
 zero when graph bones such as the axis or fifth lumbar vertebra acquire children.
+
+## CH-105 — Direct enclosure for translated graph SCP controls (0.5.2, 2026-12-12)
+
+CH-104 moved each point with its branch anchor. On the reduced bundled capsule,
+no anchor lies between the neighbors of control 5. Moving it two units along +Y
+put it 0.98334 units outside, beyond every vertex, even without self-intersections.
+
+The [shared surface binding](../src/anthroforge/application/graph_shape.py) now
+supplies triangles to the native evaluator for preview, commit, reopened files,
+asset baking and document evaluation. Point-only bindings keep CH-104. Control
+values, graph frames, rest data, file format, indexed dependents and undo stay intact.
+Existing saved translations can therefore evaluate to a different surface.
+
+For a single translation, project the point prediction onto the drag axis. This
+fixes every triangle's perpendicular projection. An axial hit moves by a barycentric
+average of its three corner shifts. For a control traveling t and a signed hit gap g,
+bound that average below by t − 0.8g on outward crossings ahead and above by t − 0.8g
+on inward crossings behind. These bounds preserve positive contributions to winding.
+Spread the strongest lower bound over rest edges within 10% of the working diagonal.
+Clamp shifts and redistribute conflicting deficits once to unopposed corners.
+
+The endpoint check uses oriented ray counts with a solid-angle sum on ambiguous
+rays and a distance tolerance of 10⁻¹⁰ times the rest diagonal. See the
+[winding number convention](https://igl.ethz.ch/projects/winding-number/).
+For combined poses and failed single-axis candidates, keep the full frame prediction
+where it passes. Extend it toward each escaped target in control order from its
+interior rest point or the nearest verified control, checking all protected targets
+after each extension. A failed check raises an explicit edit error. Pure rotations,
+section edits and rest evaluations without translation retain their existing behavior.
+
+The capsule now has 0.14266 units of clearance. Independent signed winding checks
+passed all 387 previously failing poses and 10,830 single-node trials on 22 saved
+meshes at the earlier absolute budgets, including one-diagonal translations.
+Median source preview times on the failure set were 0.35 ms at 1,500 faces and
+0.63 ms at 3,000, excluding binding, independent auditing, dependents and rendering.
+The [regression tests](../tests/test_graph_surface_translation.py) cover the sparse
+handle, a second move, unchanged point skinning, persistence, baking and undo.
+
+Self-intersections are allowed. The check covers initially interior nodes, excluding
+complete links and controls already outside at rest. Long moves can stretch edges
+severely. Changing direction can switch the triangle that determines the spread.
+No universal local feasibility or continuity guarantee is claimed. Contact solving
+had convergence failures, rebuilding the mesh invalidated triangle references, and
+global expansion could deform the whole asset to rescue a single control.

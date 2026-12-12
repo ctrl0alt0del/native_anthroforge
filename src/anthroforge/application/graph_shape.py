@@ -53,4 +53,4 @@ def rest_surface(working: Mesh, settings: SurfaceSettings, cancel: int = 0) -> R
 
 def bind(graph: BuiltGraph, surface: RestSurface, blend: float = BLEND) -> Binding:
     """Bind the rest surface to a built graph; Binding.deform gives the shaped vertices."""
-    return Binding(graph, surface.vertices, surface.sources, blend)
+    return Binding(graph, surface.vertices, surface.sources, blend, triangles=surface.triangles)

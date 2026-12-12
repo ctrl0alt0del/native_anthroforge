@@ -55,9 +55,8 @@ std::vector<Frame> frames(const bone_graph::Skeleton& s,const std::vector<Contro
 struct Anchor { Point rest{},current{}; };
 std::vector<Anchor> anchors(const bone_graph::Skeleton& s,const std::vector<ControlValue>& values,const Binding& binding);
 // Each point follows its anchor exactly; its offset from the anchor is scaled and turned by the
-// frames of the samples near it, blended by the binding weights. The displacement is already
-// smooth along a branch, so the surface at a control moves with it however far the control goes,
-// and bends turn the surface about the centreline instead of swinging it about distant samples.
+// frames of the samples near it, blended by the binding weights. A reduced surface can have
+// no anchor in the edited span. Surface::update handles enclosure for indexed surfaces.
 void deform(const std::vector<Frame>& frames,const Binding& binding,const std::vector<double>& points,
     const std::vector<Anchor>& anchors,double* output);
 

@@ -119,12 +119,12 @@ class GestureState(QObject):
         if control is None:
             return
         try:
-            self.view.controls = gestures.gesture_values(current, control, mode, values)
+            controls = gestures.gesture_values(current, control, mode, values)
+            self.view.shaped = current.binding.deform(controls)
+            self.view.controls = controls
         except ValueError as error:
             self.panel.error = str(error)
             self.cancel()
-        else:
-            self.view.shaped = current.binding.deform(self.view.controls)
         self.panel._publish()
 
     @Slot(bool)

@@ -37,12 +37,18 @@ def rest_controls(count: int) -> NDArray[Any]:
 
 def configure(engine: GeometryEngine) -> None:
     engine.bind("af_bone_skin_bind", [U, D, c.c_int64, INT64, c.c_double], U)
+    surface = [U, D, c.c_int64, INT64, c.c_double, INT64, c.c_int64]
+    engine.bind("af_bone_skin_bind_surface", surface, U)
     engine.bind("af_bone_skin_sizes", [U, INT64])
     engine.bind("af_bone_skin_copy", [U, INT64, D, INT64, INT64, D])
     engine.bind("af_bone_skin_axes", [U, D])
     engine.bind("af_bone_skin_deform", [U, D, c.c_int64, D])
     engine.bind("af_bone_skin_release", [U], None)
     engine.bind("af_bone_skin_frames", [U, D, c.c_int64, D])
+    _configure_fk(engine)
+
+
+def _configure_fk(engine: GeometryEngine) -> None:
     engine.bind("af_bone_skin_fk_root", [U, INT64])
     engine.bind("af_bone_skin_in_loop", [U, BYTES])
     fk_arguments = [U, D, c.c_int64, c.c_int64, c.c_int64, D, D]
@@ -95,17 +101,32 @@ def fk_rotate(
 class Binding:
     """Points bound to a built graph; keeps the graph alive while bound."""
 
-    def __init__(self, graph: BuiltGraph, points: Any, source: Any, blend: float = 0.035):
+    def __init__(
+        self,
+        graph: BuiltGraph,
+        points: Any,
+        source: Any,
+        blend: float = 0.035,
+        *,
+        triangles: Any = None,
+    ):
         self.graph, self.engine = graph, graph.engine
         self.points = doubles(points).reshape(-1, 3)
+        self.handle = self._bind(source, blend, triangles)
+        self.engine.check(not self.handle)
+
+    def _bind(self, source: Any, blend: float, triangles: Any) -> int:
         owners = np.ascontiguousarray(source, dtype=np.int64).reshape(-1)
         if len(owners) != len(self.points):
             raise ValueError("Each bound point needs its source vertex.")
-        library, count = self.engine.library, len(self.points)
-        self.handle = library.af_bone_skin_bind(
-            graph.handle, pointer(self.points), count, owners.ctypes.data_as(INT64), blend
-        )
-        self.engine.check(not self.handle)
+        indices = owners.ctypes.data_as(INT64)
+        args = (self.graph.handle, pointer(self.points), len(owners), indices, blend)
+        library = self.engine.library
+        if triangles is None:
+            return int(library.af_bone_skin_bind(*args))
+        faces = np.ascontiguousarray(triangles, dtype=np.int64).reshape(-1, 3)
+        corners = faces.ctypes.data_as(INT64)
+        return int(library.af_bone_skin_bind_surface(*args, corners, len(faces)))
 
     def __del__(self) -> None:
         if getattr(self, "handle", 0):

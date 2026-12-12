@@ -1,6 +1,7 @@
 // C interface for graph skinning bindings, owned through handles.
 #include "anthroforge/bone_skin.h"
 #include "bone_skin.hpp"
+#include "bone_skin_surface.hpp"
 #include "mesh_internal.hpp"
 #include <mutex>
 
@@ -10,6 +11,7 @@ struct Bound {
     std::shared_ptr<const bone_graph::Skeleton> skeleton;
     std::vector<double> points;
     Binding binding;
+    std::optional<Surface> surface;
 };
 std::mutex registry_mutex;
 std::unordered_map<uint64_t,std::shared_ptr<const Bound>> registry;
@@ -28,7 +30,7 @@ std::shared_ptr<const Bound> find(uint64_t handle) {
     return found->second;
 }
 
-std::shared_ptr<const Bound> create(uint64_t built,const double* points,int64_t count,const int64_t* source,double blend) {
+std::shared_ptr<Bound> create(uint64_t built,const double* points,int64_t count,const int64_t* source,double blend) {
     if(!points||!source||count<=0) throw std::runtime_error("Invalid skinning arrays.");
     auto bound=std::make_shared<Bound>();
     bound->skeleton=bone_graph::built_graph(built);
@@ -72,6 +74,15 @@ uint64_t af_bone_skin_bind(uint64_t built,const double* points,int64_t count,con
     catch(const std::exception& error) { af::set_error(error.what()); return 0; }
 }
 
+uint64_t af_bone_skin_bind_surface(uint64_t built,const double* points,int64_t count,
+    const int64_t* source,double blend,const int64_t* triangles,int64_t face_count) {
+    try {
+        auto bound=create(built,points,count,source,blend);
+        bound->surface.emplace(*bound->skeleton,bound->points,triangles,face_count);
+        return retain(std::move(bound));
+    } catch(const std::exception& error) { af::set_error(error.what()); return 0; }
+}
+
 int af_bone_skin_sizes(uint64_t handle,int64_t* sizes) {
     try {
         const auto bound=find(handle);
@@ -101,6 +112,7 @@ int af_bone_skin_deform(uint64_t handle,const double* controls,int64_t count,dou
         const std::vector<ControlValue> given=values(controls,count);
         const std::vector<Frame> f=frames(*bound->skeleton,given);
         deform(f,bound->binding,bound->points,anchors(*bound->skeleton,given,bound->binding),output);
+        if(bound->surface) bound->surface->update(given,output);
         return 0;
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
 }

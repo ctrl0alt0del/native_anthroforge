@@ -1,4 +1,4 @@
-"""A rejected guide replay is reported as the bone collision that caused it (milestone 4)."""
+"""Report endpoint overlap separately from the solver failure."""
 
 from types import SimpleNamespace
 
@@ -36,6 +36,7 @@ def test_bones_driven_into_each_other_are_named_with_the_added_overlap():
     assert [(a, b) for _, a, b in found] == [(0, 1)]
     assert np.isclose(found[0][0], 0.01 * 0.02 * 0.02, rtol=1e-4)
     error = collisions.rejection(request("a", "b", "c"), rest, end, ValueError("did not converge"))
+    assert str(error).startswith("did not converge. Bone overlap also increased")
     assert "A and B 4.0 cm³" in str(error) and "C" not in str(error).split("(")[1]
 
 

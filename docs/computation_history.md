@@ -4516,3 +4516,57 @@ the worker process tree every 100 ms can count shared pages more than once
 and excludes GPU allocation. One failed control supplies no speedup estimate.
 The script reads only user-provided surfaces and writes to a new output
 directory. See the [task record](tasks/combined-qhull-053.md) for limitations.
+
+### Kinetic guide contact memory during pose edits
+
+The five linear transitions from the retained capture used to materialize every
+overlap of swept bounding boxes. A translating hand could cross the space
+another feature occupied earlier without the two ever meeting. All of those
+pairs still acquired incidence and response storage. Automatic AVBD cache
+planning and its adaptive radius apply to guide construction. Changing that
+preference cannot bound Kinetic transport.
+
+[Candidate search](../native/attachment_math/kinetic_bounds.cpp) now groups
+features in packed R-tree order. When two groups have the same strict ordering
+on one coordinate at both endpoints, linear interpolation preserves that
+ordering across the step. The end boxes include guide correction allowances
+plus a test for the maximum separation threshold. A crossing, ambiguous gap
+or change of ordering retains the original contact test. The same proof applies
+to individual pairs and to verification with no correction allowance.
+
+A fixed allowance of 0.5 mm missed corrections above 21 mm in the BodyParts3D
+test. [Replay](../native/attachment_math/kinetic_replay.cpp) starts at 0.5 mm
+per guide point and checks the largest coordinate correction over all iterations
+on both CPU and CUDA. If any allowance is exceeded, discard that attempt,
+increase the affected bounds to twice the observed motion plus 0.5 mm and
+restart from the same target. After eight expansions retain all swept candidates
+within the same memory budget. Preserve the existing 128 projection iterations,
+16 broad-phase rechecks, verification, cancellation and final publication audit.
+Only a successful step writes guide points back. Endpoint bone overlap is
+reported separately from the solver failure because it can occur later.
+
+The pair count is capped before insertion using a 2 GiB workspace and a
+worst-case four guide indices per pair. CUDA additionally limits this to half
+the free device memory at step entry, accounting for fixed buffers. This
+per-step limit excludes the host spatial index, unrelated jobs and the display.
+Concurrent allocations can still fail. An over-budget search reports an error
+and retains the accepted guide. No contact list is truncated.
+
+| BodyParts3D, first step | Original pairs | Peak retained pairs | Retries | Result |
+| --- | ---: | ---: | ---: | --- |
+| Shoulders raised | 34,960,012 | 530,364 | 3 | Projection rejected |
+| T-pose with forearm correction | 500,738,467 | 1,184,546 | 3 | Projection rejected |
+
+The saved pose had 69,993 guide vertices and 205 physical sources. Counting
+the unfiltered emissions gave 76.78 GiB of requested device buffers without
+attempting that allocation. The filtered peak needs about 202 MiB including
+the correction buffers. In single RTX 4080 replays, testing individual pairs
+took 20.2 s and pruning groups took 3.9 s for the T-pose step. The full guide
+still fails at finger contacts. Earlier trials at 1/320 of the motion also
+failed there. These measurements cover the first step only.
+
+[CPU and CUDA regressions](../tests/test_guide_kinetic_facade.py) exercise
+co-moving planes, crossings, a second obstacle exposed by projection, unchanged
+targets on failure and native cancellation. An additional local stress check
+used 1,000 coincident triangles per side and triggered the memory guard on
+both backends before upload.

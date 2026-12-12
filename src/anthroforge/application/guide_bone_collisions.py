@@ -1,12 +1,10 @@
 """Name the bones that newly collide when the Kinetic Facade cannot carry the guide.
 
-A guide near two prescribed bones that drive into each other can be left with no
-intersection-free path, and the contact solver then rejects the trajectory. In the milestone 4
-measurements every rejected reasonable-looking edit came with large new bone-to-bone overlap, so
-the rejection is reported as that collision: the bone pairs whose shared volume grew since the
-guide was captured, largest first. The volumes are exact intersections (manifold3d) of the
-facade's own closed minimum-thickness surfaces at capture and now; only pairs with a moved bone
-and overlapping bounds are measured, so the report stays cheap on large skeletons.
+Overlap at the endpoint is separate evidence. Projection can stop earlier in the replay
+and on a different part of the body. Keep the solver failure visible alongside the pairs
+whose shared volume grew since capture, largest first. Measure exact intersections of
+closed minimum-thickness surfaces with manifold3d only for overlapping bounds where at
+least one bone moved.
 """
 
 from typing import Any
@@ -32,8 +30,7 @@ def rejection(request: Any, reference: Surfaces, current: Any, error: Exception)
         f"{names[a]} and {names[b]} {1e6 * grown:.1f} cm³" for grown, a, b in found[:SHOWN]
     )
     return ValueError(
-        "The guide cannot follow this edit because bones now drive into each other (overlap "
-        f"added since the guide was built: {listed}). Reduce the edit or move the bones apart. "
+        f"{error}. Bone overlap also increased at the target pose ({listed}). "
         "Accepted guide retained."
     )
 

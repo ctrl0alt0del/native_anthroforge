@@ -10,6 +10,11 @@ import numpy as np
 from . import attachment_executor
 
 MILESTONES = 5
+Cancellation = ct.CFUNCTYPE(ct.c_int)
+
+
+class StepStats(ct.Structure):
+    _fields_ = [("peak_pairs", ct.c_uint64), ("retries", ct.c_uint64)]
 
 
 class ContactRejection(ValueError):
@@ -42,8 +47,9 @@ def unique_edges(faces: Any, count: int) -> Any:
 @lru_cache(maxsize=2)
 def kernel(backend: str) -> Any:
     library = attachment_executor.library(backend)
-    function = library.af_kinetic_step
-    function.argtypes = [ct.c_int] * 4 + [ct.c_void_p] * 4 + [ct.c_int]
+    function = library.af_kinetic_step_checked
+    layout = [ct.c_int] * 4 + [ct.c_void_p] * 4
+    function.argtypes = [*layout, ct.c_int, Cancellation, ct.POINTER(StepStats)]
     function.restype = ct.c_char_p
     return function
 
@@ -57,21 +63,29 @@ class Facade:
         self.faces = np.ascontiguousarray(faces, np.int32)
         self.edges = unique_edges(self.faces, count)
         self.guides, self.count, self.cancel = guides, count, cancel
+        self.stats = StepStats()
         self.apply = kernel(os.environ.get("ANTHROFORGE_ATTACHMENT_BACKEND", "cuda"))
 
     def step(self, before: Any, after: Any, verify: bool = False) -> None:
+        self.stats = StepStats()
         if self.cancel.is_set():
             raise ValueError("Guide contact replay cancelled.")
         for points in (before, after):
             validate_positions(points, self.count)
         if np.array_equal(before, after):
             return
+        self._solve(before, after, verify)
+
+    def _solve(self, before: Any, after: Any, verify: bool) -> None:
         arrays = (self.faces, self.edges, before, after)
-        error = self.apply(self.count, self.guides, len(self.faces), len(self.edges),
-                           *(a.ctypes.data for a in arrays), int(verify))
+        error = self.apply(
+            self.count, self.guides, len(self.faces), len(self.edges),
+            *(a.ctypes.data for a in arrays), int(verify),
+            Cancellation(self.cancel.is_set), ct.byref(self.stats),
+        )
+        if error in CONTACT_ERRORS:
+            raise ContactRejection(error.decode())
         if error:
-            if error in CONTACT_ERRORS:
-                raise ContactRejection(error.decode())
             raise ValueError(error.decode())
 
     def replay(self, start: Any, target: Any) -> Any:

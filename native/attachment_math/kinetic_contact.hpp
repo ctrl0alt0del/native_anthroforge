@@ -1,6 +1,8 @@
 #pragma once
 #include "cuda_math.cuh"
 #include <array>
+#include <cstdint>
+#include <stdexcept>
 #include <vector>
 
 namespace kinetic {
@@ -10,11 +12,17 @@ struct Pair { int kind, id[4]; };
 struct Patch { Vec start[4], end[4]; int split; };
 struct Delta { Vec offset; int count = 0; };
 struct Response { Delta corners[4]; int status = 0; };
+using Cancel = int (*)();
 struct Scene {
     int vertices, guides, face_count, edge_count;
     const int *faces, *edges;
     const Vec* start;
     Vec* end;
+    Cancel cancelled = nullptr;
+
+    void check() const {
+        if (cancelled && cancelled()) throw std::runtime_error("Guide contact replay cancelled.");
+    }
 };
 
 AF_HD inline Patch patch(const Pair& pair, const Vec* start, const Vec* end) {
@@ -36,11 +44,13 @@ AF_HD inline Plane closest(const Vec* points, int kind) {
     return afcuda::separate(points, feature);
 }
 
-AF_HD inline double clearance(double gap) { return afcuda::minimum(1e-5, gap * 0.5); }
+constexpr double max_clearance = 1e-5;
+constexpr double clearance_fraction = 0.2;
+AF_HD inline double clearance(double gap) { return afcuda::minimum(max_clearance, gap * 0.5); }
 
 AF_HD inline bool separated(const Patch& p, Vec axis, bool check_only) {
     auto plane = afcuda::oriented(p.start, p.split, axis);
-    double threshold = check_only ? 0.0 : 0.2 * clearance(plane.gap);
+    double threshold = check_only ? 0.0 : clearance_fraction * clearance(plane.gap);
     return plane.gap > 1e-14 && afcuda::certify(p.end, p.split, plane.normal).gap > threshold;
 }
 
@@ -92,6 +102,22 @@ struct Incidence {
     std::vector<int> offsets, corners;
     Incidence(const std::vector<Pair>& pairs, int guides);
 };
-bool constrain(Scene scene, const std::vector<Pair>& pairs);
-std::vector<Pair> candidates(Scene scene);
+// Each guide vertex owns one maximum over the entire projection, including failed iterations.
+struct Correction {
+    const Vec* original;
+    double* peak;
+
+    AF_HD void observe(int i, Vec point) const {
+        Vec d = point - original[i];
+        double distance = afcuda::maximum(fabs(d.x), afcuda::maximum(fabs(d.y), fabs(d.z)));
+        peak[i] = afcuda::maximum(peak[i], distance);
+    }
+};
+
+enum class Result { Stable, Corrected, NoPlane, Exhausted };
+constexpr size_t max_workspace = size_t(2) << 30;
+constexpr size_t pair_bytes = sizeof(Pair) + sizeof(Response) + 4 * sizeof(int);
+size_t pair_limit(Scene scene);
+Result constrain(Scene scene, const std::vector<Pair>& pairs, Correction correction);
+std::vector<Pair> candidates(Scene scene, const double* allowance, size_t limit);
 }

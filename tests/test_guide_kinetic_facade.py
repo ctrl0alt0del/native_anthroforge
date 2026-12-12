@@ -1,12 +1,13 @@
 """The facade receives one combined mesh and only the guide can absorb contact."""
 
 from threading import Event
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 
 from anthroforge.application import guide_kinetic_facade
-from anthroforge.native.kinetic import Facade
+from anthroforge.native.kinetic import ContactRejection, Facade
 
 
 def crossing():
@@ -70,3 +71,48 @@ def test_roundoff_motion_returns_to_the_capture_position_and_real_motion_is_kept
     result = guide_kinetic_facade.unmoved(reference, points)
     np.testing.assert_array_equal(result[5:], reference[5:])
     np.testing.assert_array_equal(result[:5], points[:5])
+
+
+def planes(levels):
+    triangle = crossing()[0][:3]
+    return np.vstack([triangle + [0, 0, z] for z in levels])
+
+
+@pytest.mark.parametrize("backend", ["cpu", "cuda"])
+def test_parallel_sweeps_need_no_contact_storage(monkeypatch, backend):
+    monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", backend)
+    start = planes(np.arange(64) * 0.01)
+    target = start + [0, 0, 1]
+    solver = Facade(96, np.arange(len(start)).reshape(-1, 3), len(start), Event())
+    solver.step(start, target)
+    assert solver.stats.peak_pairs == 0
+    np.testing.assert_array_equal(target, start + [0, 0, 1])
+    target[-3:, 2] = -1  # A crossing inside the last group must survive pruning.
+    with pytest.raises(ContactRejection, match="certify"):
+        solver.step(start, target, verify=True)
+
+
+@pytest.mark.parametrize("backend", ["cpu", "cuda"])
+def test_correction_can_expose_a_previously_separated_obstacle(monkeypatch, backend):
+    monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", backend)
+    solver = Facade(3, np.arange(9).reshape(3, 3), 9, Event())
+    start = planes([0, -1, 0.2])
+    target = planes([1, 2, 1.2])
+    # Initially the upper plane travels with the guide. The lower plane pushes it through.
+    with pytest.raises(ContactRejection, match="projection did not converge"):
+        solver.step(start, target)
+    assert solver.stats.retries >= 1
+    assert solver.stats.peak_pairs == 30
+    np.testing.assert_array_equal(target, planes([1, 2, 1.2]))
+
+
+@pytest.mark.parametrize("backend", ["cpu", "cuda"])
+def test_cancel_during_native_search_leaves_trial_unchanged(monkeypatch, backend):
+    monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", backend)
+    cancel = Mock()
+    cancel.is_set.side_effect = iter((False, False, True))
+    start, target = crossing()
+    solver = Facade(3, np.arange(6).reshape(2, 3), 6, cancel)
+    with pytest.raises(ValueError, match="cancelled"):
+        solver.step(start, target)
+    np.testing.assert_array_equal(target, crossing()[1])

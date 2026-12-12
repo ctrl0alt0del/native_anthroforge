@@ -2,18 +2,25 @@
 
 import json
 from dataclasses import replace
+from threading import Event
 from types import SimpleNamespace
 from zipfile import ZipFile
 
 import numpy as np
 import pytest
 
-from anthroforge.application import guide_build_plan, skin_avbd_identity, storage
+from anthroforge.application import (
+    guide_build_plan,
+    skin_avbd_checkpoints,
+    skin_avbd_identity,
+    storage,
+)
 from anthroforge.avbd_runtime import build_tree, hull_patch
 from anthroforge.core.guide_passes import CombinedPass, remap
+from tests.conftest import wait_until
 from tests.graph_fixtures import add_graph
 from tests.test_scp_skin_policy import capture_recipe, change
-from tests.test_skin_jobs import mock_builder
+from tests.test_skin_jobs import captured_draft, mock_builder
 
 
 @pytest.fixture(autouse=True)
@@ -111,7 +118,9 @@ def test_generated_mirrors_and_density(session, assembly, tmp_path):
     recipe = capture_recipe(session, tmp_path)
     assert recipe["operations"][1]["patches"] == [{"slots": [1, 2, 3, 4]}]
     assert [r["patch_remesh_density"] for r in recipe["bones"][1:]] == [2.5] * 4
-    assert session.command("guide.pass.list")[0]["physical"] == 4
+    report = session.command("guide.pass.list")[0]
+    assert report["physical"] == 4
+    assert report["density"] == 1 and report["selected_density"] == 2.5
 
 
 def compile_tree(members, extra=()):
@@ -119,7 +128,8 @@ def compile_tree(members, extra=()):
              ("r2", "spine"), ("b", "r2"), ("sternum", "spine"), ("c", "sternum"), ("r3", "spine"))
     passes = (CombinedPass("p", "spine", "Chest", members), *extra)
     entities = [SimpleNamespace(id=k, parent=parent) for k, parent in pairs]
-    doc = SimpleNamespace(entities=entities, guiding_surface=SimpleNamespace(combined_passes=passes))
+    guide = SimpleNamespace(combined_passes=passes)
+    doc = SimpleNamespace(entities=entities, guiding_surface=guide)
     rows = [dict(id=k+i, source=dict(kind="SCP", owner=k, instance=i), route="follow")
             for k, parent in pairs for i in (("", "m") if k.startswith("r") else ("",))]
     physical, tree = guide_build_plan.compile_plan(doc, rows, {})
@@ -146,7 +156,8 @@ def prefixes(recipe):
 
 
 def test_nested_and_disjoint_passes():
-    extra = (CombinedPass("q", "spine", "Other", ("r2", "r3")), CombinedPass("inner", "r1", "A", ("a",)))
+    extra = (CombinedPass("q", "spine", "Other", ("r2", "r3")),
+             CombinedPass("inner", "r1", "A", ("a",)))
     recipe = compile_tree(("r1", "sternum"), extra)
     nodes = {n.key: n.required for n in build_tree.GuideBuildTree.read(recipe).nodes}
     assert nodes["pass/inner"] == nodes["c"] == "pass/p"
@@ -155,9 +166,9 @@ def test_nested_and_disjoint_passes():
 
 
 def test_no_authoring_metadata_or_partial_resume():
-    recipe = dict(protocol=build_tree.PROTOCOL, bones=[dict(id=k) for k in "abc"],
-                  operations=[dict(key="0", required="", patches=[dict(slots=[0])], allow_alias=True),
-                              dict(key="1", required="0", patches=[dict(slots=[1, 2])], allow_alias=False)])
+    ops = [dict(key="0", required="", patches=[dict(slots=[0])], allow_alias=True),
+           dict(key="1", required="0", patches=[dict(slots=[1, 2])], allow_alias=False)]
+    recipe = dict(protocol=build_tree.PROTOCOL, bones=[dict(id=k) for k in "abc"], operations=ops)
     tree = build_tree.GuideBuildTree.read(recipe)
     state = dict(completed=2, key="1", rows=[dict(entity=k) for k in "ab"])
     with pytest.raises(ValueError, match="coverage"):
@@ -180,3 +191,159 @@ def test_duplicate_points_union_physical_bits_across_words():
     pieces = [(np.ones((1, 3)), None)] * 2
     _, owners = hull_patch.input_masks(pieces, (2, 65))
     assert owners.tolist() == [[4, 2], [4, 2]]
+
+
+def test_delete_pass_parent_promotes_children_and_undo_restores(session, assembly):
+    root, parent = assembly
+    child = add_graph(session, "small_box", parent)
+    p = session.command("guide.pass.create", parent=parent)
+    assign(session, child, p)
+    session.command("scp.delete", entity=parent)
+    assert not session.command("guide.pass.list")
+    assert session.document.entity(child).parent == root
+    session.command("undo")
+    assert current(session, child) == p
+
+
+def test_guards_reject_ineligible_or_stale_targets(session, assembly):
+    root, child = assembly
+    p = session.command("guide.pass.create", parent=root)
+    change(session, child, build_mode="FILL")
+    before = session.document
+    with pytest.raises(ValueError, match="Follow geometry"):
+        assign(session, child, p)
+    assert session.document == before
+    session.command("guide.pass.delete", pass_id=p)
+    before = session.document
+    with pytest.raises(ValueError, match="no longer exists"):
+        assign(session, child, p)
+    assert session.document == before
+
+
+def test_regroup_invalidates_work_but_empty_pass_does_not(session, assembly):
+    root, child = assembly
+    before = session.skin_pipeline.epoch
+    p = session.command("guide.pass.create", parent=root)
+    assert session.skin_pipeline.epoch == before
+    assign(session, child, p)
+    changed = session.skin_pipeline.epoch
+    assert changed > before
+    assign(session, child, p)
+    assert session.skin_pipeline.epoch == changed
+    session.command("guide.pass.delete", pass_id=p)
+    assert session.skin_pipeline.epoch > changed
+    session.wait()
+    assert not session.document.guiding_surface.combined_passes
+
+
+def test_out_of_order_and_missing_receipts_fail():
+    recipe = compile_tree(("r1", "r2"))
+    state = dict(completed=1, key="spine", rows=[dict(entity="spine")])
+    receipt = dict(kind="ENCLOSURE", index=1, state=state)
+    with pytest.raises(ValueError, match="Out-of-order"):
+        skin_avbd_checkpoints.validate_receipts([receipt], [], recipe, False)
+    with pytest.raises(ValueError, match="Missing guide"):
+        skin_avbd_checkpoints.validate_receipts([], [], recipe, True)
+
+
+def test_missing_root_and_conflicting_settings_fail():
+    p = CombinedPass("p", "group", "Chest", ("a", "b"))
+    batch = [dict(settings={"x": 1}), dict(settings={"x": 2})]
+    with pytest.raises(ValueError, match="seed"):
+        guide_build_plan.configure_patch(p, batch, 0)
+    with pytest.raises(ValueError, match="conflicting"):
+        guide_build_plan.configure_patch(p, batch, 1)
+    assert guide_build_plan.predecessor("group", {"a": "p"}, {"group": "a"}) == "p"
+
+
+@pytest.mark.parametrize("count", [5, 7])
+def test_one_child_proposal_with_all_members(monkeypatch, tmp_path, count):
+    from unittest.mock import Mock
+
+    local = Mock()
+    monkeypatch.setattr(hull_patch.worker, "module", lambda _: local)
+    meshes = [(np.eye(3) + i, np.array([[0, 1, 2]])) for i in range(count + 3)]
+    step = SimpleNamespace(settings={}, patch_remesh_density=1.5)
+    run = SimpleNamespace(steps=[step] * len(meshes), meshes=meshes, stages=Mock())
+    hull_patch.prepare(run, tuple(range(2, 2 + count)), tmp_path)
+    local.geometry.refined_seed.assert_called_once()
+    active = local.geometry.refined_seed.call_args.args[2]
+    assert len(active) == 3
+    assert np.array_equal(active[-1][0], np.concatenate([v for v, _ in meshes[2:-1]]))
+    assert np.array_equal(active[-1][1].ravel(), np.arange(count * 3))
+    assert len(local.write_input.call_args.args[1]) == count + 2
+
+
+def test_import_remaps_full_pass(session, assembly, tmp_path):
+    from tests.test_assembly_reconstruction import prepare
+
+    root, child = assembly
+    p = session.command("guide.pass.create", parent=root)
+    assign(session, child, p)
+    path = tmp_path / "assembly.anthroforge"
+    session.command("save", path=str(path), blocked_policy="wait")
+    review = prepare(session, path, [root], parent=root)
+    ids = session.command("assembly.import", token=review["token"])["identities"]
+    original, copy = session.document.guiding_surface.combined_passes
+    assert original.id == p and copy.id != p
+    assert copy.member_ids == (ids[child],) and copy.parent_id == ids[root]
+
+
+def test_snapshot_alone_requires_new_format(session, assembly, tmp_path):
+    from anthroforge.core.reconstruction import Reconstruction, SceneSnapshot
+
+    root, child = assembly
+    before = session.document
+    p = session.command("guide.pass.create", parent=root)
+    assign(session, child, p)
+    session.wait()
+    scene = SceneSnapshot(session.document)
+    doc = replace(before, reconstruction=Reconstruction(snapshots=(scene,)))
+    path = tmp_path / "snapshot.anthroforge"
+    storage.atomic_save(path, doc, session.resources)
+    saved, _ = storage.read_package(path, session.engine)
+    assert storage.project_version(saved) == 18
+    assert saved.reconstruction.snapshot(scene.id).guiding_surface.combined_passes[0].id == p
+
+
+def delayed_build(start, release, observed):
+    def build(request):
+        value = captured_draft(request)
+        observed.append(request.document.guiding_surface.combined_passes[0].member_ids)
+        start.set()
+        assert release.wait(10)
+        return value
+
+    return build
+
+
+def test_edit_during_build_publishes_only_latest_group(session, assembly, monkeypatch):
+    root, child = assembly
+    other = add_graph(session, "small_box", root)
+    p = session.command("guide.pass.create", parent=root)
+    start, release, observed = Event(), Event(), []
+    mock_builder(monkeypatch, delayed_build(start, release, observed))
+    before = session.document.guiding_surface.layers[0].stage.revision
+    assign(session, child, p)
+    wait_until(session, start.is_set)
+    assign(session, other, p)
+    release.set()
+    session.wait()
+    assert observed == [(child,), (child, other)]
+    assert session.document.guiding_surface.layers[0].stage.revision == before + 1
+
+
+def test_failure_retains_prior_guide_and_attachments(session, assembly, monkeypatch):
+    root, child = assembly
+    p = session.command("guide.pass.create", parent=root)
+    prior = session.document.guiding_surface.layers[0].stage
+
+    def fail(request):
+        raise ValueError("Combined patch rejected")
+
+    mock_builder(monkeypatch, fail)
+    assign(session, child, p)
+    session.wait()
+    latest = session.document.guiding_surface.layers[0].stage
+    assert (latest.asset, latest.attachment) == (prior.asset, prior.attachment)
+    assert "Combined patch rejected" in session.skin_pipeline.reason

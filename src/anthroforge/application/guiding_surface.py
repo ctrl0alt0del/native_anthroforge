@@ -12,11 +12,13 @@ def skeletal_sources(document: Any) -> tuple[skin_sources.Source, ...]:
 
 
 def seed_requirement(document: Any, sources: Any, resources: Any) -> str:
+    from . import guide_build_plan
     from .skin_jobs import pending
 
     if owners := pending(document, inputs(document)):
         return f"Waiting for {document.object(owners[0]).name} to finish evaluation."
-    return collapsed_source(document, sources, resources)
+    reason = collapsed_source(document, sources, resources)
+    return reason or guide_build_plan.conflict(document, sources)
 
 
 def collapsed_source(document: Any, sources: Any, resources: Any) -> str:

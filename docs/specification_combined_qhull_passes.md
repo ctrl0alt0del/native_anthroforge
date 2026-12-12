@@ -10,7 +10,9 @@ regenerates its checkpoint from the complete set.
 
 This specification concerns skeletal guide construction (layer 0). It changes
 neither the anatomy hierarchy nor the sequence of [drawing layers](skin_workflow.md).
-The feature is proposed. The acceptance cases below describe future tests.
+The 0.5.3 implementation follows this design. The acceptance cases below
+are the test plan. See [implementation and validation](tasks/combined-qhull-053.md)
+and [CH-106](computation_history.md) for measured results and limits.
 
 ## 1. What the author sees
 
@@ -528,8 +530,9 @@ Report automated, packaged runtime and desktop visual results separately.
   The study also found that broad convex hulls span unwanted gaps. Restrict
   the hull to explicitly chosen siblings. A convex seed does not guarantee
   that relaxation preserves every bridge.
-- **Scope of evidence.** A standalone check reproduced the ordering and
-  prefix example. One SciPy hull enclosed all points in each of two synthetic
-  inputs (five and seven separate cubes). This checks point aggregation only.
-  The native extension, rib cage geometry, UI interaction and performance
-  remain untested. See the [review and task record](tasks/combined-qhull-passes.md).
+- **Scope of evidence.** The original design used synthetic cube hulls.
+  The 0.5.3 replay also checks actual chest geometry, operation receipts
+  and warm restores. Generated face support uses geometric projection
+  onto the raw hull after native remeshing. Internal remesher edit history,
+  cold multi-source seeding and anatomical correctness on other skeletons
+  remain outside the validation evidence.

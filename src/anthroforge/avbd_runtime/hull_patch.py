@@ -100,7 +100,8 @@ def provenance(stage, previous, pieces, slots):
     seed = stage / "seed"
     faces = guide_ancestry.faces(seed)
     origin = np.fromfile(seed / "old-faces.bin", "<i4")
-    if len(origin) != len(faces) or not np.array_equal(faces, guide_ancestry.faces(stage / "validated")):
+    accepted = guide_ancestry.faces(stage / "validated")
+    if len(origin) != len(faces) or not np.array_equal(faces, accepted):
         raise ValueError("Incomplete guide face correspondence.")
     support = hull_support(stage / "fixture/radius/child-hull", pieces, slots)
     owners = np.zeros((len(faces), slots[-1] // 64 + 1), dtype="<u8")

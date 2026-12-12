@@ -25,15 +25,19 @@ def prepare(folder: Path, request: Any, root: Path) -> tuple[Any, ...]:
             raise ValueError("Mismatched guide checkpoint identity.")
     tissue = latest_tissue(records, prefixes[1]) if len(skeletal) == len(nodes) else None
     kept = (*skeletal, *((tissue,) if tissue else ()))
-    save_resume(folder, request, skeletal, tissue)
+    save_resume(folder, request, skeletal, tissue, recipe)
     return prefixes, tuple(assets.Bundle(r, request.resources.skin[r.resource]) for r in kept)
 
 
-def save_resume(folder, request, skeletal, tissue):
+def save_resume(folder, request, skeletal, tissue, recipe):
     resume = {}
     for row in (*skeletal[-1:], *((tissue,) if tissue else ())):
         path = folder / ("resume-" + row.kind)
         state = assets.restore(request.resources.skin[row.resource], path)
+        if row.kind == "ENCLOSURE":
+            cursor = verify_cursor(GuideBuildTree.read(recipe), state, recipe["bones"])
+            if cursor != len(skeletal):
+                raise ValueError("Guide checkpoint cursor does not match the prefix.")
         resume[row.kind] = dict(folder=str(path), state=state)
     (folder / "resume.json").write_text(json.dumps(resume), encoding="utf-8")
 

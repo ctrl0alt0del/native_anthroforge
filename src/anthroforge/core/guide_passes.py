@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, replace
 
+from . import skin_sources
+
 
 @dataclass(frozen=True, slots=True)
 class CombinedPass:
@@ -11,6 +13,8 @@ class CombinedPass:
     member_ids: tuple[str, ...] = ()
 
     def __post_init__(self):
+        if not isinstance(self.member_ids, tuple):
+            raise ValueError("Pass members must be an immutable sequence of SCP IDs.")
         fields = (self.id, self.parent_id, self.label, *self.member_ids)
         if not all(isinstance(value, str) and value.strip() for value in fields):
             raise ValueError("A guide pass requires valid IDs and a label.")
@@ -37,7 +41,7 @@ def validate(entities, passes):
             raise ValueError(f"{item.label}: unknown parent SCP.")
         for key in item.member_ids:
             member = entities.get(key)
-            if not member or member.parent != item.parent_id or not member.primitive:
+            if not member or member.parent != item.parent_id or skin_sources.kind(member) != "SCP":
                 raise ValueError(f"{item.label}: expected a direct child SCP with geometry.")
 
 

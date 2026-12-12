@@ -72,7 +72,8 @@ def fixture(spine, chest, children, separate):
 
 def capture(args, session):
     names, info, points, triangles = read_source(args.project)
-    request = SimpleNamespace(engine=session.engine, cancel=0, minimum_thickness=info["scp_minimum_thickness"])
+    thickness = info["scp_minimum_thickness"]
+    request = SimpleNamespace(engine=session.engine, cancel=0, minimum_thickness=thickness)
     table = volumes(request, info["sources"], points, triangles)
     groups = selected(names, info)
     doc = fixture(*groups, args.separate)

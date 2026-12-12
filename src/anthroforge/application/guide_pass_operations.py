@@ -4,7 +4,7 @@ from dataclasses import replace
 from uuid import uuid4
 
 from anthroforge.core import guide_passes as domain
-from anthroforge.core import skin_avbd_settings, skin_source_policy
+from anthroforge.core import skin_avbd_settings, skin_source_policy, skin_sources
 
 from . import guiding_surface, skin_builder_configuration
 
@@ -55,7 +55,7 @@ def assign(session, member, pass_id):
     entity = session.editable(member)
     guide = session.document.guiding_surface
     item = find(guide, pass_id)
-    if item.parent_id != entity.parent or not entity.primitive:
+    if item.parent_id != entity.parent:
         raise ValueError("Choose a direct child SCP with geometry.")
     if member in item.member_ids:
         return
@@ -73,7 +73,7 @@ def remove(session, member, pass_id):
 
 
 def unavailable(doc, entity):
-    if not entity.primitive:
+    if skin_sources.kind(entity) != "SCP":
         return "Only SCPs with geometry can join a pass."
     if skin_source_policy.route(skin_source_policy.resolve(doc, entity.id)) != "follow":
         return f"{entity.name} requires Follow geometry to join a combined pass."
@@ -88,7 +88,8 @@ def options(session, member):
     attached = [p for p in doc.guiding_surface.combined_passes if p.parent_id == entity.parent]
     current = next((p.id for p in attached if member in p.member_ids), "")
     choices = [dict(id=p.id, label=p.label, count=len(p.member_ids)) for p in attached]
-    return dict(choices=choices, current=current, reason=unavailable(doc, entity) if attached else "")
+    reason = unavailable(doc, entity) if attached else ""
+    return dict(choices=choices, current=current, reason=reason)
 
 
 def parent_path(doc, key):
@@ -106,14 +107,22 @@ def parents(session):
     return [dict(id=e.id, label=parent_path(doc, e.id)) for e in doc.entities]
 
 
-def describe(doc, item, config, physical):
+def density(config, ids):
+    overrides = skin_avbd_settings.patch_densities(config)
+    return max((overrides.get(k, config.patch_remesh_density) for k in ids), default=None)
+
+
+def describe(doc, item, physical, layer):
     ids = set(item.member_ids)
     members = [dict(id=e.id, name=e.name) for e in doc.entities if e.id in ids]
-    density = {c.owner: c.patch_remesh_density for c in config.contributors}
-    values = [density.get(k) or config.patch_remesh_density for k in ids]
+    guide = doc.guiding_surface
+    applied = skin_avbd_settings.decode(skin_builder_configuration.automatic(guide))
+    pending = skin_avbd_settings.decode(guide.draft_settings.configuration("AVBD"))
     return dict(id=item.id, label=item.label, parent=item.parent_id, members=members,
-                parent_name=parent_path(doc, item.parent_id), density=max(values, default=None),
-                physical=sum(r.owner in ids for r in physical))
+                parent_name=parent_path(doc, item.parent_id), density=density(applied, ids),
+                selected_density=density(pending, ids),
+                physical=sum(r.owner in ids for r in physical),
+                state=layer["state"] if ids else "empty", reason=layer["reason"] if ids else "")
 
 
 def list_passes(session, parent=None, *, layer=None):
@@ -121,11 +130,7 @@ def list_passes(session, parent=None, *, layer=None):
     passes = doc.guiding_surface.combined_passes
     if not passes:
         return []
-    active = skin_builder_configuration.automatic(doc.guiding_surface)
-    config = skin_avbd_settings.decode(active if active.builder == "AVBD" else doc.guiding_surface.draft_settings.configuration("AVBD"))
     physical = guiding_surface.skeletal_sources(doc)
     layer = layer or guiding_surface.states(session)["layers"][0]
-    rows = [describe(doc, p, config, physical) for p in passes if parent is None or p.parent_id == parent]
-    for row in rows:
-        row["state"] = layer["state"] if row["members"] else "empty"
-    return rows
+    return [describe(doc, p, physical, layer) for p in passes
+            if parent is None or p.parent_id == parent]

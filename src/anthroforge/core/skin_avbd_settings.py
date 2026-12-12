@@ -81,6 +81,11 @@ def decode(record: BuilderConfiguration) -> AvbdConfiguration:
     return AvbdConfiguration(contributors=rows, **values)
 
 
+def patch_densities(config: AvbdConfiguration) -> dict[str, float]:
+    return {row.owner: row.patch_remesh_density for row in config.contributors
+            if row.patch_remesh_density is not None}
+
+
 def settings_for(skin: Any, owner: str) -> AvbdContributor:
     rows = decode(skin.draft_settings.configuration("AVBD")).contributors
     return next((row for row in rows if row.owner == owner), AvbdContributor(owner))

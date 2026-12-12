@@ -8,7 +8,15 @@ from typing import Any
 
 import numpy as np
 
-from . import coincident_sources, guide_ancestry, hull_patch, joint_enclosure, mirror_patches, root_seed, worker
+from . import (
+    coincident_sources,
+    guide_ancestry,
+    hull_patch,
+    joint_enclosure,
+    mirror_patches,
+    root_seed,
+    worker,
+)
 from .build_tree import GuideBuildTree, verify_cursor
 
 FILES = ("input.bin", "local-input/input.bin", "local-input/frame.bin")
@@ -25,13 +33,13 @@ REUSABLE = (*FILES[1:], *("validated/" + n for n in SURFACE),
 
 
 def run(recipe: Any, output: Path, resume: Any, root_vertices: int = 402) -> Any:
+    settings = worker.read(output.parent / "recipe.json")
+    tree = GuideBuildTree.read(settings)
     root = output / "bones"
     root.mkdir()
     run = worker.module("skin_bone_run").BoneRun(root, recipe)
     run.coincident = coincident_sources.aliases(run)
     run.stages = root_seed.stages(root, run.meshes, recipe.frame, root_vertices)
-    settings = worker.read(output.parent / "recipe.json")
-    tree = GuideBuildTree.read(settings)
     record = resume.get("ENCLOSURE")
     cursor = verify_cursor(tree, record["state"], settings["bones"]) if record else 0
     restore(run, record)
@@ -43,7 +51,8 @@ def complete(run, output, settings, tree, cursor):
     remaining = enumerate(tree.nodes[cursor:], cursor)
     for route, groups in groupby(remaining, key=lambda pair: run.steps[pair[1].slots[0]].route):
         options(route, settings)
-        with worker.module("local_skin_stage").shared_worker(run.root, len(run.rows), route) as process:
+        shared = worker.module("local_skin_stage").shared_worker
+        with shared(run.root, len(run.rows), route) as process:
             for index, node in groups:
                 advance(run, node, process)
                 checkpoint(run, output, node.key, index)

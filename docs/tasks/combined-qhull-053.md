@@ -41,3 +41,38 @@ coplanar and shared edge cases. This maps the remeshed seed to physical
 hull triangles. It does not record the native remesher's internal edits.
 
 Next verify wider regression results, edge cases and release packaging.
+
+Implementation is complete for the sibling-only 0.5.3 scope. See CH-106 in
+[computation history](../computation_history.md). Reproduce the warm replay
+from the project environment with the source tree on PYTHONPATH. Invoke
+`tools/check_combined_qhull.py PROJECT RUNTIME OUTPUT` with the local
+T-pose skeleton and an installed AVBD directory. Use a fresh output folder
+for each run. Add `--separate` for the control and `--resume OUTPUT --boundary 12`
+or `--resume OUTPUT --boundary 13` to repeat the two restore checks.
+
+All 23 focused tests passed, including an edit during a running job, retention
+of a prior accepted guide after failure, assembly import, parent deletion
+and reconstruction snapshots. The standalone runtime discovery tests passed
+without the temporary runtime substitution used for numerical tests. The
+native window check also rejected a stale chooser and removed an assignment.
+Guide settings distinguish the applied 1.0 density from the pending 1.2 in
+a second capsule fixture. An explicit rebuild applied 1.2. Reopen scheduled
+no guide job and a repeat rebuild restored two checkpoints. Checked changed
+Python function lengths, changed lines with Ruff, documentation links and
+whitespace. The user projects and unrelated working copies stay unchanged.
+
+No end-to-end moving anatomical landmark study was performed on the
+detached chest. Its geometry replay exercises the native extension, face
+support and checkpoint state. The application workflow and attachment
+tests use separate fixtures. Cold multi-input seeding is unsupported.
+The separate chest replay did not produce a final surface for comparison.
+
+Wider regression run with the installed AVBD bundle and native library
+passed 132 cases and failed 19. Compared test IDs against two control runs
+on main 6498a9b3. The failure sets match exactly. Eighteen cases lack a
+current root guide and one lacks the accepted sheet asset. The box fixture
+reported a sharp-edge seed error. Affected suites cover guide layers,
+assembly, anatomy tree, skeletal enclosure, tissue routing and mirror lofts.
+These baseline failures remain unresolved. This is Quick build scope.
+After integration publish the annotated 0.5.3 tag, run Branch Builds Quick
+on that main revision and check the delivered executable and source ZIP.

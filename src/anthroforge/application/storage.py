@@ -166,7 +166,8 @@ def write_archive(
 def write_contents(archive: Any, document: Document, resources: Resources, recovery: Any) -> None:
     data = manifest(document, resources)
     if isinstance(archive, packed_project.Writer):
-        data["version"] = PASS_HISTORY_VERSION if data["version"] == PASS_VERSION else FULL_HISTORY_VERSION
+        grouped = data["version"] == PASS_VERSION
+        data["version"] = PASS_HISTORY_VERSION if grouped else FULL_HISTORY_VERSION
     archive.writestr("manifest.json", json.dumps(data, indent=2, allow_nan=False))
     if recovery is not None:
         archive.writestr("recovery.json", json.dumps(recovery, allow_nan=False))
@@ -300,8 +301,12 @@ def decode_guiding_surface(data: dict[str, Any]) -> GuidingSurface:
 def decode_passes(state):
     from anthroforge.core.guide_passes import CombinedPass
 
-    return tuple(CombinedPass(**(row | {"member_ids": tuple(row["member_ids"])}))
-                 for row in state.get("combined_passes", ()))
+    items = []
+    for row in state.get("combined_passes", ()):
+        if not isinstance(row.get("member_ids"), (tuple, list)):
+            raise ValueError("Expected a list of combined Qhull pass members.")
+        items.append(CombinedPass(**(row | {"member_ids": tuple(row["member_ids"])})))
+    return tuple(items)
 
 
 def decode_layers(state: dict[str, Any]) -> tuple[GuideLayer, ...]:

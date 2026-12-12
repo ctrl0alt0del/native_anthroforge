@@ -80,6 +80,11 @@ ColumnLayout {
                 color: Theme.text
             }
             Label {
+                visible: entry.modelData.selected_density !== entry.modelData.density
+                text: "On rebuild  " + (entry.modelData.selected_density ?? "") + "×"
+                color: Theme.muted
+            }
+            Label {
                 visible: !!text
                 text: entry.modelData.members.map(m => m.name).join(", ")
                 Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted

@@ -46,7 +46,11 @@ def write_recipe(folder, rows, muscles):
 
 
 def bundle(kind, source, prefix, durable=True):
-    asset = assets.create({"warm.bin": b"accepted"}, dict(kind=kind))
+    state = dict(kind=kind)
+    if kind == "ENCLOSURE" and source in ("a", "b"):
+        count = 1 if source == "a" else 2
+        state.update(completed=count, key=source, rows=[dict(entity=k) for k in "ab"[:count]])
+    asset = assets.create({"warm.bin": b"accepted"}, state)
     return assets.Bundle(
         Checkpoint("AVBD", checkpoints.VERSION, kind, source, prefix, asset.digest, durable), asset
     )

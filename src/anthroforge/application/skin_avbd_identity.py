@@ -90,7 +90,8 @@ def enclosure_prefixes(recipe, meshes, current):
         rows = [recipe["bones"][i] for i in node.slots]
         data = [(r, meshes[r["mesh_index"]]) for r in rows]
         partitions = [p.slots for p in node.patches]
-        current = digest((current, completed[node.required], node.key, partitions, node.allow_alias, data))
+        policy = (node.key, partitions, node.allow_alias)
+        current = digest((current, completed[node.required], policy, data))
         completed[node.key] = current
         prefixes.append(current)
     return prefixes

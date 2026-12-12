@@ -52,6 +52,11 @@ class GuideBuildTree:
     def read(cls, recipe):
         if recipe.get("protocol") != PROTOCOL:
             raise ValueError("Unsupported guide worker protocol.")
+        rows = recipe["bones"]
+        if len({r["id"] for r in rows}) != len(rows):
+            raise ValueError("Duplicate guide input identity.")
+        if any(r.get("mesh_index", i) != i for i, r in enumerate(rows)):
+            raise ValueError("Out-of-order physical mesh table.")
         nodes = tuple(decode_node(row) for row in recipe["operations"])
         return cls(nodes).validate(len(recipe["bones"]))
 

@@ -1,10 +1,38 @@
 """Compile authored policies and physical records into source-neutral operations."""
 
+import json
+from collections import Counter
 from dataclasses import asdict
 
 from anthroforge.avbd_runtime import mirror_pairs
 from anthroforge.avbd_runtime.build_tree import PROTOCOL, BuildNode, GuideBuildTree, Patch
-from anthroforge.core import guide_passes
+from anthroforge.core import guide_passes, skin_avbd_settings, skin_source_policy, skin_tree
+
+
+def conflict(document, sources):
+    guide = document.guiding_surface
+    members = guide_passes.membership(guide.combined_passes)
+    if not members:
+        return ""
+    config = skin_avbd_settings.decode(guide.draft_settings.configuration("AVBD"))
+    if "bones" in json.loads(config.plan):
+        return "Remove the explicit bone plan before using combined Qhull passes."
+    counts = Counter(r.owner for r in sources)
+    policies = dict(skin_tree.preorder(document))
+    return member_issue(document, members, counts, policies)
+
+
+def member_issue(doc, members, counts, policies):
+    first = next((k for k in policies if counts[k]), None)
+    for key, item in members.items():
+        label = f"{item.label} under {doc.entity(item.parent_id).name}"
+        if not counts[key]:
+            return f"{label} needs geometry from {doc.entity(key).name}."
+        if skin_source_policy.route(policies[key]) != "follow":
+            return f"{label} requires Follow geometry on {doc.entity(key).name}."
+        if key == first and sum(counts[k] for k in item.member_ids) > 1:
+            return f"{label} needs a single-surface seed before this extension."
+    return ""
 
 
 def compile_plan(document, rows, plan):

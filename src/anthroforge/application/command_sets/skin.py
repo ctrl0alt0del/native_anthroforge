@@ -4,7 +4,7 @@ from functools import partial
 
 from .. import (
     guide_landmark_operations, guide_layers, guide_layer_edits,
-    guiding_surface,
+    guiding_surface, guide_pass_operations,
     skin_contributor_queries,
     skin_export,
     skin_fit_capture,
@@ -18,6 +18,12 @@ from .. import (
 from ..command_contracts import direct, edit, method
 
 COMMANDS = (
+    edit("guide.pass.create", guide_pass_operations.create, project_scope=True),
+    edit("guide.pass.delete", guide_pass_operations.delete, project_scope=True),
+    edit("guide.pass.assign", guide_pass_operations.assign, project_scope=True),
+    edit("guide.pass.remove", guide_pass_operations.remove, project_scope=True),
+    direct("guide.pass.list", guide_pass_operations.list_passes),
+    direct("guide.pass.options", guide_pass_operations.options),
     edit("guide.configure", partial(skin_operations.configure, section="draft_settings"), project_scope=True),
     direct("guide.inspect", guiding_surface.inspect),
     direct("guide.paint.preview", method("guide_paint.start")),

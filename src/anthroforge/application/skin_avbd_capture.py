@@ -13,7 +13,7 @@ from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.core.tissues import TissueVCP
 from anthroforge.native import skin_capture, tissue_domain
 
-from . import skin_stage_policy, surface_providers
+from . import guide_build_plan, skin_stage_policy, surface_providers
 from .skin_draft_build import DraftRequest
 
 Stage = dict[str, Any]
@@ -153,20 +153,25 @@ def write_tissue(
                 source=skin_stage_policy.source_record(source))
 
 
-def stage(folder: Path, request: DraftRequest) -> None:
-    from .skeletal_volumes import source_volume
-    plan = json.loads(decode(request.document.guiding_surface.draft_settings.configuration("AVBD")).plan)
+def selected_plan(request):
+    config = decode(request.document.guiding_surface.draft_settings.configuration("AVBD"))
+    plan = json.loads(config.plan)
     if request.skeletal:
         plan.pop("muscles", None)
+    return config, plan
+
+
+def stage(folder: Path, request: DraftRequest) -> None:
+    from .skeletal_volumes import source_volume
+    config, plan = selected_plan(request)
     table = {k: source_volume(request, v) for k, v in indexed_surfaces(request.capture).items()}
     bones, tissues = stage_lists(request.document, table, plan)
     bones = skin_stage_policy.compile_steps(request, bones, table)
     write_frame(folder, table[bones[0]["id"]][1], plan.get("normalization"))
-    write_meshes(folder / "bones.bin", [table[row["id"]][1:] for row in bones])
-    config = decode(request.document.guiding_surface.draft_settings.configuration("AVBD"))
-    steps = enclosure_steps(bones, table, config)
+    steps, tree = guide_build_plan.compile_plan(request.document, enclosure_steps(bones, table, config), plan)
+    write_meshes(folder / "bones.bin", [table[row["id"]][1:] for row in steps])
     muscles = [write_tissue(folder, table, row, i, request) for i, row in enumerate(tissues)]
-    recipe = recipe_settings(request) | dict(bones=steps, muscles=muscles)
+    recipe = recipe_settings(request) | tree | dict(bones=steps, muscles=muscles)
     (folder / "recipe.json").write_text(json.dumps(recipe, allow_nan=False), encoding="utf-8")
 
 

@@ -22,7 +22,15 @@ def prepare(preparation: Any) -> Any:
     copied = skin_avbd_settings.decode(source)
     pending = merged(target.draft_settings.configuration("AVBD"), copied, preparation, strategy)
     applied = merged(automatic(target), copied, preparation, strategy)
-    return target.draft_settings.updated(pending), applied
+    return target.draft_settings.updated(pending), applied, imported_passes(preparation)
+
+
+def imported_passes(preparation):
+    from uuid import uuid4
+    from anthroforge.core.guide_passes import remap
+
+    source = preparation.source.document.guiding_surface
+    return remap(source.combined_passes, preparation.ids, lambda: str(uuid4()))
 
 
 def merged(record: Any, source: Any, preparation: Any, strategy: str) -> Any:
@@ -38,5 +46,6 @@ def merged(record: Any, source: Any, preparation: Any, strategy: str) -> Any:
 def install(guide: Any, settings: Any) -> Any:
     if settings is None:
         return guide
-    pending, active = settings
-    return replace(guide, draft_settings=pending, applied_draft=None, migration_draft=active)
+    pending, active, added = settings
+    return replace(guide, draft_settings=pending, applied_draft=None, migration_draft=active,
+                   combined_passes=(*guide.combined_passes, *added))

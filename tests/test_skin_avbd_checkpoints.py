@@ -32,7 +32,10 @@ def captures(folder, bones=("a", "b"), tissues=("c", "d")):
         (folder / row["assets"]).mkdir()
         for name in ("base", "muscle"):
             skin_avbd_capture.write_meshes(folder / row["assets"] / (name + ".bin"), [mesh])
-    (folder / "recipe.json").write_text(json.dumps(dict(bones=rows, muscles=muscles)))
+    operations = [dict(key=r["id"], required="", patches=[dict(slots=[i])], allow_alias=True)
+                  for i, r in enumerate(rows)]
+    recipe = dict(protocol=7, operations=operations, bones=rows, muscles=muscles)
+    (folder / "recipe.json").write_text(json.dumps(recipe))
     return identity.prefixes(folder, "runtime")
 
 

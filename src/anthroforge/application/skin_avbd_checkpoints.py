@@ -5,30 +5,37 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from anthroforge.avbd_runtime import mirror_pairs
+from anthroforge.avbd_runtime.build_tree import GuideBuildTree, verify_cursor
 from anthroforge.core.skin_checkpoints import Checkpoint, matching
 
 from . import skin_avbd_identity as identity
 from . import skin_checkpoint_assets as assets
 
-VERSION = 7
+VERSION = 8
 
 
 def prepare(folder: Path, request: Any, root: Path) -> tuple[Any, ...]:
     prefixes = identity.prefixes(folder, identity.runtime(root))
     records = request.document.guiding_surface.checkpoints
-    bones = json.loads((folder / "recipe.json").read_text())["bones"]
-    boundaries = tuple(prefixes[0][group[-1]] for group in mirror_pairs.groups(bones))
-    skeletal = matching(records, boundaries, "AVBD", VERSION)
-    tissue = latest_tissue(records, prefixes[1]) if len(skeletal) == len(boundaries) else None
+    recipe = json.loads((folder / "recipe.json").read_text())
+    nodes = GuideBuildTree.read(recipe).nodes
+    skeletal = matching(records, prefixes[0], "AVBD", VERSION)
+    for node, row in zip(nodes, skeletal, strict=False):
+        if row.kind != "ENCLOSURE" or row.source != node.key:
+            raise ValueError("Mismatched guide checkpoint identity.")
+    tissue = latest_tissue(records, prefixes[1]) if len(skeletal) == len(nodes) else None
     kept = (*skeletal, *((tissue,) if tissue else ()))
+    save_resume(folder, request, skeletal, tissue)
+    return prefixes, tuple(assets.Bundle(r, request.resources.skin[r.resource]) for r in kept)
+
+
+def save_resume(folder, request, skeletal, tissue):
     resume = {}
     for row in (*skeletal[-1:], *((tissue,) if tissue else ())):
         path = folder / ("resume-" + row.kind)
         state = assets.restore(request.resources.skin[row.resource], path)
         resume[row.kind] = dict(folder=str(path), state=state)
     (folder / "resume.json").write_text(json.dumps(resume), encoding="utf-8")
-    return prefixes, tuple(assets.Bundle(r, request.resources.skin[r.resource]) for r in kept)
 
 
 def latest_tissue(records: Any, prefixes: tuple[str, ...]) -> Checkpoint | None:
@@ -45,12 +52,28 @@ def collect(folder: Path, prepared: Any, accepted: bool) -> tuple[assets.Bundle,
     path = folder / "output/checkpoints.json"
     rows = json.loads(path.read_text()) if path.is_file() else []
     recipe = json.loads((folder / "recipe.json").read_text())
+    validate_receipts(rows, kept, recipe, accepted)
     all_bundles = list(kept)
     for row in rows:
         all_bundles.append(bundle(folder / "output", row, prefixes, recipe))
     bones = {b.checkpoint.source: b for b in all_bundles if b.checkpoint.kind == "ENCLOSURE"}
     tissues = [b for b in all_bundles if b.checkpoint.kind == "DISPLACEMENT"]
     return (*bones.values(), *tissue_retention(tissues, accepted))
+
+
+def validate_receipts(rows, kept, recipe, accepted):
+    tree = GuideBuildTree.read(recipe)
+    cursor = sum(b.checkpoint.kind == "ENCLOSURE" for b in kept)
+    for receipt in rows:
+        if receipt["kind"] == "ENCLOSURE":
+            completed = verify_cursor(tree, receipt["state"], recipe["bones"])
+            if receipt["index"] != cursor or completed != cursor + 1:
+                raise ValueError("Out-of-order guide checkpoint.")
+            cursor = completed
+        elif cursor != len(tree.nodes):
+            raise ValueError("Premature displacement checkpoint.")
+    if accepted and cursor != len(tree.nodes):
+        raise ValueError("Missing guide checkpoint.")
 
 
 def tissue_retention(bundles: Any, accepted: bool) -> tuple[assets.Bundle, ...]:
@@ -67,8 +90,9 @@ def bundle(output: Path, row: Any, prefixes: Any, recipe: Any) -> assets.Bundle:
     kind, index = row["kind"], row["index"]
     if kind not in ("ENCLOSURE", "DISPLACEMENT") or type(index) is not int or index < 0:
         raise ValueError("Invalid AVBD checkpoint receipt.")
-    key, offset = ("bones", 0) if kind == "ENCLOSURE" else ("muscles", 1)
-    source, prefix = recipe[key][index]["id"], prefixes[offset][index]
+    key, offset = ("operations", 0) if kind == "ENCLOSURE" else ("muscles", 1)
+    source = recipe[key][index]["key" if offset == 0 else "id"]
+    prefix = prefixes[offset][index]
     files = {name: owned_file(output, path).read_bytes() for name, path in row["files"].items()}
     asset = assets.create(files, row["state"])
     record = Checkpoint("AVBD", VERSION, kind, source, prefix, asset.digest, kind == "ENCLOSURE")

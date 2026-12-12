@@ -35,7 +35,7 @@ def read_record(document: Any, key: str) -> Any:
         return document.guiding_surface.layers
     if key == "guide_settings":
         guide = document.guiding_surface
-        return guide.draft_settings, guide.applied_draft, guide.migration_draft
+        return guide.draft_settings, guide.applied_draft, guide.migration_draft, guide.combined_passes
     if key.startswith("formula-result:"):
         return document.formula_index.results.get(key.removeprefix("formula-result:"))
     if key.startswith("mirror:"):

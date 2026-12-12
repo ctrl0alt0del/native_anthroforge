@@ -83,6 +83,7 @@ class Pipeline:
         if self.session._editing.key:
             return
         current = self.session.document
+        self.changed_passes(current)
         changed = anatomy_key(current) != anatomy_key(self.before)
         self.armed |= changed or self.new_source_work()
         self.desired |= changed
@@ -91,6 +92,14 @@ class Pipeline:
             self.committed_target(current)
         self.manual = False
         self.synchronize()
+
+    def changed_passes(self, current):
+        from anthroforge.core.guide_passes import signature
+
+        if signature(current.guiding_surface) != signature(self.before.guiding_surface):
+            self.invalidate()
+            self.pending_config = None
+            self.transition = True
 
     def new_source_work(self) -> bool:
         return any(

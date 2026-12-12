@@ -41,7 +41,10 @@ def inputs(document: Any) -> set[Port]:
 def signature(document: Any, port: Port) -> ReadRevision:
     config = document.guiding_surface.draft_settings.configuration()
     tree = tuple((e.id, e.parent, e.attachment) for e in document.entities)
+    from anthroforge.core import guide_passes
     values = tuple(map(repr, (config, tree, skeletal_sources(document))))
+    if passes := guide_passes.signature(document.guiding_surface):
+        values += (repr(passes),)
     return ReadRevision(port.owner, port.output, 0, 0, values)
 
 

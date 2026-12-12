@@ -1,0 +1,66 @@
+"""Authored relationships for skeletal guide extensions."""
+
+from dataclasses import dataclass, replace
+
+
+@dataclass(frozen=True, slots=True)
+class CombinedPass:
+    id: str
+    parent_id: str
+    label: str
+    member_ids: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        fields = (self.id, self.parent_id, self.label, *self.member_ids)
+        if not all(isinstance(value, str) and value.strip() for value in fields):
+            raise ValueError("A guide pass requires valid IDs and a label.")
+        if self.parent_id in self.member_ids:
+            raise ValueError("A pass cannot contain its own parent.")
+
+
+def membership(passes):
+    index = {}
+    if len({p.id for p in passes}) != len(passes):
+        raise ValueError("Duplicate guide pass ID.")
+    for item in passes:
+        for key in item.member_ids:
+            if key in index:
+                raise ValueError("An SCP can belong to only one combined pass.")
+            index[key] = item
+    return index
+
+
+def validate(entities, passes):
+    membership(passes)
+    for item in passes:
+        if item.parent_id not in entities:
+            raise ValueError(f"{item.label}: unknown parent SCP.")
+        for key in item.member_ids:
+            member = entities.get(key)
+            if not member or member.parent != item.parent_id or not member.primitive:
+                raise ValueError(f"{item.label}: expected a direct child SCP with geometry.")
+
+
+def reconcile(guide, entities):
+    if not guide.combined_passes:
+        return guide
+    parents = {e.id: e.parent for e in entities}
+    kept = tuple(
+        replace(p, member_ids=tuple(k for k in p.member_ids if parents.get(k) == p.parent_id))
+        for p in guide.combined_passes if p.parent_id in parents
+    )
+    return replace(guide, combined_passes=kept)
+
+
+def signature(guide):
+    return tuple(sorted(
+        (p.id, p.parent_id, tuple(sorted(p.member_ids)))
+        for p in guide.combined_passes if p.member_ids
+    ))
+
+
+def remap(passes, ids, new_id):
+    return tuple(
+        CombinedPass(new_id(), ids[p.parent_id], p.label, tuple(ids[k] for k in p.member_ids))
+        for p in passes if p.parent_id in ids and all(k in ids for k in p.member_ids)
+    )

@@ -8,7 +8,8 @@ from typing import Any
 
 import numpy as np
 
-from . import coincident_sources, guide_ancestry, joint_enclosure, mirror_pairs, mirror_patches, root_seed, worker
+from . import coincident_sources, guide_ancestry, hull_patch, joint_enclosure, mirror_patches, root_seed, worker
+from .build_tree import GuideBuildTree, verify_cursor
 
 FILES = ("input.bin", "local-input/input.bin", "local-input/frame.bin")
 SURFACE = ("latest.bin", "faces.bin")
@@ -29,24 +30,38 @@ def run(recipe: Any, output: Path, resume: Any, root_vertices: int = 402) -> Any
     run = worker.module("skin_bone_run").BoneRun(root, recipe)
     run.coincident = coincident_sources.aliases(run)
     run.stages = root_seed.stages(root, run.meshes, recipe.frame, root_vertices)
-    restore(run, resume.get("ENCLOSURE"))
-    complete(run, output, worker.read(output.parent / "recipe.json"))
+    settings = worker.read(output.parent / "recipe.json")
+    tree = GuideBuildTree.read(settings)
+    record = resume.get("ENCLOSURE")
+    cursor = verify_cursor(tree, record["state"], settings["bones"]) if record else 0
+    restore(run, record)
+    complete(run, output, settings, tree, cursor)
     return run
 
 
-def complete(run: Any, output: Path, settings: Any) -> None:
-    start = len(run.rows)
-    remaining = (g for g in mirror_pairs.groups(settings["bones"]) if g[0] >= start)
-    for route, groups in groupby(remaining, key=lambda g: run.steps[g[0]].route):
+def complete(run, output, settings, tree, cursor):
+    remaining = enumerate(tree.nodes[cursor:], cursor)
+    for route, groups in groupby(remaining, key=lambda pair: run.steps[pair[1].slots[0]].route):
         options(route, settings)
-        with worker.module("local_skin_stage").shared_worker(
-            run.root, len(run.rows), route
-        ) as process:
-            for group in groups:
-                add_group(run, group, process)
-                checkpoint(run, output)
+        with worker.module("local_skin_stage").shared_worker(run.root, len(run.rows), route) as process:
+            for index, node in groups:
+                advance(run, node, process)
+                checkpoint(run, output, node.key, index)
     options(run.steps[-1].route, settings)
     worker.write(run.root / "stages.json", run.rows)
+
+
+def advance(run, node, process):
+    try:
+        if len(node.patches) == 1 and len(node.slots) > 1:
+            hull_patch.apply(run, node.slots, process)
+        elif not node.allow_alias:
+            add_single(run, node.slots[0], process, "", False)
+        else:
+            add_group(run, node.slots, process)
+    except Exception as error:
+        worker.write(run.root.parent / "failed-node.json", node.key)
+        raise RuntimeError(f"Guide extension {node.key}: {error}") from error
 
 
 def options(route: str, settings: Any) -> None:
@@ -72,8 +87,8 @@ def add_group(run: Any, group: tuple[int, ...], process: Any) -> None:
         add_single(run, index, process, reason)
 
 
-def add_single(run, index, process, reason):
-    first = run.coincident.get(index)
+def add_single(run, index, process, reason, allow_alias=True):
+    first = run.coincident.get(index) if allow_alias else None
     if first is not None and coincident_sources.record(run, index, first, REUSABLE):
         return
     previous = run.stages.parent
@@ -106,9 +121,10 @@ def restore_groups(run: Any) -> None:
             )
 
 
-def checkpoint(run: Any, output: Path) -> None:
+def checkpoint(run, output, key, index):
     parent = run.stages.parent
     names = (guide_ancestry.FILE, "input.bin", *REUSABLE)
     files = {name: parent / name for name in names}
     rows = [{key: value for key, value in row.items() if key != "folder"} for row in run.rows]
-    worker.receipt(output, "ENCLOSURE", len(rows) - 1, files, dict(rows=rows))
+    state = dict(rows=rows, key=key, completed=index + 1)
+    worker.receipt(output, "ENCLOSURE", index, files, state)

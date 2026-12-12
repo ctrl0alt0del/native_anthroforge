@@ -60,6 +60,9 @@ class Document:
         if self.revision < 0:
             raise ValueError("Document revision must not be negative.")
         initialize_indexes(self)
+        if self.guiding_surface.combined_passes:
+            from .guide_passes import validate
+            validate(self.index.entities, self.guiding_surface.combined_passes)
         if self.update_mode not in ("LIVE", "ON_RELEASE", "MANUAL"):
             raise ValueError("Invalid document update mode.")
 

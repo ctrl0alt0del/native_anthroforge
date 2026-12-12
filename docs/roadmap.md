@@ -7,11 +7,12 @@
   use and graph attachment follow in later milestones. See the [product contract](specification_050.md)
   and [task record](tasks/graph-driven-scps.md).
 
-- **Muscle Paint — confirmed; postponed, no release version assigned:** directional/perimeter
-  painting on SCPs, explicit generation of editable Fibers/Membranes, existing branches,
-  gap-depth controls and temporary painting history. See the [product contract](specification_muscle_paint.md)
-  and [method research](muscle_paint_research.md), covering all fourteen identified
-  method/integration questions. No algorithm is qualified or implementation plan finalized.
+- **Muscle Paint — postponed, no release version assigned.** Paint direction and coverage
+  on one guide layer. Follow it across bone gaps and adjust height with Fiber clearance.
+  Generate or update editable geodesic Fibers and a Membrane, then optionally create
+  Tissue. Drafts and stroke history last for the session. The [product contract](specification_muscle_paint.md)
+  reflects 0.5.3. The [earlier method research](muscle_paint_research.md) needs
+  qualification against this construction model.
 
 - **0.4.3 — qualified authoring parity A1–A4:** shared current
   components, immutable candidate images/data, compatible choices/effective settings and

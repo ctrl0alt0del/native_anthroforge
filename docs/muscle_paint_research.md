@@ -1,11 +1,24 @@
 # Muscle Paint — method research and applicability
 
-**Status: research, not implementation or algorithm qualification.** Checked 2026-10-29.
-The [confirmed specification](specification_muscle_paint.md) owns product behavior. Muscle Paint
-is postponed and has no assigned release version. This document
-compares inspected code and primary sources, then proposes experiments. No new numerical,
-visual or timing experiments were run for this research. Published results on other
-inputs do not establish success on AnthroForge anatomy.
+**Historical research against 0.4.3 · 29 October 2026.** The [current specification](specification_muscle_paint.md)
+owns product behavior. Muscle Paint remains postponed. No new numerical, visual or
+timing experiments were run for this research.
+
+## Applicability after the 0.5.3 review
+
+The author chose one guide layer and signed Fiber clearance on 12 December 2026.
+Read the original investigation below in that context.
+
+- R1 and R5–R8 still suggest tests for physical brush coverage, merging, flow and sparse
+  layout. Evaluate on the selected guide. A free spline fit cannot establish that
+  editable geodesic rails reproduce the same sheet.
+- The bone-depth filter, free-gap construction and direct SCP bindings in R2–R4 and R9
+  are superseded. Test continuous guide coverage, missed hits, end strips and
+  [material capture with clearance](tasks/fiber-guide-attachments.md) instead.
+- Retain the branch seam and independent fit checks in R10 and R12. R11 is historical
+  because Muscle Paint rejects closed paths. Revisit R13–R14 against the current
+  coordinator, guide revisions and session history. The original experiments below
+  do not qualify the new workflow.
 
 ## 1. Finding and research direction
 

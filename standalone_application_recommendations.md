@@ -8,12 +8,12 @@ automatic prerequisite repair, builder-owned pending/applied settings and shared
 coordinator ownership. Its diagrams and acceptance matrix preserve the distinction
 between agreed behavior and currently available implementation.
 
-The [Muscle Paint specification](docs/specification_muscle_paint.md) is **confirmed, not
-implemented, and postponed** (no assigned release version). It adds area/direction painting that explicitly creates editable Fibers and
-Membranes; it is distinct from existing tissue/skin weight painting. The
-[method research](docs/muscle_paint_research.md) covers the fourteen identified method
-questions, inventories reusable addon algorithms and records concrete integration gaps and
-approaches, without claiming qualification or changing existing computations.
+The [Muscle Paint specification](docs/specification_muscle_paint.md) was reviewed against
+0.5.3 on 12 December 2026. The feature remains **postponed and unimplemented**. Authors
+will paint coverage and direction on one guide layer, adjust height with Fiber clearance
+and explicitly generate editable geodesic Fibers and a Membrane. Tissue creation is a
+separate action. The [method research](docs/muscle_paint_research.md) records which
+earlier proposals still apply.
 
 For current implementation coverage, see the [0.4.2 preparation audit](docs/recommendations_042_audit.md)
 and [0.4.3 authoring parity delivery](docs/authoring_043.md). The latter implements shared
@@ -71,7 +71,7 @@ Status: general product specification confirmed by the user on 2026-10-16 after 
 - [H — Persistence, automation, and delivery](#12-h--persistence-automation-interoperability-and-delivery).
 - [I — Measurement and regression](#13-i--measurement-experiments-and-regression-coverage).
 - [Existing capabilities](#14-existing-capabilities-to-preserve), [implementation order](#15-recommended-implementation-order), and [validation matrix](#16-validation-matrix-and-measurable-targets).
-- [Historical evidence](#17-historical-evidence-and-its-limits), [open decisions](#18-decisions-still-to-make), and [original-item coverage](#appendix--original-recommendation-coverage).
+- [Historical evidence](#17-historical-evidence-and-its-limits), [historical deferrals](#18-deferred-decisions-and-provisional-rules-1), and [original-item coverage](#appendix--original-recommendation-coverage).
 
 ## 1. Product direction and scope
 

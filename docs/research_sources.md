@@ -12,9 +12,9 @@ sparse layout and native smooth-base fitter, compares SurfaceBrush, StrokeStrip,
 line fields, constrained fitting and bounded-error geometry checks. Its R1–R14 review
 includes concrete methods for gaps, branching seams, periodic correspondence, physical
 brush/depth policies, adaptive fitting, independent direction accuracy and transient history.
-It identifies current integration gaps and proposes discriminating experiments for each.
-These are research candidates, not implemented or qualified algorithms. The first comparison
-should fit the actual native loft; no new reconstruction dependency is selected.
+The [0.5.3 applicability review](muscle_paint_research.md#applicability-after-the-053-review)
+identifies superseded assumptions. Evaluate the actual loft of guide-bound geodesic
+Fibers with clearance. The methods remain unqualified.
 
 ## Pixar research library
 

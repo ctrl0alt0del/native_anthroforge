@@ -1,237 +1,285 @@
 # AnthroForge — Muscle Paint
 
-**Status: Confirmed product requirements — not implemented. Postponed on 2026-12-07; the
-release version is not assigned. 0.5.0 now belongs to the [SCP graph editor](specification_050.md).**
-Consolidated 2026-10-29 from the Muscle Paint interview through Q45. This document
-defines behavior, not a qualified reconstruction algorithm or implementation plan.
-The workbench review on 2026-12-06 clarified tool feedback and superseded the
-earlier rules for closed paths and missed fit tolerances. Research and experimental
-algorithm choices must remain distinguishable from this contract.
+**Confirmed product requirements · reviewed against 0.5.3 (`8373671b`) on 12 December 2026.**
+Muscle Paint remains postponed, unimplemented and without an assigned release.
+
+Paint a muscle base **on one guide layer**. Follow the guide across spaces between
+bones. Use **Fiber clearance** to adjust local height. **Generate Membrane** creates
+editable geodesic Fibers and their Membrane. **Create Tissue** is a separate choice.
+
+For example, paint a pectoral across the ribs on layer 0. The guide spans the spaces
+between ribs, so one stroke can cross several ribs. Raise part of the base with
+clearance, check where the Fibers will start and end, then generate. To add a
+covering muscle, create the pectoral Tissue and choose layer 1 when it is current.
 
 ## 1. Outcome and existing contracts
 
-Users paint an intended muscle base over SCPs and gaps, then explicitly generate an
-editable Membrane made from attached Fibers. The result uses the existing
-[Curve/Fiber/Surface contract](specification_020.md),
-[Membrane and tissue contract](specification_022.md), attachment services and branch
-semantics. A branch means an actual existing surface branch, not another name for a
-stroke bundle. Painting does not create a Tissue automatically.
+| Workflow | Input | Result |
+| --- | --- | --- |
+| **Muscle Paint** (future) | Open directional strokes and perimeter refinements on one guide | A named session draft. Generate or Update publishes a Membrane with editable Fibers as its rails. |
+| [Paint muscle boundary](../src/anthroforge/application/guide_paint.py) (0.5.3) | Connect a closed boundary, pick its interior and preview the patch | `guide.paint.commit` creates closed boundary Fibers, a clipped patch Membrane and a Tissue together. |
+| [Tissue weight painting](../src/anthroforge/application/painting_consumers.py) (0.5.3) | A screen-space brush on an existing Tissue | A scalar field edit through `painting.*`. |
 
-The generated Fibers initially preserve the fitted painted shape using an authored
-curve engine. Generation does not run ROUTED automatically. Subsequent parent changes
-use ordinary attachment propagation; switching to ROUTED remains a separate explicit
-engine choice. No new attachment, routing, inflation or collision-repair behavior is
-implicitly authorized by this feature.
+Keep both existing workflows available. Muscle Paint requires neither **Pick interior**
+nor a separate Preview/Accept step. An ordinary loft spans its rails. A clipped guide
+patch instead reads a boundary and interior. The difference matters on a ridge where
+the loft can deviate from the guide between correctly placed rails.
 
-The workflow must be available through shared application operations and desktop tools.
-Follow the [engineering guidelines](engineering_guidelines.md): native numerical work,
-existing transactions/coordinator/resource ownership, concise UI and functions of at
-most 15 physical lines. Algorithms, command names and numerical defaults require later
-design and qualification; this specification does not declare them implemented.
+The [guide Fiber contract](tasks/fiber-guide-attachments.md) governs capture and
+transport. The [graph SCP rules](specification_052.md) govern the skeleton.
+Graph SCPs and their mirrors contribute to the skeletal guide. A
+[combined Qhull pass](specification_combined_qhull_passes.md) changes how that guide
+is built. It creates no additional drawing layer or attachment target.
+
+A [Fiber](../src/anthroforge/core/fibers.py) uses the `GEODESIC` engine. Every rail
+of a [Membrane](../src/anthroforge/core/object_registry.py) must be a Fiber on its
+support layer. An AttachedCurve can have free spans but cannot serve as a rail.
+Keep the [Tissue source rules](../src/anthroforge/core/tissue_policy.py) intact.
 
 ## 2. Painting and fiber direction
 
-Two brush modes share one painting:
+Offer Muscle Paint in **Tissue · VCP → Guide surface**. Keep the active painting
+name, associated Membrane, layer, mode, physical brush width and current action
+visible while drawing. Show coverage, flow, end strips and proposed junctions on
+the model. The author can orbit and continue the same painting.
 
-- **Directional:** stroke travel defines fiber flow; brush width establishes coverage.
-- **Perimeter:** painting adds coverage and erasing removes it without replacing the
-  established flow. This refines an area; users need not trace a closed outline.
+- **Directional** adds coverage and establishes local Fiber flow from stroke travel.
+  The first directional stroke establishes the main part. Further strokes extend
+  it, merge with compatible coverage or propose branches.
+- **Perimeter** adds or erases coverage while preserving the established flow.
+  There is no need to trace a closed outline. Trimming or widening an end updates
+  its proposed strip.
 
-Brush width is a physical model distance, independent of zoom, and adjustable during
-painting. The active painting/membrane is clearly identified; only one is edited at a time.
+Measure width in model length units and allow adjustment during painting. Zooming
+must leave physical coverage unchanged. Merge touching or overlapping strokes only
+on the same physical sheet with compatible local directions. A→B and B→A agree.
+Crossing directions stay distinct. Screen overlap alone never merges strokes.
+**Keep Separate** overrides merging. Each original stroke remains undoable.
 
-The first directional stroke establishes the main part. Further strokes extend that
-part, merge with compatible strokes, or form branches. Touching/overlapping strokes
-merge when they belong to the same physical sheet and their local directions align.
-Opposite drawing directions A→B and B→A count as aligned. Screen overlap alone is
-insufficient. Crossing directions remain distinct; **Keep Separate** overrides merging.
-Merging preserves the ability to undo each original stroke individually.
-
-An existing directional stroke can be selected and its direction redrawn while
-retaining perimeter refinements. Redrawing interior flow preserves the attachment
-strips; relocating attachment regions is deliberate. Perimeter edits at a start/end
-can trim or widen its attachment strip and show the resulting attachment proposals.
+Allow redrawing a selected stroke's direction while retaining perimeter refinements.
+Changing interior flow preserves both end strips. The author relocates ends explicitly.
 
 ## 3. Branches and closed paths
 
-A stroke starting inside the main area and leaving it, or the reverse gesture, can
-propose a branch connection at the main boundary. Users need not click an exact
-boundary point. Use explicit junction identities and the existing root constraints.
-Ambiguous proposals, such as crossing the entire main area or meeting multiple roots,
-are highlighted for direct viewport choice before generation.
+A directional stroke can propose a branch by entering or leaving the main area.
+The author need not hit an exact boundary point. If the stroke
+crosses the entire main area or has several possible roots, highlight the choices
+in the viewport and require a choice before generation.
 
-Reject closed Muscle Paint paths, including unbranched loops, with a message that
-identifies the closed stroke and asks the user to open it. Preserve the draft for
-correction. Ordinary closed Curves remain supported. Nested branches, closed
-branching and overlapping root intervals are also unsupported.
+A single stroke can describe a whole strip. For a branch, fit enough rails to
+meet the existing [surface branch rules](../src/anthroforge/core/surface_branches.py).
 
-Disconnected strokes block both Generate and Update. Do not silently omit strokes,
-create separate membranes, reinterpret unsupported topology or publish a mismatching
-shape. Unsupported regions and ambiguous connections must remain visible and actionable.
+- The open main loft has at least two Fibers. Each branch has at least two Fibers
+  rooted on the first or last main Fiber. Each Fiber belongs to one group.
+- Each branch Fiber shares an explicit junction at one end with a distinct interior
+  control of that outer main Fiber. Order the roots along that boundary as used by the loft.
+  Intervals on the same boundary cannot overlap or share endpoints.
+- A junction has one position and one clearance. The outgoing paths meet there
+  even after height edits. Branches retain their own tangents beyond the junction.
 
-## 4. SCP placement, gaps and depth
+Block **Generate** and **Update** for disconnected strokes, unresolved roots,
+nested branches or closed Muscle Paint paths, including unbranched loops. Identify
+the stroke and how to correct it, for example “Open the highlighted stroke.”
+Keep the draft. Never drop strokes or silently split them into separate Membranes.
+Ordinary closed Curves and the closed-boundary painting tool remain supported.
 
-Paint lands on visible eligible SCP surfaces. Users can rotate the camera and continue
-the same painting. Do not paint through to the back of a thin bone. The default target
-set is visible eligible SCPs; users can restrict painting to selected SCPs while other
-bones remain visible. Excluding a paint target does not exclude it from collision checks.
+## 4. Guide placement, gaps and clearance
 
-A stroke may cross several SCPs and unsupported gaps. Its contacts and drawn course
-define the initial shape, not continuous anatomical attachment to every covered bone.
-Across gaps, preserve the drawn course with a smooth depth connection between contacts.
+### Choose one current layer
 
-While Paint mode is active, each separate unsupported span per branch has one visible
-depth control. Holding LMB on it and scrolling the mouse wheel adjusts the whole span's
-width smoothly, with supported ends fixed. Use the provisional span's local normal and
-display its direction. If a usable normal cannot be determined, explain the unavailable
-control instead of choosing an arbitrary direction. One hold-and-scroll gesture is one
-undo action. This geometric construction still requires experimental qualification.
+Use the existing [Drawing surface](../src/anthroforge/desktop/qml/GuideLayersSurface.qml)
+selector. **Skeleton** (layer 0) encloses the bones. [Higher layers](skin_workflow.md)
+include underlying Tissue contributions. Bind each painting to the stable layer ID
+and show its current number. All strokes, strips, junctions and generated Fibers
+share that layer. Choosing another layer cannot retarget a painting.
 
-### Background-depth threshold
+Apply the existing [layer readiness](../src/anthroforge/application/guide_layers.py)
+and [guide hit](../src/anthroforge/application/guide_landmarks.py) checks. The selected
+layer and its predecessors must be current. While any is missing, stale, rebuilding
+or failed, block new hits and publication. Name the layer and show the next action.
+Keep the last accepted surface available for inspection. A higher layer rebuilding
+independently does not block painting on a current lower one.
 
-Provide an adjustable maximum depth behind the current painting layer, measured in
-model units along the viewing direction. The first valid contact establishes the layer.
-Follow a continuously curving support, but treat a sudden drop to a background bone
-visible through a gap as unsupported rather than painting into the gap.
+### Distinguish two kinds of gap
 
-Apply this rule across the entire brush footprint in both modes, not just its center.
-Zoom must not change the physical threshold. Changes affect subsequent paint only;
-previously captured strokes retain their positions.
+| What the brush encounters | Required behavior in both modes |
+| --- | --- |
+| A space between bones spanned by visible, continuous guide material | Continue along the guide, including its curvature. No contact with individual bones is required. |
+| The guide leaves view, is occluded, or has no valid continuation | End the segment at its last valid hit. Show the break. A later hit starts a separate segment. Let the author rotate and paint the missing connection. |
 
-A configurable modifier temporarily overrides the depth threshold and highlights the
-proposed target. Release restores the threshold. The override still respects the chosen
-target restrictions. A default threshold and an event-rate-independent layer-following
-rule remain to be designed and tested; no value or heuristic is approved here.
+Check the full footprint. Keep paint on the visible side of the intended sheet,
+including near folds and thin features. A hidden back face, a nearby fold, a bone
+visible through a gap or a different guide layer must never receive stray coverage.
+Do not interpolate a free-space bridge or silently snap a miss to a distant face.
 
-## 5. Attachment regions
+### Local height
 
-For open strokes, start/end regions define attachment **strips**, with generated Fiber
-endpoints distributed across them. A strip may span multiple SCPs; each endpoint binds
-to its appropriate surface. Do not force the whole strip onto one bone.
+Start at zero clearance. Adjust local height as a signed distance along the guide
+normal. Show the affected region, direction and value. Keep unaffected portions
+fixed. One continuous adjustment is one undo action. A draft adjustment changes
+the requested shape until Generate or Update transfers it to Fiber controls.
 
-Show proposed locations and targets and permit region adjustments. A missing valid end
-support leaves the painting unfinished. Highlight the affected end strip in the
-viewport and explain which attachment is required beside the tool's primary action.
-Branch roots use the existing shared-junction behavior.
+Use the existing [Fiber clearance calculation](../src/anthroforge/application/fiber_trace.py).
+It smoothly interpolates control values over the captured span and offsets the
+published path. The material trace stays on the guide. Changing only clearance on
+an existing Fiber preserves its landmarks, support layer and geodesic capture.
+If the direction is undefined, identify the location and explain why adjustment
+is unavailable.
 
-Use the existing confirmed exterior-placement and retained-material-binding policies.
-Preview contacts and confirmed bindings remain distinct. Preserve current source roles,
-edit restrictions, attachment offsets and transaction semantics.
+## 5. End strips and Fiber attachment
+
+Start and end strips describe where the fitted rails begin and end on the guide.
+Distribute endpoints across each strip. A strip can span several underlying bones
+or lie on a raised layer. Show the proposed positions and allow adjustment. Highlight
+an unsupported end and explain the correction beside the primary action, for example
+“Move the highlighted end onto layer 1.” Branch roots use the junctions in §3.
+
+Each editable control carries a [guide landmark](../src/anthroforge/core/guide_landmarks.py).
+Capture the **whole unoffset geodesic**, including crossings between controls, on
+the actual traced faces. Solver samples do not become extra editable controls.
+Bone contributor identities help recover a landmark. They never become per-end
+bone bindings.
+
+After generation, ordinary [Fiber evaluation](../src/anthroforge/application/guide_fibers.py)
+owns propagation, even after the draft ends.
+
+- With unchanged authored shape, guide construction generation and indexed mesh
+  domain, transport the retained material path and frames with the guide.
+- Moving a control recalculates and captures each affected Fiber in full. A guide
+  reconstruction requires [landmark recovery](../src/anthroforge/application/guide_correspondence.py)
+  and a new capture, even if face counts match. Preserve the intended side.
+- A missing or ambiguous match requires repair. Keep the last accepted result
+  identifiable and prevent an invalid capture from reaching dependent construction.
 
 ## 6. Generate, update and undo
 
-**Generate Membrane** creates the initial result; **Update Membrane** changes an existing
-one. Both are explicit actions. Strokes only edit the paint draft until that action;
-they do not repeatedly rebuild document construction. Do not add a mandatory separate
-Preview/Accept stage.
+Keep one primary action in the active [workbench tool row](workbench_interaction.md).
+Show the next correction there and highlight its location on the model. Keep an
+exit action visible and return focus to the entry point on exit.
 
-Keep Generate and Update in the same place in the active tool, with the current
-painting name and any next action beside the button. When generation succeeds, select
-the generated Membrane and offer **Create Tissue** as a separate action. Keep a visible
-way to exit the active tool and return focus to its entry point on exit.
+| Action | Effect | Undo |
+| --- | --- | --- |
+| Stroke, redraw, perimeter or clearance gesture | Edit only the active draft. | Reverse that gesture, including its effect on merged coverage. |
+| **Generate Membrane** | Publish the fitted Fibers, junctions and one editable Membrane together. Select the Membrane and offer **Create Tissue**. | Remove only construction introduced by Generate. Return to the draft with its stroke history. |
+| **Update Membrane** | Apply the edited draft to the associated Membrane in place. Preserve valid dependencies and respect shared sources and topology locks. | Restore the preceding construction. Keep the edited painting. |
+| **Create Tissue** | Use the generated Membrane as the existing source. End its painting on successful creation. | Reverse Tissue creation through ordinary history. Keep the Membrane. |
 
-Each Generate or Update is one undo action:
+Use one shared undo history with one step per changed action. Strokes never rebuild
+the authored Membrane on release. Generate and Update leave the guide stack unchanged.
+Publish all construction in one transaction. A failed or cancelled operation leaves
+the draft and last valid construction available without partial rails or duplicate
+output. Previews and unchanged gestures add no undo step.
 
-- Undo Generate removes the Membrane and Fibers created by that generation, without
-  removing pre-existing construction.
-- Undo Update restores the preceding generated construction.
-- Neither operation undoes painting or clears stroke history. After undoing generation,
-  users can still undo individual strokes one by one.
-- Individual paint strokes and depth gestures remain undoable.
-
-A structural failure retains the preceding valid output. Show the affected stroke
-or strip and the specific reason. When a structurally valid result is published with
-fit findings, show which targets it missed beside the new result.
-Use the existing coherent undo/lifecycle infrastructure; these requirements do not
-authorize competing histories or publication outside the coordinator.
+Use the [existing source operation](../src/anthroforge/application/tissue_operations.py)
+for **Create Tissue**. Pass the generated Membrane ID as `source` to `tissue.create`.
+This reuses the Membrane, ensures a successor layer and schedules evaluation. Rejected
+creation leaves the painting available. Once the Tissue is authored, report subsequent
+Tissue or raised-guide evaluation failures on those outputs. Do not repeat creation.
 
 ## 7. Temporary paintings and their lifetime
 
-Provide a named **Paintings** list inside the tool, separate from scene objects. It
-includes unfinished drafts and drafts whose generated result was undone. Users can
-switch between paintings during the document session; selecting an associated Membrane
-can return to its painting. Only one painting is active.
+Keep a named **Paintings** list in the tool, separate from scene objects. Include
+unfinished paintings and those whose generation was undone. Switching paintings
+or selecting an associated Membrane can resume its draft on its original layer.
+Only one painting is active per editing context.
 
-Paint definitions are temporary and are **not saved in project files**. Generated
-Fibers/Membranes save normally. Do not introduce an extra warning about losing temporary
-or unapplied paint on document close/switch; retain ordinary unsaved-project behavior.
+Store paintings, unapplied changes and stroke history only in the session. A paint-only
+edit leaves a clean project clean. Normal saves, extended saves and recovery retain
+ordinary generated construction and its captures. Reopening restores no painting.
+Use the usual unsaved-project behavior without an extra paint-loss warning.
 
-| Event | Painting behavior |
+Apply the original discard rules to the part of the guide that received paint.
+For example, an edit to a rib can reshape that area on layer 0. An edit to an
+underlying muscle can do the same on layer 1. A new guide revision invalidates
+pending results. Discard the draft only when the change affects its support.
+
+| Event | Draft behavior |
 | --- | --- |
-| Shape/topology edit to a painted-on SCP | Discard the affected painting. |
-| Relative movement of painted supports | Discard the affected painting. |
-| Common rigid movement of the complete painted assembly | Preserve and move the painting coherently. |
-| Unrelated SCP edit; names, colors or visibility changes | Preserve painting. |
-| Manual construction/geometry/binding edit of generated Fibers or Membrane through ordinary tools | Discard its painting; keep the ordinary edit. |
-| Explicit ordinary deletion of the generated Membrane | Discard its painting; preserve normal source-curve deletion semantics. |
-| Undo Generate | Preserve painting and stroke history; remove newly generated construction. |
-| Successful Create Tissue from the Membrane | Discard its painting in the first Muscle Paint release. |
-| Explicit paint discard, document close or document switch | End the corresponding temporary painting. |
+| Camera, visibility, name, color or unrelated edit that leaves the painted support unchanged | Preserve completed strokes. Visibility affects subsequent hits. |
+| Switch drawing layer or painting during a gesture | Cancel the unfinished gesture and its provisional work. Keep completed drafts associated with their own layer. |
+| Supporting guide becomes pending or fails | Suspend dependent work. A pending or rejected candidate alone does not discard a draft. |
+| Common rigid motion of the complete painted support | Move the painting coherently, preserving physical width and signed clearance. |
+| An accepted edit changes the shape, topology or relative positions of the painted support | Discard the affected painting. Retained Fibers still follow §5. |
+| Support layer removed or associated construction rebound to another layer | End the affected painting. Retain the ordinary review and rebind rules for generated construction. |
+| Ordinary geometry, construction or binding edit to the generated Fibers or Membrane, including manual clearance editing | Keep the ordinary edit and discard its painting. |
+| Ordinary deletion of the Membrane | Discard its painting. Follow normal source deletion rules. Undo Generate instead preserves the painting. |
+| Successful Tissue creation, explicit discard, document close or document switch | End the corresponding temporary painting. |
 
-Discarding paint does not delete otherwise retained generated construction or stop its
-ordinary attachment propagation. Undoing the source/manual/deletion edit which discarded
-paint restores its associated temporary state within that document session. The precise
-resource/undo representation belongs to implementation design, not project persistence.
+Discarding a painting leaves retained construction and its propagation intact.
+Undoing a source change, manual edit or deletion that discarded a painting restores
+its associated temporary state within the same document session. Redo reapplies the
+transition. Never revive state from a closed document or a different variant.
 
 ## 8. Approximation quality and findings
 
-Choose a manageable Fiber count automatically, with accuracy controls and an optional
-count override. Respect painted coverage, 3D shape including gap depth, directional flow,
-narrow extensions and attachment regions. Small hand jitter may be smoothed only within
-the requested tolerance.
+Choose a manageable Fiber count automatically. Offer accuracy controls and an optional
+count override. Fit the painted coverage, guide curvature, clearance-adjusted shape,
+axial flow, narrow extensions, end strips and branch seams. Smooth hand jitter only
+within the requested accuracy. Keep spatial tolerance in app length units separate
+from angular direction tolerance. A small Fiber budget cannot relax either target.
 
-Keep spatial tolerance in app length units separate from angular fiber-direction
-tolerance. Show their mismatches separately. A chosen Fiber budget is not permission to
-silently relax either tolerance.
+Evaluate the assembled Membrane between rails as well as along them. Compare the
+published shape with the requested height and the underlying trace with the intended
+guide footprint. Reversing a stroke must not introduce a 180° direction error.
 
-| Finding | Generate/Update behavior |
+| Finding | Generate and Update |
 | --- | --- |
-| Requested spatial or directional accuracy not reached | Publish a structurally valid result with an advisory finding for each missed target. Show the measured mismatch and requested tolerance. |
-| Missing required binding, disconnected strokes, unresolved branch ambiguity or unsupported topology | Block with a specific actionable explanation. |
-| Bone penetration | Allow generation/update and report an advisory Issue. |
+| Missing support, invalid trace, mixed layers, disconnected or closed paths, unresolved junctions or unsupported topology | Block publication. Identify the affected layer, strip or stroke and a correction. |
+| Valid construction misses a spatial or angular target | Publish it. Show each missed target with measured error, requested tolerance and affected area. Label sampled estimates as sampled. |
+| Bone penetration | Allow publication and report an advisory Issue. |
 
-Do not introduce a blanket tissue self-intersection rejection, automatic repair or an
-implicit ROUTED solve. A sampled error estimate must be labeled as sampled; the eventual
-implementation must not claim a certified maximum without evidence supporting that bound.
+A tolerance miss cannot excuse invalid construction. Keep guide audits, Tissue
+validation and collision reporting independent. Introduce no automatic repair,
+implicit routing or blanket Tissue self-intersection rejection.
 
 ## 9. Superseded proposals
 
-| Earlier proposal or possible interpretation | Confirmed behavior |
+The original interview through Q45 (29 October 2026) and the 6 December workbench
+review established the interaction and publication rules. The 12 December guide
+decision resolves the [earlier conflict over VCP eligibility](tasks/guided-vcp-refinement/README.md#q-037).
+
+| Earlier assumption | Current requirement |
 | --- | --- |
-| Rebuild on each stroke release | Explicit Generate/Update only. |
-| Paintings stored in project files | Session-only; generated construction persists. |
-| Extra close warning for temporary/unapplied paint | No extra warning. Ordinary save behavior remains. |
-| Automatically separate disconnected strokes into membranes | Block generation/update until connected or deliberately corrected. |
-| Continued repainting after Tissue creation | Creating Tissue discards paint in the first Muscle Paint release. |
-| Bone penetration blocks generation | Advisory Issue; creation/update allowed. |
-| Undo generation also undoes paint | Painting and individual stroke history remain. |
-| Painting over a bone continuously glues the whole sheet to it | Contacts establish shape; explicit endpoint strips and junctions establish attachments. |
-| Any screen overlap implies stroke merging | Same physical sheet and compatible axial flow are required. |
-| Explicit closure produces an unbranched Muscle Paint loop | Closed Muscle Paint paths block generation. |
-| Missing a fit tolerance blocks publication | Spatial and directional misses are advisory when the result is structurally valid. |
+| Paint on visible or selected SCPs and bind each endpoint to a bone | Paint on one selected guide. End strips constrain layout. The complete geodesic follows that layer. |
+| Track a background bone depth threshold with a modifier override | Use visible, continuous guide hits across the brush. No bone-depth threshold or override is needed. |
+| Bridge unsupported spans in free space with a separate depth handle per gap | Follow the guide across bone gaps. Reconnect missing guide hits explicitly. Use Fiber clearance for height. |
+| Fit free authored curves and optionally switch those Fibers to ROUTED | Fit geodesic Fibers with guide landmarks and retained captures. |
+| Accept closed Muscle Paint loops or split disconnected coverage into several outputs | Keep the draft for correction and block both actions. |
+| Rebuild on stroke release, save drafts, or keep repainting after Tissue creation | Explicit Generate or Update, session-only history and separate Tissue creation that ends the painting. |
+| Block on a missed tolerance or bone penetration | Publish structurally valid construction with the corresponding advisory findings. |
 
 ## 10. Research and future implementation acceptance
 
-Research must first inventory the addon's sparse fiber planner and native smooth-base
-fitter; qualify their applicability rather than claiming arbitrary painted surfaces are
-already solved. See [Muscle Paint research](muscle_paint_research.md).
+The [original method review](muscle_paint_research.md) inventoried the addon sparse
+Fiber planner and smooth-base fitter against 0.4.3. Reassess those ideas against
+actual geodesic rails, clearance and the [current surface evaluator](../src/anthroforge/application/surface_evaluation.py).
+The fitting method, brush sampling, numerical defaults and performance remain unqualified.
 
-Future implementation evidence must cover open paintings, rejection of closed paths, multi-SCP
-attachments, genuine branches, narrow areas, crossing/opposite strokes, camera changes,
-thin-bone back faces, gaps with background bones, depth adjustment and target restrictions.
-Compare the actual reconstructed loft against the paint in position and direction,
-including independent holdout samples and multiple views. Validate generation failure,
-warning-only penetration and fit misses, each undo/discard transition, cancellation and
-stale inputs. Verify that a first-time user can locate Generate, identify an attachment
-to fix, and find Create Tissue on the generated Membrane.
+Follow the [engineering guidelines](engineering_guidelines.md). Share availability,
+draft edits, generation, validation, findings and history between desktop and headless
+Authoring. Use native numerical work and the existing coordinator. Give workers owned
+snapshots, independent of the UI. The [original painting lifecycle](painting_system.md) supplies
+patterns for capture, cancellation and ownership. Physical-width directional effects
+and transient steps in [document history](../src/anthroforge/application/history.py)
+still need implementation. No new command names or project format are assigned here.
 
-Desktop and headless results must agree through shared policies. Profile capture,
-projection, fitting, validation, publication and retained resources separately. Numerical
-success alone does not establish acceptable shapes or interactive latency. Research
-benchmarks on unrelated data do not qualify this workflow.
+Capture the editing context, draft revision, stable layer ID, accepted guide asset
+and revision, and all output dependencies. Enforce workspace and read-only mirror
+rules. Recheck inputs, permissions and the initiating undo step before publication.
+Release resources from obsolete or cancelled jobs. Their results cannot overwrite
+later edits, revive an undone result or mutate another context.
 
-## Shared foundation increment
+| Check | Evidence required before release |
+| --- | --- |
+| First use and tool separation | Paint two named pectorals, correct a highlighted end, Generate, Update and find Create Tissue. Repeat the existing closed-boundary and weight workflows unchanged. |
+| Placement | Paint across rib gaps on layer 0, including a combined pass with mirrors, then over an underlying Tissue on a raised layer. Check folds, occlusion, missed hits, reconnection, camera rotation, zoom and brush edges in both modes. |
+| Direction and topology | Exercise opposite and crossing strokes, Keep Separate, perimeter trim, redraw, narrow tips and real branches. Reject closed paths, disconnected areas, mixed layers, ambiguous roots, nested and overlapping branches. |
+| Attachment and height | Check every trace crossing, positive and negative clearance, fixed landmarks, shared junction position and one undo per gesture. Verify material transport, full recapture on reconstruction and visible repair on ambiguous recovery. |
+| Fit and findings | Compare actual loft interiors, seams and end strips with independent holdout samples and multiple views. Force separate spatial and angular misses, penetration and a structural failure. Check the published result in each case. |
+| Lifetime and ordering | Exercise every §7 transition. Undo Generate, then undo clearance and individual strokes, redo and reopen. Try failed Update, rejected Tissue creation and a failed successor build. Verify saved construction without drafts. |
+| Publication and parity | Change layers, rebuild support, edit the draft, undo, cancel and close during pending work. Verify no stale or partial output, read-only mirror and workspace protection, and matching desktop and headless results. |
 
-[Painting System Step 1](painting_system.md) migrates existing tissue-weight and collagen
-painting onto the shared application lifecycle. It does not implement Muscle Paint or
-complete this release. Package version and project schema remain unchanged.
+Profile capture, projection, fitting, validation, publication and retained resources
+separately on representative geometry. Inspect actual shapes and interactive behavior.
+The [existing Fiber tests](../tests/test_guide_fiber_workflow.py) and
+[transport tests](../tests/test_guide_fiber_transport.py) cover prerequisites only.

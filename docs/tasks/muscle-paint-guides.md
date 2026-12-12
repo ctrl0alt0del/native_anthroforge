@@ -2,7 +2,7 @@
 
 - Task branch `codex/muscle-paint-guides`, integration branch `main`
 - Starting revision `8373671b` (0.5.3)
-- In progress · 12 December 2026 · Europe/Bucharest · desktop
+- Documentation complete, ready for integration · 12 December 2026 · Europe/Bucharest · desktop
 
 ## Outcome and decisions
 
@@ -13,8 +13,21 @@ Product implementation, numerical qualification and release assignment are outsi
 
 ## Current state and verification
 
-Compared the old SCP bindings with [guide Fiber capture](fiber-guide-attachments.md),
-[graph SCP restrictions](../specification_052.md) and the current guide boundary tool.
-Next, reconcile draft lifetime and generation with the shared operations, update the
-related references and check content, links and the final diff before integration.
-No external assets are needed.
+Reconciled the [guide Fiber contract](fiber-guide-attachments.md), [graph SCP restrictions](../specification_052.md)
+and [guide layers](../skin_workflow.md) with the source and test definitions at
+`8373671b`. The draft uses the painted guide region for the existing invalidation
+rules. A generated loft remains independent of the temporary painting. The current
+closed-boundary tool still creates a patch and Tissue together.
+
+Updated the roadmap, research applicability, recommendations and proposed torso
+walkthrough. Corrected the recommendations index link to its historical deferrals.
+Reviewed the diff and checked relative Markdown targets and fragments on Windows
+with MarkdownIt, including the acceptance link from the torso audit.
+`git diff --check 8373671b` passed. This review used a single writer following
+the project instruction. No application, GUI or packaging tests were needed.
+
+## Next action
+
+Integrate the documentation into `main`. Future implementation must qualify the
+actual loft across guide curvature and branch seams, along with transient undo
+and stale publication. No external assets are needed for this review.

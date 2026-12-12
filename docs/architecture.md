@@ -1,5 +1,9 @@
 # AnthroForge architecture
 
+The [combined Qhull pass proposal](specification_combined_qhull_passes.md)
+describes how layer 0 could build one hull from selected sibling SCPs while
+preserving their individual identities and the authored anatomy tree.
+
 ## Ordered guide layers in 0.4.5
 
 `GuidingSurface.layers` owns stable layer identities and accepted stage records. The project owns the explicit drawing selection. Guide witnesses carry their support identity, material reference and barycentric coordinates. The object registry validates the support of each complete construction. The dependency graph observes the preceding accepted guide and the evaluated material bodies on it. A worker owns a frozen snapshot and publishes only when its observations still match. Each publication wakes the geodesics, surfaces and tissues that read that specific layer. Physical tissue remains an independent material body.

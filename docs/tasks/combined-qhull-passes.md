@@ -1,23 +1,52 @@
 # Combined Qhull passes for guide building
 
-- Task branch `codex/combined-qhull-passes`
-- Integration branch `main` from `41a5e045`
-- In progress on 2026-12-12, Europe/Bucharest, desktop
+- Task branch `codex/combined-qhull-passes` from `main` at `41a5e045`
+- Specification drafted on 2026-12-12, Europe/Bucharest, desktop
 
-## Outcome and acceptance
+## Outcome
 
-Specify a single rib cage and sternum pass, its settings and SCP menu, and a
-source-independent build tree. Include checkpoint dependencies, code ownership,
-compatibility and observable acceptance cases. Documentation only.
+[Proposed specification](../specification_combined_qhull_passes.md) for one
+layer 0 extension over a set of sibling SCPs. The author confirmed that
+adding a member regenerates the whole pass checkpoint and every generated
+mirror joins the same hull. [Architecture index](../architecture.md).
+Documentation only.
 
-## Current state and next actions
+## Design review
 
-The [earlier batching study](scp-guide-batching.md) distinguishes shared hulls
-from joint solves. The current worker restores cumulative enclosure prefixes.
-Trace the settings, runtime and result consumers, then specify the interaction
-between logical dependencies and those prefixes. Review links and the diff.
+Repository-backed review at the starting revision. Direct work per project
+instructions. The requirements, failure and evidence reviews ran sequentially.
+The IDs below refer to the local refinement report. The specification gives
+the recommended behavior, scenarios and checks.
 
-## Verification and recovery
+| ID | Topic | Review type | Priority | Owner | Decision or check |
+| --- | --- | --- | --- | --- | --- |
+| Q-005 | Recovery | Regression | Blocking | Engineering | Resume only at a complete step and retain earlier siblings (E-005, E-006, E-014). |
+| Q-006 | Physical ancestry | Investigation | Blocking | Geometry engineering | Trace bridge face ownership through remeshing (E-004, E-007, E-011). |
+| Q-001 | Membership | Decision | Design | Product | Propose a single assignment with atomic moves (E-001, E-002). |
+| Q-002 | Eligibility | Decision | Design | Product | Propose matching Follow settings and density (E-002–E-004). |
+| Q-003 | Structural editing | Regression | Design | Engineering | Recheck promotion during selection and undo (E-001, E-010). |
+| Q-004 | Group parent | Investigation | Design | Geometry engineering | Qualify a cold start without a physical ancestor separately (E-002, E-004, E-012). |
+| Q-007 | Publication | Regression | Design | QA | Protect pending edits and reject stale results (E-008, E-009, E-013). |
+| Q-008 | Storage | Regression | Design | QA | Round-trip authoring and durable boundaries in the appropriate formats (E-005, E-006, E-013). |
 
-Inspected published main and the enclosure worker. No build or runtime test is
-needed for the specification. No local geometry is required to resume writing.
+Evidence by ID, in order within each row
+
+| IDs | Inspected locations |
+| --- | --- |
+| E-001–E-004 | User requirement, `skin_tree.preorder`, `skin_stage_policy.skeletal_sources` and `compile_step`, `skin_avbd_capture.stage` and `enclosure_steps` |
+| E-005–E-008 | `enclosures.complete/restore/checkpoint`, `skin_avbd_checkpoints.prepare/bundle`, `guide_correspondence.sources/compatible`, `skin_jobs.publish/install` |
+| E-009–E-012 | [Applied configuration test](../../tests/test_skin_builder_configuration.py), `deletion.promoted_entities`, `joint_enclosure.prepare_pair/solve`, [batching study](scp-guide-batching.md) |
+| E-013–E-014 | `skin_checkpoint_storage.project`, [prefix invalidation test](../../tests/test_skin_avbd_checkpoints.py) |
+
+## Verification and next actions
+
+The refinement validator checked 8 findings, 14 evidence entries and 7
+dependencies. Local Markdown links checked. Review the final diff and
+verify the worked example before integration. No runtime or GUI changes.
+No build, packaging or application tests required for this document.
+
+For future implementation, characterize the ordinary path and prototype
+the shared patch on a warm checkpoint. The packaged 0.5.2 runtime was
+inspected read-only. Native face lineage and the result on user-provided
+rib geometry still need an implementation and qualification. No local
+assets are needed to review this proposal.

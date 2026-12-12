@@ -1,6 +1,6 @@
 # Combined Qhull passes for the skeletal guide
 
-**Design proposal · 12 December 2026 · baseline `main` at `41a5e045`**
+**Implementation target 0.5.3 · 12 December 2026 · baseline `main` at `41a5e045`**
 
 Build the ribs and sternum as **one extension of the existing guide**. Give the
 extension all of their physical geometry, including every generated mirror, in
@@ -122,9 +122,9 @@ Chest = ("p7", "spine", "Chest", ["rib1", "rib2", "sternum"])
   multiple surfaces as unsupported before dispatch. A multi-source cold
   start needs separate solver qualification (§7). Never invent a parent mesh.
 - Resolve inherited mode and limb settings on the authored tree first.
-  Propose compatible **Follow geometry** members with the same effective
-  patch density and extension settings. Report the offending members and
-  values for mixed density, limb or Fill Region routes. Keep ordinary route
+  Use **Follow geometry** members and the highest effective member patch
+  density. Display it in Guide settings. Report the offending members
+  for incompatible extension settings, limb or Fill Region routes. Keep ordinary route
   behavior and descendant overrides. Refuse a conflicting explicit developer
   `bones` order while a pass is active. Keep compatible normalization and
   tissue settings. Do not silently rewrite the developer plan.
@@ -431,8 +431,8 @@ before advancing. There is no resumable middle of a combined pass.
   the empty projection to avoid making existing projects stale on open.
 - On a membership change, immediately invalidate the affected checkpoint
   for reuse and request layer 0 through the [existing pipeline](../src/anthroforge/application/skin_pipeline.py).
-  Regenerate on the next allowed build. Coalesce rapid edits. Respect manual
-  mode. Automatic work uses [applied solver settings](../src/anthroforge/application/skin_builder_configuration.py).
+  Schedule regeneration on every edit. Cancel superseded work and
+  reject stale results. Automatic work uses [applied solver settings](../src/anthroforge/application/skin_builder_configuration.py).
   Explicit **Rebuild** uses the selected settings. Preserve pending edits.
 - Force construction on a changed grouping, including deleting the last
   pass. [Attachment transport](../src/anthroforge/application/guide_attachment_transport.py),

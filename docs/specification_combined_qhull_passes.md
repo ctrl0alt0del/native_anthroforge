@@ -116,10 +116,11 @@ Chest = ("p7", "spine", "Chest", ["rib1", "rib2", "sternum"])
 - A geometry-free group may own a pass and forward its nearest upstream
   checkpoint. It contributes no points. Disallow a geometry-free **member**
   with an explanation. Do not pull its descendants in implicitly.
-- If no upstream physical checkpoint exists, retain the normal single-source
-  root path. For the first implementation, flag a pass that would have to
-  seed the guide as unsupported before dispatch. A multi-source cold start
-  needs separate solver qualification (§7). Never invent a parent mesh.
+- If a group has no physical ancestor, it forwards the start token. The
+  first numerical operation still needs the existing single-surface seed.
+  In the first implementation, report a pass that would have to seed
+  multiple surfaces as unsupported before dispatch. A multi-source cold
+  start needs separate solver qualification (§7). Never invent a parent mesh.
 - Resolve inherited mode and limb settings on the authored tree first.
   Propose compatible **Follow geometry** members with the same effective
   patch density and extension settings. Report the offending members and
@@ -227,7 +228,7 @@ Keep new and modified functions within 15 physical lines.
 Proposed value shapes, with identifiers shown symbolically for readability.
 
 ```text
-GuideBuildTree(root, nodes_in_order)
+GuideBuildTree(start_key, nodes_in_order)
 BuildNode(key, required_checkpoint, patches)
 Patch(route, input_slots, effective_settings)
 BuildRequest(tree, physical_meshes, frame, solver_settings, resume, cancel)
@@ -248,6 +249,27 @@ from opaque node keys to display subjects and from slots to physical keys.
 Use disjoint key namespaces before encoding, stable across save and reload.
 The executor never parses keys to infer behavior.
 
+The proposed runner uses the same control flow for all producers.
+
+```text
+execute(request, geometry, checkpoints):
+    state = checkpoints.restore_prefix(request)
+    for node in request.tree.remaining_after(state.cursor):
+        request.cancel.check()
+        state.require_completed(node.required_checkpoint)
+        inputs = request.physical_meshes.select(node.patches)
+        trial = geometry.advance(state.surface, state.obstacles, inputs, request.cancel)
+        accepted = geometry.validate(trial, state.obstacles, inputs)
+        request.cancel.check()
+        state = checkpoints.commit_step(state, node, accepted)
+    return state.result()
+```
+
+Here `state.surface` includes the warm solver data. The geometry adapter
+owns the frame, numerical settings and temporary trial files for the job.
+`select` preserves patch partitions, settings and slot ranges. The worker
+commits only to job-local storage. The application owns document publication.
+
 ### Deterministic compilation
 
 1. Validate definitions against direct parent IDs. Resolve inherited policy,
@@ -262,16 +284,20 @@ The executor never parses keys to infer behavior.
    member's descendants in their original positions. Unrelated siblings
    retain their relative order, even between two members.
 4. Map each member to the pass's completion key. For ordinary owners map to
-   the last boundary covering that owner's instances. Empty groups forward
-   the inherited key. Connect each new node to the representative of its
-   authored parent. A nested pass attached to a member therefore depends on
-   the outer pass. A grandchild below A still depends on A.
+   the last boundary covering that owner's instances. Connect the owner's
+   first operation to its authored parent's representative and chain any
+   further instance operations in order. Empty groups forward the inherited
+   key. A nested pass attached to a member depends on the outer pass.
+   A child below A still depends on A.
 5. Preserve ordinary root, mirror pairing, coincident-source and route
    constraints outside combined work. Resolve pairing at the adapter, before
-   serialization. Never pair across a pass or split one of its patches.
+   serialization. Never pair across a pass, skip a combined extension via
+   the coincident-source shortcut or split one of its patches.
    Reject unsupported route order with a precise diagnostic.
-6. Check unique node keys, one root, earlier predecessors, nonempty patches,
-   valid slots, and exact one-time coverage of all scheduled physical inputs.
+6. Use one virtual start with no geometry or stored checkpoint. It satisfies
+   the initial dependency even when the authored root is a group. Check
+   unique node keys, earlier predecessors, nonempty patches, valid slots
+   and exact one-time coverage of all scheduled physical inputs.
    A strict earlier-predecessor check excludes cycles. Serialize the order
    once for execution, recovery, diagnostics and tests.
 
@@ -284,12 +310,13 @@ would still need an explicit ordering policy for independent work.
 
 ## 4. One geometry extension
 
-Use the same extension for one or many input slots. The application prepares
-each volume independently with [`skeletal_volumes.source_volume`](../src/anthroforge/application/skeletal_volumes.py),
-including minimum thickness, open-sheet treatment, mirrored transforms and
-face winding. Preserve the original surface captures for binding. Use the
-existing common frame and normalization. Never normalize each member to its
-own bounds.
+Use the same extension for one or many input slots. Capture mirrored
+transforms and winding through the existing physical source path. Prepare
+each volume independently with [`skeletal_volumes.source_volume`](../src/anthroforge/application/skeletal_volumes.py)
+for minimum thickness and open sheets. Retain the runtime's indexed-surface
+validation and exclusion of unreferenced vertices. Preserve the original
+surface captures for binding. Use the existing common frame and normalization.
+Never normalize each member to its own bounds.
 
 1. Concatenate the prepared vertices in patch slot order, keeping vertex
    ranges back to each slot. Pass this single point array to
@@ -458,11 +485,10 @@ The first subsequent build may need a cold start.
    contract. Use a synthetic source adapter to prove independence.
 2. **Qualify the extension.** Prove a warm multi-input patch, full physical
    validation and bridge attribution in the packaged runtime. Resolve the
-   first two gates below before exposing editable passes.
+   recovery and attribution checks in §7 before exposing editable passes.
 3. **Integrate authoring.** Add definitions, operations, persistence,
    hierarchy reconciliation, job invalidation and QML. Verify the full
-   create → assign → rebuild → edit → save → reopen → undo workflow in
-   appropriate sessions. Undo applies to edits in the current session.
+   create → assign → rebuild → edit → undo → redo → save → reopen workflow.
 4. **Qualify the rib cage.** Use a representative user-provided project.
    Capture actual input IDs, hull calls, receipts, resumed boundaries,
    validation reports and front, side and cross-section views. Inspect the
@@ -502,6 +528,8 @@ Report automated, packaged runtime and desktop visual results separately.
   The study also found that broad convex hulls span unwanted gaps. Restrict
   the hull to explicitly chosen siblings. A convex seed does not guarantee
   that relaxation preserves every bridge.
-- **Scope of evidence.** Repository and installed runtime inspection support
-  the design. No production rib cage, native multi-input run, UI interaction
-  or performance result is claimed here. See the [review and task record](tasks/combined-qhull-passes.md).
+- **Scope of evidence.** A standalone check reproduced the ordering and
+  prefix example. One SciPy hull enclosed all points in each of two synthetic
+  inputs (five and seven separate cubes). This checks point aggregation only.
+  The native extension, rib cage geometry, UI interaction and performance
+  remain untested. See the [review and task record](tasks/combined-qhull-passes.md).

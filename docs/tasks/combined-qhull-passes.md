@@ -1,7 +1,7 @@
 # Combined Qhull passes for guide building
 
 - Task branch `codex/combined-qhull-passes` from `main` at `41a5e045`
-- Specification drafted on 2026-12-12, Europe/Bucharest, desktop
+- Specification and review complete on 2026-12-12, Europe/Bucharest, desktop
 
 ## Outcome
 
@@ -41,9 +41,12 @@ Evidence by ID, in order within each row
 ## Verification and next actions
 
 The refinement validator checked 8 findings, 14 evidence entries and 7
-dependencies. Local Markdown links checked. Review the final diff and
-verify the worked example before integration. No runtime or GUI changes.
-No build, packaging or application tests required for this document.
+dependencies. Reviewed the diff and checked relative links and both external
+references. A standalone Python 3.12 check reproduced the K0–K5 trace,
+earliest invalidation, nonadjacent and nested examples. SciPy 1.15.3
+enclosed 40 and 56 synthetic cube vertices in one call per input set.
+No app tests, desktop inspection or packaging run for this documentation
+change. Merge to main and verify the published revision.
 
 For future implementation, characterize the ordinary path and prototype
 the shared patch on a warm checkpoint. The packaged 0.5.2 runtime was

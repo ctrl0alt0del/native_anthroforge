@@ -4396,11 +4396,11 @@ Clamp shifts and redistribute conflicting deficits once to unopposed corners.
 The endpoint check uses oriented ray counts with a solid-angle sum on ambiguous
 rays and a distance tolerance of 10⁻¹⁰ times the rest diagonal. See the
 [winding number convention](https://igl.ethz.ch/projects/winding-number/).
-For combined poses and failed single-axis candidates, keep the full frame prediction
-where it passes. Extend it toward each escaped target in control order from its
-interior rest point or the nearest verified control, checking all protected targets
-after each extension. A failed check raises an explicit edit error. Pure rotations,
-section edits and rest evaluations without translation retain their existing behavior.
+Combined poses retain the frame prediction plus the dominant control's weighted
+correction described below. Extend the result toward each remaining escaped target
+in control order from its interior rest point or the nearest verified control.
+Check every protected target after each extension. Pure rotations, section edits
+and rest evaluations without translation retain their existing behavior.
 
 The capsule now has 0.14266 units of clearance. Independent signed winding checks
 passed all 387 previously failing poses and 10,830 single-node trials on 22 saved
@@ -4416,3 +4416,46 @@ severely. Changing direction can switch the triangle that determines the spread.
 No universal local feasibility or continuity guarantee is claimed. Contact solving
 had convergence failures, rebuilding the mesh invalidated triangle references, and
 global expansion could deform the whole asset to rescue a single control.
+
+### Continuing a translation with a second edit
+
+At `3b2290e6` even a minute second edit selected a different surface calculation.
+For a first drag of 20% of the working diagonal and a second of one millionth,
+the median largest vertex step was 14.9% of the diagonal. Five of 440 pairs with
+both movements at 20% failed their endpoint checks.
+
+Now evaluate the largest translation by itself. Add its directional correction
+relative to its isolated frame prediction to the full pose. The weight decreases
+from one to zero with smoothstep as the next strongest edit reaches the same
+magnitude. Compare displacement lengths, rotation angles times working diagonal
+and scale deviations from one times that diagonal. This preserves the effects
+of other controls and has zero weight at a tie. A single translation still needs
+only one frame evaluation.
+
+If simultaneous extensions conflict for pure translations, construct them once
+in stable control order from rest, checking each intermediate mesh. Other poses
+keep authored rotations and scales. If no candidate passes, report the error
+without publishing mismatched geometry and values.
+
+Run [the inventory probe](../tools/graph_translation_probe.py) with the local
+[pinned meshes](../tools/graph_inventory.json) and the numerics extras. By default
+it checks six signed axes at 5%, 10%, 20% and 100% of the working diagonal. With
+`--pairs` it checks 20 pairs per mesh at each of 2.5%, 10% and 20%, including
+the first tiny step of the second drag. The random seed is 1805. Current 15%
+reduction settings gave 346 initially interior controls out of 356 on 22 meshes.
+All 8,304 single drags and 1,320 paired drags passed independent signed winding.
+The largest vertex step across all tiny second moves was 0.00000328 diagonals.
+
+### Direction changes under investigation
+
+On the capsule, move control 5 by `2 (0, cos θ, sin θ)` in steps of 0.1°. Between
+308.2° and 308.3° the supporting triangle changes from (398, 375, 340) to
+(391, 398, 340). A corner with less than 0.4% barycentric weight acquires the
+full minimum shift. A vertex moves 0.820 units in one step.
+
+An experiment blended three rest-edge falloffs by barycentric weight, normalized
+the result to lift the hit by exactly its deficit and applied weighted upper bounds.
+This reduced the capsule's worst step to 0.0152 but lost one stationary scapula
+control in the 10,830-case sweep before conflict handling. Even after restoring
+hard limits for remaining conflicts, the largest step increased on femur and scapula
+in one-degree sweeps at 20% of the diagonal. Keep this experiment out of 0.5.2.

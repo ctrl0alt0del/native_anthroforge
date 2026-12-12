@@ -12,6 +12,11 @@ struct Bound {
     std::vector<double> points;
     Binding binding;
     std::optional<Surface> surface;
+
+    void predict(const std::vector<ControlValue>& values,double* output) const {
+        const auto f=frames(*skeleton,values);
+        deform(f,binding,points,anchors(*skeleton,values,binding),output);
+    }
 };
 std::mutex registry_mutex;
 std::unordered_map<uint64_t,std::shared_ptr<const Bound>> registry;
@@ -110,9 +115,10 @@ int af_bone_skin_deform(uint64_t handle,const double* controls,int64_t count,dou
         const auto bound=find(handle);
         if(!output) throw std::runtime_error("Missing deformation output.");
         const std::vector<ControlValue> given=values(controls,count);
-        const std::vector<Frame> f=frames(*bound->skeleton,given);
-        deform(f,bound->binding,bound->points,anchors(*bound->skeleton,given,bound->binding),output);
-        if(bound->surface) bound->surface->update(given,output);
+        bound->predict(given,output);
+        if(bound->surface) bound->surface->update(given,output,[&](const auto& pose,double* result) {
+            bound->predict(pose,result);
+        });
         return 0;
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
 }

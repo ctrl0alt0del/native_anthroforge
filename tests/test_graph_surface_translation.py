@@ -89,3 +89,19 @@ def test_surface_binding_rejects_invalid_indices(capsule):
     face = [[0, 1, len(rest.vertices)]]
     with pytest.raises(ValueError, match="surface index"):
         bone_skin.Binding(capsule.built, rest.vertices, rest.sources, triangles=face)
+
+
+@pytest.mark.parametrize("field", [2, 3, 7])
+def test_starting_a_second_edit_keeps_the_translated_shape(capsule, field):
+    values = shape.moved(capsule, 5, (0, 2, 0))
+    before = shape.preview(capsule, values)
+    values[6, field] += 1e-6
+    after = shape.preview(capsule, values)
+    assert_enclosed(capsule, values, after)
+    assert 0 < np.linalg.norm(after - before, axis=1).max() < 1e-4
+
+
+def test_neighboring_translations_with_conflicting_corner_bounds(capsule):
+    values = shape.moved(capsule, 2, (-2, 0, -2))
+    values[3, :3] = (2, 2, -2)
+    assert_enclosed(capsule, values, shape.preview(capsule, values))

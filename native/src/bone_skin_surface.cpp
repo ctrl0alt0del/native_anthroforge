@@ -76,15 +76,29 @@ bool finite(const Points& vertices) {
     return true;
 }
 
-bool single_translation(const std::vector<ControlValue>& values,int& index) {
+struct Motion {
+    int index=-1;
+    double longest=0,second=0,shape=0;
+    double weight(double diagonal) const {
+        const double t=std::max(second,shape*diagonal)/longest;
+        return t>=1?0:(1-t)*(1-t)*(1+2*t);
+    }
+};
+
+Motion motion(const std::vector<ControlValue>& values) {
+    Motion result;
     for(size_t i=0;i<values.size();++i) {
         const auto& v=values[i];
-        if(v.rotation!=Point{} || v.scale!=1 || v.width!=1 || v.thickness!=1) return false;
-        if(v.displacement==Point{}) continue;
-        if(index>=0) return false;
-        index=int(i);
+        const double d=length(v.displacement);
+        if(d>result.longest) {
+            result.second=result.longest;
+            result.longest=d;
+            result.index=int(i);
+        } else result.second=std::max(result.second,d);
+        result.shape=std::max({result.shape,length(v.rotation),std::abs(v.scale-1),
+            std::abs(v.width-1),std::abs(v.thickness-1)});
     }
-    return index>=0;
+    return result;
 }
 
 Translation translation(int i,const Point& origin,const Point& target) {
@@ -100,34 +114,77 @@ bool enclosed(const Surface& s,const Points& v,const Points& targets,const std::
 
 Point witness(const Surface& s,const Points& v,const Points& targets,const std::vector<int>& valid,int i) {
     if(s.inside(v,s.controls[i])) return s.controls[i];
-    if(valid.empty()) throw std::runtime_error("No interior reference for the translated SCP control.");
+    if(valid.empty()) return targets[i];
     const auto distance=[&](int j){ return length(sub(targets[i],targets[j])); };
     int nearest=valid.front();
     for(int j:valid) if(distance(j)<distance(nearest)) nearest=j;
     return targets[nearest];
 }
 
-// Mixed poses retain the complete frame prediction. Extend only where a target escaped.
-// Visit each original escape at most once, protecting already enclosed targets together.
-void protect_pose(const Surface& s,Points& v,const Points& targets) {
+// Extend only where a target escaped. Visit each original escape at most once,
+// protecting already enclosed targets together.
+bool protect_pose(const Surface& s,Points& v,const Points& targets) {
+    if(!finite(v)) return false;
     std::vector<int> valid,escaped;
     for(int i:s.interior) (s.inside(v,targets[i])?valid:escaped).push_back(i);
     for(int i:escaped) {
         if(!s.inside(v,targets[i])) {
             const Point from=witness(s,v,targets,valid,i);
+            if(from==targets[i]) return false;
             valid.push_back(i);
             v=directional(s,v,v,targets,valid,translation(i,from,targets[i]));
-            if(!enclosed(s,v,targets,valid))
-                throw std::runtime_error("SCP translation could not keep the graph controls inside the surface.");
+            if(!enclosed(s,v,targets,valid)) return false;
         } else valid.push_back(i);
     }
+    return true;
+}
+
+Points isolated(const Surface& s,const Motion& m,const std::vector<ControlValue>& values,const Predict& predict) {
+    std::vector<ControlValue> pose(values.size());
+    pose[m.index].displacement=values[m.index].displacement;
+    std::vector<double> result(3*s.rest.size());
+    predict(pose,result.data());
+    return unpack(result.data(),s.rest.size());
+}
+
+// Apply only the difference made by the dominant control's directional correction.
+// Other controls retain their native frame motion. The difference fades to zero at ties.
+void correct(const Surface& s,Points& v,const Motion& m,const std::vector<ControlValue>& values,const Predict& predict) {
+    const double weight=m.weight(s.diagonal);
+    if(weight==0 || !std::binary_search(s.interior.begin(),s.interior.end(),m.index)) return;
+    Points targets=s.controls;
+    targets[m.index]=add(targets[m.index],values[m.index].displacement);
+    const auto move=translation(m.index,s.controls[m.index],targets[m.index]);
+    if(m.second==0 && m.shape==0) {
+        v=directional(s,s.rest,v,targets,s.interior,move);
+        return;
+    }
+    const Points single=isolated(s,m,values,predict);
+    const auto result=directional(s,s.rest,single,targets,s.interior,move);
+    for(size_t i=0;i<v.size();++i) v[i]=add(v[i],mul(sub(result[i],single[i]),weight));
+}
+
+// When simultaneous extensions conflict, construct each pure translation from the
+// previously verified mesh in stable control order. Never discard turns or scales.
+bool compose(const Surface& s,Points& v,const Points& targets) {
+    Points current=s.controls;
+    v=s.rest;
+    for(size_t i=0;i<current.size();++i) {
+        if(targets[i]==current[i]) continue;
+        if(!std::binary_search(s.interior.begin(),s.interior.end(),int(i))) return false;
+        const auto move=translation(int(i),current[i],targets[i]);
+        current[i]=targets[i];
+        v=directional(s,v,v,current,s.interior,move);
+        if(!enclosed(s,v,current,s.interior)) return false;
+    }
+    return true;
 }
 }
 
 Surface::Surface(const bone_graph::Skeleton& graph,const std::vector<double>& points,
     const int64_t* triangles,int64_t count)
     :rest(unpack(points.data(),points.size()/3)),neighbors(rest.size()),
-     radius(graph.diagonal*0.1),epsilon(skeleton::diagonal(points)*1e-10) {
+     diagonal(graph.diagonal),radius(diagonal*0.1),epsilon(skeleton::diagonal(points)*1e-10) {
     if(!triangles || count<=0) throw std::runtime_error("An SCP surface needs triangles.");
     for(int64_t i=0;i<count;++i) {
         faces.push_back(checked_face(triangles+3*i,rest.size()));
@@ -151,18 +208,15 @@ bool Surface::inside(const Points& vertices,const Point& p) const {
     return ambiguous?winding(vertices,faces,p)>0.5:signed_count>0;
 }
 
-void Surface::update(const std::vector<ControlValue>& values,double* output) const {
-    if(interior.empty() || std::none_of(values.begin(),values.end(),[](const auto& v){return v.displacement!=Point{};})) return;
+void Surface::update(const std::vector<ControlValue>& values,double* output,const Predict& predict) const {
+    const Motion m=motion(values);
+    if(interior.empty() || m.index<0) return;
     Points targets=controls,predicted=unpack(output,rest.size());
     for(size_t i=0;i<values.size();++i) targets[i]=skeleton::add(targets[i],values[i].displacement);
     if(!finite(predicted) || !finite(targets)) throw std::runtime_error("Nonfinite SCP translation.");
-    int i=-1;
-    if(single_translation(values,i) && std::binary_search(interior.begin(),interior.end(),i)) {
-        const auto move=translation(i,controls[i],targets[i]);
-        auto result=directional(*this,rest,predicted,targets,interior,move);
-        if(enclosed(*this,result,targets,interior)) predicted=std::move(result);
-        else protect_pose(*this,predicted,targets);
-    } else protect_pose(*this,predicted,targets);
+    correct(*this,predicted,m,values,predict);
+    if(!protect_pose(*this,predicted,targets) && (m.shape>0 || !compose(*this,predicted,targets)))
+        throw std::runtime_error("SCP translation could not keep the graph controls inside the surface.");
     for(size_t k=0;k<predicted.size();++k) std::copy_n(predicted[k].data(),3,output+3*k);
 }
 }

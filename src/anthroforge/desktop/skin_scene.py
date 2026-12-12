@@ -7,19 +7,36 @@ from anthroforge.core.skin_sources import contributors
 GUIDES = {"scp_guide": ("show_scp_guide", "#79b6bf"), "envelope": ("show_vcp_guide", "#cbb8a5")}
 
 
+def shared_guide(session):
+    guide = session.document.guiding_surface
+    asset = guide.drawing.stage.asset
+    return bool(asset) and asset == guide.layers[-1].stage.asset
+
+
 def primary(session):
     mode = session.workspace.skin_display
-    if mode == "AUTO":
-        return "envelope" if session.document.skin.update_mode == "DRAFT" else "final"
-    return mode.lower()
+    if mode != "AUTO":
+        return mode.lower()
+    document = session.document
+    if document.skin.update_mode == "FINAL":
+        return "final"
+    if len(document.guiding_surface.layers) == 1 and not document.skin.final.asset:
+        return "none"
+    return "envelope"
 
 
 def visible(session, name):
-    if name in GUIDES:
-        choice = getattr(session.workspace, GUIDES[name][0])
-        if choice is not None:
-            return choice
-    return name == primary(session)
+    if name not in GUIDES:
+        return name == primary(session)
+    workspace = session.workspace
+    if shared_guide(session):
+        # The eye owns the shared mesh. Older workspaces may only specify the draft flag.
+        choice = workspace.show_scp_guide
+        if choice is None:
+            choice = workspace.show_vcp_guide
+        return primary(session) in GUIDES if choice is None else choice
+    choice = getattr(workspace, GUIDES[name][0])
+    return name == primary(session) if choice is None else choice
 
 
 def stages(session, show_drawing_guide=False):
@@ -30,12 +47,13 @@ def stages(session, show_drawing_guide=False):
     for name in candidates:
         if name == "none" or not (show_drawing_guide or visible(session, name)):
             continue
-        if name == "envelope" and not contributors(session.document):
-            continue
         stage = stage_for(session.document, name)
-        if stage.asset in session.assets and stage.asset not in seen:
-            seen.add(stage.asset)
-            yield name, stage
+        if stage.asset not in session.assets or stage.asset in seen:
+            continue
+        if name in GUIDES and not contributors(session.document):
+            continue
+        seen.add(stage.asset)
+        yield name, stage
 
 
 def stage_for(document, name):

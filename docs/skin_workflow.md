@@ -1,5 +1,12 @@
 # Author muscles on guide layers
 
+With **Follow Draft / Final mode**, a project with just layer 0 and no final
+skin opens on the skeleton. Click the eye in **Guide surface** or check
+**Show drawing layer** in the viewport to see the guide. Save the project
+to remember that choice in the workspace. When the drawing layer is also
+the outermost guide, the eye controls both views of that same surface.
+Drawing tools can temporarily show the guide without changing the saved choice.
+
 Open **Guiding Surface** and choose **Draw and snap on**. Layer 0 encloses the skeleton, including mirrored bones. Each muscle follows one support layer. All muscles on that layer contribute to the next guide. Each guide has its own status, accepted revision, overlap findings and rebuild control.
 
 A raised guide follows the exposed muscle with a minimum separation of 0.001% of the skeletal normalization length, capped at 0.1 mm. The separation can be larger where a triangle bridges a change in curvature or covers another muscle. Local smoothing and correction can move the guide as far as the tissue shape requires. Every accepted layer passes whole-mesh checks for tissue clearance, skeletal enclosure and intersections.

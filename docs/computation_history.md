@@ -4570,3 +4570,28 @@ co-moving planes, crossings, a second obstacle exposed by projection, unchanged
 targets on failure and native cancellation. An additional local stress check
 used 1,000 coincident triangles per side and triggered the memory guard on
 both backends before upload.
+
+### Guide visibility and attachment marker projection (2026-12-13)
+
+The viewport draws joint endpoints only for the selection. The old scene
+projection evaluated them for every bone, including after a guide toggle.
+Profiling a copy of the 2.64 GB BodyParts3D project found 238 joint frame
+requests and 174 cache misses during open. Marker projection took 41.9 s
+in that instrumented run. Increasing the cache would retain more decoded
+graph data and still pay for every bone on first open.
+
+[Selection projection](../src/anthroforge/desktop/scene_projection.py) now
+requests endpoints only for the selected bone with markers enabled. Camera
+and skin display settings are independent of cached anatomy rows. The
+[guide display](../src/anthroforge/desktop/skin_scene.py) resolves a shared
+draft and drawing mesh from the same workspace choice. Attachment math,
+worker scheduling, archive validation and saved geometry are unchanged.
+
+In single unprofiled Windows source runs with the installed 0.5.3 native
+libraries, opening through the desktop controller until jobs settled took
+43.46 s before and 6.07 s after. Show and hide commands including a UI tick
+took 33.95 and 34.49 s before, 0.065 and 0.025 s after. Separate GPU
+readbacks showed the unchanged draft in both old states and the skeleton,
+guide and skeleton in order after the fix. These are local timings excluding
+application startup and frame presentation. [Regression tests](../tests/test_guide_visibility.py)
+cover the workspace flags and marker scope.

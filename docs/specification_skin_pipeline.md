@@ -742,7 +742,10 @@ continue to apply. Undo cannot be undone by a late worker publication.
 
 AUTO display uses requested mode:
 
-- Draft mode prefers the accepted draft.
+- Draft mode prefers the accepted draft. With only the skeletal guide and
+  no final skin, the default view shows the skeleton alone. A saved guide
+  choice takes precedence. When the drawing layer and draft share a mesh,
+  the drawing layer eye controls that mesh.
 - Final mode prefers the usable accepted final.
 - During required Final-mode repair, the previous completed final stays visible.
 - When no requested result has ever completed, present readiness/progress honestly.

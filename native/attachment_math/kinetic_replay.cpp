@@ -17,16 +17,6 @@ Incidence::Incidence(const std::vector<Pair>& pairs, int guides) : offsets(guide
             if (pairs[i].id[k] < guides) corners[cursor[pairs[i].id[k]]++] = 4*i+k;
 }
 
-// A shared separating plane at both ends separates the entire linear interval.
-// Subdivide ambiguous intervals before rejecting a transition between accepted poses.
-bool certified(const Patch& p, int kind, int depth) {
-    if (clear(p,closest(p.start,kind),kind,true)) return true;
-    if (!depth) return false;
-    Patch left=p, right=p;
-    for (int i=0; i<4; ++i) left.end[i] = right.start[i] = 0.5*(p.start[i]+p.end[i]);
-    return certified(left,kind,depth-1) && certified(right,kind,depth-1);
-}
-
 struct Statistics {
     uint64_t peak_pairs = 0;
     uint64_t retries = 0;
@@ -36,7 +26,8 @@ void verify_step(Scene scene, const std::vector<Pair>& pairs) {
     for (size_t i=0; i<pairs.size(); ++i) {
         if ((i & 4095) == 0) scene.check();
         const auto& p = pairs[i];
-        if (!certified(patch(p,scene.start,scene.end),p.kind,20))
+        auto x = patch(p,scene.start,scene.end);
+        if (!swept_clear(x,closest(x.start,p.kind),p.kind,true))
             throw std::runtime_error("Kinetic Facade could not certify the guide transition");
     }
 }

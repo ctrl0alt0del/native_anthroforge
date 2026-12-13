@@ -3,9 +3,11 @@
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from anthroforge.application import guide_attachment_audit, guide_layers
 from tests.graph_fixtures import add_graph
+from tests.test_skin_automatic_pipeline import hold_draft
 from tests.test_skin_jobs import captured_draft, mock_builder
 
 
@@ -34,9 +36,13 @@ def stage(session):
     return session.document.guiding_surface.layers[0].stage
 
 
-def move(session, root, amount):
+def submit_move(session, root, amount):
     x, y, z = session.document.entity(root).matrix[3:12:4]
     session.command("scp.transform", entity=root, values=[x + amount, y, z, 0, 0, 0, 1, 1, 1])
+
+
+def move(session, root, amount):
+    submit_move(session, root, amount)
     session.wait()
 
 
@@ -83,3 +89,45 @@ def test_failed_transport_retains_accepted_stage_and_exposes_failure(session, mo
     assert not guide_layers.current(session.document, session.resources, "root")
     jobs = [j for j in session.scheduler.jobs if j.kind == "skin_scp_guide"]
     assert jobs[-1].state == "failed" and "Qualification audit" in jobs[-1].error
+
+
+def test_undo_failed_edit_retires_its_collision_status(session, monkeypatch):
+    root, _ = built(session, monkeypatch)
+    previous = stage(session)
+
+    def reject(request, shell):
+        raise ValueError("Bone overlap at rejected endpoint")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(guide_attachment_audit, "run", reject)
+        move(session, root, 0.2)
+    assert "Bone overlap" in session.skin_pipeline.reason
+    session.command("undo")
+    session.wait()
+    assert stage(session) == previous and not session.skin_pipeline.failed_stage
+    assert "Bone overlap" not in session.skin_pipeline.reason
+
+
+def wait_for_transport(session, ready):
+    for _ in range(100):
+        session.scheduler.tick()
+        if ready.wait(0.05):
+            return session.skin_pipeline.active()[0]
+    pytest.fail("The first guide transport never reached publication")
+
+
+@pytest.mark.parametrize("reject", [True, False])
+def test_superseded_transport_cannot_publish_contacts_or_failure(session, monkeypatch, reject):
+    root, _ = built(session, monkeypatch)
+    original = session.assets[stage(session).asset].mesh.array(0).copy()
+    ready, release = hold_draft(monkeypatch, reject)
+    submit_move(session, root, 0.2)
+    try:
+        first = wait_for_transport(session, ready)
+        submit_move(session, root, 0.2)
+    finally:
+        release.set()
+    session.wait()
+    assert first.state == "obsolete" and not session.skin_pipeline.failed_stage
+    assert "Superseded" not in session.skin_pipeline.reason
+    assert_coordinates(session, original + [0.4, 0, 0])

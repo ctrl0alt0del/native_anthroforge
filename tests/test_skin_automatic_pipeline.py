@@ -6,7 +6,7 @@ from threading import Event
 import numpy as np
 import pytest
 
-from anthroforge.application import skin_assets, skin_stages, storage
+from anthroforge.application import guide_attachment_transport, skin_assets, skin_stages, storage
 from anthroforge.application import skin_builder_configuration as builders
 from anthroforge.application.skin_results import ComputedStage
 from anthroforge.core.skin_sources import contributors
@@ -50,16 +50,20 @@ def test_draft_waits_for_commit_and_uses_applied_parameters(session, monkeypatch
     assert builders.decode(session.document.guiding_surface).root_vertices == 802
 
 
-def hold_draft(monkeypatch):
+def hold_draft(monkeypatch, reject=False):
     entered, release = Event(), Event()
-    original = skin_stages.POLICIES["scp_guide"]
+    evaluate = guide_attachment_transport.evaluate
 
     def compute(*arguments):
-        entered.set()
-        assert release.wait(10)
-        return original.compute(*arguments)
+        result = evaluate(*arguments)
+        if not entered.is_set():
+            entered.set()
+            assert release.wait(10)
+            if reject:
+                raise ValueError("Superseded bone overlap")
+        return result
 
-    monkeypatch.setitem(skin_stages.POLICIES, "scp_guide", replace(original, compute=compute))
+    monkeypatch.setattr(guide_attachment_transport, "evaluate", compute)
     return entered, release
 
 

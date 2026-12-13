@@ -15,6 +15,14 @@ The agreed Fiber contract uses every vertex of its accepted geodesic path. A Fib
 
 An older guide definition upgrades at its last accepted guide and source pose on its first successful transport. Its saved per-face contributor masks supply the candidates. Legacy definitions missing the source snapshot or contributor masks use the regular construction path. A changed indexed attachment domain requires recapture or rebuild.
 
+## Contact freshness
+
+The immutable capture supplies the starting surfaces. Every evaluation samples both raw and minimum-thickness geometry from the requested SCPs, including unbound mirror instances. Equal raw and physical surfaces share a contact query only when they coincide at both ends. A solver owns the triangles and the edges derived from them for one topology. The accepted snapshot stores the latest surfaces, their frame and the thickness used together. During legacy upgrade the saved thickness applies to the starting pose when available.
+
+Projection checks the current trial after every correction. If one fixed plane cannot separate an entire step, the solver tests the changing face normal or edge perpendicular throughout the motion, then subdivides uncertain intervals. A failed proof leaves the pair in contact response. A correction can also bring a previously stationary or distant pair into range. The broad phase runs again after a corrected pass before any guide is accepted.
+
+Failed skeletal guide diagnostics belong to the accepted baseline and the input revisions of the rejected edit. Changing those inputs or restoring different history retires that diagnostic. An obsolete worker cannot publish contacts or replace the current failure. Job history remains available.
+
 ## Evidence and limits
 
 The 58-SCP reference guide contains 12,199 vertices. Closest-contributor propagation alone crossed five and nine sternum faces for +1% and +10% local X scale. Both toe edits passed. Adding the five-step facade cleared the four endpoints and all replay intervals in the reference study. This evidence covers two bones, their affected instances and two scale magnitudes. Main's earlier multi-frame capture used 14,824 frame pairs. The measured +10% sternum result required larger contact corrections with single-frame capture, while fewer final edge lengths differed by over 10% from the captured guide.

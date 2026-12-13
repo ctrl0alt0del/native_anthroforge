@@ -60,20 +60,35 @@ class Pipeline:
         self.handoff = False
         self.dirty = True
         self.pending_config: Any = None
-        self.retry_config: Any = None
-        self.repair = self.failed_stage = ""
+        self.clear_failure()
+        self.repair = ""
         self.attempted_repairs: set[str] = set()
         self.repair_key: Any = None
         self.last_key = anatomy_key(session.document)
         self.before = session.document
         self.previous_jobs: set[str] = set()
-        self.reason = ""
         self.observed_inputs = skin_state_inputs.key(session.document)
+
+    def clear_failure(self) -> None:
+        self.reason = self.failed_stage = ""
+        self.retry_config: Any = None
+        self.failed_inputs: Any = None
+
+    def guide_inputs(self, document: Any) -> Any:
+        target = builders.projected(document, self.retry_config)
+        stage = target.guiding_surface.layers[0].stage
+        reads = revisions(target, skin_stages.policy("scp_guide").inputs(target))
+        return stage.data, stage.attachment, reads
+
+    def refresh_failure(self) -> None:
+        if self.failed_stage == "scp_guide" and self.failed_inputs != self.guide_inputs(self.session.document):
+            self.clear_failure()
 
     def changed(self) -> None:
         current = skin_state_inputs.key(self.session.document)
         self.dirty |= current != self.observed_inputs
         self.observed_inputs = current
+        self.refresh_failure()
 
     def begin(self) -> None:
         self.before = self.session.document
@@ -223,7 +238,7 @@ class Pipeline:
             self.failed(job, intent)
         elif state == "succeeded":
             self.pending_config = None
-            self.failed_stage, self.retry_config = "", None
+            self.clear_failure()
             self.desired = intent.automatic or job.key == "skin-scp_guide" or job.key.startswith("skin-layer_")
             if self.session.document.skin.update_mode == "DRAFT" or job.kind not in ("skin_scp_guide", "skin_envelope"):
                 self.transition = False
@@ -237,6 +252,9 @@ class Pipeline:
         self.desired = previous != anatomy_key(self.session.document)
         self.transition = False
         self.reason = job.error or "Skin operation cancelled."
+        if self.failed_stage == "scp_guide":
+            self.failed_inputs = self.guide_inputs(job.snapshot or self.session.document)
+            self.refresh_failure()
 
     def explicit(self, stage: str) -> None:
         self.invalidate()
@@ -289,6 +307,7 @@ class Pipeline:
 
     def restored(self) -> None:
         self.invalidate()
+        self.refresh_failure()
         self.handoff = False
         self.pending_config, self.repair = None, ""
         self.last_key = anatomy_key(self.session.document)

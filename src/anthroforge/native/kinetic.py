@@ -60,18 +60,22 @@ class Facade:
             raise ValueError("Invalid Kinetic Facade mesh dimensions.")
         if not len(faces) or faces.min() < 0 or faces.max() >= count:
             raise ValueError("Invalid Kinetic Facade triangle index.")
-        self.faces = np.ascontiguousarray(faces, np.int32)
+        self.faces = np.array(faces, dtype=np.int32, order="C", copy=True)
         self.edges = unique_edges(self.faces, count)
+        self.faces.flags.writeable = self.edges.flags.writeable = False
         self.guides, self.count, self.cancel = guides, count, cancel
         self.stats = StepStats()
         self.apply = kernel(os.environ.get("ANTHROFORGE_ATTACHMENT_BACKEND", "cuda"))
 
-    def step(self, before: Any, after: Any, verify: bool = False) -> None:
+    def _prepare(self, before: Any, after: Any) -> None:
         self.stats = StepStats()
         if self.cancel.is_set():
             raise ValueError("Guide contact replay cancelled.")
         for points in (before, after):
             validate_positions(points, self.count)
+
+    def step(self, before: Any, after: Any, verify: bool = False) -> None:
+        self._prepare(before, after)
         if np.array_equal(before, after):
             return
         self._solve(before, after, verify)
@@ -89,6 +93,7 @@ class Facade:
             raise ValueError(error.decode())
 
     def replay(self, start: Any, target: Any) -> Any:
+        self._prepare(start, target)
         same_bones = np.array_equal(start[self.guides:], target[self.guides:])
         epsilon = 32 * np.finfo(float).eps * max(1.0, np.max(np.abs(start)))
         if same_bones and np.max(np.abs(start[:self.guides] - target[:self.guides])) <= epsilon:

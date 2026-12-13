@@ -155,7 +155,7 @@ def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
     metadata = json.loads(previous.metadata) | skin_evaluation.metadata(request.capture)
     metadata.update(
         guide_frame=skin_evaluation.root_frame(request.document), attachment_audit=audit,
-        contact_frame=facade.frame.tolist(),
+        contact_frame=facade.frame.tolist(), scp_minimum_thickness=request.minimum_thickness,
     )
     # Older readers pair this collider snapshot with the accepted guide and contact_frame.
     arrays["contact_latest"] = facade.current

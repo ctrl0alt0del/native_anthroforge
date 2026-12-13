@@ -1,5 +1,6 @@
 """Durable guide definitions, retained indexing, real audit and reversible transport."""
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -143,6 +144,39 @@ def test_domain_change_rejects_without_touching_accepted_guide(session, retained
             session.engine, doc, session.resources, NativeCancellation(session.engine), 0.01
         )
     assert session.assets[session.document.guiding_surface.layers[0].stage.asset].mesh is shell
+
+
+def updated_source(session, document, minimum):
+    outputs = guide_attachment_transport.evaluate(
+        session.engine, document, session.resources, NativeCancellation(session.engine), minimum
+    )
+    stages = skin_jobs.accepted_stages(document, outputs, ())
+    skin_jobs.retain_resources(session, outputs, stages)
+    session.document = skin_jobs.merge(document, stages)
+    return outputs["scp_guide"].data
+
+
+def check_contact_snapshot(data, minimum):
+    raw, physical = np.split(data.arrays["contact_latest"], 2)
+    np.testing.assert_allclose(np.ptp(raw, axis=0), [1, 1, 0.5])
+    np.testing.assert_allclose(np.ptp(physical, axis=0), [1, 1, max(minimum, 0.5)])
+    assert json.loads(data.metadata)["scp_minimum_thickness"] == minimum
+
+
+def test_replacement_and_thickness_refresh_both_contact_surfaces_after_reload(session, retained, tmp_path):
+    _, definition = retained
+    asset = session.assets["bone"]
+    mesh = asset.mesh
+    points = mesh.array(0) * [1, 1, 0.5]
+    changed = session.engine.create_mesh(points, mesh.array(1), mesh.array(2))
+    doc = replaced_source(session, replace(asset, mesh=changed))
+    check_contact_snapshot(updated_source(session, doc, 0.75), 0.75)
+    path = tmp_path / "contacts.anthroforge"
+    storage.atomic_save(path, session.document, session.resources)
+    session.document, session.resources = storage.read_package(path, session.engine)
+    check_contact_snapshot(updated_source(session, session.document, 0.01), 0.01)
+    assert session.document.guiding_surface.layers[0].stage.attachment == definition.digest
+    np.testing.assert_allclose(np.ptp(definition.arrays["contact_points"], axis=0), 1)
 
 
 def test_skeletal_audit_rejects_intersection_and_keeps_accepted_asset(session, retained):

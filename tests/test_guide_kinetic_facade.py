@@ -107,6 +107,20 @@ def test_correction_can_expose_a_previously_separated_obstacle(monkeypatch, back
 
 
 @pytest.mark.parametrize("backend", ["cpu", "cuda"])
+def test_new_contact_with_stationary_pair_inside_first_allowance(monkeypatch, backend):
+    monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", backend)
+    solver = Facade(3, np.arange(9).reshape(3, 3), 9, Event())
+    start = planes([0, -0.0001, 0.0001])
+    target = planes([0, 0.0002, 0.0001])
+    with pytest.raises(ContactRejection, match="did not converge"):
+        solver.step(start, target)
+    assert solver.stats.retries == 0
+    np.testing.assert_array_equal(target, planes([0, 0.0002, 0.0001]))
+    released = planes([0, -0.0002, 0.0001])
+    np.testing.assert_array_equal(solver.replay(start, released), released)
+
+
+@pytest.mark.parametrize("backend", ["cpu", "cuda"])
 def test_cancel_during_native_search_leaves_trial_unchanged(monkeypatch, backend):
     monkeypatch.setenv("ANTHROFORGE_ATTACHMENT_BACKEND", backend)
     cancel = Mock()

@@ -4595,3 +4595,40 @@ readbacks showed the unchanged draft in both old states and the skeleton,
 guide and skeleton in order after the fix. These are local timings excluding
 application startup and frame presentation. [Regression tests](../tests/test_guide_visibility.py)
 cover the workspace flags and marker scope.
+
+### Refresh Kinetic contacts during SCP transport (2026-12-13)
+
+A guide triangle and its finger bone can rotate together without crossing.
+The former projection required one fixed separating direction to cover the
+step. When that test failed, the starting plane could push a safely rotating
+guide away from its bone. Smaller steps still failed on the captured finger.
+Checking just the final side would miss a crossing followed by a return.
+
+The shared [sweep test](../native/attachment_math/kinetic_sweep.hpp) keeps
+the fixed-axis fast path. For linear trajectories the face normal or edge
+cross product is quadratic. Dotting it with the relative displacement gives
+a cubic signed volume. Following the approach of [Tang et al.](https://doi.org/10.1145/2661229.2661237),
+same-sign Bernstein coefficients bound this volume throughout the interval.
+We also require a gap scaled by an upper bound on normal length and a floating
+point margin. This is an FP64 filter. Ambiguous intervals split to depth 10
+in projection and 20 in rounding verification, retaining the initial clearance
+floor. Unresolved motion still receives the original contact response or
+fails verification. CPU and CUDA share the predicate, with no per-pair
+history to invalidate. The memory budget, five milestones, bone trajectory,
+guide-only corrections and final audit remain unchanged.
+
+[Lifecycle checks](../tests/test_guide_attachment_lifecycle.py) cover undo,
+superseded work and late failures. Accepted contact metadata records the
+current thickness, which controls reuse on translation. A legacy capture
+uses the previous thickness if recorded. A solver copies its triangle
+indices before deriving edges. [Motion tests](../tests/test_kinetic_contact_refresh.py)
+cover rotating pairs, guide self-contact, deformation, double crossings,
+clearance and repeated edits.
+
+On a detached BodyParts3D finger sample both backends rejected 1/320 and
+1/5 of the edit on the previous 0.5.3 build. Both now leave the targets
+unchanged. In a CUDA replay the full T-pose passed the first three steps
+and failed at step four near the overlapping humerus and scapula. A separate
+diagnostic with both arms shifted outward by 5 mm finished all five steps,
+but the worst guide edge stretched 71.5 times. No shoulder adjustment or
+shape acceptance change is part of this fix.

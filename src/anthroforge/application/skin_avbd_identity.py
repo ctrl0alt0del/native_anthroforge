@@ -89,9 +89,10 @@ def enclosure_prefixes(recipe, meshes, current):
     for node in GuideBuildTree.read(recipe).nodes:
         rows = [recipe["bones"][i] for i in node.slots]
         data = [(r, meshes[r["mesh_index"]]) for r in rows]
-        partitions = [p.slots for p in node.patches]
-        policy = (node.key, partitions, node.allow_alias)
-        current = digest((current, completed[node.required], policy, data))
+        partitions = [(p.slots, p.group) for p in node.patches]
+        policy = (node.key, partitions, node.allow_alias, node.batch)
+        required = [completed[k] for k in (node.required, *node.dependencies)]
+        current = digest((current, required, policy, data))
         completed[node.key] = current
         prefixes.append(current)
     return prefixes
@@ -99,5 +100,7 @@ def enclosure_prefixes(recipe, meshes, current):
 
 def initial_identity(folder: Path, runtime_id: str, recipe: Any) -> str:
     frame = (folder / "frame.bin").read_bytes().hex()
-    return digest((runtime_id, frame, recipe.get("root_vertices", 402), recipe.get("bending_multiplier", 1.0),
+    nodes = recipe.get("operations", [])
+    root = None if nodes and nodes[0].get("batch") else recipe.get("root_vertices", 402)
+    return digest((runtime_id, frame, root, recipe.get("bending_multiplier", 1.0),
                    recipe.get("stop_motion", 0.01), recipe.get("remesh_quality_passes", 3)))

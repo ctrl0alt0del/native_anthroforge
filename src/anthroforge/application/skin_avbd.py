@@ -96,6 +96,10 @@ def describe_failure(document, folder, error):
     if not failed.is_file():
         return error
     key = json.loads(failed.read_text())
+    from .skin_builder_configuration import decode
+    for batch in decode(document.guiding_surface, "AVBD").batches:
+        if key == "batch/" + batch.id:
+            return ValueError(f"{batch.label}: {error}")
     for item in document.guiding_surface.combined_passes:
         if key == "pass/" + item.id:
             members = ", ".join(document.entity(k).name for k in item.member_ids)
@@ -135,7 +139,7 @@ def stage_records(output: Path, phase: str, rows: Any) -> list[dict[str, Any]]:
     return [
         dict(entity=row["entity"], frames=row["frames"], source=step["source"],
              route=row.get("route", step.get("route")),
-             **{key: row[key] for key in ("execution", "reason") if key in row})
+             **{key: row[key] for key in ("execution", "reason", "densities", "hulls", "seconds", "cache", "transfer_p95_mm") if key in row})
         for step, row in zip(recipe[phase], rows, strict=True)
     ]
 

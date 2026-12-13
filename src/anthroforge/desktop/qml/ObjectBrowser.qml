@@ -52,6 +52,7 @@ ColumnLayout {
         if (!row.id) return
         actions.item = row
         actions.passes = row.role === "owner" && !row.readonly ? App.skinPanel.passOptions(row.id) : ({choices:[]})
+        actions.batch = row.role === "owner" && !row.readonly ? App.skinPanel.batchOptions(row.id) : ({})
         actions.popup(anchor, 0, anchor.height)
     }
     function changeFlag(field, key) {
@@ -108,9 +109,23 @@ ColumnLayout {
         Label { anchors.centerIn: parent; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; visible: !hierarchy.count; text: search.text ? "No matching objects" : "No objects in this stage"; color: Theme.muted }
     }
     CombinedPassDialog { id: choosePass }
+    GuideBatchDialog { id: chooseBatch }
     UiMenu {
         id: actions; property var item: ({})
         property var passes: ({choices:[]})
+        UiMenuItem {
+            objectName: "removeFromGuideBatch"; visible: !!actions.batch.current
+            text: actions.batch.unit ? "Release pass from batch…" : "Remove from batch…"
+            enabled: !App.runtime.state.waiting
+            onTriggered: chooseBatch.choose(actions.item.id, "WHOLE")
+        }
+        property var batch: ({})
+        UiMenuItem {
+            objectName: "addToGuideBatch"; visible: !!actions.batch.expected
+            text: actions.batch.current ? "Move to batch…" : "Add to batch…"
+            enabled: !App.runtime.state.waiting
+            onTriggered: chooseBatch.choose(actions.item.id)
+        }
         readonly property var assigned: passes.choices.find(p => p.id === passes.current)
         UiMenuItem {
             objectName: "addToCombinedPass"

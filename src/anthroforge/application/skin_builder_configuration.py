@@ -69,6 +69,8 @@ def automatic(skin: GuidingSurface) -> BuilderConfiguration:
 def projected(document: Any, config: BuilderConfiguration) -> Any:
     settings = document.guiding_surface.draft_settings.updated(config)
     guide = replace(document.guiding_surface, draft_settings=replace(settings, backend=config.builder))
+    if guide.prior_passes is not None and config != document.guiding_surface.draft_settings.configuration():
+        guide = replace(guide, combined_passes=guide.prior_passes, prior_passes=None)
     return document if guide == document.guiding_surface else replace(document, guiding_surface=guide)
 
 

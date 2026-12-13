@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from anthroforge.application import skin_avbd_capture, skin_codec, skin_contributor_queries
+from anthroforge.application import skin_avbd_capture, skin_contributor_queries
 from anthroforge.application import skin_avbd_identity as identity
 from anthroforge.application import skin_builder_configuration as builders
 from anthroforge.core.skin import SkinContributor
@@ -56,7 +56,7 @@ def test_pending_root_count_capture_uses_applied_configuration(session):
 
 
 def captured_count(document):
-    return skin_avbd_capture.recipe_settings(SimpleNamespace(document=document))["root_vertices"]
+    return skin_avbd_capture.recipe_settings(SimpleNamespace(document=document, contact_cache_slots=0))["root_vertices"]
 
 
 def test_quad_budgets_do_not_change_draft_configuration_or_root_count(session):

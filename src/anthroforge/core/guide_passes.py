@@ -46,20 +46,28 @@ def validate(entities, passes):
 
 
 def reconcile(guide, entities):
-    if not guide.combined_passes:
-        return guide
+    from .guide_batch_copy import prune
+
     parents = {e.id: e.parent for e in entities}
-    kept = tuple(
+    pending = retained(guide.combined_passes, parents)
+    prior = None if guide.prior_passes is None else retained(guide.prior_passes, parents)
+    selected = replace(guide, combined_passes=pending, prior_passes=prior)
+    return prune(selected, parents.keys())
+
+
+def retained(passes, parents):
+    return tuple(
         replace(p, member_ids=tuple(k for k in p.member_ids if parents.get(k) == p.parent_id))
-        for p in guide.combined_passes if p.parent_id in parents
+        for p in passes if p.parent_id in parents
     )
-    return replace(guide, combined_passes=kept)
 
 
-def signature(guide):
+def signature(guide, applied=False):
+    prior = getattr(guide, "prior_passes", None)
+    passes = prior if applied and prior is not None else guide.combined_passes
     return tuple(sorted(
         (p.id, p.parent_id, tuple(sorted(p.member_ids)))
-        for p in guide.combined_passes if p.member_ids
+        for p in passes if p.member_ids
     ))
 
 

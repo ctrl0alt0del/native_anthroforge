@@ -11,7 +11,7 @@ from anthroforge.core.skin_checkpoints import Checkpoint, matching
 from . import skin_avbd_identity as identity
 from . import skin_checkpoint_assets as assets
 
-VERSION = 8
+VERSION = 9
 
 
 def prepare(folder: Path, request: Any, root: Path) -> tuple[Any, ...]:

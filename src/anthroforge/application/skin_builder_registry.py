@@ -23,7 +23,7 @@ AVBD_SETTINGS = BuilderSettingsPolicy(
 )
 BUILDERS = {
     "AVBD": DraftBuilder(
-        7,
+        8,
         skin_avbd.build,
         AVBD_SETTINGS,
         avbd.inputs,

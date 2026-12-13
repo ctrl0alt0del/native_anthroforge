@@ -69,9 +69,11 @@ def stage():
 
 def runtime_input():
     installed = os.environ.get("AF_PORTABLE_INSTALLED_AVBD")
-    if installed:
-        return Path(installed)
-    return stage_avbd(Path(mkdtemp(prefix="avbd-", dir=STAGE.parent)) / "runtime")
+    bundle = Path(installed) if installed else stage_avbd(Path(mkdtemp(prefix="avbd-", dir=STAGE.parent)) / "runtime")
+    source = ROOT / "src/anthroforge/avbd_runtime/batch_enclosure.py"
+    if source.is_file() and json.loads((bundle / "manifest.json").read_bytes()).get("guide_runtime") != 1:
+        raise ValueError("Use AF_AVBD_BUNDLE built by tools/guide_runtime.py for Batched Follow Geometry.")
+    return bundle
 
 
 def stage_sources():

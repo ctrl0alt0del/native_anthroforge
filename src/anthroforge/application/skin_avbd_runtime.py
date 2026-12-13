@@ -12,6 +12,8 @@ def installed() -> tuple[Path, Path]:
     if "__compiled__" in globals() or (PACKAGE / "build.json").is_file():
         return bundled(PACKAGE / "avbd")
     root = Path(os.environ.get("ANTHROFORGE_AVBD_RUNTIME", PACKAGE.parents[2])).resolve()
+    if (root / "manifest.json").is_file():
+        return bundled(root)
     python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not python.is_file() or not (root / WORKER).is_file():
         raise ValueError(

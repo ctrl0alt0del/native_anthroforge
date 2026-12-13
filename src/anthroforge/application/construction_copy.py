@@ -86,7 +86,21 @@ def copy_passes(guide, mapping):
     from anthroforge.core.guide_passes import remap
 
     added = remap(guide.combined_passes, mapping, lambda _: str(uuid4()))
-    return replace(guide, combined_passes=(*guide.combined_passes, *added))
+    guide = replace(guide, combined_passes=(*guide.combined_passes, *added))
+    return copy_batches(guide, mapping)
+
+
+def copy_batches(guide, mapping):
+    from anthroforge.core import guide_batch_copy as copies
+    from . import guide_batch_operations as operations
+
+    config = operations.config(guide)
+    incoming = copies.incoming(config, mapping, only_batched=True)
+    if not incoming:
+        return guide
+    batches = copies.merged(config, config, mapping)
+    selected = replace(config, batches=batches, contributors=config.contributors + incoming)
+    return operations.edit(guide, selected, guide.combined_passes)
 
 
 def copied_curves(session: "Session", mapping: dict[str, str]) -> tuple[Curve, ...]:

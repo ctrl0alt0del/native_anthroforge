@@ -11,7 +11,7 @@ from anthroforge.core.skin_source_policy import profile
 from tests.graph_fixtures import add_graph
 from tests.test_scp_skin_policy import capture_recipe, change
 from tests.test_tissue_routing import radial
-from tests.test_tissue_workflow import assembly as surface_assembly
+from tests.test_tissue_workflow import assembly as surface_assembly, bounded_enclosure as bounded_enclosure
 
 
 def test_point_source_displaces_the_outer_guide_without_entering_skeletal_capture(session, tmp_path):
@@ -29,7 +29,7 @@ def test_point_default_does_not_inherit_anchor_bone_settings(session):
     change(session, bone, build_mode="FILL")
     report = session.command("skin.contributor.inspect", owner=tissue)
     assert report["draft"]["mode"] == "FOLLOW"
-    assert report["draft"]["mode_source"] == report["draft"]["limb_source"] == ""
+    assert report["draft"]["mode_source"] == ""
     assert not report["draft"]["choices"] and not report["draft"]["configurable"]
     assert report["draft"]["phase"] == "DISPLACEMENT"
 
@@ -108,10 +108,10 @@ def test_point_displacement_preserves_skeletal_attachment_order(session, tmp_pat
     child = add_graph(session, "small_box", parent=bone)
     session.command("scp.transform", entity=child, values=[1, 0, 0, 0, 0, 0, 1, 1, 1])
     session.wait()
-    change(session, child, limb={})
+    change(session, child, build_mode="FOLLOW")
     rows = capture_recipe(session, tmp_path)["bones"]
     assert [r["id"] for r in rows] == [bone, child]
-    assert [r["route"] for r in rows] == ["follow", "limb"]
+    assert [r["route"] for r in rows] == ["follow", "follow"]
 
 
 def test_developer_plan_cannot_use_a_point_tissue_as_root(session, tmp_path):

@@ -285,7 +285,8 @@ def merge(
     skin = merge_stages(document.skin, stages, error)
     guide = skin_checkpoint_assets.retained(guide, checkpoints)
     if applied is not None:
-        guide = replace(guide, applied_draft=applied, migration_draft=None)
+        prior = None if applied.configuration == guide.draft_settings.configuration() else guide.prior_passes
+        guide = replace(guide, applied_draft=applied, migration_draft=None, prior_passes=prior)
     if final is not None and final.reference is not None:
         skin = completed_reference(skin, final, stages)
     return replace(document, skin=retain_pending_configuration(skin, guide), guiding_surface=guide)

@@ -3,7 +3,7 @@
 from dataclasses import asdict, replace
 from typing import Any
 
-from anthroforge.core import skin_avbd_settings
+from anthroforge.core import skin_avbd_settings, guide_batch_copy
 from anthroforge.core.skin_draft import configuration
 
 from . import assembly_guide_plan
@@ -21,7 +21,7 @@ def prepare(preparation: Any) -> Any:
     source = preparation.source.document.guiding_surface.draft_settings.configuration("AVBD")
     copied = skin_avbd_settings.decode(source)
     pending = merged(target.draft_settings.configuration("AVBD"), copied, preparation, strategy)
-    applied = merged(automatic(target), copied, preparation, strategy)
+    applied = merged(automatic(target), copied, preparation, strategy, pending=False)
     return target.draft_settings.updated(pending), applied, imported_passes(preparation)
 
 
@@ -37,6 +37,11 @@ def imported_passes(preparation):
 
 
 def omissions(preparation):
+    record = preparation.source.document.guiding_surface.draft_settings.configuration("AVBD")
+    batches = skin_avbd_settings.decode(record).batches
+    for batch in guide_batch_copy.incomplete(batches, preparation.ids):
+        message = f"Skipped incomplete batch {batch.label}. Copied members use Follow Geometry."
+        yield dict(reference=batch.id, message=message, blocking=False)
     for item in preparation.source.document.guiding_surface.combined_passes:
         keys = {item.parent_id, *item.member_ids}
         if keys.intersection(preparation.ids) and keys.difference(preparation.ids):
@@ -44,13 +49,14 @@ def omissions(preparation):
             yield dict(reference=item.id, message=message, blocking=False)
 
 
-def merged(record: Any, source: Any, preparation: Any, strategy: str) -> Any:
+def merged(record: Any, source: Any, preparation: Any, strategy: str, pending=True) -> Any:
     ids = preparation.ids
     existing = skin_avbd_settings.decode(record)
-    incoming = [replace(row, owner=ids[row.owner]) for row in source.contributors if row.owner in ids]
+    incoming = guide_batch_copy.incoming(source, ids)
+    batches = guide_batch_copy.merged(existing, source, ids) if pending else existing.batches
     globals_ = source if strategy == "apply_source" else existing
     plan = assembly_guide_plan.combined(preparation, existing, source, strategy)
-    edited = replace(globals_, plan=plan, contributors=(*existing.contributors, *incoming))
+    edited = replace(globals_, plan=plan, batches=batches, contributors=(*existing.contributors, *incoming))
     return configuration("AVBD", asdict(edited))
 
 

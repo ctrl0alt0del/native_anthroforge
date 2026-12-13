@@ -22,7 +22,11 @@ def structure(document: Any) -> list[Any]:
     tree = [[e.id, e.parent] for e in document.entities]
     instances = sorted(identity(row) for row in skeletal_sources(document))
     from anthroforge.core import guide_passes
-    passes = guide_passes.signature(document.guiding_surface)
+    from anthroforge.core import skin_avbd_settings
+    guide = document.guiding_surface
+    passes = guide_passes.signature(guide)
+    config = skin_avbd_settings.decode(guide.draft_settings.configuration("AVBD"))
+    passes += tuple((b.id, b.members, b.passes, b.groups) for b in config.batches if b.members)
     return [tree, instances, repr(passes)] if passes else [tree, instances]
 
 

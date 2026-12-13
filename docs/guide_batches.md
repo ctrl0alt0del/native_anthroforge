@@ -1,0 +1,71 @@
+# Batched Follow Geometry
+
+Use batches to build a skeletal guide in fewer AVBD solves. A batch can include
+the root, several branches or just a few SCPs. It does not change the anatomy
+tree. Ordinary **Follow Geometry**, standalone sibling passes and **Fill Region**
+remain available. Fill Region still requires compartment inputs.
+
+## Create and apply a batch
+
+1. Open an SCP's tree menu and choose **Add to batch…**, or select **Batched
+   Follow Geometry** in its contributor settings. Choose a batch or give a new
+   one a name. Cancel leaves the old assignment intact.
+2. Open **Guide settings → Batches**. Check the selected batch, SCP and hull
+   counts. Start with General, Hands or Feet. Edit values directly if needed.
+3. Open **Members & passes** to combine hulls or isolate remeshing. Open
+   **Smoothing** to adjust the field or mesh smoothing.
+4. Choose **Rebuild** on layer 0. Until then, compatible motion uses the
+   applied guide. A rejected build keeps the last accepted guide. A successful
+   rebuild can change connectivity and require binding repair.
+
+A batch includes each chosen owner and its generated mirrors. New children stay
+outside the batch until explicitly added. They can inherit ordinary Follow
+Geometry. The build follows the current tree. A batch that depends on one of
+its own external descendants creates a cycle. Move the intervening SCP into the
+batch or split the batch to restore a valid order.
+
+## Pick the unit of work
+
+| Control | Effect |
+| --- | --- |
+| Combined Qhull pass | One convex hull for the selected inputs. Within a batch, members can have different parents. Standalone passes still require siblings. |
+| Split by mirror rule | One hull for the originals and one per rule. Every member must have matching rules. Shared mode permits different rule sets. |
+| Remesh separately | Choose a whole hull and a named group. A separate mirror hull can have its own assignment. Automatic is the remaining set. |
+| Batch | One solve and checkpoint for all its additions, including every disconnected contour. |
+
+Each connected component within a remeshing group is processed independently.
+The patches must join into one valid cumulative guide. They can overlap during
+the final union. Separate processing cannot guarantee an open gap.
+
+Moving a member moves its whole combined pass and starts its remeshing at
+Automatic. Dissolving a pass preserves member remeshing assignments. Choosing
+another processing mode removes just that member. Releasing a pass or deleting
+a batch restores compatible standalone passes and dissolves incompatible ones.
+Copying or importing an incomplete group leaves its copied members on Follow
+Geometry. The original group is preserved.
+
+## Surface settings
+
+| Preset | Voxel pitch | Contour level | Intermediate vertices/cm² | Target edge |
+| --- | ---: | ---: | ---: | ---: |
+| General | 3.00 mm | 0.12 | 4.20 | 5.90 mm |
+| Hands | 1.60 mm | 0.13 | 7.50 | 4.60 mm |
+| Feet | 2.10 mm | 0.09 | 7.50 | 4.60 mm |
+
+Reset restores the selected preset, including Gaussian standard deviation
+0.9 cells, radius factor 2.3, 10 mesh iterations and relaxation 0.18.
+The project controls remesh quality passes (1–3). The highest effective
+density multiplier D on a contour multiplies its requested vertex count and
+divides its target edge by √D. For example, Hands at 4× requests 30 vertices/cm²
+and a 2.30 mm edge. Pitch and level stay unchanged. A batched root participates
+in this rule. Initial root vertices applies to an ordinary root.
+
+Intermediate batches use the motion threshold. Only a batch ending skeletal
+construction runs 18 fixed frames. A failed contour or intersection check names
+the batch. Inspect its membership, passes, pose and surface settings before
+retrying. The [computation record](computation_history.md)
+describes the measured cases and limits.
+
+Projects with batch data require 0.5.4. Ordinary empty Limb fields remain
+readable. Remove any active legacy Limb declarations in 0.5.3 before opening
+those projects in 0.5.4.

@@ -89,8 +89,8 @@ def enclosure_rows(document: Any, bones: Any, plan: Stage) -> list[Stage]:
         key = row["id"]
         policy = policies[key]
         if len(row) == 1:
-            result.append(dict(id=key, mode=policy.mode, mode_owner=policy.mode_owner, limb_owner=policy.limb_owner))
-        elif policy.mode_owner or policy.limb_owner:
+            result.append(dict(id=key, mode=policy.mode, mode_owner=policy.mode_owner))
+        elif policy.mode_owner:
             raise ValueError(f"Developer plan conflicts with authored skin construction settings for {key}.")
         else:
             result.append(row)
@@ -168,20 +168,38 @@ def selected_plan(request):
 def stage(folder: Path, request: DraftRequest) -> None:
     from .skeletal_volumes import source_volume
     config, plan = selected_plan(request)
-    table = {k: source_volume(request, v) for k, v in indexed_surfaces(request.capture).items()}
+    raw = indexed_surfaces(request.capture)
+    table = {k: source_volume(request, v) for k, v in raw.items()}
     bones, tissues = stage_lists(request.document, table, plan)
     bones = skin_stage_policy.compile_steps(request, bones, table)
-    write_frame(folder, table[bones[0]["id"]][1], plan.get("normalization"))
-    rows = enclosure_steps(bones, table, config)
-    steps, tree = guide_build_plan.compile_plan(request.document, rows, plan)
+    steps, tree = compiled_inputs(request, bones, table, config, plan)
+    write_frame(folder, table[steps[0]["id"]][1], plan.get("normalization"))
+    if any(n["batch"] for n in tree["operations"]):
+        write_raw(folder, raw, steps)
     write_meshes(folder / "bones.bin", [table[row["id"]][1:] for row in steps])
     muscles = [write_tissue(folder, table, row, i, request) for i, row in enumerate(tissues)]
     recipe = recipe_settings(request) | tree | dict(bones=steps, muscles=muscles)
     (folder / "recipe.json").write_text(json.dumps(recipe, allow_nan=False), encoding="utf-8")
 
 
+def compiled_inputs(request, bones, table, config, plan):
+    rows = enclosure_steps(bones, table, config)
+    return guide_build_plan.compile_plan(request.document, rows, plan, config.batches)
+
+
+def write_raw(folder, raw, steps):
+    from .skin_avbd_identity import mesh_digests
+
+    path = folder / "raw.bin"
+    write_meshes(path, [raw[r["id"]][1:] for r in steps])
+    for step, digest in zip(steps, mesh_digests(path), strict=True):
+        step["raw_digest"] = digest
+
+
 def enclosure_steps(rows: Any, table: SurfaceTable, config: Any) -> list[Stage]:
     overrides = patch_densities(config)
+    owners = {key for b in config.batches for key in b.members}
+    batched_root = bool(rows and table[rows[0]["id"]][0].owner in owners)
     steps = []
     for i, row in enumerate(rows):
         source = table[row["id"]][0]
@@ -189,7 +207,7 @@ def enclosure_steps(rows: Any, table: SurfaceTable, config: Any) -> list[Stage]:
         step = dict(route="follow") | row | dict(mesh_index=i, name=f"bone-{i}", settings=settings,
                                                source=skin_stage_policy.source_record(source))
         density = overrides.get(source.owner, config.patch_remesh_density)
-        if i and step["route"] in ("follow", "limb") and density != 1:
+        if (i or batched_root) and step["route"] == "follow" and density != 1:
             step["patch_remesh_density"] = density
         steps.append(step)
     return steps

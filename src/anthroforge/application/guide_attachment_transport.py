@@ -30,9 +30,16 @@ from .skin_draft_build import DraftRequest
 from .skin_results import ComputedStage
 
 
+def grouped(guide):
+    from anthroforge.core import skin_avbd_settings
+
+    config = skin_avbd_settings.decode(guide.draft_settings.configuration("AVBD"))
+    return guide.combined_passes or config.batches
+
+
 def operation(document: Any, resources: Any) -> str:
     stage = document.guiding_surface.layers[0].stage
-    if not stage.asset or (not stage.attachment and document.guiding_surface.combined_passes):
+    if not stage.asset or (not stage.attachment and grouped(document.guiding_surface)):
         return "build"
     if stage.attachment:
         info = json.loads(resources.skin[stage.attachment].metadata)

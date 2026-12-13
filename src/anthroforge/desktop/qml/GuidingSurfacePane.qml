@@ -102,7 +102,7 @@ UiScrollView {
             id: guideSettings; title: "Guide settings"; stateKey: "guide/settings"; modesName: "guideMode"
             visible: !pane.tool.guide_active
             choices: [{name:"Mesh",icon:"mesh"},{name:"Solver",icon:"sliders"},{name:"Contributor",icon:"target"},
-                      {name:"Combined Qhull passes",icon:"guide-layers"}]
+                      {name:"Batches",icon:"copy"},{name:"Combined Qhull passes",icon:"guide-layers"}]
             readonly property bool numerical: current === "Mesh" || current === "Solver"
             readonly property var solverKeys: ["bending_multiplier","material_length_ratio","stop_motion"]
             readonly property var labels: ({bending_multiplier:"Bending multiplier", material_length_ratio:"Edge rest length ratio", stop_motion:"Motion threshold"})
@@ -125,6 +125,11 @@ UiScrollView {
             Label {
                 visible: !!text && guideSettings.numerical; Layout.fillWidth: true; wrapMode: Text.Wrap
                 text: pane.state.configuration_state || ""; color: Theme.muted; font.pixelSize: 11
+            }
+            BatchSettings {
+                visible: guideSettings.current === "Batches"
+                dataRows: pane.state.guides?.batches || []
+                source: pane.state.contributor || ({})
             }
             CombinedPassSettings {
                 visible: guideSettings.current === "Combined Qhull passes"

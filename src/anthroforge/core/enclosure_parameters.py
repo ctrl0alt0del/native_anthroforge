@@ -29,7 +29,7 @@ class Parameter:
 
 PATCH_DENSITY = Parameter(
     "patch_remesh_density", "Patch remesh density (×)", 0, None, 0.25, 2,
-    "Multiplies the starting vertex target for each new Follow Geometry or limb patch.",
+    "Multiplies the starting vertex target for new guide patches and batched contours.",
     "guidePatchRemeshDensity",
 )
 

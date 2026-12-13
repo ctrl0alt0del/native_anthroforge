@@ -60,7 +60,7 @@ class Pipeline:
         self.handoff = False
         self.dirty = True
         self.pending_config: Any = None
-        self.retry_config: Any = None
+        self.retry_intent = None
         self.repair = self.failed_stage = ""
         self.attempted_repairs: set[str] = set()
         self.repair_key: Any = None
@@ -96,7 +96,7 @@ class Pipeline:
     def changed_passes(self, current):
         from anthroforge.core.guide_passes import signature
 
-        if signature(current.guiding_surface) != signature(self.before.guiding_surface):
+        if signature(current.guiding_surface, applied=True) != signature(self.before.guiding_surface, applied=True):
             self.invalidate()
             self.pending_config = None
             self.transition = True
@@ -210,10 +210,17 @@ class Pipeline:
                 return ""
         if not stage.startswith("layer_") and stage not in ("scp_guide", "envelope"):
             self.handoff = False
-        intent = skin_job_intents.capture(session, stage, True, config)
+        intent = self.dispatch_intent(stage, config)
         if stage == "deformation":
             return str(skin_update_tasks.request(session, interactive=self.live(), intent=intent))
         return str(skin_jobs.enqueue(session, stage, session.document.revision, intent))
+
+    def dispatch_intent(self, stage, config):
+        intent = skin_job_intents.capture(self.session, stage, True, config)
+        retry = self.retry_intent
+        if retry and self.pending_config == retry.configuration and stage == self.failed_stage:
+            return replace(intent, contact_cache_slots=retry.contact_cache_slots, operation=retry.operation)
+        return intent
 
     def completed(self, job: Any, intent: Any, state: str) -> None:
         self.dirty = True
@@ -223,7 +230,7 @@ class Pipeline:
             self.failed(job, intent)
         elif state == "succeeded":
             self.pending_config = None
-            self.failed_stage, self.retry_config = "", None
+            self.failed_stage, self.retry_intent = "", None
             self.desired = intent.automatic or job.key == "skin-scp_guide" or job.key.startswith("skin-layer_")
             if self.session.document.skin.update_mode == "DRAFT" or job.kind not in ("skin_scp_guide", "skin_envelope"):
                 self.transition = False
@@ -231,7 +238,7 @@ class Pipeline:
 
     def failed(self, job: Any, intent: Any) -> None:
         self.failed_stage = job.key.removeprefix("skin-")
-        self.retry_config = intent.configuration
+        self.retry_intent = intent
         self.pending_config = None
         previous = anatomy_key(job.snapshot) if job.snapshot else self.last_key
         self.desired = previous != anatomy_key(self.session.document)
@@ -249,7 +256,8 @@ class Pipeline:
 
     def retry(self) -> str:
         self.invalidate()
-        self.pending_config = self.retry_config or builders.automatic(self.session.document.guiding_surface)
+        current = builders.automatic(self.session.document.guiding_surface)
+        self.pending_config = self.retry_intent.configuration if self.retry_intent else current
         self.repair = self.failed_stage
         self.desired = self.transition = self.armed = self.dirty = True
         self.request()

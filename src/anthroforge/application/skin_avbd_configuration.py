@@ -10,7 +10,6 @@ from anthroforge.core import (
     skin_source_policy,
     skin_sources,
 )
-from anthroforge.core.skin_limb import SkinLimb
 from anthroforge.core.surface_references import SurfaceReference
 
 FIELDS = frozenset(skin_avbd_settings.AvbdContributor.__dataclass_fields__) - {"owner"}
@@ -18,6 +17,8 @@ FIELDS = frozenset(skin_avbd_settings.AvbdContributor.__dataclass_fields__) - {"
 
 def configure(config: Any, values: dict[str, Any]) -> Any:
     values = dict(values)
+    if "batches" in values:
+        raise ValueError("Use the batch editor to change membership.")
     unknown = set(values) - set(skin_avbd_settings.AvbdConfiguration.__dataclass_fields__)
     if unknown:
         raise ValueError("Unknown AVBD settings: " + ", ".join(sorted(unknown)))
@@ -41,8 +42,6 @@ def effective(config: Any, row: Any, name: str) -> Any:
 
 def configure_contributor(config: Any, owner: str, values: dict[str, Any]) -> Any:
     current = contributor(config, owner)
-    if isinstance(values.get("limb"), dict):
-        values = values | {"limb": replace(current.limb or SkinLimb(), **values["limb"])}
     changed = replace(current, **values)
     if current == changed:
         return config

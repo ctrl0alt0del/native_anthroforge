@@ -73,6 +73,10 @@ def remove(session, member, pass_id):
 
 
 def unavailable(doc, entity):
+    from . import guide_batch_operations as batches
+
+    if batches.source(doc.guiding_surface, entity.id)[0]:
+        return "Edit this SCP's combined pass inside its batch."
     if skin_sources.kind(entity) != "SCP":
         return "Only SCPs with geometry can join a pass."
     if skin_source_policy.route(skin_source_policy.resolve(doc, entity.id)) != "follow":

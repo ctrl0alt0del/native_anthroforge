@@ -4,13 +4,18 @@ Open **Guiding Surface** and choose **Draw and snap on**. Layer 0 encloses the s
 
 A raised guide follows the exposed muscle with a minimum separation of 0.001% of the skeletal normalization length, capped at 0.1 mm. The separation can be larger where a triangle bridges a change in curvature or covers another muscle. Local smoothing and correction can move the guide as far as the tissue shape requires. Every accepted layer passes whole-mesh checks for tissue clearance, skeletal enclosure and intersections.
 
+To combine multiple additions in one solve, choose **Batched Follow Geometry** on an SCP or **Add to batch** in the tree.
+In **Guide settings → Batches**, choose a preset and open **Members & passes** to group hulls or remesh them separately.
+Choose **Rebuild** on layer 0 to apply pending changes. Existing projects keep their authored layout.
+See [Batched Follow Geometry](guide_batches.md) for the settings, limits and recovery steps.
+
 1. Import the skeleton and wait for layer 0. Set **Initial root vertices**, bending stiffness, rest length, stopping motion and remeshing settings here. The default initial count of 402 seeds the first triangulated enclosure. Later iterations can add vertices.
 2. On layer 0, author the underlying muscle using a guided point, a geodesic, or a guided surface. For a loft, select ordered rails and explicitly closed boundaries, then pick its interior. For a painted region, connect the segments, choose the interior and review the preview. A hole needs its own closed boundary.
 3. Wait for layer 1 and select it explicitly to draw the covering muscle. Its landmarks, paths and footprint now follow the raised surface of the underlying muscle. Adding this muscle creates layer 2. Selection persists per project, and changing it discards an unfinished stroke.
 4. Use **Move tissue** to change an existing muscle's support. Wait for the destination to rebuild with its old contribution removed. Choose **Place**, inspect the footprint, correct a landmark if needed and confirm. Cancelling preserves the committed anatomy. Saving before confirmation keeps the original layer assignment.
 5. **Final Skin** reads the highest layer. Set the document and subtree quad budgets there. Enable **Update final skin** to deform compatible existing topology as a muscle changes. While a higher layer rebuilds you can still draw on a current lower layer. Numeric and other edits that require no surface hit remain available.
 
-**Patch remesh density (×)** sets the project-wide starting vertex target multiplier for each new Follow Geometry or limb patch. The default is 1.00. A value of 2.00 requests twice the starting vertices. To change just one SCP, select it in the anatomy tree, open **Selected SCP** in the Guide tab and enable **Override project density**. Its mirrored patches share that value. Children use their own overrides or the project setting. Clear the checkbox to resume using the project value. Choose **Rebuild** on layer 0 to apply changes. The first enclosure uses **Initial root vertices**, and Fill Region uses its own surface construction. Enclosure validation can still retry a patch at higher density.
+**Patch remesh density (×)** sets the project-wide starting vertex target multiplier for each new Follow Geometry patch or batch contour. The default is 1.00. A value of 2.00 requests twice the starting vertices. To change just one SCP, select it in the anatomy tree, open **Selected SCP** in the Guide tab and enable **Override project density**. Its mirrored patches share that value. Children use their own overrides or the project setting. Clear the checkbox to resume using the project value. Choose **Rebuild** on layer 0 to apply changes. An ordinary first enclosure uses **Initial root vertices**, and Fill Region uses its own surface construction. Enclosure validation can still retry a patch at higher density.
 
 Peers with overlapping volumes receive a warning. A raised guide that fails the enclosure audit or crosses into an underlying muscle retains its accepted revision and reports the failure. Delete an empty pass-through layer through its reviewed rebind operation.
 
@@ -153,7 +158,7 @@ Point-based tissues use their finished volume as an enclosure obstacle, through 
 Follow geometry strategy as SCPs. Surface-based tissues retain their displacement strategy.
 Select an SCP or point tissue to edit its **Draft skin** section in Skin or Inspector.
 Point tissues use **Default → Follow geometry** independently of their anchor's SCP settings;
-SCPs retain tree inheritance and child limb controls. Both use the same authoring command.
+SCPs inherit Follow Geometry or Fill Region through the tree. Batched Follow Geometry requires explicit membership.
 Fill Region remains unavailable for construction until explicit compartment inputs exist.
 This skin routing does not enable overlapping-tissue stacking. See
 [source strategies](tasks/skin-source-strategies.md) for ordering and checkpoint behavior.

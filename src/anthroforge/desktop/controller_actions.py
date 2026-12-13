@@ -20,9 +20,7 @@ def local_path(value):
 
 def run(controller, operation, arguments):
     try:
-        result = controller.session.command(operation, **command_values(arguments))
-        if operation in ("scp.empty", "scp.duplicate", "scp.wrap_root"):
-            controller.selection = result
+        result = invoke(controller, operation, arguments)
         controller.refresh()
         return qml(result)
     except Exception as error:
@@ -32,6 +30,23 @@ def run(controller, operation, arguments):
         controller.message = str(error)
         controller.notify()
         return None
+
+
+def invoke(controller, operation, arguments):
+    before = controller.session.document
+    result = controller.session.command(operation, **command_values(arguments))
+    if operation == "scp.duplicate":
+        copy_notice(controller, before, arguments["entity"])
+    if operation in ("scp.empty", "scp.duplicate", "scp.wrap_root"):
+        controller.selection = result
+    return result
+
+
+def copy_notice(controller, before, owner):
+    from anthroforge.application import guide_batch_queries
+
+    if notice := guide_batch_queries.copy_notice(before, owner):
+        controller.message = notice
 
 
 def command_values(value):

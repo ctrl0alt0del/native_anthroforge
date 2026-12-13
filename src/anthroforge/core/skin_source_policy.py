@@ -23,7 +23,7 @@ PROFILES = {
     "SURFACE": Profile("DISPLACEMENT", ("TISSUE_BASE", "TISSUE_FINAL")),
     "CURVE": Profile("DISPLACEMENT", ("TISSUE_FINAL",)),
 }
-MODES = (("INHERIT", "Default"), ("FOLLOW", "Follow geometry"), ("FILL", "Fill Region"))
+MODES = (("INHERIT", "Default"), ("FOLLOW", "Follow geometry"), ("FILL", "Fill Region"), ("BATCH", "Batched Follow Geometry"))
 
 
 def profile(document: Any, item: Any) -> Profile:
@@ -43,23 +43,21 @@ def resolve(document: Any, owner: str) -> skin_tree.Policy:
     if not selected.configurable:
         return skin_tree.Policy()
     settings = skin_avbd_settings.settings_for(document.guiding_surface, owner)
-    if settings.limb is not None:
-        raise ValueError("A limb starts at a child SCP attachment.")
     return skin_tree.override(skin_tree.Policy(), settings)
 
 
 def route(policy: skin_tree.Policy) -> str:
     if policy.mode == "FILL":
         return "fill"
-    return "limb" if policy.limb_owner else "follow"
+    return "follow"
 
 
 def validate_settings(document: Any, item: Any, values: dict[str, Any]) -> None:
     selected = profile(document, item)
     if "build_mode" in values and not selected.configurable:
         raise ValueError("Enclosure build mode requires an SCP. Guided tissues use displacement.")
-    if "limb" in values and not selected.inherited:
-        raise ValueError("A limb starts at a child SCP attachment.")
+    if "limb" in values:
+        raise ValueError("Limb settings have been retired.")
 
 
 def choices(selected: Profile) -> list[dict[str, str]]:
@@ -78,7 +76,6 @@ def describe(document: Any, item: Any) -> dict[str, Any]:
         phase=selected.phase, configurable=selected.configurable, choices=choices(selected),
         mode=policy.mode, mode_label=dict(MODES)[policy.mode],
         mode_source=document.object(policy.mode_owner).name if policy.mode_owner else "",
-        limb_source=document.object(policy.limb_owner).name if policy.limb_owner else "",
         child=selected.inherited and bool(item.parent), reason=selected.reason,
         default_label="root default" if selected.inherited else "source default",
     )

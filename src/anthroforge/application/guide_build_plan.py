@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from dataclasses import asdict
 
-from anthroforge.avbd_runtime import mirror_pairs
+from . import guide_batch_plan
 from anthroforge.avbd_runtime.build_tree import PROTOCOL, BuildNode, GuideBuildTree, Patch
 from anthroforge.core import guide_passes, skin_avbd_settings, skin_source_policy, skin_tree
 
@@ -35,46 +35,51 @@ def member_issue(doc, members, counts, policies):
     return ""
 
 
-def compile_plan(document, rows, plan):
+def compile_plan(document, rows, plan, batches=()):
     passes = document.guiding_surface.combined_passes
-    members = guide_passes.membership(passes)
-    if members and "bones" in plan:
-        raise ValueError("Remove the explicit bone plan before using combined Qhull passes.")
-    ordered, nodes, completed = [], [], {}
+    if (any(b.members for b in batches) or any(p.member_ids for p in passes)) and "bones" in plan:
+        raise ValueError("Remove the explicit bone plan before grouping guide inputs.")
+    check_members(rows, batches, passes)
+    ordered, nodes = [], []
     parents = {e.id: e.parent for e in document.entities}
-    for batch, item in batches(rows, members):
-        node = operation(batch, item, completed, parents, len(ordered))
+    for op, edges, terminal in guide_batch_plan.schedule(rows, batches, passes, parents):
+        node = compile_operation(op, edges, terminal, len(ordered))
         nodes.append(node)
-        ordered.extend(batch)
-        completed.update((r["source"]["owner"], node.key) for r in batch)
+        ordered.extend(op.rows)
     tree = GuideBuildTree(tuple(nodes)).validate(len(ordered))
-    return ordered, dict(protocol=PROTOCOL, operations=[asdict(n) for n in tree.nodes])
+    return ordered, dict(protocol=PROTOCOL, operations=[encoded(n) for n in tree.nodes])
 
 
-def batches(rows, members):
-    grouped = collect(rows, members)
-    for group in mirror_pairs.groups(rows):
-        first = rows[group[0]]
-        item = members.get(first["source"]["owner"])
-        if not item:
-            yield [rows[i] for i in group], None
-        elif item.id in grouped:
-            yield grouped.pop(item.id), item
-
-
-def collect(rows, members):
-    grouped, present = {}, set()
-    for row in rows:
-        owner = row["source"]["owner"]
-        if owner in members:
-            item = members[owner]
-            if row["route"] != "follow":
-                raise ValueError(f"{item.label}: only Follow geometry supports a combined hull.")
-            grouped.setdefault(item.id, []).append(row)
-            present.add(owner)
-    if members.keys() - present:
+def check_members(rows, batches, passes):
+    physical = [(r["source"]["owner"], r["source"].get("instance", "")) for r in rows]
+    if len(physical) != len(set(physical)):
+        raise ValueError("Duplicate physical guide input.")
+    present = {owner for owner, _ in physical}
+    if guide_passes.membership(passes).keys() - present:
         raise ValueError("Missing physical input for a combined Qhull pass.")
-    return grouped
+    for batch in batches:
+        if absent := set(batch.members) - present:
+            raise ValueError(f"{batch.label}: missing physical inputs {sorted(absent)}.")
+
+
+def encoded(node):
+    result = asdict(node)
+    if node.batch is None:
+        result["patches"] = [dict(slots=p.slots) for p in node.patches]
+    return result
+
+
+def compile_operation(op, edges, terminal, start):
+    slots = tuple(range(start, start + len(op.rows)))
+    for slot, row in zip(slots, op.rows, strict=True):
+        row.update(mesh_index=slot, name=f"bone-{slot}")
+    if op.batch:
+        return guide_batch_plan.node(op, edges, terminal, start)
+    parent = next(iter(edges), "")
+    if op.standalone:
+        configure_patch(op.standalone, op.rows, start)
+        return BuildNode(op.key, parent, (Patch(slots),), False)
+    return BuildNode(op.key, parent, tuple(Patch((slot,)) for slot in slots))
 
 
 def predecessor(key, completed, parents):
@@ -93,16 +98,3 @@ def configure_patch(item, batch, start):
     density = max(r.get("patch_remesh_density", 1.0) for r in batch)
     for row in batch:
         row["patch_remesh_density"] = density
-
-
-def operation(batch, item, completed, parents, start):
-    slots = tuple(range(start, start + len(batch)))
-    for slot, row in zip(slots, batch, strict=True):
-        row.update(mesh_index=slot, name=f"bone-{slot}")
-    owner = batch[0]["source"]["owner"]
-    if item:
-        configure_patch(item, batch, start)
-        parent = predecessor(item.parent_id, completed, parents)
-        return BuildNode("pass/" + item.id, parent, (Patch(slots),), False)
-    parent = predecessor(owner, completed, parents)
-    return BuildNode(batch[-1]["id"], parent, tuple(Patch((slot,)) for slot in slots))

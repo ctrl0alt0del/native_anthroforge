@@ -7,7 +7,7 @@ from typing import Any
 
 from . import enclosure_parameters
 from .skin_draft import BuilderConfiguration
-from .skin_limb import SkinLimb
+from . import guide_batches
 from .skin_validation import choice
 
 
@@ -15,15 +15,12 @@ from .skin_validation import choice
 class AvbdContributor:
     owner: str
     build_mode: str = "INHERIT"
-    limb: SkinLimb | None = None
     patch_remesh_density: float | None = None
 
     def __post_init__(self) -> None:
         if not self.owner:
             raise ValueError("AVBD contributor requires a source identity.")
         choice("skin building mode", self.build_mode, ("INHERIT", "FOLLOW", "FILL"))
-        if self.limb is not None and not isinstance(self.limb, SkinLimb):
-            raise ValueError("Invalid limb settings.")
         if self.patch_remesh_density is not None:
             enclosure_parameters.PATCH_DENSITY.validate(self.patch_remesh_density)
 
@@ -32,6 +29,7 @@ class AvbdContributor:
 class AvbdConfiguration:
     plan: str = "{}"
     contributors: tuple[AvbdContributor, ...] = ()
+    batches: tuple[guide_batches.Batch, ...] = ()
     root_vertices: int = 402
     bending_multiplier: float = 1.0
     material_length_ratio: float = 0.4
@@ -41,6 +39,7 @@ class AvbdConfiguration:
 
     def __post_init__(self) -> None:
         enclosure_parameters.validate(self)
+        guide_batches.validate(self.batches)
         value = json.loads(self.plan)
         if not isinstance(value, dict) or value.keys() - {"bones", "muscles", "normalization"}:
             raise ValueError("AVBD plan accepts bones, muscles and normalization.")
@@ -67,14 +66,15 @@ def validate_rows(key: str, rows: Any) -> None:
 
 def contributor(values: dict[str, Any]) -> AvbdContributor:
     values = dict(values)
-    if values.get("limb") is not None:
-        values["limb"] = SkinLimb(**values["limb"])
+    if values.pop("limb", None) is not None:
+        raise ValueError("This project contains retired Limb settings. Remove them in 0.5.3 first.")
     return AvbdContributor(**values)
 
 
 @lru_cache(maxsize=256)
 def decode(record: BuilderConfiguration) -> AvbdConfiguration:
     values = record.values()
+    values["batches"] = tuple(guide_batches.decode(b) for b in values.get("batches", ()))
     rows = tuple(contributor(row) for row in values.pop("contributors", ()))
     if record.builder != "AVBD":
         raise ValueError("Unsupported AVBD configuration.")

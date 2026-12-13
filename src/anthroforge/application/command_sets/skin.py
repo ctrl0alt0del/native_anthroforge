@@ -4,7 +4,7 @@ from functools import partial
 
 from .. import (
     guide_landmark_operations, guide_layers, guide_layer_edits,
-    guiding_surface, guide_pass_operations,
+    guiding_surface, guide_pass_operations, guide_batch_operations, guide_batch_hulls, guide_batch_queries,
     skin_contributor_queries,
     skin_export,
     skin_fit_capture,
@@ -18,6 +18,17 @@ from .. import (
 from ..command_contracts import direct, edit, method
 
 COMMANDS = (
+    edit("guide.batch.create", guide_batch_operations.create, project_scope=True),
+    edit("guide.batch.configure", guide_batch_operations.configure, project_scope=True),
+    edit("guide.batch.release", guide_batch_operations.release, project_scope=True),
+    edit("guide.batch.delete", guide_batch_operations.delete, project_scope=True),
+    edit("guide.batch.assign", guide_batch_operations.assign, project_scope=True),
+    edit("guide.batch.pass.create", guide_batch_hulls.create, project_scope=True),
+    edit("guide.batch.pass.configure", guide_batch_hulls.configure, project_scope=True),
+    edit("guide.batch.pass.delete", guide_batch_hulls.delete, project_scope=True),
+    edit("guide.batch.remesh", guide_batch_hulls.remesh, project_scope=True),
+    direct("guide.batch.list", guide_batch_queries.list_batches),
+    direct("guide.batch.options", guide_batch_queries.options),
     edit("guide.pass.create", guide_pass_operations.create, project_scope=True),
     edit("guide.pass.delete", guide_pass_operations.delete, project_scope=True),
     edit("guide.pass.assign", guide_pass_operations.assign, project_scope=True),

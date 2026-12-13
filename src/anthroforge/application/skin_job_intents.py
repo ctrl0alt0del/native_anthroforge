@@ -22,12 +22,21 @@ class Intent:
         return builders.projected(document, self.configuration)
 
 
+def configuration(guide, stage, automatic):
+    from anthroforge.core import skin_avbd_settings
+
+    selected = guide.draft_settings.configuration()
+    current = builders.automatic(guide)
+    if automatic or stage not in ("scp_guide", "envelope", "construction"):
+        return current
+    if stage != "scp_guide" and any(skin_avbd_settings.decode(r).batches for r in (current, selected)):
+        return current
+    return selected
+
+
 def capture(session: Any, stage: str, automatic: bool = False, config: Any = None) -> Intent:
     skin = session.document.guiding_surface
-    selected = skin.draft_settings.configuration()
-    config = config or (
-        selected if stage in ("scp_guide", "envelope", "construction") else builders.automatic(skin)
-    )
+    config = config or configuration(skin, stage, automatic)
     from .guide_attachment_transport import operation
 
     document = builders.projected(session.document, config)

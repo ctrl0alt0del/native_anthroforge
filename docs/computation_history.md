@@ -5,9 +5,9 @@ and why an approach changed**. Update the current inventory and add a change rec
 in the same change set as the implementation. A passing solver return is not proof
 that a shape is correct; records must connect the observed problem to the actual result.
 
-For the current skeletal guide, the [operation compiler](../src/anthroforge/application/guide_build_plan.py)
-groups explicitly chosen siblings and forwards the parent's checkpoint through empty
-groups. See CH-106 for numerical behavior and validation.
+The [guide compiler](../src/anthroforge/application/guide_build_plan.py)
+orders ordinary extensions, sibling passes and explicit [batches](guide_batches.md).
+See CH-107 for batch generation and CH-106 for numerical behavior and validation.
 
 Initial inventory: **0.2.2**, source `a93b5149e853eefd71a7875a3885a3a68a1d4a3a`,
 2026-10-20. The historical entries below are backfilled from identified implementation
@@ -4516,3 +4516,45 @@ the worker process tree every 100 ms can count shared pages more than once
 and excludes GPU allocation. One failed control supplies no speedup estimate.
 The script reads only user-provided surfaces and writes to a new output
 directory. See the [task record](tasks/combined-qhull-053.md) for limitations.
+
+## CH-107 — Batched Follow Geometry and AVBD contact capacity (0.5.4, 2026-12-14)
+
+The serial guide repeatedly remeshed and relaxed an expanding shell. More available
+memory alone left contact storage undersized at larger adaptive radii. The revised
+[allocator](../tools/avbd-contact-cache.patch) samples at the adaptive ceiling,
+adds 25% headroom, bounds owned allocations by 10 GiB and free memory with a
+256 MiB reserve, and keeps explicit capacity and paging. The force law and
+adaptive radius sequence are unchanged. A free-memory query cannot reserve VRAM
+against a competing process. Allocation errors still reject the solve.
+
+[Named batches](../src/anthroforge/application/guide_batch_plan.py) collapse
+explicit owner sets subject to external parent dependencies. The [worker](../src/anthroforge/avbd_runtime/batch_enclosure.py)
+unions labeled padded hulls by remeshing group and splits connected components.
+It voxelizes, smooths, decimates and isotropically remeshes each before joining
+the cumulative shell. One checkpoint represents each solve. A terminal batch
+uses 18 frames. Intermediate batches stop adaptively. The previous per-SCP
+settings remain available for ordinary operations. No default reduction of root
+vertices, contact radius or solve budget was justified by the study.
+
+The [attribution pass](../src/anthroforge/avbd_runtime/batch_support.py) projects
+corners and centroids of new triangles onto the labeled pre-voxel unions. It
+retains inherited face bits and feeds the existing driver and witness checks.
+The approximation can change membership at seams. Separate remeshing cannot
+guarantee an anatomical gap across overlapping geometry. The existing rejection
+and binding recovery rules remain in force.
+
+On the arms-down 120-owner project with 85 mirrors, the six authored batches
+used 26, 1, 8, 12, 7 and 56 hulls and ran 4, 4, 5, 3, 5 and 18 frames.
+Two cold application runs completed in 51.9 and 52.7 seconds on the RTX 4080,
+including publication. Both produced 62,092 vertices, 124,180 faces, six
+checkpoints and the same attachment digest. Full checkpoint reuse took 5.1
+and 5.5 seconds. A separate continuation after checkpoint four reproduced
+all final checkpoint files byte for byte. Seven one-frame replays matched
+the reference positions and faces with zero spills. Two 65,536-slot replays
+matched with 13 and 19 query pages. These samples do not establish behavior
+on every GPU, project or pose.
+
+In the different T-pose fixture the default Hands seed had two intersecting
+pairs. The pre-solve audit rejected it. An explicit 4.20 mm Hands edge
+completed the worker in 54.4 seconds. No automatic parameter retry was added.
+The joint penalty from the retired Limb feature has no batch equivalent.

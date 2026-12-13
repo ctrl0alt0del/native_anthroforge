@@ -97,7 +97,7 @@ def contributor(session: "Session", owner: str, values: dict[str, Any]) -> None:
     require_contributor(session, owner, values)
     skin = session.document.skin
     guide = session.document.guiding_surface
-    updated, common = skin_builder_configuration.contributor(guide, owner, values)
+    updated, common = contributor_settings(guide, owner, values)
     changed_skin = skin
     if common:
         previous = settings_for(skin, owner)
@@ -107,6 +107,14 @@ def contributor(session: "Session", owner: str, values: dict[str, Any]) -> None:
     if updated != guide or changed_skin != skin:
         result = invalidate(changed_skin, True) if common else skin_configuration_operations.changed(skin, updated)
         session.replace_document(skin=result, guiding_surface=updated)
+
+
+def contributor_settings(guide, owner, values):
+    from . import guide_batch_operations as batches
+
+    if "build_mode" in values:
+        guide = batches.detach(guide, owner)
+    return skin_builder_configuration.contributor(guide, owner, values)
 
 
 def change_settings(previous: SkinContributor, values: dict[str, Any]) -> SkinContributor:
@@ -137,8 +145,6 @@ def require_contributor(session: "Session", owner: str, values: dict[str, Any]) 
 def require_scp_settings(session: "Session", owner: str, values: dict[str, Any]) -> None:
     session.editable(owner)
     skin_source_policy.validate_settings(session.document, session.document.object(owner), values)
-    if values.get("limb") is not None and not session.document.index.entities[owner].parent:
-        raise ValueError("A limb starts at a child SCP attachment.")
     if "flow" in values:
         raise ValueError("FLOW guides require a Fiber.")
     if "fiber_radius" in values:
@@ -153,7 +159,7 @@ def require_construction_settings(item: Any, values: dict[str, Any]) -> None:
         raise ValueError("Skin contributors must be SCPs, tissues or fibers.")
     if guide and set(values) - {"flow"}:
         raise ValueError("Fibers support topology FLOW only; not physical skin settings.")
-    if set(values) - {"build_mode", "limb", "flow"}:
+    if set(values) - {"build_mode", "flow"}:
         raise ValueError("Subtree topology density requires an SCP.")
     if "flow" in values and not guide:
         raise ValueError("FLOW guides require a Fiber.")

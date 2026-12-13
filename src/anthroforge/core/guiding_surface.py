@@ -31,6 +31,7 @@ class GuidingSurface:
     migration_draft: BuilderConfiguration | None = None
     checkpoints: tuple[Checkpoint, ...] = ()
     combined_passes: tuple[CombinedPass, ...] = ()
+    prior_passes: tuple[CombinedPass, ...] | None = None
 
     def __post_init__(self) -> None:
         ids = tuple(row.id for row in self.layers)

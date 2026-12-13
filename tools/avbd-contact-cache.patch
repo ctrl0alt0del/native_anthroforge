@@ -1,0 +1,76 @@
+--- a/tools/experiments/avbd_envelope/cuda_memory.cuh
++++ b/tools/experiments/avbd_envelope/cuda_memory.cuh
+@@ -27,5 +27,11 @@
+ struct Memory {
+-    static constexpr size_t limit=size_t(2)*1024*1024*1024;
++    static constexpr size_t limit=size_t(10)*1024*1024*1024;
+     size_t current=0,peak=0; std::map<void*,size_t> sizes;
+     bool pooled=recovery_pool_requested(),teardown=false;
++    size_t usable() const {
++        size_t free=0,total=0;
++        check(cudaMemGetInfo(&free,&total));
++        constexpr size_t reserve=256ull*1024*1024;
++        return std::min(limit-current,free>reserve ? free-reserve : size_t(0));
++    }
+     Memory() { if(pooled) configure_recovery_pool(); }
+@@ -46,3 +52,3 @@
+         if(!bytes) return nullptr;
+-        if(bytes>limit-current) throw std::runtime_error("CUDA owned-storage budget exceeded");
++        if(bytes>usable()) throw std::runtime_error("CUDA owned-storage budget exceeded");
+         void* p=acquire(bytes); sizes[p]=bytes; current+=bytes; peak=std::max(peak,current); return p;
+--- a/tools/experiments/avbd_envelope/bone_contact_budget.cuh
++++ b/tools/experiments/avbd_envelope/bone_contact_budget.cuh
+@@ -43,5 +43,3 @@
+ inline size_t cache_workspace(const Memory& memory,int page,int shell) {
+-    size_t free=0,total=0;
+-    check(cudaMemGetInfo(&free,&total));
+-    size_t available=std::min(free,Memory::limit-memory.current);
++    size_t available=memory.usable();
+     size_t page_bytes=size_t(page)*sizeof(ContactRecord)+query_workers*sizeof(QueryCursor)+sizeof(QueryPage);
+@@ -52,3 +50,3 @@
+ inline int fit_contact_cache(size_t wanted,size_t budget,int page,int shell) {
+-    constexpr int floor=1048576, ceiling=2800000, increment=65536;
++    constexpr int floor=1048576, ceiling=14680064, increment=65536;
+     int slots=int(std::min<size_t>(ceiling,std::max<size_t>(floor,((wanted+increment-1)/increment)*increment)));
+--- a/tools/experiments/avbd_envelope/envelope_batched_runtime.cu
++++ b/tools/experiments/avbd_envelope/envelope_batched_runtime.cu
+@@ -114,2 +114,3 @@
+     std::unique_ptr<ContactBatches> batches;
++    size_t estimated_contacts=0;
+     int planned_contact_slots();
+--- a/tools/experiments/avbd_envelope/contact_batch_runtime.cuh
++++ b/tools/experiments/avbd_envelope/contact_batch_runtime.cuh
+@@ -22,4 +22,10 @@
+ }
++inline int explicit_contact_slots(const Memory& memory,int shell) {
++    int slots=batch_slots(),page=contact_page_slots();
++    if(contact_cache_bytes(slots,page,shell)>cache_workspace(memory,page,shell))
++        throw std::runtime_error("Custom contact cache exceeds available CUDA workspace");
++    return slots;
++}
+ int Pipeline::planned_contact_slots() {
+-    if(std::getenv("AF_CONTACT_BATCH_SLOTS"))return batch_slots();
++    if(std::getenv("AF_CONTACT_BATCH_SLOTS"))return explicit_contact_slots(memory,host.shell);
+     Device d{}; d.old=old.data; d.nodes=nodes.data; d.primitives=primitives.data;
+@@ -28,8 +34,9 @@
+     int groups=(d.query_count+bone_sample_stride-1)/bone_sample_stride;
+-    double radius=initial_contact_radius(host.radius);
++    double radius=host.radius.adaptive ? 0.03 : initial_contact_radius(host.radius);
+     if(groups)sample_bone_queries<<<blocks(groups),128>>>(d,escape.data,demand.data,radius);
+     auto estimate=demand.download(1).front();
++    estimated_contacts=estimate.contacts;
+     size_t needed=std::max(estimate.contacts,(estimate.candidates+3)/4);
+     int page=contact_page_slots();
+-    return fit_contact_cache(std::max(needed+needed/10,host.restart.contacts.size()),
++    return fit_contact_cache(std::max(needed+needed/4,host.restart.contacts.size()),
+                              cache_workspace(memory,page,host.shell),page,host.shell);
+@@ -140,3 +147,3 @@
+     std::ofstream out(std::string(folder)+"/contact-batches.csv",frame==1?std::ios::out:std::ios::app);
+-    if(frame==1) out<<"frame,cache_slots,contacts,resident,query_pages,consumer_pages,refreshes,reused,reset,gpu_peak,host_record_peak,pinned_bytes,synchronizations,page_slots,spills\n";
++    if(frame==1) out<<"frame,cache_slots,contacts,resident,query_pages,consumer_pages,refreshes,reused,reset,gpu_peak,host_record_peak,pinned_bytes,synchronizations,page_slots,spills,estimated_contacts\n";
+     out<<frame<<','<<capacity<<','<<b.records.size()<<','<<b.resident<<','<<b.query_pages<<','<<b.consumer_pages;
+@@ -144,3 +151,3 @@
+     out<<','<<b.budget*sizeof(ContactRecord)+sizeof(QueryPage)<<','<<b.synchronizations;
+-    out<<','<<b.budget<<','<<b.spills<<'\n';
++    out<<','<<b.budget<<','<<b.spills<<','<<estimated_contacts<<'\n';
+ }

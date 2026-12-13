@@ -57,3 +57,21 @@ A failed build or test produces no qualification receipt. Inspect the failed sta
 Promotion serializes writers and keeps the previous package, archive and receipt under `dist/.rc-history/`. A verification or replacement failure restores the previous delivery. If a running app holds a file open, close it normally and retry the qualified promotion. A process termination or failed rollback can leave `dist/.rc-promotion.lock`. Its contents identify the transaction directory. Stop other publishers, inspect its `next/` and `previous/` alongside the installed receipt, reconcile the app and archive as a pair, then clear the lock and retry. Preserve all three locations until recovery is verified.
 
 The gate runs on the trusted local release machine. Repository hosting permissions and access to the installation drive are administered separately.
+
+## Building the 0.5.4 guide runtime
+
+The original 0.5.3 bundle lacks the expanded solver and contour remesher.
+From an x64 MSVC developer prompt with CMake, Ninja, CUDA 13.0 (CUDA_PATH)
+and Python 3.12 with libigl 2.6.3, run the following from the repository.
+Use an unused work folder outside the tracked tree. The third argument holds
+CGAL-6.1.1/include and boost_1_89_0. The tested solver target is CUDA SM 89.
+
+    python tools/guide_runtime.py <0.5.3-runtime-avbd> <fresh-work-folder> <boolean-headers>
+
+Set AF_AVBD_BUNDLE to the resulting bundle directory for Branch Builds.
+Source runs can select the same directory with ANTHROFORGE_AVBD_RUNTIME.
+The builder verifies the base archive, applies the tracked CUDA patch,
+compiles the two executables, archives the actual sources and hashes all staged
+files. The manifest retains the upstream revision and records the patch digest.
+Keep the bundle and build inputs outside Git. Reuse a verified 0.5.4 bundle
+on subsequent portable updates.

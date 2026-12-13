@@ -9,7 +9,7 @@ from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.results import geometry_asset
 from anthroforge.core.tissues import TissueVCP
 
-from . import choice_queries, skin_builder_configuration, skin_limb_geometry, skin_operations
+from . import choice_queries, skin_builder_configuration, skin_operations
 
 
 def inspect(session: Any, owner: str) -> dict[str, Any]:
@@ -63,18 +63,12 @@ def settings(document: Any, owner: str) -> dict[str, Any]:
 
 def draft(session: Any, item: Any) -> dict[str, Any]:
     doc = session.document
-    policy = skin_source_policy.resolve(doc, item.id)
     data = skin_source_policy.describe(doc, item)
-    return data | auto_dimensions(session, item) if policy.limb_owner == item.id else data
-
-
-def auto_dimensions(session: Any, item: Any) -> dict[str, Any]:
-    try:
-        meshes = session.resources.meshes
-        radius = skin_limb_geometry.dimensions(session.engine, session.document, item, meshes)
-        return dict(auto_rest=radius, auto_boundary=0.75 * radius)
-    except (ValueError, KeyError) as error:
-        return dict(radius_reason=str(error))
+    config = skin_builder_configuration.decode(doc.guiding_surface, "AVBD")
+    batch = next((b for b in config.batches if item.id in b.members), None)
+    if batch:
+        return data | dict(mode="BATCH", mode_label="Batched Follow Geometry", batch=batch.id)
+    return data
 
 
 def edit_reason(session: Any, target: str) -> str:

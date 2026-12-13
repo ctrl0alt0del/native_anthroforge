@@ -2,12 +2,13 @@
 
 from dataclasses import dataclass
 
-PROTOCOL = 7
+PROTOCOL = 8
 
 
 @dataclass(frozen=True, slots=True)
 class Patch:
     slots: tuple[int, ...]
+    group: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,20 +17,33 @@ class BuildNode:
     required: str
     patches: tuple[Patch, ...]
     allow_alias: bool = True
+    dependencies: tuple[str, ...] = ()
+    batch: dict | None = None
 
     @property
     def slots(self):
-        return tuple(i for patch in self.patches for i in patch.slots)
+        slots = tuple(i for patch in self.patches for i in patch.slots)
+        return tuple(sorted(slots)) if self.batch is not None else slots
 
     def validate(self, seen, cursor):
         if not self.key or self.key in seen or self.required not in seen:
             raise ValueError("Invalid guide checkpoint dependency.")
-        if len(self.patches) not in (1, 2) or any(not p.slots for p in self.patches):
+        if any(k not in seen for k in self.dependencies):
+            raise ValueError("Missing guide batch prerequisite.")
+        if not self.patches or any(not p.slots for p in self.patches):
+            raise ValueError("Empty guide patch.")
+        if any(type(i) is not int or i != cursor + j for j, i in enumerate(self.slots)):
+            raise ValueError("Invalid guide patch coverage.")
+        if self.batch is None:
+            self.validate_ordinary(cursor)
+        elif self.allow_alias or any(type(p.group) is not int or p.group < 0 for p in self.patches):
+            raise ValueError("Invalid batch partition.")
+
+    def validate_ordinary(self, cursor):
+        if len(self.patches) not in (1, 2):
             raise ValueError("Invalid guide patch count.")
         if len(self.patches) == 2 and len(self.slots) != 2:
             raise ValueError("Only independent single-surface patches can share a solve.")
-        if any(type(i) is not int or i != cursor + j for j, i in enumerate(self.slots)):
-            raise ValueError("Invalid guide patch coverage.")
         if not cursor and len(self.slots) != 1:
             raise ValueError("A multi-surface extension needs an existing guide checkpoint.")
 
@@ -42,6 +56,7 @@ class GuideBuildTree:
         seen, cursor = {""}, 0
         for node in self.nodes:
             node.validate(seen, cursor)
+            verify_batch(node, node is self.nodes[-1])
             cursor += len(node.slots)
             seen.add(node.key)
         if not count or cursor != count:
@@ -61,9 +76,20 @@ class GuideBuildTree:
         return cls(nodes).validate(len(recipe["bones"]))
 
 
+def verify_batch(node, terminal):
+    if node.batch is None:
+        return
+    keys = {"pitch", "level", "density", "edge", "sigma", "radius", "iterations", "relaxation", "frames"}
+    if not isinstance(node.batch, dict) or set(node.batch) != keys:
+        raise ValueError("Missing batch parameters.")
+    if node.batch["frames"] != (18 if terminal else 0):
+        raise ValueError("Invalid terminal batch solve policy.")
+
+
 def decode_node(row):
-    patches = tuple(Patch(tuple(p["slots"])) for p in row["patches"])
-    return BuildNode(row["key"], row["required"], patches, row["allow_alias"])
+    patches = tuple(Patch(tuple(p["slots"]), p.get("group", 0)) for p in row["patches"])
+    return BuildNode(row["key"], row["required"], patches, row["allow_alias"],
+                     tuple(row.get("dependencies", ())), row.get("batch"))
 
 
 def verify_cursor(tree, state, rows):

@@ -5,10 +5,7 @@ from dataclasses import asdict
 from typing import Any
 
 from anthroforge.core import skin_source_policy
-from anthroforge.core.skin_avbd_settings import decode
 from anthroforge.core.skin_tree import preorder
-
-from . import skin_limb_geometry
 
 
 def ordered_sources(document: Any, table: Any) -> tuple[list[Any], list[str]]:
@@ -17,9 +14,7 @@ def ordered_sources(document: Any, table: Any) -> tuple[list[Any], list[str]]:
         groups[source.kind, source.owner].append(key)
     solids = skeletal_sources(document, table, groups)
     bulk, displacement = tissue_sources(document, table, groups)
-    # Bulk enclosure precedes attachment-specific limbs; preserve skeletal sibling order.
-    split = next((i for i, (_, p) in enumerate(solids) if p.limb_owner), len(solids))
-    return [*solids[:split], *bulk, *solids[split:]], displacement
+    return [*solids, *bulk], displacement
 
 
 def skeletal_sources(document: Any, table: Any, groups: Any) -> list[Any]:
@@ -48,53 +43,21 @@ def tissue_sources(document: Any, table: Any, groups: Any) -> tuple[list[Any], l
 
 
 def compile_steps(request: Any, rows: Any, table: Any) -> list[dict[str, Any]]:
-    config = decode(request.document.guiding_surface.draft_settings.configuration("AVBD"))
-    declarations = {r.owner: r for r in config.contributors}
-    bases: dict[tuple[str, str], Any] = {}
-    return [compile_step(request, row, table[row["id"]][0], declarations, bases) for row in rows]
+    return [compile_step(row, table[row["id"]][0]) for row in rows]
 
 
-def compile_step(request: Any, row: Any, src: Any, declarations: Any, bases: Any) -> dict[str, Any]:
+def compile_step(row: Any, src: Any) -> dict[str, Any]:
     from anthroforge.core.skin_tree import Policy
 
     if "mode" not in row:
         return row
-    policy = Policy(row["mode"], row["mode_owner"], row["limb_owner"])
-    strategy = STRATEGIES[skin_source_policy.route(policy)]
-    return dict(id=row["id"]) | strategy(request, src, policy, declarations, bases)
-
-
-def follow(request: Any, src: Any, policy: Any, declarations: Any, bases: Any) -> dict[str, Any]:
-    return dict(route="follow")
-
-
-def limb(request: Any, src: Any, policy: Any, declarations: Any, bases: Any) -> dict[str, Any]:
-    return limb_step(request, src, declarations[policy.limb_owner], bases)
-
-
-def fill(request: Any, src: Any, policy: Any, declarations: Any, bases: Any) -> dict[str, Any]:
-    raise ValueError(
-        f"Fill Region {policy.mode_owner} at {src.owner}: "
-        "the qualified regional worker still requires explicit compartment inputs."
-    )
-
-
-def limb_step(request: Any, src: Any, decl: Any, bases: Any) -> dict[str, Any]:
-    key = (decl.owner, src.instance)
-    if key not in bases and decl.owner != src.owner:
+    policy = Policy(row["mode"], row["mode_owner"])
+    if skin_source_policy.route(policy) == "fill":
         raise ValueError(
-            f"{src.owner}: limb base {decl.owner} has no preceding physical attachment."
+            f"Fill Region {policy.mode_owner} at {src.owner}: "
+            "the qualified regional worker still requires explicit compartment inputs."
         )
-    base = bases.get(key)
-    values = skin_limb_geometry.settings(request, src, decl, base)
-    if base is None:
-        bases[key] = values | {"material": len(bases) + 1}
-    else:
-        values["continue_id"] = base["material"]
-    return dict(route="limb", settings=values)
-
-
-STRATEGIES = {"follow": follow, "limb": limb, "fill": fill}
+    return dict(id=row["id"], route="follow")
 
 
 def source_record(source: Any) -> dict[str, str]:
@@ -103,6 +66,8 @@ def source_record(source: Any) -> dict[str, str]:
 
 def validate_developer_routes(document: Any, rows: Any, table: Any) -> None:
     for row in rows:
+        if row.get("route") == "limb":
+            raise ValueError("The Limb route has been retired.")
         source = table[row["id"]][0]
         selected = skin_source_policy.profile(document, document.object(source.owner))
         if not selected.inherited and row.get("route", "follow") != "follow":

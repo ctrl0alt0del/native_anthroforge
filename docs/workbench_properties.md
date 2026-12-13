@@ -1,5 +1,8 @@
 # Properties and tools in AnthroForge 0.4.8
 
+For layer-0 grouping in 0.5.4, see [Guide settings → Batches](guide_batches.md).
+
+
 The bottom row shows individual tools for the selected object. Hover or keyboard-focus an icon for its name. A curve offers **Edit curve**, **Split** and **Branch**. Adjacent icons create a body from the guide or attach the curve. A geodesic offers **Create fiber**. Tissue offers inflation preview, source editing and weight tools. See the [workbench interaction rules](workbench_interaction.md).
 
 Select an object in the viewport or the object browser. Its name in the pinned Overview is editable. In a short window, opening a body editor folds its dimensions and connections. The arrow beside Overview reopens them. The adjacent menu contains object actions, including Duplicate for SCPs and Delete. Under Overview, the object’s default editor opens immediately. Use its topic menu to change tasks. The × closes that editor and leaves Overview in place. Inspect opens evidence under the viewport.

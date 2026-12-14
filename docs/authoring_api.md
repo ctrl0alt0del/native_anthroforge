@@ -29,7 +29,11 @@ in `clearance`, or `redraw`, `start` and `end` with a directional stroke
 `index`. A miss starts a new segment. A headless caller can supply visible
 guide hits and an optional `view` containing `eye`, `perspective`,
 `direction` for orthographic views and an `occluders` list of anatomical
-surface IDs. Without a view, the caller supplies the visibility decision.
+surface IDs. With a view, the worker samples the visible guide between
+consecutive hits in each segment. A missed ray or unresolved surface jump
+splits that segment. Use separate segments for known gaps, even when the
+same guide continues around them. Without a view, the caller supplies the
+visibility decision and should sample curved paths closely.
 
 ## Layered guides in 0.4.5
 

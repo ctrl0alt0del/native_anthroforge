@@ -6,6 +6,8 @@ from anthroforge.native import segment_queries
 
 from ..guide_projection import project as project
 
+MAX_STEPS = 4096
+
 
 def rows(values):
     return tuple(map(tuple, values.tolist()))
@@ -34,7 +36,7 @@ def interpolate(axis, values, targets):
     return values[left] + (position - left)[..., None] * (values[right] - values[left])
 
 
-def resample(points, spacing):
+def checked_path(points, spacing):
     points = np.asarray(points, dtype=float)
     if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
         raise ValueError("Supply finite XYZ guide positions.")
@@ -42,8 +44,13 @@ def resample(points, spacing):
     if axis[-1] < 1e-10:
         raise ValueError("Drag along the guide to define a direction.")
     steps = int(np.ceil(axis[-1] / spacing))
-    if steps > 4096:
+    if steps > MAX_STEPS:
         raise ValueError("Use a wider brush or paint this long stroke in shorter sections.")
+    return points, axis, steps
+
+
+def resample(points, spacing):
+    points, axis, steps = checked_path(points, spacing)
     return interpolate(axis, points, np.linspace(0, axis[-1], max(3, steps + 1)))
 
 
@@ -76,15 +83,18 @@ def relevant(view, starts, ends):
         yield candidates[i]
 
 
+def view_origins(mesh, ends, view):
+    if view.get("perspective", True):
+        return np.broadcast_to(np.asarray(view["eye"], dtype=float), ends.shape)
+    depth = 2 * length(np.ptp(mesh.array(0), axis=0))
+    return ends - unit(np.array(view["direction"])) * depth
+
+
 def visible(mesh, points, view, cancel):
     if not view:
         return np.ones(points.shape[:-1], dtype=bool)
     ends = points.reshape(-1, 3)
-    eye = np.asarray(view["eye"], dtype=float)
-    starts = np.broadcast_to(eye, ends.shape).copy()
-    if not view.get("perspective", True):
-        depth = 2 * length(np.ptp(mesh.array(0), axis=0))
-        starts = ends - unit(np.array(view["direction"])) * depth
+    starts = view_origins(mesh, ends, view)
     target = ends + (starts - ends) * 1e-7
     hidden = segment_queries.obstructed(mesh, starts, target, None, cancel)
     for obstacle, matrix in relevant(view, starts, target):

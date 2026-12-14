@@ -4830,3 +4830,28 @@ afterward. At a deep fold four rails missed the sampled 1 mm and 10 degree
 tolerances. Preserve those advisories. Sampling cannot certify features
 narrower than the mask spacing, and a valid ribbon cannot guarantee that a
 fixed rail budget reproduces every crease.
+
+## CH-111 — Sparse Muscle Paint strokes (0.6.0, 14 December 2026)
+
+Sparse hits used to define a straight 3D chord. On a 30 mm drag, points up to
+19.7 mm off the Torso guide and 19.4 mm off the T-pose fold exceeded the 6 mm
+projection limit. Two fragments survived each drag. Relaxing that limit would
+also admit points across real gaps.
+
+[Sample the guide](../src/anthroforge/application/muscle_paint/sampling.py)
+along the projected line in the captured view before physical resampling.
+Retain input hits and segment boundaries. Space initial targets at most one
+eighth of the width apart along each chord. Bisect steps over half a width
+up to four times to distinguish steep slopes from depth jumps. Limit added
+rays to 4,096 per segment. Split at misses, sheet changes and remaining jumps.
+Keep only runs containing an input hit. Preserve downstream clipping, obstacle
+checks, preview and final station spacing, undo and viewless input.
+
+With two hits, both production paths now yield one part in preview and on
+release. The farthest final station of an 80-hit reference from its nearest
+two-hit station was 0.019 mm on the chest and 0.266 mm on the fold. The
+Torso diagonal still splits at a depth jump. The gap between the legs stays
+open. [Regression tests](../tests/test_muscle_ribbon.py) cover both cameras,
+a steep ridge, a slot within one sheet, a rear sheet and obstructions.
+Sampling cannot recover unreported pointer turns or guarantee detection of
+gaps smaller than the sampling interval.

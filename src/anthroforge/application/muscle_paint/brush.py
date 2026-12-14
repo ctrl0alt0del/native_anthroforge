@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from . import coverage
+from . import coverage, sampling
 from .geometry import frame, length, resample, rows, unit
 from .model import Stroke
 from .neighborhood import project
@@ -36,11 +36,11 @@ def brush_normals(mesh, xyz, normals, width, cancel):
 
 def breaks(xyz, width, sheets):
     step = length(np.diff(xyz, axis=0))
-    return np.r_[False, (step > width / 2) | (step < 1e-11) | (np.diff(sheets) != 0)]
+    return np.r_[False, sampling.long_steps(step, width) | (step < 1e-11) | (np.diff(sheets) != 0)]
 
 
 def capture(mesh, stroke, view, cancel, preview=False):
-    spacing = stroke.width / (4 if preview else 8)
+    spacing = sampling.spacing(stroke.width, preview)
     requested = resample(stroke.points, spacing)
     xyz, normals, _ = project(mesh, requested, cancel)
     normals = brush_normals(mesh, xyz, normals, stroke.width, cancel)
@@ -60,7 +60,7 @@ def gesture(mesh, segments, mode, width, separate, clearance, view, cancel, prev
     if mode not in MODES or not np.isfinite(width) or width <= 0 or not np.isfinite(clearance):
         raise ValueError("Choose a brush mode, a positive physical width and a finite clearance.")
     result, support = [], []
-    for segment in segments:
+    for segment in sampling.paths(mesh, segments, width, view, cancel):
         stroke = Stroke(mode, segment, (), (), width, separate, clearance)
         for part, faces in capture(mesh, stroke, view, cancel, preview):
             result.append(part)

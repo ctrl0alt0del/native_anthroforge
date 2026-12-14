@@ -78,3 +78,58 @@ def test_external_occlusion_breaks_stroke(session):
     assert len(draft.strokes) == len(draft.ribbon.parts) == 2
     for part in draft.ribbon.parts:
         assert np.all(abs(part.patch.points[:, 0]) >= .12 - 1e-10)
+
+
+@pytest.mark.parametrize("preview", [True, False])
+@pytest.mark.parametrize("perspective", [True, False])
+def test_sparse_drag_follows_visible_fold(session, preview, perspective):
+    mesh = folded(session.engine)
+    view = dict(eye=[0, 0, 2], direction=[0, 0, -1], perspective=perspective)
+    endpoints = [(0, -.65, 0), (0, .48, -.64)]
+    draft = paint(mesh, endpoints, preview, view)
+    part, = draft.ribbon.parts
+    assert not draft.ribbon.correction
+    np.testing.assert_allclose(part.xyz[[0, -1]], endpoints, atol=1e-9)
+    assert np.min(length(part.xyz)) < .1
+    assert max(part.patch.parents) < 4
+
+
+@pytest.mark.parametrize("back_depth", [None, .01, .6])
+def test_sparse_drag_over_gap_keeps_only_the_two_front_runs(session, back_depth):
+    vertices = [(x, y, 0) for x in (-1, -.2, .2, 1) for y in (-1, 1)]
+    corners = [0, 2, 3, 0, 3, 1, 4, 6, 7, 4, 7, 5]
+    if back_depth:
+        vertices.extend((x, y, -back_depth) for x in (-1, 1) for y in (-1, 1))
+        corners.extend([8, 10, 11, 8, 11, 9])
+    mesh = session.engine.create_mesh(vertices, corners, np.arange(0, len(corners) + 1, 3))
+    view = dict(eye=[0, 0, 2], direction=[0, 0, -1], perspective=False)
+    draft = paint(mesh, [(-.7, 0, 0), (.7, 0, 0)], view=view)
+    left, right = draft.ribbon.parts
+    assert left.xyz[:, 0].max() <= -.2 and right.xyz[:, 0].min() >= .2
+    assert draft.ribbon.correction.startswith("Connect stroke")
+
+
+def test_steep_visible_ridge_is_not_a_depth_jump(session):
+    profile = [(-.4, 0.), (0., 2.5), (.4, 0.)]
+    vertices = [(x, y, z) for y, z in profile for x in (-1., 1.)]
+    corners = [0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5]
+    mesh = session.engine.create_mesh(vertices, corners, [0, 3, 6, 9, 12])
+    view = dict(eye=[0, 0, 5], direction=[0, 0, -1], perspective=False)
+    draft = paint(mesh, [(0, -.4, 0), (0, .4, 0)], view=view)
+    part, = draft.ribbon.parts
+    assert max(part.xyz[:, 2]) > 2.45
+    np.testing.assert_allclose(part.xyz[[0, -1], 1], [-.4, .4], atol=1e-9)
+
+
+@pytest.mark.parametrize("preview", [True, False])
+def test_miss_on_one_connected_sheet_separates_stroke(session, preview):
+    vertices = [(x, y, 0) for x in (-1, -.2, .2, 1) for y in (-1, -.5, 1)]
+    quads = [0, 1, 3, 6, 7]  # The two sides join below the pointer path.
+    corners = [i + d for i in quads for d in (0, 3, 4, 0, 4, 1)]
+    mesh = session.engine.create_mesh(vertices, corners, np.arange(0, len(corners) + 1, 3))
+    view = dict(eye=[0, 0, 2], direction=[0, 0, -1], perspective=False)
+    draft = paint(mesh, [(-.7, 0, 0), (.7, 0, 0)], preview, view)
+    left, right = draft.ribbon.parts
+    assert left.sheet == right.sheet
+    assert left.patch.points[:, 0].max() <= -.2
+    assert right.patch.points[:, 0].min() >= .2

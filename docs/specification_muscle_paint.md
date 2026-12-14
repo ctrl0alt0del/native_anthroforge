@@ -79,6 +79,12 @@ Display the resulting ribbon in the 3D scene, with a translucent fill, side
 edges, end strips and direction marks. Turning the view must reveal the
 curvature and allow nearer surfaces to hide the ribbon.
 
+For sparse input, trace the visible guide between consecutive pointer hits in
+the captured view. Preserve the stroke order in both camera modes, including
+across steep folds. Stop at explicit misses, sheet changes, occlusion and
+unresolved depth jumps. A surface seen only inside a gap must not acquire a
+new stroke. Preview and release follow the same reconstructed path.
+
 A fast drag can show a coarser edge or lag behind the pointer. Keep one
 read-only preview running and retain the latest complete input for the next
 preview. On release, seal the gesture, disregard late previews and refine all

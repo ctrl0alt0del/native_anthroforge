@@ -1,9 +1,19 @@
+#include <algorithm>
 #include "cuda_job.cuh"
 #include "kinetic_contact.hpp"
 
 namespace kinetic {
 using attachment_cuda::Job;
 using attachment_cuda::checked;
+size_t pair_limit(Scene scene) {
+    size_t available, total;
+    checked(cudaMemGetInfo(&available, &total));
+    size_t budget = std::min(max_workspace, available / 2);
+    size_t fixed = 2 * sizeof(Vec) * scene.vertices + 2 * sizeof(int);
+    fixed += (sizeof(Vec) + sizeof(double) + sizeof(int)) * scene.guides;
+    return budget > fixed ? (budget - fixed) / pair_bytes : 0;
+}
+
 struct Device {
     const Vec* start;
     Vec* trial;
@@ -11,6 +21,7 @@ struct Device {
     const int *offsets, *corners;
     Response* responses;
     int *status, guides, count;
+    Correction correction;
 };
 __global__ void contacts(Device d) {
     int i = blockIdx.x*blockDim.x+threadIdx.x;
@@ -29,13 +40,16 @@ __global__ void move(Device d) {
         auto delta = d.responses[c/4].corners[c%4];
         add(sum,delta.offset,delta.count);
     }
-    if (sum.count) d.trial[v] = d.trial[v] + sum.offset/sum.count;
+    if (!sum.count) return;
+    d.trial[v] = d.trial[v] + sum.offset/sum.count;
+    d.correction.observe(v,d.trial[v]);
 }
-Device upload(Job& job, Scene s, const std::vector<Pair>& pairs, const Incidence& rows) {
+Device upload(Job& job, Scene s, const std::vector<Pair>& pairs, const Incidence& rows, Correction correction) {
     return {job.upload(s.start,s.vertices),job.upload(s.end,s.vertices),
             job.upload(pairs.data(),pairs.size()),job.upload(rows.offsets.data(),rows.offsets.size()),
             job.upload(rows.corners.data(),rows.corners.size()),job.allocate<Response>(pairs.size()),
-            job.allocate<int>(1),s.guides,int(pairs.size())};
+            job.allocate<int>(1),s.guides,int(pairs.size()),
+            {job.upload(correction.original,s.guides),job.upload(correction.peak,s.guides)}};
 }
 int iteration(Job& job, Device d) {
     checked(cudaMemsetAsync(d.status,0,sizeof(int),job.stream));
@@ -48,19 +62,24 @@ int iteration(Job& job, Device d) {
     checked(cudaStreamSynchronize(job.stream));
     return result;
 }
-bool constrain(Scene s, const std::vector<Pair>& pairs) {
+Result project_contacts(Scene scene, Job& job, Device d) {
+    for (int k=0; k<128; ++k) {
+        scene.check();
+        int status = iteration(job,d);
+        if (status == 2) return Result::NoPlane;
+        if (!status) return k ? Result::Corrected : Result::Stable;
+    }
+    return Result::Exhausted;
+}
+
+Result constrain(Scene s, const std::vector<Pair>& pairs, Correction correction) {
     Incidence rows(pairs,s.guides);
     Job job;
-    Device d = upload(job,s,pairs,rows);
-    for (int k=0; k<128; ++k) {
-        int status = iteration(job,d);
-        if (status == 2) throw std::runtime_error("Kinetic contact has no initial separating plane");
-        if (!status) {
-            job.download(s.end,d.trial,s.guides);
-            checked(cudaStreamSynchronize(job.stream));
-            return k != 0;
-        }
-    }
-    throw std::runtime_error("Kinetic contact projection did not converge");
+    Device d = upload(job,s,pairs,rows,correction);
+    auto result = project_contacts(s,job,d);
+    job.download(correction.peak,d.correction.peak,s.guides);
+    if (result == Result::Corrected) job.download(s.end,d.trial,s.guides);
+    checked(cudaStreamSynchronize(job.stream));
+    return result;
 }
 }

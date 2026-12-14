@@ -4628,6 +4628,60 @@ native footprint and displacement audits in place.
 The [verification record](tasks/muscle-paint-060.md) includes the ridge case,
 production solver replay, timings, known limitations and remaining checks.
 
+### Kinetic guide contact memory during pose edits
+
+The five linear transitions from the retained capture used to materialize every
+overlap of swept bounding boxes. A translating hand could cross the space
+another feature occupied earlier without the two ever meeting. All of those
+pairs still acquired incidence and response storage. Automatic AVBD cache
+planning and its adaptive radius apply to guide construction. Changing that
+preference cannot bound Kinetic transport.
+
+[Candidate search](../native/attachment_math/kinetic_bounds.cpp) now groups
+features in packed R-tree order. When two groups have the same strict ordering
+on one coordinate at both endpoints, linear interpolation preserves that
+ordering across the step. The end boxes include guide correction allowances
+plus a test for the maximum separation threshold. A crossing, ambiguous gap
+or change of ordering retains the original contact test. The same proof applies
+to individual pairs and to verification with no correction allowance.
+
+A fixed allowance of 0.5 mm missed corrections above 21 mm in the BodyParts3D
+test. [Replay](../native/attachment_math/kinetic_replay.cpp) starts at 0.5 mm
+per guide point and checks the largest coordinate correction over all iterations
+on both CPU and CUDA. If any allowance is exceeded, discard that attempt,
+increase the affected bounds to twice the observed motion plus 0.5 mm and
+restart from the same target. After eight expansions retain all swept candidates
+within the same memory budget. Preserve the existing 128 projection iterations,
+16 broad-phase rechecks, verification, cancellation and final publication audit.
+Only a successful step writes guide points back. Endpoint bone overlap is
+reported separately from the solver failure because it can occur later.
+
+The pair count is capped before insertion using a 2 GiB workspace and a
+worst-case four guide indices per pair. CUDA additionally limits this to half
+the free device memory at step entry, accounting for fixed buffers. This
+per-step limit excludes the host spatial index, unrelated jobs and the display.
+Concurrent allocations can still fail. An over-budget search reports an error
+and retains the accepted guide. No contact list is truncated.
+
+| BodyParts3D, first step | Original pairs | Peak retained pairs | Retries | Result |
+| --- | ---: | ---: | ---: | --- |
+| Shoulders raised | 34,960,012 | 530,364 | 3 | Projection rejected |
+| T-pose with forearm correction | 500,738,467 | 1,184,546 | 3 | Projection rejected |
+
+The saved pose had 69,993 guide vertices and 205 physical sources. Counting
+the unfiltered emissions gave 76.78 GiB of requested device buffers without
+attempting that allocation. The filtered peak needs about 202 MiB including
+the correction buffers. In single RTX 4080 replays, testing individual pairs
+took 20.2 s and pruning groups took 3.9 s for the T-pose step. The full guide
+still fails at finger contacts. Earlier trials at 1/320 of the motion also
+failed there. These measurements cover the first step only.
+
+[CPU and CUDA regressions](../tests/test_guide_kinetic_facade.py) exercise
+co-moving planes, crossings, a second obstacle exposed by projection, unchanged
+targets on failure and native cancellation. An additional local stress check
+used 1,000 coincident triangles per side and triggered the memory guard on
+both backends before upload.
+
 ### Guide visibility and attachment marker projection (2026-12-13)
 
 The viewport draws joint endpoints only for the selection. The old scene
@@ -4661,3 +4715,58 @@ measured 40.45 s and 5.89 s to open, 31.36 s and 0.055 s to show, and
 Four separate offscreen Qt eye clicks took 0.16–0.21 s each. GPU captures
 confirmed that the guide appeared and disappeared. See the
 [0.6.0 verification record](tasks/guide-main-060.md) for scope and limits.
+
+### Refresh Kinetic contacts during SCP transport (2026-12-13)
+
+A guide triangle and its finger bone can rotate together without crossing.
+The former projection required one fixed separating direction to cover the
+step. When that test failed, the starting plane could push a safely rotating
+guide away from its bone. Smaller steps still failed on the captured finger.
+Checking just the final side would miss a crossing followed by a return.
+
+The shared [sweep test](../native/attachment_math/kinetic_sweep.hpp) keeps
+the fixed-axis fast path. For linear trajectories the face normal or edge
+cross product is quadratic. Dotting it with the relative displacement gives
+a cubic signed volume. Following the approach of [Tang et al.](https://doi.org/10.1145/2661229.2661237),
+same-sign Bernstein coefficients bound this volume throughout the interval.
+We also require a gap scaled by an upper bound on normal length and a floating
+point margin. This is an FP64 filter. Ambiguous intervals split to depth 10
+in projection and 20 in rounding verification, retaining the initial clearance
+floor. Unresolved motion still receives the original contact response or
+fails verification. CPU and CUDA share the predicate, with no per-pair
+history to invalidate. The memory budget, five milestones, bone trajectory,
+guide-only corrections and final audit remain unchanged.
+
+[Lifecycle checks](../tests/test_guide_attachment_lifecycle.py) cover undo,
+superseded work and late failures. Accepted contact metadata records the
+current thickness, which controls reuse on translation. A legacy capture
+uses the previous thickness if recorded. A solver copies its triangle
+indices before deriving edges. [Motion tests](../tests/test_kinetic_contact_refresh.py)
+cover rotating pairs, guide self-contact, deformation, double crossings,
+clearance and repeated edits.
+
+On a detached BodyParts3D finger sample both backends rejected 1/320 and
+1/5 of the edit on the previous 0.5.3 build. Both now leave the targets
+unchanged. In a CUDA replay the full T-pose passed the first three steps
+and failed at step four near the overlapping humerus and scapula. A separate
+diagnostic with both arms shifted outward by 5 mm finished all five steps,
+but the worst guide edge stretched 71.5 times. No shoulder adjustment or
+shape acceptance change is part of this fix.
+
+### Combining contact refresh and guide retries in 0.6.0 (2026-12-14)
+
+The [contact update](tasks/guide-kinetic-facade.md) tracked the failed
+builder configuration. The batched guide workflow also needs the operation
+and contact cache size when retrying. The [pipeline](../src/anthroforge/application/skin_pipeline.py)
+now uses the same captured job intent for the failure comparison and retry.
+Editing pending settings preserves that intent. Replacing the applied passes,
+losing a mirror or restoring different guide inputs clears obsolete failure
+information. A completed job from an earlier epoch cannot replace the result.
+
+On Windows the integration of `d6ab6ebb` and `d6a14f0c` with `3efa0481`
+passed 187 focused tests with rebuilt CPU and CUDA attachment libraries,
+including the [retry checks](../tests/test_skin_pipeline_edge_cases.py).
+An initial desktop replay timed out during graph import. Rerunning the
+[same scenario](../tools/muscle_paint_acceptance.py) in isolation rebuilt
+the waiting layer with one click, opened the brush and created tissue.
+This check used the box fixture. The full T-pose limitation above remains.

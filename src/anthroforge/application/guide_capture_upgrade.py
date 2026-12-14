@@ -60,5 +60,7 @@ def upgraded(request: Any, asset: Any, data: Any) -> Any:
                        triangles=data.arrays["source_triangles"])
     mesh_id = request.document.guiding_surface.layers[0].stage.asset
     shell = request.resources.meshes[mesh_id].mesh
-    baseline = replace(request, capture=replace(previous, geometry=geometry))
+    minimum = json.loads(data.metadata).get("scp_minimum_thickness", request.minimum_thickness)
+    capture = replace(previous, geometry=geometry)
+    baseline = replace(request, capture=capture, minimum_thickness=minimum)
     return guide_attachment_capture.capture(baseline, shell, data)

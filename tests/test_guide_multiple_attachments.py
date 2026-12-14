@@ -19,8 +19,10 @@ from anthroforge.application import (
 from anthroforge.application.skin_draft_build import DraftRequest
 from anthroforge.application.skin_results import ComputedStage
 from anthroforge.core.construction import Primitive
+from anthroforge.core.entities import SCP
+from anthroforge.core.mirroring import MirrorRule
 from anthroforge.native.mesh import NativeCancellation
-from tests.test_guide_attachment_transport import model
+from tests.test_guide_attachment_transport import model, updated_source
 
 
 def two_bones(session):
@@ -102,9 +104,10 @@ def test_schema_one_definition_is_read_without_recapturing():
     assert "point_ids" not in old.arrays
 
 
-def legacy_stage(session):
+def legacy_stage(session, minimum=0.01):
     request, shell, payload = two_bones(session)
     metadata = json.loads(payload.metadata) | skin_evaluation.metadata(request.capture)
+    metadata["scp_minimum_thickness"] = minimum
     arrays = dict(payload.arrays) | skin_evaluation.binding_data({}, request.capture)
     retain(session, request, shell, skin_assets.create(arrays, metadata))
     guide = session.document.guiding_surface
@@ -134,6 +137,47 @@ def test_capture_weights_ties_and_zero_distance():
     ids = np.array([0, 0, 1, 1, 1, 2, 2])
     weights = guide_attachment_weights.inverse_square(ids, np.array([0., 3, 2, 4, 8, 0, 0]))
     np.testing.assert_array_equal(weights, [1, 0, 1, .25, .0625, 1, 1])
+
+
+def test_upgrade_keeps_accepted_thickness_separate_from_pending_edit(session):
+    legacy_stage(session, 1.25)
+    cancel = NativeCancellation(session.engine)
+    result = guide_attachment_transport.evaluate(
+        session.engine, session.document, session.resources, cancel, 0.01
+    )["scp_guide"]
+    baseline = result.attachment.arrays["contact_points"]
+    latest = result.data.arrays["contact_latest"]
+    assert np.ptp(baseline, axis=0).max() == pytest.approx(1.25)
+    np.testing.assert_allclose(np.ptp(latest, axis=0), 1.0)
+
+
+def mirrored_bone(session):
+    request, shell = model(session)
+    parent = SCP("parent", id="parent")
+    child = replace(request.document.entities[0], parent=parent.id)
+    rule = MirrorRule(parent.id, enabled=True, shift=0.1)
+    doc = replace(request.document, entities=(parent, child), mirror_rules=(rule,))
+    capture = guiding_surface.capture(session.engine, doc, session.resources, 0)
+    request = replace(request, document=doc, capture=capture)
+    masks = np.ones((shell.counts[3], 1), np.uint64)
+    metadata = dict(construction=dict(enclosures=[dict(entity=child.id)]))
+    payload = skin_assets.create(dict(face_contributors=masks), metadata)
+    return retain(session, request, shell, payload)
+
+
+def test_unbound_mirror_updates_collision_and_removal_requires_rebuild(session):
+    definition = mirrored_bone(session)
+    for shift in (0.2, 0.1, 0.2):
+        rule = replace(session.document.mirror_rules[0], shift=shift)
+        doc = replace(session.document, mirror_rules=(rule,))
+        assert guide_attachment_transport.operation(doc, session.resources) == "transport"
+        data = updated_source(session, doc, 0.01)
+        centers = data.arrays["contact_latest"].reshape(4, 8, 3).mean(axis=1)
+        np.testing.assert_allclose(centers[:2, 0], 2 * shift)
+        np.testing.assert_allclose(centers[2:], 0, atol=1e-12)
+        assert session.document.guiding_surface.layers[0].stage.attachment == definition.digest
+    removed = replace(doc, mirror_rules=())
+    assert guide_attachment_transport.operation(removed, session.resources) == "build"
 
 
 def test_one_unit_weight_frame_per_guide_vertex(session):

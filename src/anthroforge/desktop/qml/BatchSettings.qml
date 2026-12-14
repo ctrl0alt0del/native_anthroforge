@@ -7,16 +7,15 @@ ColumnLayout {
     id: panel
     required property var dataRows
     required property var source
-    property string selected: ""
+    required property var removedBatches
     readonly property string preferred: source?.draft?.batch || ""
-    readonly property int activeIndex: Math.max(0, dataRows.findIndex(b => b.id === selected))
-    readonly property var batch: dataRows[activeIndex]
+    readonly property var batch: selector.selectedRow
     readonly property var presets: ["General","Hands","Feet"]
     Layout.fillWidth: true; spacing: Theme.gap
     enabled: !App.runtime.state.waiting
-    onPreferredChanged: Qt.callLater(() => { if (preferred) selected = preferred })
+    onPreferredChanged: if (preferred) selector.selectedId = preferred
     function configure(fields) {
-        App.runtime.run("guide.batch.configure", Object.assign({batch_id:batch.id}, fields))
+        return App.runtime.run("guide.batch.configure", Object.assign({batch_id:batch.id}, fields))
     }
     function fields(smoothing) {
         return smoothing ? [["sigma","Gaussian σ · cells",0.1],["radius","Radius factor",0.1],
@@ -29,20 +28,31 @@ ColumnLayout {
         readonly property string key: modelData[0]
         objectName: "batch_" + key; live: false
         label: modelData[1]; step: modelData[2]
+        stacked: panel.width < 200
         minimum: key === "iterations" || key === "relaxation" ? 0 : 0.001
         maximum: key === "level" ? 0.999 : key === "relaxation" ? 1 : Infinity
         decimals: key === "iterations" ? 0 : 3
         value: panel.batch?.surface[key] ?? 0
         onEdited: value => panel.configure({surface:{[key]: decimals ? value : Math.round(value)}})
     }
-    GuideBatchDialog { id: chooser }
+    GuideBatchDialog {
+        id: chooser
+        onCreated: key => selector.selectedId = key
+    }
+    Label {
+        objectName: "pendingBatchRemovals"
+        visible: panel.removedBatches.length > 0
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        color: Theme.accent
+        text: "Removal pending rebuild · " + panel.removedBatches.join(", ")
+    }
     RowLayout {
         Layout.fillWidth: true
-        UiCombo {
-            objectName: "guideBatchSelector"; Layout.fillWidth: true; Layout.minimumWidth: 0
-            visible: !!panel.batch; model: panel.dataRows; textRole: "label"; valueRole: "id"
-            currentIndex: panel.activeIndex
-            onActivated: panel.selected = currentValue
+        GuideChoice {
+            id: selector
+            objectName: "guideBatchSelector"
+            rows: panel.dataRows
         }
         UiButton {
             objectName: "newGuideBatch"; text: panel.batch ? "New" : "New batch"
@@ -84,7 +94,7 @@ ColumnLayout {
             UiField {
                 Layout.fillWidth: true
                 placeholderText: "Rename batch"
-                onAccepted: if (text.trim()) { panel.configure({label:text}); clear() }
+                onAccepted: if (text.trim() && panel.configure({label:text})) clear()
             }
             UiButton {
                 objectName: "deleteGuideBatch"; text: "Delete batch…"; Layout.fillWidth: true

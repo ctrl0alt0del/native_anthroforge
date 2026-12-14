@@ -1,10 +1,43 @@
 # AnthroForge 0.5.4 guide batch QA
 
-14 December 2026 · Windows · main `c1fc8030351f` · **Block** · 3 high, 4 medium, 1 low
+14 December 2026 · Windows · main · **QA-01 through QA-08 fixed and retested**
+
+## Follow-up verification
+
+| Finding | Observed after the fix |
+| --- | --- |
+| QA-01 | Editing Hands on the project kept Hands selected. Split, Dissolve and Undo in the two-pass case displayed the pass that the command changed. |
+| QA-02 | Removing a mirror cleared its assignment for individual and split hulls. Undo restored it. A queued build and a save/reopen kept the pending and applied edge values separate. The original broken QA file exposed **Clear missing hull** and supported Undo. |
+| QA-03 | Both default passes transferred with their original IDs. Release and deletion restored distinct names. Existing destination names take priority. |
+| QA-04 | Creating Feet selected it. Applying the Feet preset left Arm at General. |
+| QA-05 | Ulna stayed selected through membership edits and the second hull stayed on its new Palm group. |
+| QA-06 | Duplicate Arm and Forearm entries retained the submitted text and the previous selection. Feedback named the conflict. |
+| QA-07 | Deleting Feet displayed a pending removal in Batches. Undo restored Feet and cleared the message. The last-row case passed at the command level. |
+| QA-08 | Labels stacked above the fields in the minimum sidebar at 1050 × 680. Smoothing and Delete batch remained reachable. |
+
+[Command coverage](../../tests/test_guide_batch_edits.py) includes 11 regression
+cases. The [native editor check](../../tools/guide_batch_acceptance.py) uses
+the real QML, controller and history with a bounded builder. Run it from
+the project root with the source root and project directory on `PYTHONPATH`
+and a separate `ANTHROFORGE_PREFERENCES_PATH`.
+
+The focused guide run passed all 60 tests. The wider run passed 79 with one
+deselection and two failures, both reproduced on the original `c1fc8030351f`
+checkout. The manual tissue mirror lifecycle case lacks a current root guide.
+The bone preparation case exceeds the plane-normal tolerance. These runs
+overlap. The CUDA failure and recovery rerun kept revision 2 after rejection,
+then published revision 3 with six checkpoints. No full RC qualification or
+3D viewport assessment was performed in this follow-up.
+
+Local follow-up evidence is in `qa054/fixes.html` alongside the original
+gallery. The rest of this record preserves the original observations and
+source line numbers for comparison.
+
+## Original review of `c1fc8030351f` · 3 high, 4 medium, 1 low
 
 Start with **QA-01**. The name on a selector can differ from the target of the next edit. In a clean two-pass session, **Dissolve pass** removed a pass other than the one displayed. **QA-02** persists across save and reopen. **QA-03** prevents moving two otherwise valid passes into one batch.
 
-This is a fix list for [Batched Follow Geometry](../guide_batches.md). No fixes were applied. Findings describe the tested build. A failure in a new workflow does not by itself establish a regression in an older workflow.
+This was the initial fix list for [Batched Follow Geometry](../guide_batches.md). Findings describe the tested build. A failure in a new workflow does not by itself establish a regression in an older workflow.
 
 ## Reproduction setup
 
@@ -65,4 +98,4 @@ For QA-04 to QA-06 see `desk.log`. Retest with non-first rows and an existing na
 - **Automated** — 26 passed and 7 failed across `tests/test_guide_batches.py`, `tests/test_scp_skin_policy.py`, `tests/test_skin_guide_batch.py` and `tests/test_mirror_stacking.py`. Reran the seven mirror-stacking tests alone on both commits. All seven also failed on parent `95308e6835e7`. Five failed for a missing current root guide on both. The mirrored-final-surface and unresolved-layer tests reached an unknown `tissue.stacking.configure` operation on 0.5.4, while the parent stopped earlier on a missing current layer. Attribution of that difference is unresolved. See `focused.log`, `mirrors.log` and `parent.log`.
 - **Not verified** — GPU viewport appearance, geometric fit, interactive fast update, import/export, full suite, portable packaging, RTL and 200% scaling. The offscreen Qt backend cannot display Quick 3D. Browser-specific 320 px and zoom checks do not exercise this native editor. The real-project offscreen run also emitted layout binding warnings in `UiButton.qml:16,30` and `StageEditor.qml:32`. No interaction failure was attributed to them.
 
-**Block**
+**Original verdict** — Block. See the follow-up verification above for the current disposition.

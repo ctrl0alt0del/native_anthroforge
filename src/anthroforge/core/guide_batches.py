@@ -43,6 +43,14 @@ def names(*values):
         raise ValueError("Guide names and identities must be nonempty.")
 
 
+def unique_labels(rows, kind):
+    seen = set()
+    for row in rows:
+        if row.label in seen:
+            raise ValueError(f'{kind} "{row.label}" already exists. Choose another name.')
+        seen.add(row.label)
+
+
 def unique(values):
     if len(values) != len(set(values)):
         raise ValueError("Duplicate guide identity or overlapping membership.")
@@ -90,7 +98,7 @@ class Batch:
     def __post_init__(self):
         names(self.id, self.label, *self.members)
         unique(self.members)
-        unique([p.label for p in self.passes])
+        unique_labels(self.passes, "Pass")
         unique([p.id for p in self.passes] + list(self.members))
         unique([k for p in self.passes for k in p.members])
         unique([(r.hull, r.instance) for r in self.groups])
@@ -138,7 +146,7 @@ def membership(batches):
 def validate(batches):
     unique([b.id for b in batches] + [p.id for b in batches for p in b.passes])
     unique([key for b in batches for key in b.members])
-    unique([b.label for b in batches])
+    unique_labels(batches, "Batch")
 
 
 def without(batch, removed, moved=()):

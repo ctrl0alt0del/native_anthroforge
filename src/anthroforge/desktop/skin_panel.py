@@ -107,7 +107,7 @@ def guide_status(session):
     state = guiding_surface.states(session)
     passes = guide_pass_operations.list_passes(session, layer=state["layers"][0])
     return state | dict(passes=passes, parents=guide_pass_operations.parents(session),
-                        batches=guide_batch_queries.list_batches(session))
+                        **guide_batch_queries.summary(session))
 
 
 def tissue_layer(session, selected):

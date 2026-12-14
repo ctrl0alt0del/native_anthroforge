@@ -3,6 +3,7 @@ from dataclasses import replace
 from uuid import uuid4
 
 from anthroforge.core.guide_batches import Assignment, HullPass
+
 from . import guide_batch_operations as edits
 
 
@@ -29,12 +30,14 @@ def hulls(doc, batch):
 def remesh(session, batch_id, hull, instance="", group=""):
     batch = selected(session, batch_id)
     keys = {pair[:2] for pair in hulls(session.document, batch)}
-    if (hull, instance) not in keys:
+    key = (hull, instance)
+    if key not in keys and (group.strip() or not batch.group(*key)):
         raise ValueError("Choose a complete hull in this batch.")
     rows = tuple(r for r in batch.groups if (r.hull, r.instance) != (hull, instance))
     if group.strip():
         rows += (Assignment(hull, instance, group.strip()),)
     edits.save(session, replace(batch, groups=rows))
+    return batch.id
 
 
 def expanded(doc, batch, item, owners):
@@ -71,9 +74,13 @@ def update(doc, batch, item, group=None, remove=False):
     released = set(old.members if old else ()) - set(item.members)
     groups = tuple(r for r in batch.groups if r.hull not in (*item.members, item.id))
     groups += tuple(expanded(doc, batch, old, released))
-    passes = tuple(p for p in batch.passes if p.id != item.id)
-    if not remove:
-        passes += (item,)
+    if remove:
+        passes = tuple(p for p in batch.passes if p.id != item.id)
+    else:
+        if old:
+            passes = tuple(item if p.id == item.id else p for p in batch.passes)
+        else:
+            passes = (*batch.passes, item)
         groups += tuple(merged(doc, batch, item, group))
     return replace(batch, passes=passes, groups=groups)
 

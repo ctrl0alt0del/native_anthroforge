@@ -24,6 +24,15 @@ Geometry. The build follows the current tree. A batch that depends on one of
 its own external descendants creates a cycle. Move the intervening SCP into the
 batch or split the batch to restore a valid order.
 
+New selects the batch it creates. Selecting another preset or editing a value
+keeps that batch active. If a batch or pass name is taken, edit the name and
+submit again. The previous selection stays in place. At narrow widths the
+parameter names appear above the fields.
+
+After deleting an applied batch, **Removal pending rebuild** lists its name
+until the next successful layer-zero rebuild. Undo restores the batch. The
+notice also appears when the last batch has been removed.
+
 ## Pick the unit of work
 
 | Control | Effect |
@@ -43,6 +52,19 @@ another processing mode removes just that member. Releasing a pass or deleting
 a batch restores compatible standalone passes and dissolves incompatible ones.
 Copying or importing an incomplete group leaves its copied members on Follow
 Geometry. The original group is preserved.
+
+When a pass moves into a scope that already has its name, only the incoming
+pass gets a new name. For example, a second Pass 1 becomes Pass 2 if available.
+A custom label such as Rib 12 becomes Rib 12 (2). The same rule applies when
+a release or batch deletion restores standalone passes. Undo restores the
+original name and membership together.
+
+Turning off a mirror removes the remeshing assignment for that mirror hull
+when it disappears. The original and other live hulls keep their groups.
+Undo restores the assignment. Enabling the mirror again in a separate edit
+starts it at Automatic. For a project saved with an assignment to a missing
+hull, open **Members & passes → Remesh separately** and use **Clear missing
+hull** before rebuilding.
 
 ## Surface settings
 

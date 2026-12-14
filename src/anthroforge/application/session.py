@@ -18,7 +18,7 @@ from .assets import Asset
 from .changes import ChangeJournal
 from .coordinator import TaskCoordinator
 from .curve_conversion import ConversionPreview
-from .document_relationships import retain_settings
+from .document_relationships import replace_relationships
 from .edit_admission import save_blocks_edits
 from .editing_contexts import EditingContexts
 from .editing_state import ContextField, EditingState
@@ -201,7 +201,7 @@ class Session:
 
         before = self.document
         self.serial += 1
-        updated = replace(self.document, revision=self.serial, **retain_settings(before, changes))
+        updated = replace_relationships(before, self.serial, changes)
         updated = retain_scope(before, updated)
         require_mirror_transition(before, updated)
         contexts = superseded(self, before, updated)

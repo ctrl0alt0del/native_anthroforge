@@ -3,8 +3,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-RowLayout {
+GridLayout {
     id: setting
+    property bool stacked: false
+    columns: stacked ? 1 : -1
     property string label: ""
     property string hint: ""
     property real value: 0
@@ -26,7 +28,9 @@ RowLayout {
     Layout.fillWidth: true
     Label { text: setting.label + (setting.length ? " · " + App.runtime.state.display_units : ""); color: setting.prominent ? Theme.text : Theme.muted; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap; ToolTip.visible: labelHover.hovered && !!setting.hint; ToolTip.text: setting.hint; HoverHandler { id: labelHover } }
     UiNumberField {
-        id: field; Layout.preferredWidth: setting.prominent ? 86 : 96;
+        id: field
+        Layout.fillWidth: setting.stacked
+        Layout.preferredWidth: setting.prominent ? 86 : 96
         horizontalAlignment: TextInput.AlignRight; font.pixelSize: setting.prominent ? 15 : 12
         background: Rectangle {
             radius: Theme.radius; color: field.activeFocus || field.hovered ? Theme.header : Theme.field

@@ -1,8 +1,16 @@
 """Compose lifecycle policies for document-owned relationships before shared validation."""
 
+from dataclasses import replace
 from typing import Any
 
+from anthroforge.core.guide_batch_copy import reconcile_mirrors
+
 from . import assembly_retention, mirror_policy
+
+
+def replace_relationships(before, revision, changes):
+    updated = replace(before, revision=revision, **retain_settings(before, changes))
+    return reconcile_mirrors(before, updated)
 
 
 def retain_settings(document: Any, changes: dict[str, Any]) -> dict[str, Any]:

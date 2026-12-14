@@ -1,6 +1,7 @@
 """Authored relationships for skeletal guide extensions."""
 
 from dataclasses import dataclass, replace
+from itertools import count
 
 from . import skin_sources
 
@@ -20,6 +21,17 @@ class CombinedPass:
             raise ValueError("A guide pass requires valid IDs and a label.")
         if self.parent_id in self.member_ids:
             raise ValueError("A pass cannot contain its own parent.")
+
+
+def available_name(label, used):
+    if label not in used:
+        return label
+    prefix, _, number = label.rpartition(" ")
+    default = prefix == "Pass" and number.isdecimal()
+    for index in count(2):
+        name = f"Pass {index}" if default else f"{label} ({index})"
+        if name not in used:
+            return name
 
 
 def membership(passes):

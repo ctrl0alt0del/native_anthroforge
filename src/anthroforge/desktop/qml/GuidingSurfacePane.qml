@@ -129,6 +129,7 @@ UiScrollView {
             BatchSettings {
                 visible: guideSettings.current === "Batches"
                 dataRows: pane.state.guides?.batches || []
+                removedBatches: pane.state.guides?.removed_batches || []
                 source: pane.state.contributor || ({})
             }
             CombinedPassSettings {

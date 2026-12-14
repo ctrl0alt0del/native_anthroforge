@@ -6,28 +6,67 @@ from . import guide_batches, skin_avbd_settings
 from .skin_draft import configuration
 
 
-def prune_record(record, keys):
+def retain_members(batches, keys):
+    removed = guide_batches.membership(batches).keys() - keys
+    if not removed:
+        return batches
+    return tuple(guide_batches.without(b, removed) for b in batches)
+
+
+def retain_mirrors(batch, lost, live):
+    owners = {p.id: p.members for p in batch.passes if p.separate}
+
+    def keep(row):
+        pairs = {(k, row.instance) for k in owners.get(row.hull, (row.hull,))}
+        return not pairs.intersection(lost) or bool(pairs.intersection(live))
+
+    groups = tuple(r for r in batch.groups if keep(r))
+    return replace(batch, groups=groups) if groups != batch.groups else batch
+
+
+def lost_scp_mirrors(before, after):
+    if before.mirrors is after.mirrors or not before.mirrors.instances:
+        return set()
+    lost = before.mirrors.instances.keys() - after.mirrors.instances.keys()
+    instances = (before.mirrors.instances[k] for k in lost)
+    return {(m.source, m.rule) for m in instances if m.source in before.index.entities}
+
+
+def reconcile_mirrors(before, after):
+    lost = lost_scp_mirrors(before, after)
+    if not lost:
+        return after
+    live = {(m.source, m.rule) for m in after.mirrors.instances.values()}
+    guide = after.guiding_surface
+    updated = reconcile(guide, lambda rows: tuple(retain_mirrors(b, lost, live) for b in rows))
+    return replace(after, guiding_surface=updated) if updated != guide else after
+
+
+def prune_record(record, retain):
     if not record or record.builder != "AVBD":
         return record
     selected = skin_avbd_settings.decode(record)
-    removed = guide_batches.membership(selected.batches).keys() - keys
-    if not removed:
+    batches = retain(selected.batches)
+    if batches == selected.batches:
         return record
-    batches = tuple(guide_batches.without(batch, removed) for batch in selected.batches)
     return configuration("AVBD", asdict(replace(selected, batches=batches)))
 
 
-def prune(guide, keys):
+def reconcile(guide, retain):
     draft = guide.draft_settings
     record = draft.configuration("AVBD")
-    selected = prune_record(record, keys)
+    selected = prune_record(record, retain)
     if selected != record:
         draft = draft.updated(selected)
     applied = guide.applied_draft
     if applied:
-        applied = replace(applied, configuration=prune_record(applied.configuration, keys))
+        applied = replace(applied, configuration=prune_record(applied.configuration, retain))
     return replace(guide, draft_settings=draft, applied_draft=applied,
-                   migration_draft=prune_record(guide.migration_draft, keys))
+                   migration_draft=prune_record(guide.migration_draft, retain))
+
+
+def prune(guide, keys):
+    return reconcile(guide, lambda batches: retain_members(batches, keys))
 
 
 def complete(batch, ids):

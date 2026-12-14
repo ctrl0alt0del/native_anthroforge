@@ -2,8 +2,11 @@
 from dataclasses import replace
 from uuid import uuid4
 
-from anthroforge.core import guide_batches as model, guide_passes, skin_sources
-from . import skin_avbd_configuration as avbd, skin_builder_configuration as builders
+from anthroforge.core import guide_batches as model
+from anthroforge.core import guide_passes, skin_sources
+
+from . import skin_avbd_configuration as avbd
+from . import skin_builder_configuration as builders
 from . import skin_configuration_operations
 
 
@@ -59,6 +62,7 @@ def configure(session, batch_id, label=None, preset=None, surface=None):
             raise ValueError("Unknown guide mesh setting.")
         batch = replace(batch, surface=replace(batch.surface, **surface))
     save(session, batch)
+    return batch.id
 
 
 def source(guide, owner):
@@ -92,6 +96,14 @@ def assign(session, member, batch_id, expected=None):
     move(session, member, batch_id, expected, config(session.document.guiding_surface))
 
 
+def receive(target, owners, item):
+    passes = target.passes
+    if item:
+        name = guide_passes.available_name(item.label, {p.label for p in passes})
+        passes += (replace(item, label=name),)
+    return replace(target, members=target.members + owners, passes=passes)
+
+
 def move(session, member, batch_id, expected, selected):
     guide = session.document.guiding_surface
     old, item, owners = transfer(guide, member, expected)
@@ -100,8 +112,7 @@ def move(session, member, batch_id, expected, selected):
         return
     moved = (item.id,) if item else ()
     passes = tuple(p for p in guide.combined_passes if p.id not in moved)
-    incoming = (*target.passes, item) if item else target.passes
-    after = replace(target, members=target.members + owners, passes=incoming)
+    after = receive(target, owners, item)
     rows = tuple(after if b == target else model.without(b, owners, moved) if b.id == old else b
                  for b in selected.batches)
     install(session, replace(follow(session, selected, owners), batches=rows), passes)
@@ -134,6 +145,19 @@ def standalone(doc, item):
     return None
 
 
+def restore(doc, items):
+    passes = list(doc.guiding_surface.combined_passes)
+    incoming = [entry for item in items if (entry := standalone(doc, item))]
+    for entry in incoming:
+        used = {p.label for p in passes if p.parent_id == entry.parent_id}
+        reserved = {
+            p.label for p in incoming if p.parent_id == entry.parent_id and p.id != entry.id
+        }
+        name = guide_passes.available_name(entry.label, used | reserved)
+        passes.append(replace(entry, label=name))
+    return tuple(passes)
+
+
 def release(session, member, expected=None):
     doc = session.document
     guide = doc.guiding_surface
@@ -142,8 +166,7 @@ def release(session, member, expected=None):
     old = find(selected.batches, key)
     moved = (item.id,) if item else ()
     rows = tuple(model.without(b, owners, moved) if b == old else b for b in selected.batches)
-    restored = standalone(doc, item) if item else None
-    passes = guide.combined_passes + ((restored,) if restored else ())
+    passes = restore(doc, (item,) if item else ())
     install(session, replace(follow(session, selected, owners), batches=rows), passes)
 
 
@@ -151,9 +174,8 @@ def delete(session, batch_id, expected=None):
     doc = session.document
     selected = config(doc.guiding_surface)
     batch = find(selected.batches, batch_id)
-    restored = [p for item in batch.passes if (p := standalone(doc, item))]
     if expected is not None and expected != list(batch.members):
         raise ValueError("Batch membership changed. Review its members again.")
     rows = tuple(b for b in selected.batches if b != batch)
-    passes = (*doc.guiding_surface.combined_passes, *restored)
+    passes = restore(doc, batch.passes)
     install(session, replace(follow(session, selected, batch.members), batches=rows), passes)

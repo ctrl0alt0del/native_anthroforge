@@ -1,9 +1,11 @@
 """Read models for the tree chooser and the guide settings editor."""
 from dataclasses import asdict
 
-from anthroforge.core import guide_batches as model, skin_avbd_settings, skin_sources
-from . import guide_batch_hulls, guide_batch_operations as edits
-from . import guide_pass_operations, skin_builder_configuration
+from anthroforge.core import guide_batches as model
+from anthroforge.core import skin_avbd_settings, skin_sources
+
+from . import guide_batch_hulls, guide_pass_operations, skin_builder_configuration
+from . import guide_batch_operations as edits
 
 
 def options(session, member):
@@ -45,21 +47,37 @@ def hull_rows(doc, batch, config):
                    density=guide_pass_operations.density(config, owners))
 
 
+def missing_groups(batch, hulls):
+    current = {(h["hull"], h["instance"]) for h in hulls}
+    return [asdict(r) for r in batch.groups if (r.hull, r.instance) not in current]
+
+
 def describe(doc, config, batch, applied):
     passes = [asdict(p) | dict(compatible=bool(edits.standalone(doc, p))) for p in batch.passes]
-    members = [dict(id=k, name=label(doc, k), combined=k in batch.memberships) for k in batch.members]
+    combined = batch.memberships
+    members = [dict(id=k, name=label(doc, k), combined=k in combined) for k in batch.members]
     hulls = list(hull_rows(doc, batch, config))
     previous = next((p for p in applied.batches if p.id == batch.id), None)
-    pending = previous != batch or any(guide_pass_operations.density(config, [k]) !=
-                                       guide_pass_operations.density(applied, [k]) for k in batch.members)
+    density = guide_pass_operations.density
+    pending = previous != batch or any(
+        density(config, [k]) != density(applied, [k]) for k in batch.members
+    )
     return dict(id=batch.id, label=batch.label, preset=batch.preset, pending=pending,
                 modified=batch.surface != model.preset(batch.preset), surface=asdict(batch.surface),
-                members=members, passes=passes, hulls=hulls, groups=sorted({r.group for r in batch.groups}))
+                members=members, passes=passes, hulls=hulls, missing=missing_groups(batch, hulls),
+                groups=sorted({r.group for r in batch.groups}))
 
 
-def list_batches(session):
+def summary(session):
     doc = session.document
     guide = doc.guiding_surface
     config = edits.config(guide)
     applied = skin_avbd_settings.decode(skin_builder_configuration.automatic(guide))
-    return [describe(doc, config, batch, applied) for batch in config.batches]
+    rows = [describe(doc, config, batch, applied) for batch in config.batches]
+    present = {b.id for b in config.batches}
+    removed = [b.label for b in applied.batches if b.id not in present]
+    return dict(batches=rows, removed_batches=removed)
+
+
+def list_batches(session):
+    return summary(session)["batches"]

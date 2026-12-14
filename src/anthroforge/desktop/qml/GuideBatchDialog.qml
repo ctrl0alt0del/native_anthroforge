@@ -10,6 +10,8 @@ UiDialog {
     anchors.centerIn: parent
     modal: true
     width: Math.min(400, parent.width - 24)
+    signal created(string key)
+    onOpened: if (name.visible) name.forceActiveFocus()
     property string member: ""
     property var options: ({})
     property string releaseMode: ""
@@ -25,14 +27,24 @@ UiDialog {
         options = key ? App.skinPanel.batchOptions(key) : ({})
         releaseMode = mode
         removing = deleted
+        issue.text = ""
         name.clear()
         target.currentIndex = 0
         open()
     }
     function assign() {
         const args = member ? {member:member, expected:options.expected} : ({})
-        if (creating) App.runtime.run("guide.batch.create", Object.assign(args, {label:name.text}))
-        else App.runtime.run("guide.batch.assign", Object.assign(args, {batch_id:choices[target.currentIndex].id}))
+        if (!creating) {
+            App.runtime.run("guide.batch.assign", Object.assign(args, {batch_id:choices[target.currentIndex].id}))
+            return true
+        }
+        const key = App.runtime.run("guide.batch.create", Object.assign(args, {label:name.text}))
+        if (key) created(key)
+        else {
+            issue.text = App.runtime.state.message
+            name.forceActiveFocus()
+        }
+        return !!key
     }
     function submit() {
         if (member && JSON.stringify(options) !== JSON.stringify(App.skinPanel.batchOptions(member))) {
@@ -44,9 +56,7 @@ UiDialog {
             App.runtime.run("guide.batch.delete", {batch_id:removing.id, expected:removing.members.map(m => m.id)})
         } else if (releaseMode) {
             App.runtime.run("skin.contributor.configure", {owner:member, values:{build_mode:releaseMode}})
-        } else {
-            assign()
-        }
+        } else if (!assign()) return
         close()
     }
     contentItem: ColumnLayout {
@@ -85,7 +95,15 @@ UiDialog {
             id: name; objectName: "newBatchName"; Layout.fillWidth: true
             visible: !dialog.releaseMode && !dialog.removing && dialog.creating
             placeholderText: "Batch name"
+            onTextEdited: issue.text = ""
             onAccepted: if (apply.enabled) dialog.submit()
+        }
+        Label {
+            id: issue
+            visible: name.visible && !!text
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: Theme.accent
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight

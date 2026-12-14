@@ -6,15 +6,14 @@ import QtQuick.Layouts
 ColumnLayout {
     id: panel
     required property var batch
-    property string passId: ""
     readonly property var passes: batch?.passes || []
-    readonly property var current: passes.find(p => p.id === passId) || passes[0]
+    readonly property var current: passChoice.selectedRow
     readonly property var members: batch?.members || []
     readonly property var hulls: batch?.hulls || []
-    readonly property var hull: hulls[hullChoice.currentIndex]
+    readonly property var hull: hullChoice.selectedRow
     Layout.fillWidth: true; spacing: Theme.gap
     function operate(action, options) {
-        App.runtime.run("guide.batch." + action, Object.assign({batch_id:batch.id}, options))
+        return App.runtime.run("guide.batch." + action, Object.assign({batch_id:batch.id}, options))
     }
     function editPass(fields) {
         const options = Object.assign({pass_id:current.id}, fields)
@@ -36,17 +35,20 @@ ColumnLayout {
             id: create; text: "Create"; objectName: "createBatchPass"
             enabled: !!passLabel.text.trim()
             onClicked: {
-                panel.operate("pass.create", {label:passLabel.text})
-                panel.passId = panel.passes.find(p => p.label === passLabel.text.trim())?.id || ""
+                const key = panel.operate("pass.create", {label:passLabel.text})
+                if (!key) {
+                    passLabel.forceActiveFocus()
+                    return
+                }
+                passChoice.selectedId = key
                 passLabel.clear()
             }
         }
     }
-    UiCombo {
-        Layout.fillWidth: true; visible: panel.passes.length > 0
-        objectName: "batchPassSelector"; model: panel.passes; textRole: "label"; valueRole: "id"
-        currentIndex: panel.passes.findIndex(p => p.id === panel.current?.id)
-        onActivated: panel.passId = currentValue
+    GuideChoice {
+        id: passChoice
+        objectName: "batchPassSelector"
+        rows: panel.passes
     }
     UiCheck {
         objectName: "separateMirrors"; text: "Split by mirror rule"; visible: !!panel.current
@@ -58,19 +60,20 @@ ColumnLayout {
         visible: !!panel.current && !!panel.batch?.groups.length
         model: ["Keep groups if equal","Automatic"].concat(panel.batch?.groups || [])
     }
-    UiCombo {
-        id: memberChoice; objectName: "batchMember"; Layout.fillWidth: true
-        model: panel.members; textRole: "name"; valueRole: "id"
-        visible: panel.members.length > 0
+    GuideChoice {
+        id: memberChoice
+        objectName: "batchMember"
+        rows: panel.members
+        textRole: "name"
     }
     UiButton {
-        readonly property bool enrolled: !!panel.current?.members.includes(memberChoice.currentValue)
+        readonly property bool enrolled: !!panel.current?.members.includes(memberChoice.selectedRow?.id)
         visible: !!panel.current && panel.members.length > 0
-        enabled: enrolled || !panel.members[memberChoice.currentIndex]?.combined
+        enabled: enrolled || !memberChoice.selectedRow?.combined
         text: enrolled ? "Remove from pass" : "Add to pass"
         Layout.fillWidth: true; objectName: "changePassMember"
         onClicked: {
-            const key = memberChoice.currentValue
+            const key = memberChoice.selectedRow?.id
             const keys = panel.current.members
             panel.editPass({members:enrolled ? keys.filter(k => k !== key) : keys.concat([key])})
         }
@@ -89,9 +92,21 @@ ColumnLayout {
         text: "Remesh separately"; visible: !!panel.hulls.length
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.text; font.weight: Font.DemiBold
     }
-    UiCombo {
-        id: hullChoice; Layout.fillWidth: true; objectName: "batchHull"
-        visible: !!panel.hulls.length; model: panel.hulls; textRole: "label"
+    Repeater {
+        model: panel.batch?.missing || []
+        delegate: UiButton {
+            required property int index
+            required property var modelData
+            Layout.fillWidth: true
+            objectName: "clearMissingHull_" + index
+            text: "Clear missing hull · " + modelData.group
+            onClicked: panel.operate("remesh", {hull:modelData.hull, instance:modelData.instance, group:""})
+        }
+    }
+    GuideChoice {
+        id: hullChoice
+        objectName: "batchHull"
+        rows: panel.hulls.map(h => Object.assign({id:JSON.stringify([h.hull, h.instance])}, h))
     }
     Label {
         visible: !!panel.hull; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
@@ -103,16 +118,21 @@ ColumnLayout {
         model: ["Automatic"].concat(panel.batch?.groups || []).concat(["New group…"])
         currentIndex: panel.hull?.group ? model.indexOf(panel.hull.group) : 0
         onActivated: {
-            if (currentIndex === count - 1) groupName.forceActiveFocus()
-            else panel.group(currentIndex === 0 ? "" : currentText)
+            if (currentIndex === count - 1) {
+                Qt.callLater(() => {
+                    if (groupName.visible) groupName.forceActiveFocus()
+                })
+            } else {
+                panel.group(currentIndex === 0 ? "" : currentText)
+            }
         }
     }
     UiField {
         id: groupName; visible: groupChoice.visible && groupChoice.currentIndex === groupChoice.count - 1
         Layout.fillWidth: true; placeholderText: "Group name · Enter"
-        onAccepted: if (text.trim()) { panel.group(text); clear() }
+        onAccepted: if (text.trim() && panel.group(text)) clear()
     }
     function group(name) {
-        operate("remesh", {hull:hull.hull, instance:hull.instance, group:name})
+        return operate("remesh", {hull:hull.hull, instance:hull.instance, group:name})
     }
 }

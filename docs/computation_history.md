@@ -4558,3 +4558,25 @@ In the different T-pose fixture the default Hands seed had two intersecting
 pairs. The pre-solve audit rejected it. An explicit 4.20 mm Hands edge
 completed the worker in 54.4 seconds. No automatic parameter retry was added.
 The joint penalty from the retired Limb feature has no batch equivalent.
+
+### 0.5.4 · Batch edits and disappearing mirrors
+
+The batch editor previously used list positions for some selections, and
+editing a pass moved it to the end of its list. Updating a model could reset
+the displayed name while the next edit still used the old ID. The selectors
+now resolve both the display and the command from stable IDs. A remeshing
+hull uses the pair of hull ID and mirror rule ID. Pass edits retain order.
+
+Removing a mirror previously left a saved group on a hull that could no
+longer be selected. A queued job could also publish the old group after the
+tree changed. On a mirror loss, reconcile the authored, applied and migration
+records independently. Keep a split pass assignment if another member still
+provides that rule. Invalidate affected work so an earlier recipe cannot be
+published over the new state. A disabled mirror with a pending 4.20 mm edit
+and an applied 4.60 mm edge retained both settings independently through
+publication and reopening. An already stale assignment requires explicit
+removal. Merely ignoring unknown hulls during capture would hide invalid
+recipes, so the existing capture check remains in force.
+
+See the [batch QA record](tasks/guide-batches-054-qa.md) for test cases,
+limits and the original failure sequences.

@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from anthroforge.core import skin_sources
+from anthroforge.core.guide_batch_copy import lost_scp_mirrors
 from anthroforge.core.skin_pipeline import Condition, plan
 
 from . import (
@@ -96,10 +97,15 @@ class Pipeline:
     def changed_passes(self, current):
         from anthroforge.core.guide_passes import signature
 
-        if signature(current.guiding_surface, applied=True) != signature(self.before.guiding_surface, applied=True):
+        previous = self.before
+        changed = signature(current.guiding_surface, applied=True) != signature(
+            previous.guiding_surface, applied=True
+        )
+        if changed or lost_scp_mirrors(previous, current):
             self.invalidate()
             self.pending_config = None
-            self.transition = True
+            self.retry_intent = None
+            self.transition |= changed
 
     def new_source_work(self) -> bool:
         return any(

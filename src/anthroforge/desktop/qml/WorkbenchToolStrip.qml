@@ -15,6 +15,7 @@ Rectangle {
     readonly property bool hasTools: editable && (!!editor.primitive || !!editor.standalone)
     readonly property var tool: App.drawingTools
     readonly property var drawing: tool.state
+    readonly property var muscle: drawing.muscle || ({})
     property real calibrationDistance: 1
     readonly property var ruler: App.inspectionTools.state
     readonly property bool placing: ["POINTS", "BRANCH"].includes(drawing.mode)
@@ -97,6 +98,7 @@ Rectangle {
         return gestureTitle()
     }
     function gestureTitle() {
+        if (mode === "MUSCLE_PAINT") return muscle.name || "Muscle Paint"
         if (mode === "EDIT") return "Edit guide points";
         if (mode === "TRANSFORM") return viewport.transformGesture;
         return ({POINTS:"Place curve points", BRANCH:"Branch from curve", DRAW:"Draw freehand curve",
@@ -105,6 +107,9 @@ Rectangle {
     }
     function instruction() {
         if (mode === "INFLATION") return tissue.previewEditor.preview.error || DisplayNames.label(tissue.previewEditor.preview.state)
+        if (mode === "MUSCLE_PAINT") return muscle.pending ? "Working on the drawing layer…"
+            : muscle.error || muscle.correction || (!muscle.active ? "Choose or start a painting."
+            : muscle.changed ? "Drag on the guide. Release to finish a stroke." : "Edit the painting or create Tissue.")
         if (mode === "FIELD") return "Select vertices to set their weight."
         if (mode === "LAYER_MOVE") return move.error || ({rebuilding:"Building the destination layer.",awaiting_place:"Ready to place the tissue.",placing:"Evaluating placement.",review:"Review the placement in the viewport."})[move.phase] || move.phase
         if (["PLACEMENT","TISSUE_POINT"].includes(mode)) return "Click the surface to inspect a point."
@@ -185,6 +190,26 @@ Rectangle {
                 visible: strip.mode === "CALIBRATE" && App.imageTools.state.points.length === 2
                 width: 185; label: "Distance"; length: true; live: false; value: strip.calibrationDistance
                 onEdited: value => strip.calibrationDistance = value
+            }
+            UiButton {
+                objectName: "fitPaintedMembrane"
+                visible: strip.mode === "MUSCLE_PAINT"
+                primary: true
+                enabled: !!strip.muscle.active && (strip.muscle.pending || !!strip.muscle.strokes?.length)
+                text: strip.muscle.pending ? "Cancel work" : strip.muscle.membrane ? "Update Membrane" : "Generate Membrane"
+                onClicked: strip.tool.finish()
+            }
+            UiButton {
+                objectName: "createPaintedTissue"
+                visible: strip.mode === "MUSCLE_PAINT" && !!strip.muscle.membrane
+                enabled: !strip.muscle.pending && !strip.muscle.changed
+                text: "Create Tissue"
+                onClicked: strip.tool.muscleAction("tissue", {})
+            }
+            UiButton {
+                visible: strip.mode === "MUSCLE_PAINT"
+                text: "Exit"
+                onClicked: strip.tool.cancel()
             }
             ToolIcon { visible: strip.mode === "CALIBRATE"; text: "Calibrate"; enabled: App.imageTools.state.points.length === 2 && strip.calibrationDistance > 0; glyph: "ruler"; onClicked: App.imageTools.accept(strip.calibrationDistance) }
             ToolIcon { visible: strip.mode === "CALIBRATE"; text: "Cancel"; glyph: "close"; onClicked: App.imageTools.cancel() }

@@ -8,6 +8,13 @@ Item {
     readonly property var tool: App.drawingTools
     readonly property bool active: tool.state.active
     anchors.fill: parent
+    MusclePaintOverlay {
+        z: 1
+        anchors.fill: parent
+        visible: overlay.tool.state.mode === "MUSCLE_PAINT"
+        viewport: overlay.viewport
+        state: overlay.tool.state.muscle || ({})
+    }
     Canvas {
         id: stroke; anchors.fill: parent
         property var points: []

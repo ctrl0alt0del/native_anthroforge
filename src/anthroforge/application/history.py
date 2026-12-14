@@ -13,6 +13,7 @@ class Entry:
     versions: set[int] = field(default_factory=set)
     replay: Callable[[], Any] | None = None
     restarts: list[Callable[[], Any]] = field(default_factory=list)
+    paintings: tuple[Any, ...] = ()
     pending_authored: dict[int, Callable[[], Any]] = field(default_factory=dict)
 
 
@@ -20,6 +21,7 @@ class History:
     def __init__(self, document: Document) -> None:
         self.entries = [Entry(document, {document.revision})]
         self.cursor = 0
+        self.paintings: tuple[Any, ...] = ()
         self.before: Document | None = None
         self.versions: set[int] = set()
 
@@ -38,15 +40,17 @@ class History:
     def commit(self, document: Document, replay: Callable[[], Any] | None = None) -> None:
         if self.before is None:
             raise ValueError("No editing transaction is active.")
-        if document != self.before:
+        if document != self.before or self.paintings != self.entries[self.cursor].paintings:
             self.entries = self.entries[: self.cursor + 1]
-            self.entries.append(Entry(document, self.versions | {document.revision}, replay))
+            versions = self.versions | {document.revision}
+            self.entries.append(Entry(document, versions, replay, paintings=self.paintings))
             self.cursor += 1
         self.before, self.versions = None, set()
 
     def cancel(self) -> Document:
         if self.before is None:
             raise ValueError("No editing transaction is active.")
+        self.paintings = self.entries[self.cursor].paintings
         document = self.before
         self.before, self.versions = None, set()
         return document
@@ -58,6 +62,7 @@ class History:
         if target < 0 or target >= len(self.entries):
             raise ValueError("No further history in that direction.")
         self.cursor = target
+        self.paintings = self.entries[target].paintings
         return self.entries[target].document
 
     def surviving(self) -> set[int]:

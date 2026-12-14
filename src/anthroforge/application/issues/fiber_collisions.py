@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from anthroforge.core import anatomical_surfaces
-from anthroforge.core.fibers import AttachedCurve
+from anthroforge.core.fibers import AttachedCurve, Fiber
 from anthroforge.core.issues import Issue, evidence, fingerprint
 from anthroforge.core.object_registry import kind
 from anthroforge.core.results import Port
@@ -30,17 +30,17 @@ FIELDS = {
 }
 
 
-def fibers(document: Any) -> list[AttachedCurve]:
+def fibers(document: Any) -> list[AttachedCurve | Fiber]:
     return [
         o
         for o in document.objects
-        if isinstance(o, AttachedCurve) and o.engine != "ROUTED" and o.result.asset
+        if isinstance(o, (AttachedCurve, Fiber)) and o.engine != "ROUTED" and o.result.asset
     ]
 
 
 def surfaces(document: Any) -> tuple[SurfaceReference, ...]:
     defaults = anatomical_surfaces.defaults(document.entities, document.objects)
-    bound = {b.reference for f in fibers(document) for b in f.bindings}
+    bound = {b.reference for f in fibers(document) for b in getattr(f, "bindings", ())}
     bound = {r for r in bound if r.role != "GUIDE_LAYER"}  # Collisions read SCP and tissues.
     return tuple(sorted(set(defaults) | bound))
 
@@ -95,7 +95,7 @@ def check(context: Any, scope: str, cancel: Any) -> tuple[Issue, ...]:
         finding(context, item, (targets[i], int(segment)), tolerance, stamp)
         for item, result in zip(items, collisions, strict=True)
         for i, segment in enumerate(result)
-        if segment >= 0
+        if segment >= 0 and (isinstance(item, AttachedCurve) or targets[i].target in context.document.index.entities)
     )
 
 
@@ -131,7 +131,7 @@ def unavailable_surface(document: Any, ref: SurfaceReference, stamp: str, reason
 
 
 def query(
-    context: Context, items: list[AttachedCurve], targets: tuple[SurfaceReference, ...], cancel: int
+    context: Context, items: list[AttachedCurve | Fiber], targets: tuple[SurfaceReference, ...], cancel: int
 ) -> Any:
     handles, frames = surface_providers.inputs(
         context.engine, context.document, context.resources.meshes, targets
@@ -141,13 +141,13 @@ def query(
 
 
 def input_row(
-    context: Context, item: AttachedCurve, targets: tuple[SurfaceReference, ...]
+    context: Context, item: AttachedCurve | Fiber, targets: tuple[SurfaceReference, ...]
 ) -> path_collisions.CollisionPath:
     asset = context.resources.paths[item.result.asset]
     frame = curve_sources.world(context.engine, context.document, item.id)
     bindings = {
         b.point: targets.index(b.reference) + 1
-        for b in asset.authored.bindings
+        for b in getattr(asset.authored, "bindings", ())
         if b.reference in targets
     }
     owners = tuple(bindings.get(p.id, 0) for p in asset.authored.points)
@@ -155,7 +155,7 @@ def input_row(
 
 
 def finding(
-    context: Context, item: AttachedCurve, hit: tuple[SurfaceReference, int], tolerance: float, stamp: str
+    context: Context, item: AttachedCurve | Fiber, hit: tuple[SurfaceReference, int], tolerance: float, stamp: str
 ) -> Issue:
     target, segment = hit
     parent = context.document.object(target.target)
@@ -169,7 +169,7 @@ def finding(
     )
 
 
-def finding_identity(item: AttachedCurve, target: SurfaceReference, stamp: str) -> dict[str, Any]:
+def finding_identity(item: AttachedCurve | Fiber, target: SurfaceReference, stamp: str) -> dict[str, Any]:
     return dict(
         target=item.id,
         kind=kind(item),
@@ -181,7 +181,7 @@ def finding_identity(item: AttachedCurve, target: SurfaceReference, stamp: str) 
     )
 
 
-def collision_evidence(item: AttachedCurve, parent: Any, role: str, segment: int, tolerance: float) -> str:
+def collision_evidence(item: AttachedCurve | Fiber, parent: Any, role: str, segment: int, tolerance: float) -> str:
     return evidence(
         segment=segment,
         tolerance_metres=tolerance,

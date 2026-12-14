@@ -83,6 +83,7 @@ class Session:
     surface_preview = ContextField[Preview[Candidate]]("surface_preview")
     tissue_preview = ContextField[Preview[TissueCandidate]]("tissue_preview")
     guide_move = ContextField[Any]("guide_move")
+    muscle_paint = ContextField[Any]("muscle_paint")
     guide_paint = ContextField[Any]("guide_paint")
     skin_fit_preview = ContextField[Preview[Any]]("skin_fit_preview")
 

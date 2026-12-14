@@ -1,0 +1,205 @@
+"""Build explicit open rails and ordered branch junctions from resolved strips."""
+
+from dataclasses import dataclass, replace
+from typing import Any
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from anthroforge.core.construction import CurvePoint
+from anthroforge.core.curve_engines import GeodesicSettings
+from anthroforge.core.curve_uses import CurveUse
+from anthroforge.core.fibers import Fiber
+from anthroforge.core.junctions import Junction, PointRef
+from anthroforge.core.membranes import Membrane
+from anthroforge.core.surface_branches import SurfaceBranch
+
+from .. import guide_landmarks, object_revisions
+from .geometry import interpolate, length, project, stations
+from .model import identity
+
+
+@dataclass
+class Request:
+    document: Any
+    resources: Any
+    draft: Any
+    options: Any
+    parts: list
+    cancel: int
+
+    @property
+    def mesh(self):
+        return self.resources.meshes[self.draft.asset].mesh
+
+    @property
+    def previous(self):
+        return self.document.object(self.draft.membrane) if self.draft.membrane else None
+
+
+def offsets(part, xyz, normals):
+    height = np.zeros(xyz.shape[:-1])
+    for edit in part.height:
+        distance, ids = cKDTree(edit.points).query(xyz)
+        same = (normals * np.asarray(edit.normals)[ids]).sum(-1) > 0.5
+        weight = np.maximum(0, 1 - (2 * distance / edit.width)**2)**2
+        height += same * weight * edit.clearance
+    return height
+
+
+def target(request, part, fractions):
+    edge = part.edges
+    xyz = edge[None, :, 0] + np.array(fractions)[:, None, None] * (edge[:, 1] - edge[:, 0])
+    if part.boundary >= 0:
+        main = request.parts[0].edges[:, part.boundary]
+        values = np.interp(fractions, [0, 1], part.interval)
+        xyz[:, 0] = interpolate(stations(main), main, values)
+    hits, normals, _ = project(request.mesh, xyz, request.cancel)
+    if np.any((normals * part.normals).sum(-1) < 0.3):
+        raise ValueError(f"Move the unsupported edge of stroke {part.index + 1} onto the drawing layer.")
+    height = offsets(part, hits, normals)
+    return hits, height, hits + height[..., None] * normals
+
+
+def previous_group(request, index):
+    prior = request.previous
+    if not prior:
+        return ()
+    if index == 0:
+        return prior.main or tuple(u.curve for u in prior.curves)
+    return prior.branches[index - 1].curves if index <= len(prior.branches) else ()
+
+
+def roles(before, size):
+    if not before:
+        return [None] * size
+    shared = min(size, len(before))
+    result = [None] * size
+    for old, new in zip(np.linspace(0, len(before)-1, shared), np.linspace(0, size-1, shared), strict=True):
+        result[round(new)] = before[round(old)]
+    return result
+
+
+def root_ids(request, index, size):
+    prior = request.previous
+    old = prior.branches[index - 1].junctions if prior and index <= len(prior.branches) else ()
+    return [key or identity() for key in roles(old, size)]
+
+
+def connectors(request, layout):
+    result = {}
+    for i, part in enumerate(request.parts[1:], 1):
+        knots = np.interp(layout[i], [0, 1], part.interval)
+        ids = root_ids(request, i, len(knots))
+        result[i] = list(zip(knots, ids, strict=True))
+    return result
+
+
+def main_samples(part, edge, connections, xyz, heights):
+    axis = stations(part.edges[:, edge])
+    samples = [(s, "") for s in axis if all(abs(s - r) > 1e-8 for r, _ in connections)]
+    combined = sorted([*samples, *connections])
+    positions = [s for s, _ in combined]
+    roots = [key for _, key in combined]
+    return interpolate(axis, part.edges[:, edge], positions), np.interp(positions, axis, heights), roots
+
+
+def control_indices(xyz, height, roots, tolerance):
+    selected = {0, len(xyz)-1, *(i for i, key in enumerate(roots) if key)}
+    samples = np.c_[xyz, height]
+    stack = list(zip(sorted(selected), sorted(selected)[1:], strict=False))
+    while stack:
+        a, b = stack.pop()
+        if b <= a + 1:
+            continue
+        error = deviation(samples[a:b+1])
+        i = a + int(error.argmax())
+        if a < i < b and error.max() > tolerance:
+            selected.add(i)
+            stack.extend([(a, i), (i, b)])
+    return sorted(selected)
+
+
+def deviation(samples):
+    line = samples[-1] - samples[0]
+    if line @ line < 1e-20:
+        raise ValueError("Open the painted path before generating.")
+    t = np.clip((samples - samples[0]) @ line / (line @ line), 0, 1)
+    return length(samples - samples[0] - t[:, None] * line)
+
+
+def controls(request, old, xyz, height, roots):
+    indices = control_indices(xyz, height, roots, request.options.tolerance * 0.25)
+    hits = guide_landmarks.snap(request.document, request.resources, xyz[indices], request.cancel, request.draft.layer)
+    prior = roles(old.points if old else (), len(indices))
+    result = []
+    for i, hit, existing in zip(indices, hits, prior, strict=True):
+        point = existing or CurvePoint()
+        result.append(replace(point, position=hit.position, guide=hit, junction=roots[i], clearance=float(height[i])))
+    return tuple(result)
+
+
+def rail(request, old_id, samples, label, shared):
+    old = request.document.object(old_id) if old_id else None
+    points = controls(request, old, *samples)
+    if shared:
+        root = shared[points[0].junction]
+        first = replace(points[0], guide=root.guide, position=root.position, clearance=root.clearance)
+        points = (first, *points[1:])
+    if old:
+        return object_revisions.authored(old, replace(old, points=points))
+    name = f"{request.draft.name} Fiber {label}"
+    return Fiber(name=name, points=points, engine_settings=GeodesicSettings())
+
+
+def samples_for(request, index, j, count, links, xyz, heights):
+    roots = [""] * len(xyz)
+    if index:
+        roots[0] = links[index][j][1]
+    elif j in (0, count - 1):
+        edge = int(j > 0)
+        pairs = [p for i, values in links.items() if request.parts[i].boundary == edge for p in values]
+        if pairs:
+            return main_samples(request.parts[0], edge, pairs, xyz, heights)
+    return xyz, heights, roots
+
+
+def group(request, index, layout, links, shared):
+    positions = layout[index]
+    xyz, height, _ = target(request, request.parts[index], positions)
+    prior = roles(previous_group(request, index), len(positions))
+    for j, key in enumerate(prior):
+        samples = samples_for(request, index, j, len(positions), links, xyz[j], height[j])
+        yield rail(request, key, samples, f"{index + 1}.{j + 1}", shared)
+
+
+def branch(request, main, group, index, links):
+    edge = request.parts[index].boundary
+    boundary = main[0 if edge == 0 else -1].id
+    prior = request.previous
+    key = prior.branches[index - 1].id if prior and index <= len(prior.branches) else identity()
+    return SurfaceBranch(boundary, tuple(c.id for c in group), tuple(k for _, k in links[index]), key)
+
+
+def membrane(request, groups, branches):
+    curves = tuple(CurveUse(c.id) for group in groups for c in group)
+    main = tuple(c.id for c in groups[0]) if branches else ()
+    settings = dict(curves=curves, kind="BRANCHED" if branches else "LOFT", main=main, branches=branches)
+    if request.previous:
+        prior = request.previous
+        value = replace(prior, **settings, alignment=(), across=())
+        return object_revisions.authored(prior, value)
+    return Membrane(name=request.draft.name, support_layer=request.draft.layer, **settings)
+
+
+def construct(request, layout):
+    links = connectors(request, layout)
+    main = tuple(group(request, 0, layout, links, {}))
+    shared = {p.junction: p for c in main for p in c.points if p.junction}
+    junctions = tuple(Junction(PointRef(c.id, p.id), p.junction) for c in main for p in c.points if p.junction)
+    groups, branches = [main], []
+    for index in links:
+        children = tuple(group(request, index, layout, links, shared))
+        groups.append(children)
+        branches.append(branch(request, main, children, index, links))
+    return groups, junctions, membrane(request, groups, tuple(branches))

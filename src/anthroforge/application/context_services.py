@@ -4,6 +4,7 @@ from typing import Any
 
 from . import preparation_lifecycle, preview_lifecycle, shortcut_lifecycle
 from .issues import lifecycle as issue_lifecycle
+from .muscle_paint import service as muscle_paint
 from .service_lifecycle import Lifecycle
 from .skin_pipeline import attach as attach_skin_pipeline
 from .skin_status import attach as attach_skin_status
@@ -13,6 +14,7 @@ def attach(session: Any) -> None:
     session.services = Lifecycle()
     for factory in (
         preparation_lifecycle.attach,
+        muscle_paint.attach,
         issue_lifecycle.attach,
         shortcut_lifecycle.attach,
         attach_skin_status,

@@ -23,7 +23,7 @@ UiScrollView {
     }
     onToolChanged: {
         if (lastGuideMode && !tool.guide_active && visible) {
-            const entry = lastGuideMode === "GUIDE_PAINT" ? paintAction : surfaceAction
+            const entry = lastGuideMode === "MUSCLE_PAINT" ? muscleAction : lastGuideMode === "GUIDE_PAINT" ? paintAction : surfaceAction
             entry.forceActiveFocus()
         }
         lastGuideMode = tool.guide_active ? tool.mode : ""
@@ -53,13 +53,28 @@ UiScrollView {
             readonly property bool pending: pane.tool.guide_pending || false
             readonly property bool guideReady: !!drawingLayer.selected.current
 
+            UiButton {
+                id: muscleAction
+                objectName: "musclePaintAction"
+                visible: !pane.tool.guide_active
+                text: "Muscle Paint"
+                Layout.fillWidth: true
+                primary: true
+                enabled: authoringActions.guideReady && !App.runtime.state.waiting
+                onClicked: App.drawingTools.begin("MUSCLE_PAINT")
+            }
+            MusclePaintPanel {
+                visible: pane.tool.mode === "MUSCLE_PAINT"
+                state: pane.tool.muscle || ({})
+            }
             RowLayout {
+                visible: pane.tool.mode !== "MUSCLE_PAINT"
                 Layout.fillWidth: true
                 UiButton {
                     id: paintAction
                     objectName: "guidePaintAction"
                     visible: pane.tool.mode !== "GUIDE_INTERIOR"
-                    Layout.fillWidth: true; primary: true
+                    Layout.fillWidth: true; primary: authoringActions.painting
                     text: !authoringActions.painting ? "Paint muscle boundary"
                         : (authoringActions.preview.ready || authoringActions.pending) ? "Create tissue" : "Pick interior"
                     enabled: !App.runtime.state.waiting && (authoringActions.painting
@@ -80,7 +95,7 @@ UiScrollView {
             Label {
                 objectName: "guideToolFeedback"
                 Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
-                visible: !!text
+                visible: !!text && pane.tool.mode !== "MUSCLE_PAINT"
                 text: pane.tool.guide_message || authoringActions.preview.error
                     || (pane.tool.mode === "GUIDE_INTERIOR" ? "Click inside the selected boundary."
                     : !authoringActions.painting ? (authoringActions.guideReady ? "" : "Build or select a current drawing layer.")

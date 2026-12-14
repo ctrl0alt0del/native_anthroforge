@@ -1,0 +1,98 @@
+"""Exercise the actual drawing surface, mouse events and primary actions."""
+
+from pathlib import Path
+
+from acceptance_support import settle
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtQuickControls2 import QQuickStyle
+from PySide6.QtTest import QTest
+from shiboken6 import delete
+from ui_acceptance import find
+from workbench_layout_acceptance import press
+
+from anthroforge.desktop.app import create_engine
+from anthroforge.desktop.controller import Controller
+from anthroforge.desktop.qt_profiler import profiler_application
+from anthroforge.desktop.runtime import native_runtime
+
+
+def scene(controller):
+    from pytest import MonkeyPatch
+
+    from tests.test_skin_jobs import build, imported
+
+    with MonkeyPatch.context() as patch:
+        key = imported(controller.session, patch)
+        build(controller.session)
+    controller.refresh()
+    settle(controller)
+    controller.selection_view.select(key)
+    controller.viewport_view.frameSelection()
+    QTest.qWait(350)
+
+
+def drag(window, pointer):
+    def position(x):
+        return pointer.mapToScene(QPointF(pointer.width() * x, pointer.height() * 0.5)).toPoint()
+
+    QTest.mousePress(window, Qt.LeftButton, pos=position(0.44))
+    for step in range(1, 17):
+        QTest.mouseMove(window, position(0.44 + step * 0.0075), 12)
+    QTest.mouseRelease(window, Qt.LeftButton, pos=position(0.56))
+
+
+def screenshot(window, name):
+    directory = Path("build/muscle-paint")
+    directory.mkdir(exist_ok=True, parents=True)
+    assert window.grabWindow().save(str(directory / (name + ".png")))
+
+
+def paint(controller, window):
+    scene(controller)
+    press(window, "stageVCP")
+    press(window, "openGuideLayers")
+    press(window, "musclePaintAction")
+    tool = controller.drawing_tools
+    tool.muscleAction("setting", dict(width=0.16, count=4))
+    drag(window, find(window, "drawingPointer"))
+    settle(controller)
+    state = controller.session.muscle_paint.status()
+    screenshot(window, "stroke")
+    assert state["paintings"][0]["strokes"], (state, controller.message)
+    press(window, "fitPaintedMembrane")
+    settle(controller)
+    screenshot(window, "generated")
+
+
+def scenario(controller, window):
+    paint(controller, window)
+    state = controller.session.muscle_paint.status()
+    assert state["count"] == 4, (state, controller.message)
+    assert controller.selection == state["membrane"]
+    controller.drawing_tools.muscleAction("setting", dict(count=3))
+    press(window, "fitPaintedMembrane")
+    settle(controller)
+    assert controller.session.muscle_paint.status()["count"] == 3
+    press(window, "createPaintedTissue")
+    assert not controller.session.muscle_paint.drafts
+    settle(controller)
+    screenshot(window, "tissue")
+
+
+def main():
+    QQuickStyle.setStyle("Basic")
+    with native_runtime():
+        app = profiler_application()
+        controller, warnings = Controller(), []
+        engine = create_engine(controller, warnings)
+        try:
+            scenario(controller, engine.rootObjects()[0])
+            assert not warnings, warnings
+        finally:
+            controller.close()
+            delete(engine)
+            delete(app)
+
+
+if __name__ == "__main__":
+    main()

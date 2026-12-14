@@ -2,10 +2,10 @@
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from . import branch_placement, drawing_context, guide_paint_tool, scene_projection
+from . import branch_placement, drawing_context, guide_paint_tool, muscle_paint_tool, scene_projection
 from .image_tools import context_owner
 
-GUIDE_MODES = ("GUIDE_PAINT", "GUIDE_INTERIOR")
+GUIDE_MODES = ("MUSCLE_PAINT", "GUIDE_PAINT", "GUIDE_INTERIOR")
 DRAWING_MODES = ("DRAW", "POINTS", "BRANCH", "CURSOR", *GUIDE_MODES)
 
 DEFAULTS = dict(
@@ -42,6 +42,7 @@ class DrawingTools(QObject):
         self.branch = branch_placement.BranchPlacement(controller)
         self.placement_mode = "POINTS"
         self.guide = guide_paint_tool.GuidePaintTool(self)
+        self.muscle = muscle_paint_tool.MuscleTool(self)
 
     @Property("QVariantMap", notify=changed)
     def state(self):
@@ -53,7 +54,7 @@ class DrawingTools(QObject):
             hover=self.hover,
             options=self.options,
             branched=self.mode == "BRANCH",
-            guide=self.guide.receipt, choosing_interior=self.guide.select_interior,
+            muscle=self.muscle.receipt, guide=self.guide.receipt, choosing_interior=self.guide.select_interior,
             guide_active=self.uses_guide, boundary_ready=self.guide.boundary_ready,
             guide_message=self.guide.message, guide_pending=self.guide.preview_pending,
             placement_mode=self.placement_mode, can_finish=self.can_finish_curve,
@@ -75,7 +76,15 @@ class DrawingTools(QObject):
         self.context = self.signature()
         self.activate_mode()
 
+    @Slot(str, "QVariantMap")
+    def muscleAction(self, operation, arguments):
+        from .controller_actions import command_values
+
+        self.muscle.action(operation, command_values(arguments))
+
     def activate_mode(self):
+        if self.mode == "MUSCLE_PAINT":
+            self.muscle.enter()
         self.controller.authoring.setEditing(False)
         self.controller.viewport_view.cancelViewportTools(self)
         if self.uses_guide:
@@ -103,6 +112,9 @@ class DrawingTools(QObject):
     @Slot()
     def cancel(self):
         mode, self.mode = self.mode, ""
+        if mode == "MUSCLE_PAINT":
+            self.muscle.service.cancel()
+            self.muscle = muscle_paint_tool.MuscleTool(self)
         if mode == "GUIDE_PAINT":
             self.guide.invalidate()
         self.snapping = False
@@ -156,6 +168,11 @@ class DrawingTools(QObject):
             self.cancel()
         if self.mode == "GUIDE_PAINT":
             self.guide.synchronize()
+        elif self.mode == "MUSCLE_PAINT":
+            self.muscle.synchronize()
+        self.select_created()
+
+    def select_created(self):
         published = [
             key for key in self.created if key in self.controller.session.document.registry.records
         ]
@@ -205,6 +222,8 @@ class DrawingTools(QObject):
     def dispatch_pointer(self, ray, normal, press):
         if self.mode == "GUIDE_INTERIOR":
             self.guide.surface_interior(ray, press)
+        elif self.mode == "MUSCLE_PAINT":
+            self.muscle.pointer(ray, press)
         elif self.mode == "GUIDE_PAINT":
             self.guide.pointer(ray, press)
         elif self.mode == "CURSOR":
@@ -240,6 +259,8 @@ class DrawingTools(QObject):
 
     @Slot()
     def release(self):
+        if self.mode == "MUSCLE_PAINT":
+            return self.muscle.release()
         if self.mode == "GUIDE_PAINT":
             return self.guide.release()
         if self.mode == "DRAW" and self.painting:
@@ -252,6 +273,8 @@ class DrawingTools(QObject):
 
     @Slot()
     def finish(self):
+        if self.mode == "MUSCLE_PAINT":
+            return self.muscle.finish()
         if self.mode == "GUIDE_INTERIOR":
             return
         if self.mode == "GUIDE_PAINT":

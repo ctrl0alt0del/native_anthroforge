@@ -51,8 +51,19 @@ the model. The author can orbit and continue the same painting.
   There is no need to trace a closed outline. Trimming or widening an end updates
   its proposed strip.
 
-Measure width in model length units and allow adjustment during painting. Zooming
-must leave physical coverage unchanged. Merge touching or overlapping strokes only
+The **Brush** page opens first. Use **Membrane fit** for count, tolerances and
+sampled results, and **Paintings** to start, select or discard a session draft.
+The tool row beneath the viewport shows the current layer, brush mode and width
+while these pages change.
+
+Measure width in model length units and allow adjustment during painting. The
+viewport cursor is a circle centered on the pointer. Its diameter shows the
+selected width at the current guide hit, before any clipping by the brush.
+Zoom changes the circle's screen size while preserving physical coverage.
+A muted circle off the guide uses the camera target depth for orientation.
+A miss still breaks the stroke. Weight painting keeps its screen-space radius.
+
+Merge touching or overlapping strokes only
 on the same physical sheet with compatible local directions. A→B and B→A agree.
 Crossing directions stay distinct. Screen overlap alone never merges strokes.
 **Keep Separate** overrides merging. Each original stroke remains undoable.

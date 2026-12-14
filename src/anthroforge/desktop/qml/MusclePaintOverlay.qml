@@ -35,13 +35,13 @@ Canvas {
         ctx.stroke()
     }
     function paintPart(ctx, part) {
-        if (part.outline) line(ctx, part.outline, "#61e3ca", 1.5, "rgba(36,188,159,0.26)")
-        line(ctx, part.path, part.outline ? "#fcfaf2" : "#ffc17c", 2, "")
+        if (part.outline) line(ctx, part.outline, Theme.guideInk, 1.5, Qt.alpha(Theme.guideInk, 0.24))
+        line(ctx, part.path, part.outline ? Theme.text : Theme.accent, 2, "")
         if (!part.ends) return
-        for (const end of part.ends) line(ctx, end, "#ffe192", 4, "")
+        for (const end of part.ends) line(ctx, end, Theme.curvePointColor, 3, "")
         for (let i = 0; i < part.path.length; i += Math.max(1, Math.floor(part.path.length / 10))) {
-            line(ctx, [part.path[i], part.tips[i]], "#66ffe7", 3, "")
-            line(ctx, [part.base[i], part.path[i]], "#ffac68", 3, "")
+            line(ctx, [part.path[i], part.tips[i]], Theme.guideInk, 3, "")
+            line(ctx, [part.base[i], part.path[i]], Theme.accent, 3, "")
         }
     }
     onPaint: {
@@ -51,7 +51,7 @@ Canvas {
         for (const row of state.findings || []) {
             if (!row.missed) continue
             const p = screen(row.position)
-            ctx.strokeStyle = "#ffad6d"
+            ctx.strokeStyle = Theme.accent
             ctx.beginPath()
             ctx.arc(p.x,p.y,9,0,2*Math.PI)
             ctx.stroke()
@@ -59,7 +59,8 @@ Canvas {
     }
     Repeater {
         model: ink.state.roots || []
-        Rectangle {
+        Button {
+            id: root
             required property var modelData
             objectName: "muscleRoot_" + modelData.index + "_" + modelData.choice
             readonly property point projected: {
@@ -67,13 +68,31 @@ Canvas {
                 return ink.screen(modelData.position)
             }
             x: projected.x - width / 2; y: projected.y - height / 2
-            width: 24; height: 24; radius: 12
-            color: modelData.selected ? "#4ee7bc" : "#ffe192"
-            border.color: "#16343a"
-            Label { anchors.centerIn: parent; text: parent.modelData.choice + 1; color: "#13212c" }
-            MouseArea {
-                anchors.fill: parent
-                onClicked: App.drawingTools.muscleAction("root", {index:parent.modelData.index, choice:parent.modelData.choice})
+            width: 24
+            height: 24
+            padding: 0
+            text: String(modelData.choice + 1)
+            enabled: !ink.state.pending
+            Accessible.name: "Root " + text + " for stroke " + (modelData.index + 1)
+            Accessible.selected: modelData.selected
+            ToolTip.visible: hovered || visualFocus
+            ToolTip.text: Accessible.name
+            ToolTip.delay: visualFocus ? 0 : 500
+            onClicked: App.drawingTools.muscleAction("root", {index:modelData.index, choice:modelData.choice})
+            contentItem: Label {
+                text: root.text
+                color: Theme.background
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                anchors.centerIn: parent
+                width: 18
+                height: width
+                radius: width / 2
+                color: root.modelData.selected ? Theme.guideInk : Theme.curvePointColor
+                border.color: root.visualFocus ? Theme.focus : Theme.background
+                border.width: root.visualFocus || root.hovered ? 2 : 1
             }
         }
     }

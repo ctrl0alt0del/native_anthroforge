@@ -16,6 +16,7 @@ Rectangle {
     readonly property var tool: App.drawingTools
     readonly property var drawing: tool.state
     readonly property var muscle: drawing.muscle || ({})
+    readonly property var paintingInfo: muscle.paintings?.find(p => p.id === muscle.active)
     property real calibrationDistance: 1
     readonly property var ruler: App.inspectionTools.state
     readonly property bool placing: ["POINTS", "BRANCH"].includes(drawing.mode)
@@ -122,9 +123,20 @@ Rectangle {
         if (muscle.pending) return "Working on the drawing layer…"
         if (muscle.error || muscle.correction) return muscle.error || muscle.correction
         if (!muscle.active) return "Choose or start a painting."
-        if (["start","end"].includes(muscle.options?.mode)) return "Drag from the selected end along the guide."
-        if (muscle.changed) return "Drag on the guide. Release to finish a stroke."
-        return "Edit the painting or create Tissue."
+        const mode = muscle.options.mode
+        if (!muscle.strokes.length) return "Drag on the guide to paint a direction."
+        if (["start","end"].includes(mode)) return "Drag from the selected end along the guide."
+        if (muscle.findings.some(row => row.missed)) return "Review sampled errors in Membrane fit."
+        if (!muscle.membrane) return "Refine the strokes or generate the Membrane."
+        return muscle.changed ? "Update the Membrane to apply your edits." : "Edit the painting or create Tissue."
+    }
+    function muscleSummary() {
+        if (!paintingInfo) return ""
+        const options = muscle.options
+        const width = Number((options.width / App.runtime.state.unit_factor).toPrecision(4))
+        const brush = muscle.labels[options.mode] + " · " + width + " " + App.runtime.state.display_units
+        const count = muscle.membrane ? " · " + muscle.count + " Fibers" : ""
+        return "Layer " + paintingInfo.number + " · " + brush + count
     }
     function brushSummary() {
         const brush = App.tissuePainting.state
@@ -179,7 +191,24 @@ Rectangle {
             Layout.fillWidth: true; spacing: 2
             RowLayout {
                 Layout.fillWidth: true; spacing: Theme.gap
-                Label { text: strip.title(); font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.text; wrapMode: Text.Wrap }
+                Label {
+                    text: strip.title()
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                    color: Theme.text
+                    Layout.minimumWidth: 0
+                    elide: strip.mode === "MUSCLE_PAINT" ? Text.ElideRight : Text.ElideNone
+                    wrapMode: strip.mode === "MUSCLE_PAINT" ? Text.NoWrap : Text.Wrap
+                    ToolTip.visible: truncated && (titleHover.hovered || activeFocus)
+                    ToolTip.text: text
+                    activeFocusOnTab: truncated
+                    HoverHandler { id: titleHover }
+                }
+                Label {
+                    visible: strip.mode === "MUSCLE_PAINT" && !!text
+                    text: strip.muscleSummary()
+                    color: Theme.muted
+                }
                 Label { visible: strip.placing && !strip.pending; text: strip.drawing.count + (strip.drawing.count === 1 ? " point" : " points"); color: Theme.accent }
                 Item { Layout.fillWidth: true }
             }
@@ -200,8 +229,9 @@ Rectangle {
             UiButton {
                 objectName: "fitPaintedMembrane"
                 visible: strip.mode === "MUSCLE_PAINT"
-                primary: true
-                enabled: !!strip.muscle.active && (strip.muscle.pending || !!strip.muscle.strokes?.length)
+                primary: !strip.muscle.pending
+                enabled: !!strip.muscle.active && (strip.muscle.pending
+                    || (!!strip.muscle.strokes?.length && !strip.muscle.correction))
                 text: strip.muscle.pending ? "Cancel work" : strip.muscle.membrane ? "Update Membrane" : "Generate Membrane"
                 onClicked: strip.tool.finish()
             }
@@ -212,9 +242,12 @@ Rectangle {
                 text: "Create Tissue"
                 onClicked: strip.tool.muscleAction("tissue", {})
             }
-            UiButton {
+            ToolIcon {
+                objectName: "exitMusclePaint"
                 visible: strip.mode === "MUSCLE_PAINT"
-                text: "Exit"
+                text: "Exit Muscle Paint"
+                hint: "Keep the draft in this session."
+                glyph: "close"
                 onClicked: strip.tool.cancel()
             }
             ToolIcon { visible: strip.mode === "CALIBRATE"; text: "Calibrate"; enabled: App.imageTools.state.points.length === 2 && strip.calibrationDistance > 0; glyph: "ruler"; onClicked: App.imageTools.accept(strip.calibrationDistance) }

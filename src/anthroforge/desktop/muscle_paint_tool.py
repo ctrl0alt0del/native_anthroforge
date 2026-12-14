@@ -2,8 +2,18 @@
 
 import numpy as np
 
-from anthroforge.application.muscle_paint import strips
+from anthroforge.application.muscle_paint import brush, strips
 from anthroforge.application.muscle_paint.layout import offsets
+
+MODE_NAMES = {
+    "directional": "Directional",
+    "add": "Add perimeter",
+    "erase": "Erase perimeter",
+    "clearance": "Fiber clearance",
+    "redraw": "Redraw direction",
+    "start": "Move start",
+    "end": "Move end",
+}
 
 
 def view(controller, ray):
@@ -33,7 +43,7 @@ def overlay(draft):
         parts = []
         for i, stroke in enumerate(draft.strokes):
             if stroke.mode == "directional":
-                parts.append(dict(path=list(stroke.points), index=i))
+                parts.append(dict(path=[list(p) for p in stroke.points], index=i))
         return parts, str(error) if draft.strokes else ""
 
 
@@ -68,13 +78,18 @@ class MuscleTool:
         service, old = self.service, self.receipt
         draft = service.current() if service.active else None
         state = service.status()
+        state["findings"] = [dict(r, position=list(r["position"])) for r in state["findings"]]
         if self.previous is not draft:
             self.refresh(draft)
         self.receipt = dict(state, options=self.options, shapes=self.shapes,
+                            modes=list(brush.MODES), labels=MODE_NAMES,
                             correction=self.correction, strokes=self.indices,
                             name=draft.name if draft else "")
         if self.receipt != old:
             self.tool.changed.emit()
+        self.select_result(state)
+
+    def select_result(self, state):
         if state["job"] and state["job"] == self.fit_job and state["state"] == "succeeded":
             self.fit_job = ""
             self.controller.selection_view.select(state["membrane"])
@@ -107,10 +122,12 @@ class MuscleTool:
             self.controller.selection_view.select(key)
 
     def pointer(self, ray, press):
-        if self.service.pending() or not self.service.active:
+        if not self.service.active:
             return
         hit = self.tool.guide.hit(ray)
         self.tool.hover = hit
+        if self.service.pending():
+            return
         if press:
             self.tool.painting = True
             self.segments = []

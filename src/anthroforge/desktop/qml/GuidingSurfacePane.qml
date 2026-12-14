@@ -36,6 +36,13 @@ UiScrollView {
     ColumnLayout {
         width: pane.availableWidth
         spacing: Theme.gap * 2
+        MusclePaintPanel {
+            id: musclePanel
+            visible: pane.tool.mode === "MUSCLE_PAINT"
+            state: pane.tool.muscle || ({})
+            onVisibleChanged: if (visible) Qt.callLater(() => pane.revealSection(musclePanel))
+            onCurrentChanged: if (visible) Qt.callLater(() => pane.revealSection(musclePanel))
+        }
         GuideLayersSurface {
             id: drawingLayer; objectName: "drawingGuideLayer"
             layers: pane.state.guides?.layers || []; activeLayer: pane.state.guides?.active || ""
@@ -46,8 +53,10 @@ UiScrollView {
             onTogglePreview: App.runtime.run("workspace.update", {show_scp_guide:!preview})
         }
         ColumnLayout {
-            id: authoringActions; visible: pane.tissueStage || pane.tool.guide_active
+            id: authoringActions
+            visible: !musclePanel.visible && (pane.tissueStage || pane.tool.guide_active)
             Layout.fillWidth: true
+            spacing: Theme.gap
             readonly property bool painting: pane.tool.mode === "GUIDE_PAINT"
             readonly property var preview: pane.tool.guide || ({})
             readonly property bool pending: pane.tool.guide_pending || false
@@ -63,12 +72,7 @@ UiScrollView {
                 enabled: authoringActions.guideReady && !App.runtime.state.waiting
                 onClicked: App.drawingTools.begin("MUSCLE_PAINT")
             }
-            MusclePaintPanel {
-                visible: pane.tool.mode === "MUSCLE_PAINT"
-                state: pane.tool.muscle || ({})
-            }
             RowLayout {
-                visible: pane.tool.mode !== "MUSCLE_PAINT"
                 Layout.fillWidth: true
                 UiButton {
                     id: paintAction
@@ -95,7 +99,7 @@ UiScrollView {
             Label {
                 objectName: "guideToolFeedback"
                 Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
-                visible: !!text && pane.tool.mode !== "MUSCLE_PAINT"
+                visible: !!text
                 text: pane.tool.guide_message || authoringActions.preview.error
                     || (pane.tool.mode === "GUIDE_INTERIOR" ? "Click inside the selected boundary."
                     : !authoringActions.painting ? (authoringActions.guideReady ? "" : "Build or select a current drawing layer.")

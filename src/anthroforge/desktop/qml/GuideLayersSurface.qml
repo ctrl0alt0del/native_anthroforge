@@ -24,7 +24,10 @@ Pane {
             Layout.fillWidth: true; spacing: Theme.gap
             Image { source: "icons/guide-layers.svg"; sourceSize: Qt.size(24,24) }
             Label {
-                Layout.fillWidth: true; text: surface.tissueStage ? "Drawing surface" : "Guide surface"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                wrapMode: Text.WordWrap
+                text: surface.tissueStage ? "Drawing surface" : "Guide surface"
                 color: "#b6d6d3"; font.weight: Font.DemiBold
             }
             ToolIcon {

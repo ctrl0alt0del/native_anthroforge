@@ -7,11 +7,12 @@ Item {
     required property var viewport
     readonly property var tool: App.drawingTools
     readonly property bool active: tool.state.active
+    readonly property bool muscle: tool.state.mode === "MUSCLE_PAINT"
     anchors.fill: parent
     MusclePaintOverlay {
         z: 1
         anchors.fill: parent
-        visible: overlay.tool.state.mode === "MUSCLE_PAINT"
+        visible: overlay.muscle
         viewport: overlay.viewport
         state: overlay.tool.state.muscle || ({})
     }
@@ -50,18 +51,38 @@ Item {
         objectName: "placementPreview"
         readonly property var point: overlay.tool.state.hover
         readonly property point projected: { const camera=viewport.cameraState, distance=viewport.distance; return point.length ? viewport.projectPoint(point[0],point[1],point[2]) : Qt.point(-100,-100); }
-        visible: overlay.active && point.length===3
+        visible: overlay.active && !overlay.muscle && point.length===3
         x: projected.x-width/2; y: projected.y-height/2
         width: overlay.tool.state.branched && overlay.tool.state.count===0 ? 14 : 8; height: width; radius: width/2
         color: Theme.curveColor; border.color: Theme.text; border.width: 2
     }
-    CursorMarker { viewport: overlay.viewport }
+    Item {
+        anchors.fill: parent
+        visible: !overlay.muscle && !App.tissuePainting.state.active
+        CursorMarker { viewport: overlay.viewport }
+    }
+    BrushCursor {
+        id: brush
+        objectName: "muscleBrushCursor"
+        z: 2
+        area: pointer
+        readonly property var paint: overlay.tool.state.muscle || ({})
+        readonly property var hit: overlay.tool.state.hover
+        diameter: {
+            const camera = overlay.viewport.cameraState, zoom = overlay.viewport.distance
+            if (!overlay.muscle || !paint.active || overlay.viewport.navigating) return 0
+            return overlay.viewport.brushPixels(paint.options.width, hit)
+        }
+        ink: !hit.length || paint.pending ? Theme.muted
+            : paint.options?.mode === "erase" ? Theme.danger : Theme.text
+    }
     MouseArea {
         id: pointer
         objectName: "drawingPointer"
         anchors.fill: parent; enabled: overlay.active && !viewport.keyboard.blocked && !viewport.toolSwitchPending
+        visible: enabled
         acceptedButtons: Qt.LeftButton; hoverEnabled: true
-        cursorShape: Qt.CrossCursor
+        cursorShape: brush.diameter > 0 ? Qt.BlankCursor : overlay.muscle ? Qt.ArrowCursor : Qt.CrossCursor
         function preview() {
             if(containsMouse && overlay.active) update({x:mouseX,y:mouseY,modifiers:viewport.keyboard.modifiers},false);
         }

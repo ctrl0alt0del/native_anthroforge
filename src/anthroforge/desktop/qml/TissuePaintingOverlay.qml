@@ -14,17 +14,19 @@ Item {
         return viewport.cameraPosition().concat(direction(1,0,0),direction(0,1,0),
             direction(0,0,-1),[viewport.pixelsPerUnit(1),!viewport.orthographic]);
     }
-    Rectangle {
-        visible: overlay.tool.state.active && pointer.containsMouse
-        x: pointer.mouseX-width/2; y: pointer.mouseY-height/2
-        width: overlay.tool.state.radius*2; height: width; radius: width/2
-        color: "transparent"; border.color: overlay.tool.state.through ? "#ffb568" : "#80ccff"
-        border.width: 1
+    BrushCursor {
+        id: brush
+        objectName: "tissueBrushCursor"
+        area: pointer
+        diameter: pointer.enabled && !overlay.viewport.navigating ? overlay.tool.state.radius * 2 : 0
+        ink: overlay.tool.state.through ? Theme.accent : Theme.handleColor
     }
     MouseArea {
         id: pointer; objectName: "tissuePaintPointer"
         anchors.fill: parent; enabled: overlay.tool.state.active && !viewport.keyboard.blocked
-        acceptedButtons: Qt.LeftButton; hoverEnabled: true; cursorShape: Qt.CrossCursor
+        visible: enabled
+        acceptedButtons: Qt.LeftButton; hoverEnabled: true
+        cursorShape: brush.diameter > 0 ? Qt.BlankCursor : Qt.ArrowCursor
         function update(mouse,press) {
             viewport.pointerPosition=Qt.point(mouse.x,mouse.y);
             overlay.tool.pointer([mouse.x-width/2,height/2-mouse.y],overlay.camera(),press);

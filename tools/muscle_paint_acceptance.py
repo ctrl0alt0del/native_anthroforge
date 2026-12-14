@@ -39,6 +39,7 @@ def drag(window, pointer, vertical=False):
         return pointer.mapToScene(QPointF(pointer.width() * u, pointer.height() * v)).toPoint()
 
     QTest.mousePress(window, Qt.LeftButton, pos=position(0.44))
+    assert find(window, "muscleBrushCursor").isVisible()
     for step in range(1, 17):
         QTest.mouseMove(window, position(0.44 + step * 0.0075), 12)
     QTest.mouseRelease(window, Qt.LeftButton, pos=position(0.56))
@@ -65,6 +66,7 @@ def choose_root(controller, window):
     settle_paint(controller)
     state = session.muscle_paint.status()
     assert len(state["roots"]) == 2, (state, controller.message)
+    assert not find(window, "fitPaintedMembrane").isEnabled()
     screenshot(window, "roots")
     press(window, "muscleRoot_1_1")
     settle(controller)
@@ -75,12 +77,153 @@ def choose_root(controller, window):
     assert len(session.muscle_paint.current().strokes) == 1
 
 
-def paint(controller, window):
-    scene(controller)
+def hover(window, cursor, u=0.5, v=0.5):
+    view = find(window, "viewport")
+    point = view.mapToScene(QPointF(view.width() * u, view.height() * v)).toPoint()
+    QTest.mouseMove(window, point)
+    QTest.qWait(120)
+    center = cursor.mapToScene(QPointF(cursor.width() / 2, cursor.height() / 2))
+    assert (center - QPointF(point)).manhattanLength() < 1
+    assert cursor.isVisible() and cursor.width() == cursor.height() > 0
+    assert window.cursor().shape() == Qt.BlankCursor
+    return cursor.width()
+
+
+def zoom(window, ring):
+    view = find(window, "viewport")
+    distance = view.property("distance")
+    initial = hover(window, ring)
+    view.setProperty("distance", distance * 0.75)
+    QTest.qWait(180)
+    assert ring.width() > initial
+    view.setProperty("orthographic", True)
+    QTest.qWait(180)
+    size = hover(window, ring)
+    view.setProperty("distance", distance)
+    QTest.qWait(180)
+    assert abs(ring.width() / size - 0.75) < 0.001
+    view.setProperty("orthographic", False)
+    QTest.qWait(180)
+
+
+def enter_number(window, name, value):
+    press(window, name)
+    for char in value:
+        QTest.keyClick(window, ord(char))
+    QTest.keyClick(window, Qt.Key_Return)
+    QTest.qWait(120)
+
+
+def check_brush(controller, window):
+    ring = find(window, "muscleBrushCursor")
+    assert find(window, "muscleBrushWidthValue").isVisible()
+    enter_number(window, "muscleBrushWidthValue", "0.08")
+    initial = hover(window, ring)
+    assert controller.drawing_tools.hover
+    enter_number(window, "muscleBrushWidthValue", "0.16")
+    assert not ring.isVisible()
+    assert abs(hover(window, ring) / initial - 2) < 0.001
+    assert not find(window, "placementPreview").isVisible()
+    screenshot(window, "brush")
+    zoom(window, ring)
+    hover(window, ring, 0.12, 0.3)
+    assert not controller.drawing_tools.hover
+
+
+def resize_rail(window, width):
+    pane = find(window, "navigationPane")
+    start = pane.mapToScene(QPointF(pane.width() + 2, 90)).toPoint()
+    delta = width - pane.width()
+    QTest.mousePress(window, Qt.LeftButton, pos=start)
+    for fraction in (0.25, 0.6, 1.0):
+        point = QPointF(start.x() + delta * fraction, start.y()).toPoint()
+        QTest.mouseMove(window, point, 45)
+    QTest.mouseRelease(window, Qt.LeftButton, pos=point)
+    QTest.qWait(150)
+    assert abs(width - pane.width()) <= 1
+
+
+def narrow_layout(window):
+    pane = find(window, "guidingSurfacePane")
+    original = find(window, "navigationPane").width()
+    window.resize(1050, 680)
+    QTest.qWait(220)
+    resize_rail(window, 202)
+    field = find(window, "muscleBrushWidthValue")
+    corner = field.mapToItem(pane, QPointF(field.width(), field.height()))
+    assert field.isVisible() and 0 < corner.x() <= pane.width() and 0 < corner.y() <= pane.height()
+    hover(window, find(window, "muscleBrushCursor"))
+    screenshot(window, "brush-narrow")
+    window.resize(1440, 900)
+    QTest.qWait(200)
+    resize_rail(window, original)
+
+
+def check_paintings(controller, window):
+    previous = controller.session.muscle_paint.active
+    press(window, "paintModePaintings")
+    press(window, "musclePaintingName")
+    QTest.keyClick(window, Qt.Key_P)
+    QTest.keyClick(window, Qt.Key_Return)
+    QTest.qWait(140)
+    assert controller.session.muscle_paint.active != previous
+    press(window, "paintModePaintings")
+    press(window, "discardMusclePainting")
+    press(window, "musclePaintings")
+    QTest.keyClick(window, Qt.Key_Home)
+    QTest.keyClick(window, Qt.Key_Return)
+    QTest.qWait(150)
+    assert controller.session.muscle_paint.active == previous
+
+
+def check_modes(controller, window):
+    ring = find(window, "muscleBrushCursor")
+    size = hover(window, ring)
+    for index, mode in enumerate(("directional", "add", "erase", "clearance")):
+        press(window, "muscleBrushMode")
+        QTest.keyClick(window, Qt.Key_Home)
+        for _ in range(index):
+            QTest.keyClick(window, Qt.Key_Down)
+        QTest.keyClick(window, Qt.Key_Return)
+        QTest.qWait(100)
+        assert controller.drawing_tools.muscle.options["mode"] == mode
+        assert abs(hover(window, ring) - size) < 0.01
+        assert find(window, "muscleClearance").isVisible() == (index == 3)
+    controller.drawing_tools.muscleAction("setting", dict(mode="directional"))
+
+
+def prepare_brush(controller, window):
     press(window, "stageVCP")
     press(window, "openGuideLayers")
     press(window, "musclePaintAction")
-    controller.drawing_tools.muscleAction("setting", dict(width=0.16, count=4))
+    check_brush(controller, window)
+    check_modes(controller, window)
+    narrow_layout(window)
+    check_paintings(controller, window)
+    press(window, "paintModeMembrane fit")
+    press(window, "muscleAutoCount")
+    assert controller.drawing_tools.muscle.options["count"] == 4
+    press(window, "paintModeBrush")
+
+
+def weight_cursor(controller, window):
+    assert not find(window, "muscleBrushCursor").isVisible()
+    session = controller.session
+    session.command("tissue.field.create", target=controller.selection, name="paint", domain="REST")
+    session.wait()
+    controller.refresh()
+    controller.tissue_painting.begin("paint")
+    ring = find(window, "tissueBrushCursor")
+    assert hover(window, ring) == controller.tissue_painting.radius * 2
+    controller.tissue_painting.setting("radius", 25)
+    assert hover(window, ring, 0.47) == 50
+    controller.tissue_painting.cancel()
+    assert not ring.isVisible()
+
+
+def paint(controller, window):
+    scene(controller)
+    prepare_brush(controller, window)
     drag(window, find(window, "drawingPointer"))
     settle_paint(controller)
     state = controller.session.muscle_paint.status()
@@ -92,21 +235,48 @@ def paint(controller, window):
     screenshot(window, "generated")
 
 
-def scenario(controller, window):
-    paint(controller, window)
+def update_membrane(controller, window):
     state = controller.session.muscle_paint.status()
     assert state["count"] == 4, (state, controller.message)
     assert controller.selection == state["membrane"]
-    controller.drawing_tools.muscleAction("setting", dict(count=3))
+    press(window, "paintModeMembrane fit")
+    screenshot(window, "fit")
+    enter_number(window, "muscleFiberCountValue", "3")
     press(window, "fitPaintedMembrane")
     settle(controller)
     assert controller.session.muscle_paint.status()["count"] == 3
+
+
+def resume_painting(controller, window):
+    service = controller.session.muscle_paint
+    draft = service.current()
+    ring = find(window, "muscleBrushCursor")
+    press(window, "exitMusclePaint")
+    view = find(window, "viewport")
+    center = view.mapToScene(QPointF(view.width() / 2, view.height() / 2)).toPoint()
+    QTest.mouseMove(window, center)
+    QTest.qWait(100)
+    assert not ring.isVisible() and window.cursor().shape() != Qt.BlankCursor
+    press(window, "musclePaintAction")
+    assert service.current() == draft
+    hover(window, ring)
+
+
+def create_tissue(controller, window):
     press(window, "createPaintedTissue")
     assert not controller.session.muscle_paint.drafts
     controller.session.wait()
     settle(controller)
     screenshot(window, "tissue")
     assert controller.session.command("guide.inspect")["layers"][1]["current"]
+
+
+def scenario(controller, window):
+    paint(controller, window)
+    update_membrane(controller, window)
+    resume_painting(controller, window)
+    create_tissue(controller, window)
+    weight_cursor(controller, window)
 
 
 def main():

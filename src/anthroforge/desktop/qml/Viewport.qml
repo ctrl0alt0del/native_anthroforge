@@ -142,6 +142,12 @@ Item {
         return view.camera.mapPositionFromScene(Qt.vector3d(point[0],point[2],-point[1])).z < -view.camera.clipNear;
     }
     function formatLength(value) { return (value/App.runtime.state.unit_factor).toFixed(3)+" "+App.runtime.state.display_units; }
+    function brushPixels(diameter, hit) {
+        // The camera target plane gives an estimate when the pointer misses the guide.
+        if (orthographic || hit.length !== 3) return diameter * pixelsPerUnit(distance)
+        const position = Qt.vector3d(hit[0], hit[2], -hit[1])
+        return diameter * pixelsPerUnit(-view.camera.mapPositionFromScene(position).z)
+    }
     function pixelsPerUnit(depth) {
         if(orthographic) return orthoCamera.verticalMagnification;
         return perspectivePixels / Math.max(perspectiveCamera.clipNear, depth);

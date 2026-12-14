@@ -42,6 +42,29 @@ Fibers without other users are removed, in the same undo step.
   In a separate run, 65 painting, guide and
   mirror tests passed with the controlled guide fixture.
 
+## Desktop brush and layout follow-up
+
+The point placement marker gave no width feedback. On a 1050 × 680 window
+with a 202 px navigation pane the width field was below the scroll area.
+The [stage editor](../../src/anthroforge/desktop/qml/MusclePaintPanel.qml)
+now opens on Brush. Membrane fit and Paintings use the same topic controls
+as Guide settings. The drawing layer remains available below those controls.
+
+The [brush cursor](../../src/anthroforge/desktop/qml/BrushCursor.qml) shares
+one ring between Muscle Paint and weight painting. Muscle Paint projects the
+physical diameter at the guide hit. Off the guide it uses a muted estimate
+at the camera target. Weight painting continues to use twice the pixel radius.
+Inactive pointer areas are hidden so they cannot replace the active cursor.
+
+The source replay passed at 1440 × 900 and 1050 × 680 at 150% scale, with
+no QML warnings. It resized the navigation pane to 202 px, typed widths
+of 0.08 and 0.16 m, verified the twofold change in ring diameter, zoomed in
+both projections, checked misses and switched modes. It exercised draft
+creation and discard, root choice, Generate, Update, exit and resume, Tissue
+creation and the weight brush. A focused run passed 57 tests covering Muscle
+Paint, native drawing and painting, workbench state, QML models and viewport
+publication.
+
 ## Measurements and remaining release work
 
 One coordinator trace used the bundled box graph with 1,602 root vertices.

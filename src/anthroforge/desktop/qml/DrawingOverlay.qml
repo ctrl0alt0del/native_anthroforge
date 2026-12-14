@@ -18,6 +18,7 @@ Item {
     }
     Canvas {
         id: stroke; anchors.fill: parent
+        visible: !overlay.muscle
         property var points: []
         property int painted: 0
         property bool repaintAll: true

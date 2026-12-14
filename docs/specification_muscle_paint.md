@@ -69,6 +69,32 @@ Zoom changes the circle's screen size while preserving physical coverage.
 A muted circle off the guide uses the camera target depth for orientation.
 A miss still breaks the stroke. Weight painting keeps its screen-space radius.
 
+### Live ribbon and refinement
+
+The stroke defines travel, width, edits and branch intent. Keep the ordered hits
+and explicit misses. A temporary brush texture records visible coverage in
+stroke coordinates. Measure sideways along adjoining guide triangles. Clip the
+guide inside consecutive sections of this texture while the pointer moves.
+Display the resulting ribbon in the 3D scene, with a translucent fill, side
+edges, end strips and direction marks. Turning the view must reveal the
+curvature and allow nearer surfaces to hide the ribbon.
+
+A fast drag can show a coarser edge or lag behind the pointer. Keep one
+read-only preview running and retain the latest complete input for the next
+preview. On release, seal the gesture, disregard late previews and refine all
+segments at final precision. Keep the last preview visible during that work.
+Ignore presses during refinement. Generate and Update require a finished
+stroke. The next stroke starts on a fresh press.
+
+Commit a changed gesture as one undo step. A failure or cancellation restores
+the accepted ribbon. A disconnected or ambiguous branch remains editable with
+a correction. Use the same accepted surface for drawing, inspection and
+sampling Fiber targets. Retain the unoffset guide geometry when showing
+clearance. Generating a Membrane does not require a second extraction step.
+Coverage textures, previews and draft surfaces are session-only.
+
+### Combining strokes
+
 Merge touching or overlapping strokes only
 on the same physical sheet with compatible local directions. A→B and B→A agree.
 Crossing directions stay distinct. Screen overlap alone never merges strokes.

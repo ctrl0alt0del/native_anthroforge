@@ -173,7 +173,7 @@ Rectangle {
             ToolIcon {
                 objectName: "fitPaintedMembrane"
                 primary: !strip.muscle.pending
-                enabled: !!strip.muscle.active && (strip.muscle.pending
+                enabled: !!strip.muscle.active && !strip.drawing.painting && (strip.muscle.pending
                     || (!!strip.muscle.strokes?.length && !strip.muscle.correction))
                 glyph: strip.muscle.pending ? "stop" : strip.muscle.membrane ? "rebuild" : "patch"
                 text: strip.muscle.pending ? "Cancel work" : strip.muscle.membrane ? "Update Membrane" : "Generate Membrane"

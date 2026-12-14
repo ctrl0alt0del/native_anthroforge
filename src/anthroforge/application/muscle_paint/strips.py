@@ -5,11 +5,25 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.spatial import cKDTree
 
+from .coverage import Sections
 from .geometry import frame, length, stations, unit
+from .patch import Patch
+
+
+class Coordinates:
+    def sample(self, fractions):
+        distance = self.width[:, 0] + np.asarray(fractions)[..., None] * np.ptp(self.width, axis=1)
+        return self.sections.sample(distance)
+
+    @property
+    def edges(self):
+        if self.sections is not None:
+            return self.sample([0, 1]).transpose(1, 0, 2)
+        return self.xyz[:, None] + self.side[:, None] * self.width[..., None]
 
 
 @dataclass
-class Strip:
+class Strip(Coordinates):
     index: int
     xyz: np.ndarray
     normals: np.ndarray
@@ -20,17 +34,21 @@ class Strip:
     height: list = field(default_factory=list)
     boundary: int = -1
     interval: tuple = ()
+    sheet: int = 0
 
-    @property
-    def edges(self):
-        return self.xyz[:, None] + self.side[:, None] * self.width[..., None]
+    sections: Sections | None = None
+    patch: Patch | None = None
+
+
+class ClosedStroke(ValueError):
+    """An authored loop can be reopened with an end correction."""
 
 
 def strip(index, stroke):
     xyz, normals = np.array(stroke.points), np.array(stroke.normals)
     closed = length(xyz[0] - xyz[-1]) < max(1e-9, stroke.width / 10)
     if closed and stations(xyz)[-1] > stroke.width / 2:
-        raise ValueError(f"Open stroke {index + 1} before generating.")
+        raise ClosedStroke(f"Open stroke {index + 1} before generating.")
     tangent, side = frame(xyz, normals)
     flow = tangent.copy()
     if stroke.flow:
@@ -38,7 +56,8 @@ def strip(index, stroke):
         dist, ids = cKDTree(path).query(xyz)
         near = dist <= stroke.width
         flow[near] = unit(np.gradient(path, axis=0))[ids[near]]
-    return Strip(index, xyz, normals, np.array(stroke.widths) * [-1, 1], tangent, side, flow)
+    widths = np.array(stroke.widths) * [-1, 1]
+    return Strip(index, xyz, normals, widths, tangent, side, flow, sheet=stroke.sheet)
 
 
 def contact(main, child):
@@ -89,7 +108,7 @@ def widen(main, child, along, axis):
 
 def choices(main, child):
     ids, touching, inside, along, across = contact(main, child)
-    if not touching.any() or not overlap(main, child, ids):
+    if main.sheet != child.sheet or not touching.any() or not overlap(main, child, ids):
         return []
     indices = np.flatnonzero(inside[:-1] != inside[1:])
     if not len(indices) and not inside.all():
@@ -152,7 +171,8 @@ def overlap(main, child, ids):
 
 
 def compatible(main, child, ids, touching, along):
-    return touching.any() and np.min(along[touching]) >= 0.8 and overlap(main, child, ids)
+    return (main.sheet == child.sheet and touching.any() and np.min(along[touching]) >= 0.8
+            and overlap(main, child, ids))
 
 
 def merge_one(main, todo):
@@ -209,6 +229,8 @@ def erase(part, hit, x, radius):
 
 def refine(part, strokes):
     for stroke in strokes:
+        if stroke.sheet != part.sheet:
+            continue
         if stroke.mode in ("add", "erase"):
             outline(part, stroke)
         elif stroke.mode == "clearance":

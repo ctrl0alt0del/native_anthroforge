@@ -6,7 +6,7 @@ in the same change set as the implementation. A passing solver return is not pro
 that a shape is correct; records must connect the observed problem to the actual result.
 
 [Muscle Paint](specification_muscle_paint.md) uses native geodesic capture,
-adaptive rail placement and sampled loft validation. See CH-108.
+adaptive rail placement and sampled loft validation. See CH-108 and CH-110.
 
 The [guide compiler](../src/anthroforge/application/guide_build_plan.py)
 orders ordinary extensions, sibling passes and explicit [batches](guide_batches.md).
@@ -4792,3 +4792,41 @@ for both solver stages. The [worker tests](../tests/test_skin_root_worker.py)
 and [combined hull tests](../tests/test_combined_qhull.py) exercise the
 three paths. This change addresses guide construction and does not
 alter Kinetic transport of an existing guide.
+
+## CH-110 — Continuous Muscle Paint ribbons (0.6.0, 14 December 2026)
+
+The previous brush projected straight transverse offsets. The canvas joined
+the projected edges in screen space. Chords could cut through folds and the
+preview could cover a nearer surface. Clipping one closed contour per stroke
+also proved unreliable on a T-pose fold where the boundary doubled back.
+
+The [brush](../src/anthroforge/application/muscle_paint/brush.py) retains
+ordered hits and breaks. [Transverse traces](../src/anthroforge/application/muscle_paint/walk.py)
+cross shared triangle edges in section planes and measure arc length on each
+side. A [temporary texture](../src/anthroforge/application/muscle_paint/coverage.py)
+samples visibility at 17 offsets during drag and 129 on release. The nominal
+station spacing changes from one quarter of the width to one eighth. Reject
+disjoint obstacle bounds before exact native segment queries.
+
+[Band clipping](../src/anthroforge/application/muscle_paint/patch.py) cuts
+parent triangles against shared section planes, interpolates mask edges,
+and retains the connected material reached from the stroke. Carry barycentric
+weights through each cut and discard collapsed triangles after welding.
+The [desktop](../src/anthroforge/desktop/muscle_paint_scene.py) leases transient
+non-pickable geometry. Its small depth bias never enters fitting. The
+[preview coordinator](../src/anthroforge/application/muscle_paint/preview.py)
+coalesces complete drag prefixes, checks gesture and revision, and seals
+before the final history operation. The [accepted ribbon](../src/anthroforge/application/muscle_paint/ribbon.py)
+supplies surface samples to the fitter and clipped triangles for reverse
+shape error. Preserve end constraints, branch choices, clearance, exact count,
+shared Fiber protection, ownership checks and project format.
+
+On three T-pose paths, local and complete scans of 144,362 guide triangles
+returned identical parent and vertex arrays. The [surface tests](../tests/test_muscle_ribbon.py)
+also cover a folded coarse mesh, a close rear sheet, a narrow gap and an
+obstruction. The [desktop exercise](../tools/muscle_paint_acceptance.py)
+checks a provisional 3D ribbon before release and the accepted snapshot
+afterward. At a deep fold four rails missed the sampled 1 mm and 10 degree
+tolerances. Preserve those advisories. Sampling cannot certify features
+narrower than the mask spacing, and a valid ribbon cannot guarantee that a
+fixed rail budget reproduces every crease.

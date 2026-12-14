@@ -258,7 +258,7 @@ Item {
             PerspectiveCamera {
                 id: perspectiveCamera
                 z: viewport.distance
-                clipNear: Math.max(0.00001, viewport.distance/10000)
+                clipNear: Math.max(0.00001, viewport.distance / (App.drawingTools.state.mode === "MUSCLE_PAINT" ? 100 : 10000))
                 clipFar: Math.max(1000, viewport.distance*100)
             }
             OrthographicCamera {
@@ -321,7 +321,8 @@ Item {
                         visible: !viewport.comparisonBefore && item.active && !(App.tissueInspection.state.hiddenOwners || []).includes(item.id) && App.tissuePainting.state.hiddenOwner !== item.id
                         position: Qt.vector3d(item.geometry_offset[0], item.geometry_offset[1], item.geometry_offset[2])
                         geometry: MeshGeometry { assetId: item.handle; chunk: item.chunk; reflected: item.trs[6]*item.trs[7]*item.trs[8] < 0 }
-                        opacity: item.context_dimmed ? .08 : App.shortcutComparison.state.mode === "Overlay" ? .65 : App.authoring.state.editing && item.id === App.selection.selectedId && ["LOFT","BODY"].indexOf(App.authoring.state.primitive?.kind) >= 0 ? .35 : !viewport.xray ? 1 : item.id === App.selection.selectedId ? .65 : item.id === App.selection.hoveredId ? .5 : .3
+                        readonly property bool ribbon: item.id.startsWith("muscle-paint:")
+                        opacity: ribbon ? item.opacity : item.context_dimmed ? .08 : App.shortcutComparison.state.mode === "Overlay" ? .65 : App.authoring.state.editing && item.id === App.selection.selectedId && ["LOFT","BODY"].indexOf(App.authoring.state.primitive?.kind) >= 0 ? .35 : !viewport.xray ? 1 : item.id === App.selection.selectedId ? .65 : item.id === App.selection.hoveredId ? .5 : .3
                         property Material normalMaterial: PrincipledMaterial {
                             baseColor: item.color
                             alphaMode: PrincipledMaterial.Opaque
@@ -331,8 +332,13 @@ Item {
                             emissiveFactor: item.id === App.selection.selectedId ? Qt.vector3d(.015,.015,.015) :
                                             item.id === App.selection.hoveredId ? Qt.vector3d(.035,.035,.035) : Qt.vector3d(0,0,0)
                         }
+                        property Material ribbonMaterial: DefaultMaterial {
+                            diffuseColor: item.color
+                            lighting: DefaultMaterial.NoLighting
+                            cullMode: Material.NoCulling
+                        }
                         property Material clippedMaterial: SectionMaterial { tint: item.color }
-                        materials: App.sectionTools.state.enabled && App.sectionTools.state.cut && (App.sectionTools.state.wholeScene || App.sectionTools.state.target===item.id) ? clippedMaterial : normalMaterial
+                        materials: App.sectionTools.state.enabled && App.sectionTools.state.cut && (App.sectionTools.state.wholeScene || App.sectionTools.state.target===item.id) ? clippedMaterial : ribbon ? ribbonMaterial : normalMaterial
                     }
                     Node {
                         parent: selectionOutline.sceneRoot

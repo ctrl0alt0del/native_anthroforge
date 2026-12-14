@@ -274,6 +274,7 @@ class Controller(QObject):
         self.tissue_painting.synchronize()
         self.tissue_inspection.synchronize()
         self.refresh_if_needed()
+        self.drawing_tools.muscle.pump()
         self.section_tools.synchronize()
         self.route_inspection.synchronize()
         self.refresh_runtime_panels()

@@ -86,6 +86,7 @@ def preview_style():
 
 
 def resources(controller):
+    yield from controller.drawing_tools.muscle.scene.meshes
     yield from (asset.mesh for asset in controller.session.assets.values())
     if controller.session.surface_preview.asset is not None:
         yield controller.session.surface_preview.asset.mesh

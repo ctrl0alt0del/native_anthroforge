@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from pathlib import Path
+from time import sleep
 
 from acceptance_support import settle
 from PySide6.QtCore import QPointF, Qt
@@ -45,7 +46,7 @@ def scene(controller):
     QTest.qWait(350)
 
 
-def drag(window, pointer, vertical=False):
+def drag(window, pointer, vertical=False, controller=None):
     def position(x):
         u, v = (0.5, x) if vertical else (x, 0.5)
         return pointer.mapToScene(QPointF(pointer.width() * u, pointer.height() * v)).toPoint()
@@ -54,7 +55,22 @@ def drag(window, pointer, vertical=False):
     assert find(window, "muscleBrushCursor").isVisible()
     for step in range(1, 17):
         QTest.mouseMove(window, position(0.44 + step * 0.0075), 12)
+    if controller:
+        inspect_preview(controller, window)
     QTest.mouseRelease(window, Qt.LeftButton, pos=position(0.56))
+
+
+def inspect_preview(controller, window):
+    tool = controller.drawing_tools.muscle
+    for _ in range(100):
+        QTest.qWait(20)
+        if tool.scene.snapshot and not controller.render_model.pending:
+            break
+    assert tool.scene.snapshot and tool.scene.snapshot is tool.service.preview.ribbon
+    assert tool.tool.painting and not tool.service.current().strokes
+    assert all(not row["surface_pickable"] for row in tool.scene.records)
+    assert len(tool.scene.meshes) >= 4
+    screenshot(window, "live-ribbon")
 
 
 def screenshot(window, name):
@@ -64,11 +80,12 @@ def screenshot(window, name):
 
 
 def settle_paint(controller):
-    settle(controller)
-    for _ in range(100):
+    for _ in range(300):
+        QTest.qWait(10)
         if not controller.drawing_tools.muscle.receipt.get("pending"):
+            settle(controller)
             return
-        QTest.qWait(20)
+        sleep(.005)  # Allow worker Python to run between Qt event batches.
     raise AssertionError("Muscle Paint is still showing a pending job.")
 
 
@@ -279,18 +296,24 @@ def check_cancel(controller, window):
     check_context_bar(window)
 
 
-def paint(controller, window):
-    scene(controller)
-    prepare_brush(controller, window)
-    drag(window, find(window, "drawingPointer"))
+def first_stroke(controller, window):
+    drag(window, find(window, "drawingPointer"), controller=controller)
     settle_paint(controller)
+    tool = controller.drawing_tools.muscle
+    assert tool.scene.snapshot is tool.service.current().ribbon
     check_context_bar(window)
     screenshot(window, "stroke")
     assert controller.session.muscle_paint.current().strokes, controller.message
+
+
+def paint(controller, window):
+    scene(controller)
+    prepare_brush(controller, window)
+    first_stroke(controller, window)
     choose_root(controller, window)
     check_cancel(controller, window)
     press(window, "fitPaintedMembrane")
-    settle(controller)
+    settle_paint(controller)
     check_context_bar(window, generated=True)
     hover(window, find(window, "muscleBrushCursor"))
     screenshot(window, "generated")
@@ -309,7 +332,7 @@ def update_membrane(controller, window):
     assert action.hasActiveFocus()
     screenshot(window, "update-focus")
     QTest.keyClick(window, Qt.Key_Space)
-    settle(controller)
+    settle_paint(controller)
     assert controller.session.muscle_paint.status()["count"] == 3
 
 

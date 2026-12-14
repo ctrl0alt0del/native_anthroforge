@@ -7,8 +7,8 @@ from scipy.spatial import cKDTree
 
 from .construction import evaluate
 from .geometry import interpolate, length, project, stations, unit
-from .layout import Request, target
-from .strips import resolve
+from .layout import Request, surface, target
+from .ribbon import for_fit
 
 
 @dataclass
@@ -87,20 +87,19 @@ def errors(request, candidate, index, layout, data):
     return position, direction
 
 
-def triangles(data, start):
-    points = data[2]
-    ids = np.arange(points.shape[0]*points.shape[1]).reshape(points.shape[:2]) + start
-    left, right = ids[:-1], ids[1:]
-    a, b, c, d = left[:, :-1], right[:, :-1], right[:, 1:], left[:, 1:]
-    return np.stack([a, b, c, a, c, d], -1).ravel()
+def reference_mesh(request):
+    rows = [surface(request.mesh, part)[0] for part in request.parts]
+    starts = np.cumsum([0, *map(len, rows)])
+    shapes = [part.patch.triangles + starts[i] for i, part in enumerate(request.parts)]
+    indices = np.vstack(shapes).ravel()
+    faces = np.arange(0, len(indices)+1, 3)
+    return request.mesh.engine.create_mesh(np.vstack(rows), indices, faces)
 
 
 def reverse_error(request, candidate, grids):
     rows = [g[2].reshape(-1, 3) for g in grids]
     offsets = np.cumsum([0, *map(len, rows)])
-    indices = np.concatenate([triangles(g, offsets[i]) for i, g in enumerate(grids)])
-    faces = np.arange(0, len(indices)+1, 3)
-    mesh = request.mesh.engine.create_mesh(np.vstack(rows), indices, faces)
+    mesh = reference_mesh(request)
     xyz = candidate.mesh.array(0)
     probes = np.vstack((xyz, xyz[candidate.mesh.array(3)].mean(1)))
     distances = length(project(mesh, probes, request.cancel)[0] - probes)
@@ -197,7 +196,8 @@ def done(request, count, best):
 
 def fit(draft, options, payload, cancel):
     doc, resources = payload
-    request = Request(doc, resources, draft, options, resolve(draft.strokes), cancel.handle)
+    parts = for_fit(resources.meshes[draft.asset].mesh, draft, cancel.handle)
+    request = Request(doc, resources, draft, options, parts, cancel.handle)
     candidate, layout = search(request, [grid(request, p, False) for p in request.parts])
     samples = measure(request, candidate, layout, [grid(request, p, True) for p in request.parts])
     return candidate, tuple(s.report(request.parts) for s in samples)

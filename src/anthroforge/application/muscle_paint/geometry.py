@@ -27,7 +27,11 @@ def stations(points):
 
 
 def interpolate(axis, values, targets):
-    return np.stack([np.interp(targets, axis, column) for column in np.asarray(values).T], -1)
+    values = np.asarray(values)
+    position = np.interp(targets, axis, np.arange(len(axis)))
+    left = np.floor(position).astype(int)
+    right = np.minimum(left + 1, len(axis) - 1)
+    return values[left] + (position - left)[..., None] * (values[right] - values[left])
 
 
 def resample(points, spacing):
@@ -40,8 +44,7 @@ def resample(points, spacing):
     steps = int(np.ceil(axis[-1] / spacing))
     if steps > 4096:
         raise ValueError("Use a wider brush or paint this long stroke in shorter sections.")
-    samples = np.unique(np.r_[axis, np.linspace(0, axis[-1], max(3, steps + 1))])
-    return interpolate(axis, points, samples[np.r_[True, np.diff(samples) > 1e-10]])
+    return interpolate(axis, points, np.linspace(0, axis[-1], max(3, steps + 1)))
 
 
 def frame(points, normals):
@@ -57,6 +60,22 @@ def local(points, matrix):
     return points @ inverse[:3, :3].T + inverse[:3, 3]
 
 
+def relevant(view, starts, ends):
+    candidates = view.get("occluders", ())
+    if not candidates:
+        return
+    bounds = np.array([mesh.bounds for mesh, _ in candidates])
+    poses = np.array([m for _, m in candidates]).reshape(-1, 4, 4)
+    extent = (bounds[:, 3:] - bounds[:, :3]) / 2
+    center = bounds[:, :3] + extent
+    world = (poses[:, :3, :3] @ center[..., None])[..., 0] + poses[:, :3, 3]
+    reach = (abs(poses[:, :3, :3]) @ extent[..., None])[..., 0] + 1e-10
+    box = np.vstack([starts, ends])
+    overlaps = (world + reach >= box.min(0)) & (world - reach <= box.max(0))
+    for i in np.flatnonzero(overlaps.all(1)):
+        yield candidates[i]
+
+
 def visible(mesh, points, view, cancel):
     if not view:
         return np.ones(points.shape[:-1], dtype=bool)
@@ -68,7 +87,7 @@ def visible(mesh, points, view, cancel):
         starts = ends - unit(np.array(view["direction"])) * depth
     target = ends + (starts - ends) * 1e-7
     hidden = segment_queries.obstructed(mesh, starts, target, None, cancel)
-    for obstacle, matrix in view.get("occluders", ()):
+    for obstacle, matrix in relevant(view, starts, target):
         rays = local(starts, matrix), local(target, matrix)
         hidden |= segment_queries.obstructed(obstacle, *rays, None, cancel)
     return ~hidden.reshape(points.shape[:-1])

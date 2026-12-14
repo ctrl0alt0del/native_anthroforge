@@ -148,6 +148,8 @@ class DrawingTools(QObject):
         self.clear_stroke()
 
     def clear_stroke(self):
+        if self.mode == "MUSCLE_PAINT":
+            self.muscle.service.preview.clear()
         self.stroke, self.leases, self.hover, self.painting = None, (), [], False
         self.guide.clear()
         self.branch.reset()

@@ -7,8 +7,9 @@ from anthroforge.core.jobs import TERMINAL
 
 from ..operations import require_name
 from ..service_lifecycle import Event, Service
-from . import jobs, lifetime, strips
+from . import jobs, lifetime, ribbon
 from .model import Draft, Options
+from .preview import Preview
 
 
 def attach(session):
@@ -32,6 +33,7 @@ class MusclePaint:
         self.active = self.job = ""
         self.restoring = self.publishing = False
         self.ended = set()
+        self.preview = Preview(self)
 
     @property
     def drafts(self):
@@ -80,6 +82,7 @@ class MusclePaint:
         self.active = ""
 
     def navigating(self, direction=0):
+        self.preview.clear()
         self.restoring = True
 
     def committed(self):
@@ -123,9 +126,17 @@ class MusclePaint:
         return bool(task and task.state not in TERMINAL)
 
     def cancel(self):
+        self.preview.clear()
         if self.pending():
             self.session.scheduler.cancel_job(self.job, obsolete=True)
         self.job = ""
+
+    def display(self):
+        if not self.active:
+            return None
+        if self.preview.ribbon and (self.preview.state is not None or self.pending()):
+            return self.preview.ribbon
+        return self.current().ribbon
 
     def stroke(self, points=None, segments=None, mode="directional", width=0.03, separate=False,
                clearance=0., index=0, view=None, layer="", revision=None):
@@ -135,12 +146,12 @@ class MusclePaint:
         stage = self.session.document.guiding_surface.drawing.stage
         if revision is not None and revision != stage.revision:
             raise ValueError("The drawing layer changed. Redraw the stroke.")
-        paths = segments if segments is not None else [points]
-        frozen = tuple(tuple(tuple(p) for p in row) for row in paths)
-        camera = capture_view(self.session, view)
-        arguments = (frozen, mode, width, separate, clearance, index, camera)
+        self.preview.clear(retain=True)
+        arguments = inputs(self.session, segments if segments is not None else [points], mode,
+                           width, separate, clearance, index, view)
         worker = partial(jobs.compute_stroke, draft, arguments)
-        return jobs.schedule(self, "Paint muscle stroke", worker, self.put, sum(map(len, frozen)))
+        count = sum(map(len, arguments[0]))
+        return jobs.schedule(self, "Paint muscle stroke", worker, self.put, count)
 
     def root(self, index, choice):
         draft = self.current()
@@ -151,8 +162,8 @@ class MusclePaint:
         strokes = list(draft.strokes)
         if strokes[index].root != choice:
             strokes[index] = replace(strokes[index], root=choice)
-            self.put(replace(draft, strokes=tuple(strokes),
-                             revision=draft.revision + 1, findings=()))
+            edit = replace(draft, strokes=tuple(strokes), revision=draft.revision + 1, findings=())
+            self.put(ribbon.attach(self.session.assets[edit.asset].mesh, edit))
 
     def generate(self, **options):
         if self.current().membrane:
@@ -186,14 +197,18 @@ class MusclePaint:
                     changed=bool(draft and draft.revision != draft.fitted))
 
 
+def inputs(session, segments, mode, width, separate, clearance, index, view):
+    frozen = tuple(tuple(tuple(p) for p in row) for row in segments)
+    return frozen, mode, width, separate, clearance, index, capture_view(session, view)
+
+
 def proposal(draft):
-    try:
-        parts = strips.resolve(draft.strokes)
-    except ValueError as error:
-        return dict(correction=str(error), parts=[])
-    return dict(correction="", parts=[dict(stroke=p.index, edges=p.edges.tolist(),
-                                           direction=p.flow.tolist(), interval=p.interval)
-                                     for p in parts])
+    result = draft.ribbon
+    if not result:
+        return dict(correction="", parts=[])
+    parts = [dict(stroke=p.index, edges=p.edges.tolist(), direction=p.flow.tolist(),
+                  interval=p.interval) for p in result.parts]
+    return dict(correction=result.correction, parts=parts)
 
 
 def obstacle(session, key):
@@ -215,13 +230,7 @@ def capture_view(session, view):
 
 
 def roots(draft):
-    try:
-        main, others = strips.directional(draft.strokes)
-    except ValueError:
+    if not draft.ribbon:
         return []
-    result = []
-    for child, stroke in others:
-        for number, (_, station, edge, _) in enumerate(strips.choices(main, child)):
-            result.append(dict(index=child.index, choice=number, selected=stroke.root == number,
-                               position=main.edges[station, edge].tolist()))
-    return result
+    return [dict(index=i, choice=n, selected=selected, position=list(point))
+            for i, n, selected, point in draft.ribbon.roots]

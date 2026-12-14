@@ -4,25 +4,12 @@ from dataclasses import replace
 
 import numpy as np
 
-from .geometry import frame, length, project, resample, rows, unit, visible
+from . import coverage
+from .geometry import frame, length, resample, rows, unit
 from .model import Stroke
+from .neighborhood import project
 
 MODES = ("directional", "add", "erase", "clearance", "redraw", "start", "end")
-
-
-def footprint(mesh, xyz, normals, width, view, cancel):
-    _, side = frame(xyz, normals)
-    offsets = np.linspace(-width / 2, width / 2, 17)
-    requested = xyz[:, None] + side[:, None] * offsets[None, :, None]
-    hits, axes, corners = project(mesh, requested, cancel)
-    valid = (axes * normals[:, None]).sum(-1) > 0.35
-    valid &= length(hits - requested) <= width / 5
-    valid &= visible(mesh, hits, view, cancel)
-    left = np.logical_and.accumulate(valid[:, 8::-1], axis=1)
-    right = np.logical_and.accumulate(valid[:, 8:], axis=1)
-    widths = (np.c_[left.sum(1), right.sum(1)] - 1) * width / 16
-    used = np.c_[left[:, :0:-1], right]
-    return widths, corners.reshape(*used.shape, 3), used
 
 
 def ranges(valid, breaks):
@@ -47,28 +34,35 @@ def brush_normals(mesh, xyz, normals, width, cancel):
     return unit(np.where(smooth[:, None], adjacent.sum(0), normals))
 
 
-def capture(mesh, stroke, view, cancel):
-    requested = resample(stroke.points, stroke.width / 4)
+def breaks(xyz, width, sheets):
+    step = length(np.diff(xyz, axis=0))
+    return np.r_[False, (step > width / 2) | (step < 1e-11) | (np.diff(sheets) != 0)]
+
+
+def capture(mesh, stroke, view, cancel, preview=False):
+    spacing = stroke.width / (4 if preview else 8)
+    requested = resample(stroke.points, spacing)
     xyz, normals, _ = project(mesh, requested, cancel)
     normals = brush_normals(mesh, xyz, normals, stroke.width, cancel)
-    widths, faces, used = footprint(mesh, xyz, normals, stroke.width, view, cancel)
-    valid = (length(xyz - requested) <= stroke.width / 5) & used[:, 8]
-    step = length(np.diff(xyz, axis=0))
-    broken = (step > stroke.width / 2) | (step < 1e-11)
-    broken |= (normals[1:] * normals[:-1]).sum(-1) < 0.35
-    for part in ranges(valid, np.r_[False, broken]):
+    widths, sections, valid = coverage.footprint(mesh, xyz, normals, stroke.width, view,
+                                                 cancel, preview)
+    valid &= length(xyz - requested) <= stroke.width / 5
+    sheets = sections.sheets(mesh)
+    for part in ranges(valid, breaks(xyz, stroke.width, sheets)):
         result = replace(stroke, points=rows(xyz[part]), normals=rows(normals[part]),
-                         widths=rows(widths[part]))
-        yield result, faces[part][used[part]]
+                         widths=rows(widths[part]), sheet=int(sheets[part.start]))
+        included = np.zeros_like(valid)
+        included[part] = True
+        yield result, sections.support(mesh, widths, included)
 
 
-def gesture(mesh, segments, mode, width, separate, clearance, view, cancel):
+def gesture(mesh, segments, mode, width, separate, clearance, view, cancel, preview=False):
     if mode not in MODES or not np.isfinite(width) or width <= 0 or not np.isfinite(clearance):
         raise ValueError("Choose a brush mode, a positive physical width and a finite clearance.")
     result, support = [], []
     for segment in segments:
         stroke = Stroke(mode, segment, (), (), width, separate, clearance)
-        for part, faces in capture(mesh, stroke, view, cancel):
+        for part, faces in capture(mesh, stroke, view, cancel, preview):
             result.append(part)
             support.extend(rows(faces))
     return tuple(result), tuple(sorted(set(support)))
@@ -86,13 +80,16 @@ def edit(draft, strokes, support, mode, index):
     if updated == draft.strokes:
         return draft
     faces = tuple(sorted(set(draft.support).union(support)))
-    return replace(draft, strokes=updated, support=faces, revision=draft.revision + 1, findings=())
+    return replace(draft, strokes=updated, support=faces, revision=draft.revision + 1,
+                   findings=(), ribbon=None)
 
 
 def correct(existing, strokes, mode, index):
     if len(strokes) != 1 or not 0 <= index < len(existing) or existing[index].mode != "directional":
         raise ValueError("Select one directional stroke and draw one continuous correction.")
     old, new = existing[index], strokes[0]
+    if old.sheet != new.sheet:
+        raise ValueError("Draw the correction on the same connected guide surface.")
     if mode == "redraw":
         corrected = replace(old, flow=new.points)
     else:

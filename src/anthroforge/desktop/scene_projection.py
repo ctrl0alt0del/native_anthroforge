@@ -289,6 +289,7 @@ def auxiliary_rows(controller):
         *surface_scene.preview_rows(controller),
         *surface_scene.tissue_preview_rows(controller),
         *skin_scene.rows(controller),
+        *controller.drawing_tools.muscle.scene.rows(controller),
     ]
 
 

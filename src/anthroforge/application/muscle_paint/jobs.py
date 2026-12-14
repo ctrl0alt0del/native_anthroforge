@@ -17,7 +17,7 @@ from .. import (
 )
 from ..assets import Asset
 from ..edit_admission import save_blocks_edits
-from . import brush, construction, fit
+from . import brush, construction, fit, ribbon
 
 
 def require(session, draft):
@@ -59,12 +59,14 @@ def stamp(service):
             service.current().revision, session.workspace)
 
 
-def compute_stroke(draft, arguments, payload, cancel):
+def compute_stroke(draft, arguments, payload, cancel, preview=False):
     _, resources = payload
     mesh = resources.meshes[draft.asset].mesh
     segments, mode, width, separate, clearance, index, view = arguments
-    captured = brush.gesture(mesh, segments, mode, width, separate, clearance, view, cancel.handle)
-    return brush.edit(draft, *captured, mode, index)
+    captured = brush.gesture(mesh, segments, mode, width, separate, clearance,
+                             view, cancel.handle, preview)
+    edit = brush.edit(draft, *captured, mode, index)
+    return edit if edit is draft else ribbon.attach(mesh, edit, cancel.handle)
 
 
 def schedule(service, label, worker, publish, count):
@@ -159,6 +161,8 @@ def publish_fit(service, payload):
 
 
 def generate(service, options):
+    if service.preview.state is not None:
+        raise ValueError("Finish the current stroke before fitting.")
     draft = service.current()
     if not draft.strokes:
         raise ValueError("Paint a direction first.")

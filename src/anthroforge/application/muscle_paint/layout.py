@@ -15,8 +15,10 @@ from anthroforge.core.membranes import Membrane
 from anthroforge.core.surface_branches import SurfaceBranch
 
 from .. import guide_landmarks, object_revisions
-from .geometry import interpolate, length, project, stations
+from .geometry import interpolate, length, stations
 from .model import identity
+from .neighborhood import project
+from .ribbon import normals as surface_normals
 
 
 @dataclass
@@ -50,15 +52,21 @@ def offsets(part, xyz, normals):
     return height
 
 
+def surface(mesh, part):
+    normals = surface_normals(mesh, part)
+    xyz = part.patch.points
+    return xyz + offsets(part, xyz, normals)[:, None] * normals, normals
+
+
 def target(request, part, fractions):
-    edge = part.edges
-    xyz = edge[None, :, 0] + np.array(fractions)[:, None, None] * (edge[:, 1] - edge[:, 0])
+    xyz = part.sample(fractions)
     if part.boundary >= 0:
         main = request.parts[0].edges[:, part.boundary]
         values = np.interp(fractions, [0, 1], part.interval)
-        xyz[:, 0] = interpolate(stations(main), main, values)
+        roots = interpolate(stations(main), main, values)
+        xyz[:, 0] = project(request.mesh, roots, request.cancel)[0]
     hits, normals, _ = project(request.mesh, xyz, request.cancel)
-    if np.any((normals * part.normals).sum(-1) < 0.3):
+    if np.any(length(hits - xyz) > 1e-7):
         raise ValueError(f"Move the edge of stroke {part.index + 1} onto the drawing layer.")
     height = offsets(part, hits, normals)
     return hits, height, hits + height[..., None] * normals
@@ -188,8 +196,9 @@ def rail_targets(request, part, positions):
         width = np.ptp(part.width, axis=1)
         drift = np.clip(lateral_drift(part), -width / 5, width / 5)
         weights = 4 * positions * (1 - positions)
-        shift = drift[:, None] * part.side
-        proposed = material + weights[:, None, None] * shift
+        distance = part.width[:, 0] + positions[:, None] * width + weights[:, None] * drift
+        proposed = part.sections.sample(distance)
+        proposed[:, 0] = material[:, 0]
         material, axes, _ = project(request.mesh, proposed, request.cancel)
         height = offsets(part, material, axes)
     return material, height

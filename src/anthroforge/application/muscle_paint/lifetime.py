@@ -8,6 +8,7 @@ from anthroforge.core.tissues import TissueVCP
 
 from .. import object_revisions
 from .geometry import rows
+from .ribbon import attach
 
 
 def affected(before, after, draft):
@@ -54,7 +55,8 @@ def transport(draft, old, new, asset):
     rotation, offset = motion
     findings = tuple(dict(f, position=tuple(np.array(f["position"]) @ rotation + offset))
                      for f in draft.findings)
-    return replace(draft, asset=asset, strokes=strokes, findings=findings)
+    moved_draft = replace(draft, asset=asset, strokes=strokes, findings=findings, ribbon=None)
+    return attach(new, moved_draft) if draft.ribbon else moved_draft
 
 
 def retained(session, before, draft):

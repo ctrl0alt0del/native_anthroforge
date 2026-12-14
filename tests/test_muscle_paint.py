@@ -1,11 +1,14 @@
 """Construct actual geodesic Membranes on a controlled native guide."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from anthroforge.application.guide_projection import project
 from anthroforge.application.muscle_paint import brush, fit
 from anthroforge.application.muscle_paint.model import Draft, Options
+from anthroforge.application.muscle_paint.service import inputs
 from anthroforge.native.mesh import NativeCancellation
 from tests.test_skin_jobs import build, imported
 
@@ -541,3 +544,38 @@ def test_unchanged_shared_interiors_allow_update(guide):
     before = session.document
     run(session, "update", count=5)
     assert session.document is before
+
+
+def preview_input(session, path):
+    return inputs(session, [path], "directional", .2, False, 0, 0, None)
+
+
+def test_preview_is_disposable_and_coalesced(guide):
+    session = start(guide)
+    service = session.muscle_paint
+    preview, draft, cursor = service.preview, service.current(), session.history.cursor
+    preview.start()
+    for x in (.1, .2, .3):
+        preview.request(preview_input(session, [MAIN[0], (x, 0, .51)]))
+    session.wait()
+    preview.pump()
+    session.wait()
+    assert preview.accepted == 3 and service.display() is preview.ribbon
+    assert service.current() is draft and session.history.cursor == cursor
+    preview.clear()
+    assert service.display() is draft.ribbon
+
+
+def test_seal_ignores_late_preview_and_preserves_one_undo(guide):
+    session = start(guide)
+    service = session.muscle_paint
+    preview, draft, cursor = service.preview, service.current(), session.history.cursor
+    preview.start()
+    gesture = preview.gesture
+    preview.request(preview_input(session, MAIN))
+    run(session, "stroke", points=MAIN, width=.2, mode="clearance", clearance=.001)
+    preview.install(gesture, 99, replace(draft, revision=99))
+    preview.pump()
+    assert preview.ribbon is None and session.history.cursor == cursor + 1
+    session.command("undo")
+    assert service.current().ribbon is draft.ribbon

@@ -20,6 +20,7 @@ class Stroke:
     clearance: float = 0.0
     root: int = -1
     flow: tuple = ()
+    sheet: int = 0
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class Draft:
     findings: tuple = ()
     revision: int = 0
     fitted: int = -1
+    ribbon: object = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

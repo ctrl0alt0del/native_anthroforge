@@ -2,8 +2,10 @@
 
 import numpy as np
 
-from anthroforge.application.muscle_paint import brush, strips
-from anthroforge.application.muscle_paint.layout import offsets
+from anthroforge.application.muscle_paint import brush
+from anthroforge.application.muscle_paint.service import inputs
+
+from . import muscle_paint_scene
 
 MODE_NAMES = {
     "directional": "Directional",
@@ -26,34 +28,14 @@ def view(controller, ray):
                 occluders=obstacles)
 
 
-def shape(part):
-    raised = offsets(part, part.xyz, part.normals)
-    center = part.xyz + raised[:, None] * part.normals
-    ends = part.edges[[0, -1]]
-    scale = np.ptp(part.width, axis=1)[:, None] / 4
-    return dict(outline=np.vstack([part.edges[:, 0], part.edges[::-1, 1]]).tolist(),
-                path=center.tolist(), tips=(center + part.flow * scale).tolist(),
-                ends=ends.tolist(), base=part.xyz.tolist(), index=part.index)
-
-
-def overlay(draft):
-    try:
-        return [shape(part) for part in strips.resolve(draft.strokes)], ""
-    except ValueError as error:
-        parts = []
-        for i, stroke in enumerate(draft.strokes):
-            if stroke.mode == "directional":
-                parts.append(dict(path=[list(p) for p in stroke.points], index=i))
-        return parts, str(error) if draft.strokes else ""
-
-
 class MuscleTool:
     def __init__(self, tool):
         self.tool = tool
         self.options = dict(width=0.03, mode="directional", separate=False, clearance=0.001,
                             index=0, count=0, angle=10., tolerance=0.001)
         self.receipt, self.segments = {}, []
-        self.shapes, self.correction, self.indices = [], "", []
+        self.scene = muscle_paint_scene.Scene()
+        self.correction, self.indices = "", []
         self.previous, self.fit_job = None, ""
 
     @property
@@ -81,7 +63,7 @@ class MuscleTool:
         state["findings"] = [dict(r, position=list(r["position"])) for r in state["findings"]]
         if self.previous is not draft:
             self.refresh(draft)
-        self.receipt = dict(state, options=self.options, shapes=self.shapes,
+        self.receipt = dict(state, options=self.options,
                             modes=list(brush.MODES), labels=MODE_NAMES,
                             correction=self.correction, strokes=self.indices,
                             name=draft.name if draft else "")
@@ -96,7 +78,7 @@ class MuscleTool:
 
     def refresh(self, draft):
         self.previous = draft
-        self.shapes, self.correction = overlay(draft) if draft else ([], "")
+        self.correction = draft.ribbon.correction if draft and draft.ribbon else ""
         strokes = draft.strokes if draft else ()
         self.indices = [i for i, s in enumerate(strokes) if s.mode == "directional"]
         if self.options["index"] not in self.indices:
@@ -104,6 +86,7 @@ class MuscleTool:
 
     def action(self, op, args):
         self.tool.painting = False
+        self.service.preview.clear()
         self.tool.resetPreview.emit()
         if op == "setting":
             self.options = dict(self.options, **args)
@@ -129,6 +112,7 @@ class MuscleTool:
         if self.service.pending():
             return
         if press:
+            self.service.preview.start()
             self.tool.painting = True
             self.segments = []
             self.camera = view(self.controller, ray)
@@ -143,21 +127,41 @@ class MuscleTool:
         if not self.segments:
             self.segments.append([])
         row = self.segments[-1]
-        if row and np.linalg.norm(np.subtract(row[-1], hit)) < self.options["width"] / 20:
+        if row and np.linalg.norm(np.subtract(row[-1], hit)) < 1e-10:
             return
-        self.tool.pointsAdded.emit([hit] if row else [[], hit])
         row.append(hit)
+        if len(row) >= 2:
+            self.service.preview.request(inputs(self.service.session, **self.settings()))
+
+    def settings(self):
+        keys = ("mode", "width", "separate", "clearance", "index")
+        segments = [row for row in self.segments if len(row) >= 2]
+        values = {k: self.options[k] for k in keys}
+        return dict(values, segments=segments, view=self.camera)
+
+    def pump(self):
+        from . import scene_projection
+
+        if self.tool.mode != "MUSCLE_PAINT":
+            return
+        self.service.preview.pump()
+        if self.tool.painting and self.service.preview.state is None:
+            self.tool.painting = False
+        if self.service.display() is not self.scene.snapshot:
+            scene_projection.publish(self.controller)
+        if self.service.pending() != self.receipt.get("pending"):
+            self.synchronize()
 
     def release(self):
         if not self.tool.painting:
             return
         self.tool.painting = False
-        segments = [row for row in self.segments if len(row) >= 2]
-        if segments:
-            keys = ("mode", "width", "separate", "clearance", "index")
-            settings = {k: self.options[k] for k in keys}
-            settings.update(segments=segments, view=self.camera, revision=self.tool.guide.revision)
-            self.controller.run("muscle.paint.stroke", settings)
+        values = self.settings()
+        if values["segments"] and self.service.preview.state is not None:
+            values["revision"] = self.tool.guide.revision
+            self.controller.run("muscle.paint.stroke", values)
+        if not self.service.pending():
+            self.service.preview.clear()
         self.tool.resetPreview.emit()
         self.synchronize()
 

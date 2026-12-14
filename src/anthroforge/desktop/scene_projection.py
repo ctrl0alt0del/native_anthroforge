@@ -235,7 +235,10 @@ def selection_record(controller, records):
         return {}
     if row.get("mirror_source"):
         return dict(row, transformable=False, transform_reason="Mirrored instances are read-only.")
-    reason = object_reason(controller.session.document.object(controller.selection))
+    session = controller.session
+    if entity := session.document.index.entities.get(controller.selection):
+        row = dict(row, anchors=scene_state.markers(session, entity))
+    reason = object_reason(session.document.object(controller.selection))
     return dict(row, transformable=not reason, transform_reason=reason)
 
 

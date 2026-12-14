@@ -4627,3 +4627,37 @@ native footprint and displacement audits in place.
 
 The [verification record](tasks/muscle-paint-060.md) includes the ridge case,
 production solver replay, timings, known limitations and remaining checks.
+
+### Guide visibility and attachment marker projection (2026-12-13)
+
+The viewport draws joint endpoints only for the selection. The old scene
+projection evaluated them for every bone, including after a guide toggle.
+Profiling a copy of the 2.64 GB BodyParts3D project found 238 joint frame
+requests and 174 cache misses during open. Marker projection took 41.9 s
+in that instrumented run. Increasing the cache would retain more decoded
+graph data and still pay for every bone on first open.
+
+[Selection projection](../src/anthroforge/desktop/scene_projection.py) now
+requests endpoints only for the selected bone with markers enabled. Camera
+and skin display settings are independent of cached anatomy rows. The
+[guide display](../src/anthroforge/desktop/skin_scene.py) resolves a shared
+draft and drawing mesh from the same workspace choice. Attachment math,
+worker scheduling, archive validation and saved geometry are unchanged.
+
+In single unprofiled Windows source runs with the installed 0.5.3 native
+libraries, opening through the desktop controller until jobs settled took
+43.46 s before and 6.07 s after. Show and hide commands including a UI tick
+took 33.95 and 34.49 s before, 0.065 and 0.025 s after. Separate GPU
+readbacks showed the unchanged draft in both old states and the skeleton,
+guide and skeleton in order after the fix. These are local timings excluding
+application startup and frame presentation. [Regression tests](../tests/test_guide_visibility.py)
+cover the workspace flags and marker scope.
+
+On 2026-12-14 the same project at revision 405 reproduced the problem on
+0.6.0 (`9409b315`). The earlier fix was absent from that release. With the
+0.6.0 native libraries, single controller runs before and after the port
+measured 40.45 s and 5.89 s to open, 31.36 s and 0.055 s to show, and
+26.04 s and 0.024 s to hide. These measurements exclude frame presentation.
+Four separate offscreen Qt eye clicks took 0.16–0.21 s each. GPU captures
+confirmed that the guide appeared and disappeared. See the
+[0.6.0 verification record](tasks/guide-main-060.md) for scope and limits.

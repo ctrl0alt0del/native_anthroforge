@@ -26,7 +26,7 @@ def record(controller, entity, depth):
     row.update(presentation_flags(session.workspace, entity.id))
     row["readonly"] |= not variant_allowed(session, entity.id)
     row.update(geometry_flags(session.workspace, row))
-    row["anchors"] = markers(session, entity)
+    row["anchors"] = []
     row["opacity"] = 0.08 if row["readonly"] else 1.0
     row.update(geometry_metadata(session, entity))
     return qml(row)
@@ -120,6 +120,8 @@ def control_flags(session, control):
 
 def markers(session, entity):
     """The child and parent ends of the selected child's attachment, for the viewport marker."""
+    if not session.workspace.anchors or not visible(session.workspace, "anchors"):
+        return []
     if not entity.parent or not entity.attachment.binding:
         return []
     try:

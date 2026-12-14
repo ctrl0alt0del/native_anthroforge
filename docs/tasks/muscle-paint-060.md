@@ -75,6 +75,20 @@ The older workbench layout replay stops at the retired `primitive.create`
 command during setup. The [graph migration record](graph-driven-scps.md)
 lists that replay among the tools still awaiting migration.
 
+## Opening Muscle Paint from a waiting layer
+
+The first desktop replay explicitly rebuilt the guide before pressing Muscle
+Paint. It missed the disabled button on a skeleton with an outdated layer.
+The updated replay moves a graph SCP in manual mode, checks that the layer
+is waiting, and clicks Muscle Paint. The event loop must open the brush
+without a separate rebuild or a second click. The rest of the replay paints
+and generates geometry on the refreshed layer.
+
+[Entry tests](../../tests/test_muscle_paint_entry.py) cover an empty skeleton,
+a stale guide, reuse of an existing build, cancellation, changing tools and
+failure followed by retry. The guide build keeps its own job and undo history.
+No draft is created on a stale guide.
+
 ## Measurements and remaining release work
 
 One coordinator trace used the bundled box graph with 1,602 root vertices.

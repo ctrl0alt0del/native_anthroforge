@@ -39,7 +39,13 @@ Keep the [Tissue source rules](../src/anthroforge/core/tissue_policy.py) intact.
 
 ## 2. Painting and fiber direction
 
-Offer Muscle Paint in **Tissue · VCP → Guide surface**. Keep the active painting
+Offer Muscle Paint in **Tissue · VCP → Guide surface**. If the selected layer
+is waiting, clicking **Muscle Paint** requests the required guide build. Reuse
+work already in progress. Open the brush only when the same layer is current.
+Show build failures beside the button and allow retry. Cancelling the request
+to open the brush leaves the guide calculation running.
+
+Keep the active painting
 name, associated Membrane, layer, mode, physical brush width and current action
 visible while drawing. Show coverage, flow, end strips and proposed junctions on
 the model. The author can orbit and continue the same painting.

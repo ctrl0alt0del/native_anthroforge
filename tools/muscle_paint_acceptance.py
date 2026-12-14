@@ -1,5 +1,6 @@
 """Exercise the actual drawing surface, mouse events and primary actions."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from acceptance_support import settle
@@ -17,6 +18,16 @@ from anthroforge.desktop.qt_profiler import profiler_application
 from anthroforge.desktop.runtime import native_runtime
 
 
+def stale_layer(session, key):
+    # Start with a saved guide in manual mode, without requesting a final skin.
+    session.command("update_mode", mode="MANUAL")
+    session.replace_document(skin=replace(session.document.skin, update_mode="FINAL"))
+    session.command("scp.transform", entity=key, values=[0.02, 0, 0, 0, 0, 0, 1, 1, 1])
+    session.wait()
+    layer = session.command("guide.inspect")["layers"][0]
+    assert layer["asset"] and not layer["current"] and layer["state"] == "waiting", layer
+
+
 def scene(controller):
     from acceptance_support import graph_subject
 
@@ -25,8 +36,8 @@ def scene(controller):
     key = graph_subject(session, fixture="box")
     job = session.command("guide.layer.build", layer="root")
     session.wait()
-    status = session.scheduler.registry.by_id[job]
-    assert session.document.guiding_surface.drawing.stage.asset, status.error
+    assert session.scheduler.registry.by_id[job].state == "succeeded"
+    stale_layer(session, key)
     controller.refresh()
     settle(controller)
     controller.selection_view.select(key)
@@ -205,10 +216,32 @@ def check_modes(controller, window):
     controller.drawing_tools.muscleAction("setting", dict(mode="directional"))
 
 
-def prepare_brush(controller, window):
+def await_brush(controller):
+    for _ in range(300):
+        QTest.qWait(100)
+        if controller.drawing_tools.mode == "MUSCLE_PAINT":
+            return
+        entry = controller.drawing_tools.state["muscle_entry"]
+        assert entry["pending"], entry["error"] or controller.message
+    raise AssertionError("The brush did not open after building the drawing layer.")
+
+
+def open_from_waiting(controller, window):
+    session = controller.session
     press(window, "stageVCP")
     press(window, "openGuideLayers")
+    screenshot(window, "waiting")
     press(window, "musclePaintAction")
+    await_brush(controller)
+    assert session.command("guide.inspect")["layers"][0]["current"]
+    assert find(window, "muscleBrushWidthValue").isVisible()
+    session.command("skin.update_mode", mode="DRAFT")
+    session.command("update_mode", mode="LIVE")
+    settle(controller)
+
+
+def prepare_brush(controller, window):
+    open_from_waiting(controller, window)
     check_brush(controller, window)
     check_modes(controller, window)
     narrow_layout(window)

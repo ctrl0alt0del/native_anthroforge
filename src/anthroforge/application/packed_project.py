@@ -4,7 +4,6 @@ import hashlib
 import io
 import json
 import os
-import struct
 import weakref
 from collections.abc import Iterator, Mapping
 from pathlib import Path
@@ -14,6 +13,7 @@ from zipfile import ZIP_STORED, ZipFile
 import numpy as np
 import zstandard as zstd
 
+from .graph_archive import compressed_span
 from .skin_assets import SkinAsset
 
 
@@ -49,10 +49,7 @@ def graph_parts(data: bytes) -> tuple[bytes, ...]:
         ]
     if len(sources) != 1:
         return (data,)
-    source = sources[0]
-    name, extra = struct.unpack_from("<HH", data, source.header_offset + 26)
-    start = source.header_offset + 30 + name + extra
-    end = start + source.compress_size
+    start, end = compressed_span(data, sources[0])
     return data[:start], data[start:end], data[end:]
 
 

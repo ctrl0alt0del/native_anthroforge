@@ -16,6 +16,7 @@ from anthroforge.application import graph_preparation as prep
 from anthroforge.application import graph_scp as scp
 from anthroforge.application import graph_scp_file as codec
 from anthroforge.application import graph_shape
+from anthroforge.application.graph_archive import SourceReader
 from anthroforge.native import bone_graph, bone_skin, skeleton
 from anthroforge.native.mesh import GeometryEngine
 from tests.test_graph_mirroring import PLANE, SOURCE, _bone
@@ -100,11 +101,26 @@ def test_newer_damaged_and_foreign_files_are_refused(document):
         codec.encode(replace(document, inputs=replace(document.inputs, file_name="../bone.stl")))
 
 
-def test_files_from_before_control_identities_are_refused(document):
+def test_only_identical_verified_source_members_are_reused(document):
+    reader = SourceReader()
+    first = codec.decode(codec.encode(document), reader)
+    sibling = replace(document, identity=replace(document.identity, uuid="another-bone"))
+    second = codec.decode(codec.encode(sibling), reader)
+    assert second.identity == sibling.identity
+    assert first.inputs.data is second.inputs.data
+    for inputs in (replace(document.inputs, sha256="wrong"), replace(document.inputs, data=b"x")):
+        with pytest.raises(ValueError, match="content hash"):
+            codec.decode(codec.encode(replace(document, inputs=inputs)), reader)
+
+
+@pytest.mark.parametrize("version", [[1, 0], [2, 0]])
+def test_files_from_before_control_identities_are_refused(document, version):
     data = codec.encode(document)
-    for version in ([1, 0], [2, 0]):
-        with pytest.raises(ValueError, match="0.5.1 is the last build"):
-            codec.decode(_rewrite(data, lambda manifest: manifest.update(version=version)))
+    reader = SourceReader()
+    codec.decode(data, reader)
+    old = _rewrite(data, lambda manifest: manifest.update(version=version))
+    with pytest.raises(ValueError, match="0.5.1 is the last build"):
+        codec.decode(old, reader)
 
 
 def test_control_values_and_the_fk_root_are_stored_by_identity(document):

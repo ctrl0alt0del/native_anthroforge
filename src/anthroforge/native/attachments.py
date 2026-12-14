@@ -79,14 +79,19 @@ def propagate(
     active = attachment_provenance.required(entities, active, reflections)
     if not active or cancel.is_set():
         return entities
-    results = executed(entities, active, cancel, reflections, joints)
-    return attachment_provenance.accepted(results, active, reflections)
+    return executed(entities, active, cancel, reflections, joints)
 
 
-def executed(entities: Any, active: Any, cancel: Event, reflections: Any, joints: Any) -> Any:
+def executed(
+    entities: list[SCP], active: set[str], cancel: Event, reflections: Any, joints: Any
+) -> list[SCP]:
     from .scp_attachment_adapter import propagate as execute
 
-    return execute(entities, active, cancel, reflections, joints(active) if joints else None)
+    inputs = joints(active) if joints else None
+    if cancel.is_set():
+        return entities
+    results = execute(entities, active, cancel, reflections, inputs)
+    return attachment_provenance.accepted(results, active, reflections)
 
 
 def move_origin(engine: GeometryEngine, entity: SCP) -> SCP:

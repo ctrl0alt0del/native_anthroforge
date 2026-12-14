@@ -27,6 +27,7 @@ from anthroforge.native.skeleton import RawGraph
 
 from . import graph_control_keys as control_keys
 from . import graph_scp as scp
+from .graph_archive import SourceReader, verified
 from .graph_preparation import ImportSettings, Mirror, SourceIdentity
 from .graph_shape import RestSurface, SurfaceSettings
 
@@ -72,15 +73,25 @@ def encode(document: scp.GraphScp) -> bytes:
     return stream.getvalue()
 
 
-def decode(data: bytes) -> scp.GraphScp:
+def decode(data: bytes, sources: SourceReader | None = None) -> scp.GraphScp:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             manifest = _read_manifest(archive)
             arrays = _read_arrays(archive)
-            source = archive.read(SOURCE + manifest["inputs"]["file_name"])
+            inputs = manifest["inputs"]
+            name = SOURCE + inputs["file_name"]
+            source = read_source(archive, data, name, inputs["sha256"], sources)
         return _document(manifest, arrays, source)
     except (KeyError, TypeError, zipfile.BadZipFile) as error:
         raise ValueError(f"Not a complete graph SCP file: {error!r}") from error
+
+
+def read_source(
+    archive: zipfile.ZipFile, data: bytes, name: str, digest: str, sources: SourceReader | None
+) -> bytes:
+    if sources is not None:
+        return sources.read(archive, data, name, digest)
+    return verified(archive.read(name), digest)
 
 
 def _member(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
@@ -248,8 +259,6 @@ def _read_identity(data: dict[str, Any]) -> scp.Identity:
 
 
 def _read_inputs(data: dict[str, Any], source: bytes) -> scp.Inputs:
-    if scp.content_hash(source) != data["sha256"]:
-        raise ValueError("The embedded source does not match its content hash.")
     settings = ImportSettings(float(data["units"]), bool(data["y_up"]))
     identity = SourceIdentity(**data["source"])
     return scp.Inputs(data["file_name"], source, data["sha256"], identity, settings)

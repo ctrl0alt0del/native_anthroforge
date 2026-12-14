@@ -6,8 +6,8 @@ identity is not reused while the entry lives.
 
 Each entry is keyed by the asset's digest and the construction fields it depends on, so an edit
 recomputes only what it changes: a control value reuses the binding, a detail change reuses the
-rest surface. Entries are immutable once made and shared between workers; the lock serialises
-their creation.
+rest surface. Workers can create unrelated immutable entries concurrently. A racing miss
+reuses the first published entry.
 """
 
 from collections import OrderedDict
@@ -28,6 +28,7 @@ from . import graph_frames, graph_shape
 from . import graph_scp as scp
 from . import graph_scp_file as codec
 from .assets import Asset
+from .graph_archive import SourceReader
 from .graph_constructions import native_rules, surface_settings
 from .graph_editor import prepared_graph, working_mesh
 
@@ -44,20 +45,23 @@ class GraphSkinCache:
             if key in self._items:
                 self._items.move_to_end(key)
                 return self._items[key]  # type: ignore[no-any-return]
-            value = make()
-            self._items[key] = value
+        value = make()
+        with self._lock:
+            value = self._items.setdefault(key, value)
+            self._items.move_to_end(key)
             while len(self._items) > self.limit:
                 self._items.popitem(last=False)
             return value
 
 
 CACHE = GraphSkinCache()
+SOURCES = SourceReader()
 
 
 def source(asset: Asset) -> scp.GraphScp:
     if not asset.graph:
         raise ValueError("A graph SCP needs its graph asset.")
-    return CACHE.get(("source", asset.digest), lambda: codec.decode(asset.graph))
+    return CACHE.get(("source", asset.digest), lambda: codec.decode(asset.graph, SOURCES))
 
 
 def prepared(engine: GeometryEngine, asset: Asset, mirrored: bool) -> PreparedGraph:

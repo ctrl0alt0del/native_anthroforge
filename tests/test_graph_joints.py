@@ -93,6 +93,23 @@ def test_capture_chooses_the_closest_pair_and_keeps_the_child_in_place(session, 
     )
 
 
+def test_cancelled_joint_update_skips_remaining_bones(session, pair, monkeypatch):
+    cancel, visited = Event(), []
+    child = session.document.entity(pair[1])
+    sibling = replace(child, id="sibling")
+
+    def stop(engine, item, parent, assets, cache):
+        visited.append(item.id)
+        cancel.set()
+        return (), ()
+
+    monkeypatch.setattr(joint_operations, "dispatched", stop)
+    entities = [session.document.entity(pair[0]), child, sibling]
+    active = {child.id, sibling.id}
+    joint_operations.inputs(session.engine, entities, session.assets, active, cancel)
+    assert visited == [child.id]
+
+
 def test_a_rigid_parent_move_carries_the_child(session, pair):
     parent, child = pair
     before, child_before = matrix(session, parent), matrix(session, child)

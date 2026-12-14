@@ -2,7 +2,9 @@
 splits it into the asset and the SCP's construction, the mesh is derived from both, and edits to
 the construction rebuild the SCP as one undoable change."""
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from threading import Event
 
 import numpy as np
 import pytest
@@ -14,6 +16,23 @@ from tests.conftest import wait_for_geometry
 from tests.graph_fixtures import add_graph, graph_path
 
 EDIT = (0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 1.2, 1.0, 1.0)
+
+
+def test_cold_joint_miss_does_not_block_an_unrelated_cached_binding():
+    cache, started, release = graph_skin_cache.GraphSkinCache(), Event(), Event()
+    binding = cache.get("binding", object)
+
+    def slow_source():
+        started.set()
+        return release.wait(5)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pool.submit(cache.get, "source", slow_source)
+        try:
+            assert started.wait(2)
+            assert pool.submit(cache.get, "binding", object).result(2) is binding
+        finally:
+            release.set()
 
 
 def faces(session, entity):

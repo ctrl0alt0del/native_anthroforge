@@ -191,7 +191,7 @@ def hooked_propagation(
     gives every SCP its authored construction back."""
     document, meshes, assets = payload
     hooked = graph_hooks.hooked_all(engine, document, entities, assets)
-    joints = partial(joint_operations.inputs, engine, hooked, assets)
+    joints = partial(joint_operations.inputs, engine, hooked, assets, cancel=cancel)
     result = propagate(engine, hooked, meshes, active, cancel, frames, joints)
     return graph_hooks.authored(result, entities)
 

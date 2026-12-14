@@ -96,12 +96,15 @@ def world(entity: SCP) -> NDArray[Any]:
 
 
 def inputs(
-    engine: GeometryEngine, entities: Any, assets: dict[str, Asset], active: set[str]
+    engine: GeometryEngine, entities: Any, assets: dict[str, Asset], active: set[str],
+    cancel: Any = None,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Per jointed child: its parent's published frame points and its kernel record."""
     lookup, cache = {item.id: item for item in entities}, dict[str, JointFrames]()
     rows, errors = {}, {}
     for child in jointed(entities, lookup, active):
+        if cancel is not None and cancel.is_set():
+            break
         try:
             rows[child.id] = dispatched(engine, child, lookup[child.parent], assets, cache)
         except ValueError as error:

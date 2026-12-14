@@ -7,7 +7,7 @@
   use and graph attachment follow in later milestones. See the [product contract](specification_050.md)
   and [task record](tasks/graph-driven-scps.md).
 
-- **0.6.0 — Muscle Paint in development.** Paint direction and coverage
+- **0.6.0 — Muscle Paint.** Paint direction and coverage
   on one guide layer. Follow it across bone gaps and adjust height with Fiber clearance.
   Generate or update editable geodesic Fibers and a Membrane, then optionally create
   Tissue. Drafts and stroke history last for the session. The [product contract](specification_muscle_paint.md)

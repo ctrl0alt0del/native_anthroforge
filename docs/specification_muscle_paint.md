@@ -17,7 +17,7 @@ covering muscle, create the pectoral Tissue and choose layer 1 when it is curren
 
 | Workflow | Input | Result |
 | --- | --- | --- |
-| **Muscle Paint** (0.6.0 target) | Open directional strokes and perimeter refinements on one guide | A named session draft. Generate or Update publishes a Membrane with editable Fibers as its rails. |
+| **Muscle Paint** (0.6.0) | Open directional strokes and perimeter refinements on one guide | A named session draft. Generate or Update publishes a Membrane with editable Fibers as its rails. |
 | [Paint muscle boundary](../src/anthroforge/application/guide_paint.py) (0.5.3) | Connect a closed boundary, pick its interior and preview the patch | `guide.paint.commit` creates closed boundary Fibers, a clipped patch Membrane and a Tissue together. |
 | [Tissue weight painting](../src/anthroforge/application/painting_consumers.py) (0.5.3) | A screen-space brush on an existing Tissue | A scalar field edit through `painting.*`. |
 

@@ -93,7 +93,7 @@ closely spaced roots and curved branch seams. Profile projection, fitting and
 validation individually before confirming the provisional 1 mm and 10° defaults.
 Resolve the baseline failures and repeat the full suite.
 
-[Branch Builds](../release_candidate.md) still derives 0.5.4 from published
-main. Neither Quick nor Full ran. After integration and publication of the
-0.6.0 tag, verify the portable installation, matching source archive and
-packaged replays. Preserve earlier versions.
+The 0.6.0 release uses the existing project formats. The oldest supported
+writer remains 0.5.2. Use [Branch Builds](../release_candidate.md) in Quick
+mode on tagged main for the portable app and matching source archive.
+Full qualification and the remaining geometry checks are separate.

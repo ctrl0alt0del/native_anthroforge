@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from anthroforge import __version__
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP, Attachment, AttachmentReceipt, Workspace, attachment_from
 from anthroforge.core.guiding_surface import ROOT, GuideLayer, GuidingSurface
@@ -120,7 +121,8 @@ def require_version(data: dict[str, Any]) -> None:
     if isinstance(version, int) and version < VERSION:
         raise ValueError(
             f"This project was saved by an older AnthroForge (format {version}). Open it in "
-            f"AnthroForge {LAST_READER} or earlier; 0.5.4 reads projects from 0.5.2 onward."
+            f"AnthroForge {LAST_READER} or earlier. AnthroForge {__version__} reads projects "
+            "from 0.5.2 onward."
         )
     if version not in READ_VERSIONS:
         raise ValueError("Unsupported AnthroForge project format/version.")

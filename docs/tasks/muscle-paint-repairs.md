@@ -8,9 +8,9 @@ and check each change through the desktop and the shared operations it uses.
 | --- | --- | --- | --- |
 | 1 | D1 · Sparse strokes split on curved guides | G01–G04. Recheck upper chest and sacral fold at 30 mm. Compare two hits with a dense drag in preview and final. Generate four Fibers on the chest. Keep the vertical control continuous, the leg gap open and occluded surfaces clear. | Merged as `1931f15c`. Desktop, worker and focused checks passed. |
 | 2 | D2 · Branch controls outside the window | B02, P03. Cross a vertical stroke. Exercise each visible root independently, including after orbit and resize. Check Generate, Undo and Redo. | Merged as `b137dae2`. Desktop acceptance and command replays passed. |
-| 3 | D3, D4 · Ineffective edits and workspace boundaries | E04, A06. Verify remote edits preserve history, findings and subsequent geometry. Enforce scope for each new stroke even after a valid one. Keep real perimeter edits working. | Implemented. Focused tests and Torso replays passed. |
-| 4 | D5, D6 · Hairpins and invalid loops | G06, B04. Check 10, 30 and 60 mm turns for duplicate triangles and edges shared by more than two faces. Keep prior valid geometry visible when a second stroke closes. Verify correction and Undo. | Next |
-| 5 | D7 · Shared Fiber feedback and regression run | P04, P05. Identify protected Fibers and a recovery action in the available space. Verify blocked publication, legal count changes, identity and undo. Rerun the 42 cases and report unrelated failures separately. | Pending |
+| 3 | D3, D4 · Ineffective edits and workspace boundaries | E04, A06. Verify remote edits preserve history, findings and subsequent geometry. Enforce scope for each new stroke even after a valid one. Keep real perimeter edits working. | Merged as `133621c6`. Focused tests and Torso replays passed. |
+| 4 | D5, D6 · Hairpins and invalid loops | G06, B04. Check 10, 30 and 60 mm turns for duplicate triangles and edges shared by more than two faces. Keep prior valid geometry visible when a second stroke closes. Verify correction and Undo. | Implemented. Torso turn and loop checks passed. |
+| 5 | D7 · Shared Fiber feedback and regression run | P04, P05. Identify protected Fibers and a recovery action in the available space. Verify blocked publication, legal count changes, identity and undo. Rerun the 42 cases and report unrelated failures separately. | Next |
 
 ## Part 1 checkpoint
 
@@ -53,3 +53,20 @@ control. A focused workspace rejected outside runs alone, after a valid
 stroke and within either ordering of a mixed gesture. The
 [focused tests](../../tests/test_muscle_paint.py) also check preview recovery,
 Redo, partial edits, motion and the existing interior-hole error.
+
+## Part 4 checkpoint
+
+Replay a right angle, a tight return and a wider return on the Torso guide
+at 10, 30 and 60 mm. Check preview and release separately. The
+[per-face union](../computation_history.md#ch-113--muscle-paint-turns-and-closed-strokes-060-14-december-2026)
+left all 18 cases with one connected part, no duplicate triangles, no edge
+with more than two incident triangles and visible end strips. A four-Fiber
+Generate succeeded for seven paths. Both 60 mm returns enclosed unpainted
+areas and requested a wider turn or narrower brush.
+
+On the same project, draw a 30 mm vertical stroke, then a 12 mm circle to
+its left. The first ribbon stays visible. In the Brush panel, choose Move end,
+select Stroke 2 and extend its highlighted end on the guide. The correction
+then asks to connect the separate stroke. Undo restores the closed path, and
+a second Undo returns to the first stroke. [Regression tests](../../tests/test_muscle_paint.py)
+also cover a closed first stroke, invalid Update, preview and Redo.

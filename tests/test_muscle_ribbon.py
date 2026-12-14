@@ -133,3 +133,75 @@ def test_miss_on_one_connected_sheet_separates_stroke(session, preview):
     assert left.sheet == right.sheet
     assert left.patch.points[:, 0].max() <= -.2
     assert right.patch.points[:, 0].min() >= .2
+
+
+def coverage_counts(surface, samples):
+    a, b, c = surface.points[surface.triangles, :2].transpose(1, 0, 2)
+    cover = np.ones((len(a), len(samples)), dtype=bool)
+    for start, end in ((a, b), (b, c), (c, a)):
+        side = np.cross((end - start)[:, None], samples - start[:, None])
+        cover &= side > 1e-12
+    return cover.sum(0)
+
+
+@pytest.mark.parametrize("preview", [True, False])
+def test_hairpin_covers_each_material_point_once(session, preview):
+    mesh = folded(session.engine)
+    path = [(-.12, -.75, 0), (-.12, -.3, 0), (.12, -.3, 0), (.12, -.75, 0)]
+    part, = paint(mesh, path, preview).ribbon.parts
+    surface = part.patch
+    probes = np.random.default_rng(41).uniform([-.4, -.83], [.4, -.07], size=(3101, 2))
+    counts = coverage_counts(surface, probes)
+    assert counts.max() == 1
+    assert counts.sum() > 1500
+    assert_material_boundaries(mesh, part)
+
+
+def assert_material_boundaries(mesh, part):
+    surface = part.patch
+    ends = surface.ends.reshape(-1, 3)
+    outer = part.edges[[0, -1], 1]
+    for corner in outer:
+        assert length(ends - corner).min() < 1e-10
+    assert length(np.diff(surface.outline, axis=1)).sum() < 2.8
+    source = mesh.array(0)[mesh.array(3)[surface.parents]]
+    np.testing.assert_allclose(surface.barycentric @ source, surface.points[surface.triangles],
+                               atol=1e-10)
+
+
+def test_an_open_stroke_whose_coverage_encloses_a_hole_needs_correction(session):
+    mesh = folded(session.engine)
+    t = np.linspace(.5, 2 * np.pi, 65)
+    points = np.c_[.24 * np.cos(t), -.5 + .24 * np.sin(t), np.zeros(len(t))]
+    draft = paint(mesh, points.tolist())
+    part, = draft.ribbon.parts
+    assert len(part.patch.ends)
+    assert not coverage_counts(part.patch, np.array([[0., -.5]]))[0]
+    with pytest.raises(ValueError, match="turn.*stroke 1"):
+        ribbon.for_fit(mesh, draft, 0)
+
+
+def tiled_guide(engine, size):
+    indices = np.arange(size**2).reshape(size, size)
+    start = indices[:-1, :-1].reshape(-1, 1)
+    corners = np.hstack([start + [0, 1, size+1], start + [0, size+1, size]]).ravel()
+    spacing = np.linspace(-1, 1, size)
+    x, y = np.meshgrid(spacing, spacing)
+    xyz = np.c_[x.ravel(), y.ravel(), np.zeros(size**2)]
+    return engine.create_mesh(xyz, corners, np.arange(0, len(corners) + 1, 3))
+
+
+@pytest.mark.parametrize("preview", [True, False])
+def test_hairpin_union_keeps_neighboring_guide_edges_welded(session, preview):
+    mesh = tiled_guide(session.engine, 13)
+    path = [(-.125, -.41, 0), (-.125, .45, 0), (.125, .45, 0), (.125, -.41, 0)]
+    result = paint(mesh, path, preview).ribbon
+    part, = result.parts
+    assert not result.correction
+    triangles = part.patch.triangles
+    assert len(np.unique(np.sort(triangles), axis=0)) == len(triangles)
+    pairs = np.stack([triangles, np.roll(triangles, 1, axis=1)], axis=2)
+    edges, counts = np.unique(np.sort(pairs.reshape(-1, 2)), axis=0, return_counts=True)
+    assert counts.max() == 2
+    assert len(part.patch.points) - len(edges) + len(triangles) == 1
+    assert_material_boundaries(mesh, part)

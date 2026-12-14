@@ -4889,3 +4889,42 @@ prefix. [Tests](../tests/test_muscle_paint.py) cover partial strokes, later
 extensions, workspace previews, rigid motion and Redo. Clearance retains
 local mesh data for the lifetime of the edit in session history. Long-session
 memory cost has not been measured.
+
+## CH-113 — Muscle Paint turns and closed strokes (0.6.0, 14 December 2026)
+
+Adjacent station bands lie on opposite sides of a shared plane. Distant
+bands can overlap when a stroke doubles back. Welding coincident vertices
+left those intersections intact. Removing identical triangles would still
+leave partial overlaps. On the 60 mm Torso hairpin, preview and release
+had 23 and 9 duplicate triangles and 57 and 39 overloaded edges respectively.
+
+Group the [clipped fragments](../src/anthroforge/application/muscle_paint/patch.py)
+by source triangle. For faces spanning nonadjacent bands, compare summed
+area with the [union](../src/anthroforge/application/muscle_paint/face_union.py)
+in two barycentric coordinates using the existing
+[Manifold CrossSection](https://manifoldcad.org/docs/html/classmanifold_1_1_cross_section.html).
+Scale the unit triangle to reduce rounding error. Retriangulate only where
+area overlaps beyond numerical tolerance. Reinsert the cuts on shared guide
+edges before triangulation. Without this step a neighboring face could draw
+a seam through continuous coverage. Check the resulting area and rebuild
+world points from parent triangles. Preserve original centerline order,
+sheet support, Fiber sampling, explicit gaps and session ownership.
+
+Check edge incidence, boundary degrees, connectivity and Euler characteristic
+before treating a patch as an open strip. A hole in the input coverage stays
+open. Show the correction before fitting. This check concerns a single painted
+strip. It does not establish that a resulting loft is free of self-intersections.
+
+[Resolve open directions](../src/anthroforge/application/muscle_paint/ribbon.py)
+with their original stroke indices. A closed stroke formerly cleared every
+part. Keep it in the draft as a highlighted path with editable ends. Block
+Generate and Update, including when valid parts are still visible. After an
+end correction run the usual connection and root checks again.
+
+Both resolutions of three Torso turn shapes at 10, 30 and 60 mm produced
+zero duplicates and zero overloaded edges. The two 60 mm returns enclosed
+uncovered areas at final precision, so they remained editable with a
+correction. The seven other paths generated four Fibers. See the
+[geometry tests](../tests/test_muscle_ribbon.py) for coverage, guide attachment,
+seam and hole checks, and the [command tests](../tests/test_muscle_paint.py)
+for loop order, preview, reopening, blocked fitting and history.

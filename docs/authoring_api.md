@@ -42,6 +42,12 @@ workspace, validate each continuous run after splitting. If any run has
 known contributors and none belongs to the workspace, the whole stroke
 fails. Mixed gestures cannot partially commit.
 
+A closed directional stroke remains in `muscle.paint.inspect` under
+`strokes`. The `parts` list still describes the open strokes using their
+original indices. Check `correction` before fitting. Use `start` or `end`
+with the affected zero-based index to reopen a loop. A stroke that encloses
+a hole in the covered surface also needs correction before fitting.
+
 ## Layered guides in 0.4.5
 
 `guide.inspect` returns an ordered `layers` list and the projectвЂ™s `active` drawing layer. Entries expose stable IDs, displayed numbers, accepted asset and revision, status and peer-overlap warnings. Use `guide.layer.select` or `guide.layer.build` with the stable `layer` ID. The skeletal root has ID `root`.

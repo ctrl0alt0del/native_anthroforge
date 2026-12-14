@@ -762,3 +762,67 @@ def test_interior_erase_is_still_an_error(guide):
     error = failure(session, "stroke", mode="erase", points=MAIN, width=.05)
     assert "Interior holes" in error
     assert session.muscle_paint.current() is draft
+
+
+def closed_path():
+    t = np.linspace(0, 2 * np.pi, 60)
+    return [(x, y, .51) for x, y in zip(.14 * np.cos(t), .3 + .14 * np.sin(t), strict=True)]
+
+
+def test_closed_second_stroke_keeps_the_open_ribbon_and_blocks_fit(guide):
+    from anthroforge.desktop.muscle_paint_scene import Scene
+
+    session = start(guide)
+    service = session.muscle_paint
+    original, = service.current().ribbon.parts
+    run(session, "stroke", points=closed_path(), width=.05)
+    scene = Scene()
+    scene.rebuild(service, service.display())
+    assert {r["id"] for r in scene.records} >= {"muscle-paint:fill", "muscle-paint:loop"}
+    part, = service.display().parts
+    np.testing.assert_array_equal(part.patch.points, original.patch.points)
+    assert len(service.current().strokes) == 2
+    assert "Open stroke 2" in failure(session, "generate", count=4)
+
+
+def test_opening_a_loop_keeps_its_index_and_history(guide):
+    session = start(guide)
+    run(session, "stroke", points=closed_path(), width=.05)
+    before = session.muscle_paint.current()
+    end = closed_path()[-1]
+    run(session, "stroke", mode="end", index=1, points=[end, (.25, .30, .51)], width=.05)
+    after = session.muscle_paint.current()
+    assert "Connect stroke 2" in after.ribbon.correction
+    assert [p.index for p in after.ribbon.parts] == [0, 1]
+    session.command("undo")
+    assert session.muscle_paint.current() is before and len(before.ribbon.parts) == 1
+    session.command("redo")
+    assert session.muscle_paint.current() is after
+
+
+def test_loop_first_does_not_reindex_the_next_open_stroke(guide):
+    session, _ = guide
+    session.command("muscle.paint.new", name="Loop")
+    run(session, "stroke", points=closed_path(), width=.05)
+    run(session, "stroke", points=MAIN, width=.1)
+    result = session.command("muscle.paint.inspect")
+    assert "Open stroke 1" in result["correction"]
+    assert [p["stroke"] for p in result["parts"]] == [1]
+    assert "Open stroke 1" in failure(session, "generate", count=4)
+
+
+def test_closed_preview_identifies_the_ends_before_release(guide):
+    from anthroforge.desktop.muscle_paint_scene import Scene
+
+    session, _ = guide
+    session.command("muscle.paint.new", name="Loop preview")
+    service = session.muscle_paint
+    service.preview.start()
+    service.preview.request(preview_input(session, closed_path()))
+    session.wait()
+    scene = Scene()
+    scene.rebuild(service, service.display())
+    assert {r["id"] for r in scene.records} == {"muscle-paint:loop", "muscle-paint:end"}
+    assert not service.current().strokes
+    service.preview.clear()
+    assert service.display() is None

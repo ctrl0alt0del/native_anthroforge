@@ -99,6 +99,15 @@ sampling Fiber targets. Retain the unoffset guide geometry when showing
 clearance. Generating a Membrane does not require a second extraction step.
 Coverage textures, previews and draft surfaces are session-only.
 
+### Turns within a stroke
+
+When several sections cover the same point of a guide triangle, display that
+material once. Preserve the ordered centerline, the exposed parts of the end
+strips and the shared cuts on neighboring triangles. Leave unpainted areas
+open. A turn that encloses a hole cannot form a single open loft. Keep the
+ribbon visible and ask the author to widen the turn or reduce the width
+before Generate or Update.
+
 ### Combining strokes
 
 Merge touching or overlapping strokes only
@@ -133,7 +142,11 @@ meet the existing [surface branch rules](../src/anthroforge/core/surface_branche
 Block **Generate** and **Update** for disconnected strokes, unresolved roots,
 nested branches or closed Muscle Paint paths, including unbranched loops. Identify
 the stroke and how to correct it, for example “Open the highlighted stroke.”
-Keep the draft. Never drop strokes or silently split them into separate Membranes.
+Keep the draft. Show each closed path in orange with its ends marked in yellow.
+Keep the open strokes visible with their original numbers. Let the author select
+the stroke and use **Move start** or **Move end** to open it. Recheck connection
+and branch rules after the edit. Never drop strokes or silently split them into
+separate Membranes.
 Ordinary closed Curves and the closed-boundary painting tool remain supported.
 
 ## 4. Guide placement, gaps and clearance

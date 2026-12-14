@@ -5,6 +5,7 @@ import numpy as np
 
 from . import coverage, patch, strips
 from .geometry import rows, unit
+from .model import Stroke
 
 
 @dataclass(frozen=True, eq=False)
@@ -29,6 +30,7 @@ class Snapshot:
     parts: tuple[RibbonPart, ...]
     roots: tuple
     correction: str = ""
+    loops: tuple[Stroke, ...] = ()
 
 
 def root_options(main, todo):
@@ -66,26 +68,37 @@ def conform(mesh, part, cancel):
 
 
 def resolve(mesh, draft, cancel):
-    try:
-        main, todo = strips.directional(draft.strokes)
-    except strips.ClosedStroke as error:
-        return Snapshot((), (), str(error))
-    return resolved_parts(mesh, draft.strokes, main, todo, cancel)
+    directions, loops = strips.partition(draft.strokes)
+    if not loops:
+        return resolved_parts(mesh, draft.strokes, directions, cancel)
+    snapshot = Snapshot((), ())
+    if directions:
+        snapshot = resolved_parts(mesh, draft.strokes, directions, cancel)
+    correction = strips.open_message(loops)
+    return replace(snapshot, correction=correction, loops=tuple(s for _, s in loops))
 
 
-def resolved_parts(mesh, strokes, main, todo, cancel):
+def resolved_parts(mesh, strokes, directions, cancel):
+    main, todo = strips.arrange(directions)
     parts = [conform(mesh, strips.refine(main, strokes), cancel)]
     roots = tuple(root_options(main, todo))
     try:
         children = list(strips.branches(main, todo))
     except ValueError as error:
-        _, raw = strips.directional(strokes)
+        _, raw = strips.arrange(directions)
         for part, _ in raw:
             parts.append(conform(mesh, strips.refine(part, strokes), cancel))
         return Snapshot(tuple(parts), roots, str(error))
     for branch in children:
         parts.append(conform(mesh, strips.refine(branch, strokes), cancel))
-    return Snapshot(tuple(parts), roots)
+    return Snapshot(tuple(parts), roots, correction(parts))
+
+
+def correction(parts):
+    for part in parts:
+        if not part.patch.open_strip:
+            return f"Widen the turn or narrow stroke {part.index + 1} to keep an open ribbon."
+    return ""
 
 
 def attach(mesh, draft, cancel=0):

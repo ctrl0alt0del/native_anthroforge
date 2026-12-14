@@ -10,7 +10,8 @@ from anthroforge.application.muscle_paint.layout import offsets, surface
 from . import skin_scene
 
 STYLES = {"fill": ("#41dfcd", .42), "edge": ("#69ead8", 1.), "end": ("#ffd463", 1.),
-          "path": ("#f1f8fc", 1.), "height": ("#f2b37b", 1.), "offset": ("#f2b37b", .58)}
+          "path": ("#f1f8fc", 1.), "height": ("#f2b37b", 1.), "offset": ("#f2b37b", .58),
+          "loop": ("#f2b37b", 1.)}
 
 
 def tube(lines, radius):
@@ -68,6 +69,24 @@ def geometry(mesh, part):
     yield from hints(part, radius)
 
 
+def loop_ends(stroke, points):
+    centers = points[[0, -1]]
+    forward = centers - points[[1, -2]]
+    normals = np.asarray(stroke.normals)[[0, -1]]
+    side = unit(np.cross(normals, forward)) * stroke.width * .25
+    return np.stack([centers - side, centers + side], axis=1)
+
+
+def preview_geometry(guide, snapshot):
+    for part in snapshot.parts:
+        yield from geometry(guide, part)
+    for stroke in snapshot.loops:
+        points = np.asarray(stroke.points)
+        segments = np.stack([points[:-1], points[1:]], axis=1)
+        yield "loop", tube(segments, stroke.width * .03)
+        yield "end", tube(loop_ends(stroke, points), stroke.width * .045)
+
+
 def combine(engine, pieces):
     points, faces = zip(*pieces, strict=True)
     starts = np.cumsum([0, *map(len, points[:-1])])
@@ -104,10 +123,9 @@ class Scene:
         groups = defaultdict(list)
         if snapshot:
             guide = service.session.assets[service.current().asset].mesh
-            for part in snapshot.parts:
-                for style, piece in geometry(guide, part):
-                    if len(piece[1]):
-                        groups[style].append(piece)
+            for style, piece in preview_geometry(guide, snapshot):
+                if len(piece[1]):
+                    groups[style].append(piece)
         self.meshes = [combine(service.session.engine, batch) for batch in groups.values()]
         self.records = [record(k, m) for k, m in zip(groups, self.meshes, strict=True)]
         self.snapshot = snapshot

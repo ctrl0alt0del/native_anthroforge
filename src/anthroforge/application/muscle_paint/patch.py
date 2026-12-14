@@ -7,6 +7,7 @@ from scipy.sparse.csgraph import connected_components
 
 from anthroforge.native.mesh import NativeCancellation
 
+from . import face_union
 from .geometry import length, unit
 from .neighborhood import nearby
 from .walk import atlas, dots
@@ -21,6 +22,7 @@ class Patch:
     outline: np.ndarray
     ends: np.ndarray
     center: np.ndarray
+    open_strip: bool
 
 
 # Sutherland-Hodgman clipping carries each polygon's parent-face coordinates.
@@ -146,6 +148,17 @@ def fragments(mesh, part, fields, first, stop, complete):
     return points[good], parents[good], weights[good], first + bands[take[good]]
 
 
+def open_strip(points, triangles, pairs, counts):
+    # One connected disk is required for a single open loft.
+    if counts.max() > 2 or len(points) - len(pairs) + len(triangles) != 1:
+        return False
+    border = pairs[counts == 1]
+    if not len(border) or np.any(np.unique(border, return_counts=True)[1] != 2):
+        return False
+    graph = coo_matrix((np.ones(len(pairs)), pairs.T), shape=(len(points), len(points)))
+    return connected_components(graph, directed=False, return_labels=False) == 1
+
+
 def borders(points, triangles, part):
     edges = np.stack([triangles, np.roll(triangles, 1, axis=1)], axis=2)
     pairs, counts = np.unique(np.sort(edges.reshape(-1, 2), axis=1), axis=0, return_counts=True)
@@ -154,18 +167,21 @@ def borders(points, triangles, part):
     for i in (0, -1):
         delta = (boundary - part.xyz[i]) @ part.sections.axes[i]
         ends |= (np.abs(delta) < 1e-9).all(1)
-    return boundary[~ends], boundary[ends]
+    return boundary[~ends], boundary[ends], open_strip(points, triangles, pairs, counts)
 
 
-def assemble(part, pieces):
+def assemble(mesh, part, pieces, event):
     columns = zip(*pieces, strict=True)
     points, parents, weights, bands = map(np.concatenate, columns)
     if not len(points):
         raise ValueError("The stroke covers no connected guide faces.")
+    center = center_edges(part, points, bands)
+    parents, weights = face_union.disjoint(parents, weights, bands, event)
+    points = weights @ mesh.array(0)[mesh.array(3)[parents]]
     vertices, triangles, valid = weld(points)
-    outline, ends = borders(vertices, triangles, part)
-    center = center_edges(part, points[valid], bands[valid])
-    return Patch(vertices, triangles, parents[valid], weights[valid], outline, ends, center)
+    outline, ends, valid_strip = borders(vertices, triangles, part)
+    return Patch(vertices, triangles, parents[valid], weights[valid], outline, ends, center,
+                 valid_strip)
 
 
 def weld(points):
@@ -189,4 +205,4 @@ def extract(mesh, part, cancel, *, complete=False):
             raise ValueError("Cancelled guide clipping.")
         stop = min(first + step + 1, len(part.xyz))
         pieces.append(fragments(mesh, part, fields, first, stop, complete))
-    return assemble(part, pieces)
+    return assemble(mesh, part, pieces, event)

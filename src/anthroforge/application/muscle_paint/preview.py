@@ -67,6 +67,6 @@ class Preview:
         if gesture != self.gesture or sequence <= self.accepted or self.state is None:
             return
         jobs.verify(self.service, self.state)
-        if draft is self.service.current() or (draft.ribbon and draft.ribbon.parts):
+        if draft is self.service.current() or draft.ribbon:
             self.ribbon = draft.ribbon
             self.accepted = sequence

@@ -44,11 +44,21 @@ class ClosedStroke(ValueError):
     """An authored loop can be reopened with an end correction."""
 
 
+def partition(strokes):
+    directions, loops = [], []
+    for i, stroke in enumerate(strokes):
+        if stroke.mode != "directional":
+            continue
+        xyz = np.asarray(stroke.points)
+        near = length(xyz[0] - xyz[-1]) < max(1e-9, stroke.width / 10)
+        closed = near and stations(xyz)[-1] > stroke.width / 2
+        target = loops if closed else directions
+        target.append((i, stroke))
+    return directions, loops
+
+
 def strip(index, stroke):
     xyz, normals = np.array(stroke.points), np.array(stroke.normals)
-    closed = length(xyz[0] - xyz[-1]) < max(1e-9, stroke.width / 10)
-    if closed and stations(xyz)[-1] > stroke.width / 2:
-        raise ClosedStroke(f"Open stroke {index + 1} before generating.")
     tangent, side = frame(xyz, normals)
     flow = tangent.copy()
     if stroke.flow:
@@ -153,8 +163,20 @@ def trim_root(child, path, axis, location, i):
         setattr(child, name, np.vstack([initial, values[start:]]))
 
 
+def open_message(loops):
+    index, _ = loops[0]
+    return f"Open stroke {index + 1} with Move start or Move end."
+
+
 def directional(strokes):
-    todo = [(strip(i, s), s) for i, s in enumerate(strokes) if s.mode == "directional"]
+    directions, loops = partition(strokes)
+    if loops:
+        raise ClosedStroke(open_message(loops))
+    return arrange(directions)
+
+
+def arrange(directions):
+    todo = [(strip(i, s), s) for i, s in directions]
     if not todo:
         raise ValueError("Paint the main direction first.")
     main, _ = todo.pop(0)

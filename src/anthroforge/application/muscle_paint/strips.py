@@ -28,7 +28,8 @@ class Strip:
 
 def strip(index, stroke):
     xyz, normals = np.array(stroke.points), np.array(stroke.normals)
-    if length(xyz[0] - xyz[-1]) < max(1e-9, stroke.width / 10) and stations(xyz)[-1] > stroke.width / 2:
+    closed = length(xyz[0] - xyz[-1]) < max(1e-9, stroke.width / 10)
+    if closed and stations(xyz)[-1] > stroke.width / 2:
         raise ValueError(f"Open stroke {index + 1} before generating.")
     tangent, side = frame(xyz, normals)
     flow = tangent.copy()
@@ -88,7 +89,7 @@ def widen(main, child, along, axis):
 
 def choices(main, child):
     ids, touching, inside, along, across = contact(main, child)
-    if not touching.any():
+    if not touching.any() or not overlap(main, child, ids):
         return []
     indices = np.flatnonzero(inside[:-1] != inside[1:])
     if not len(indices) and not inside.all():
@@ -108,10 +109,17 @@ def root(main, child, choice):
     if not half < location < axis[-1] - half:
         raise ValueError(f"Move the root of stroke {child.index + 1} away from the main end.")
     child.interval, child.boundary = (location - half, location + half), edge
-    trim_root(main, child, path, axis, location, i)
+    orient_root(child, i + 1, main.tangent[station])
+    trim_root(child, path, axis, location, i)
 
 
-def trim_root(main, child, path, axis, location, i):
+def orient_root(child, start, forward):
+    if np.dot(child.side[start], forward) < 0:
+        child.side *= -1
+        child.width = -child.width[:, ::-1]
+
+
+def trim_root(child, path, axis, location, i):
     from .geometry import interpolate
 
     xyz = interpolate(axis, path, location)
@@ -136,10 +144,21 @@ def directional(strokes):
     return main, todo
 
 
+def overlap(main, child, ids):
+    # Width is transverse. A pair of nearby ends cannot bridge an unpainted gap.
+    axis = stations(main.xyz)
+    extent = axis[ids] + ((child.xyz - main.xyz[ids]) * main.tangent[ids]).sum(1)
+    return extent.min() <= axis[-1] + 1e-7 and extent.max() >= -1e-7
+
+
+def compatible(main, child, ids, touching, along):
+    return touching.any() and np.min(along[touching]) >= 0.8 and overlap(main, child, ids)
+
+
 def merge_one(main, todo):
     for index, (child, stroke) in enumerate(todo):
         ids, touching, _, along, _ = contact(main, child)
-        if not stroke.separate and touching.any() and np.min(along[touching]) >= 0.8:
+        if not stroke.separate and compatible(main, child, ids, touching, along):
             join(main, child, ids)
             todo.pop(index)
             return True
@@ -150,7 +169,7 @@ def branches(main, todo):
     for child, stroke in todo:
         options = choices(main, child)
         if not options:
-            raise ValueError(f"Connect stroke {child.index + 1} to an outer main edge. Nested branches are unsupported.")
+            raise ValueError(f"Connect stroke {child.index + 1} directly to an outer main edge.")
         if len(options) > 1 and stroke.root < 0:
             raise ValueError(f"Choose a highlighted root for stroke {child.index + 1}.")
         if stroke.root >= len(options):
@@ -165,7 +184,7 @@ def outline(part, stroke):
     x = (offsets * part.side).sum(1)
     radius = np.sqrt(np.maximum(0, (stroke.width / 2)**2 - np.maximum(0, dist**2 - x**2)))
     same = (np.asarray(stroke.normals)[ids] * part.normals).sum(1) > 0.5
-    radius = np.minimum(radius, np.max(np.asarray(stroke.widths)[ids], axis=1))
+    radius = np.minimum(radius, np.min(np.asarray(stroke.widths)[ids], axis=1))
     lo, hi = part.width.T
     hit = same & (radius > 0) & (x - radius <= hi) & (x + radius >= lo)
     if stroke.mode == "add":
@@ -195,7 +214,7 @@ def refine(part, strokes):
         elif stroke.mode == "clearance":
             part.height.append(stroke)
     if np.any(np.ptp(part.width, axis=1) < 1e-9):
-        raise ValueError(f"Move the unsupported end or edge of stroke {part.index + 1} onto the visible guide.")
+        raise ValueError(f"Move stroke {part.index + 1} onto the visible guide.")
     return part
 
 

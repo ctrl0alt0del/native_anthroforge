@@ -27,6 +27,7 @@ class Request:
     options: Any
     parts: list
     cancel: int
+    steer: bool = False
 
     @property
     def mesh(self):
@@ -42,6 +43,8 @@ def offsets(part, xyz, normals):
     for edit in part.height:
         distance, ids = cKDTree(edit.points).query(xyz)
         same = (normals * np.asarray(edit.normals)[ids]).sum(-1) > 0.5
+        radius = np.min(np.asarray(edit.widths)[ids], axis=-1)
+        same &= distance <= radius
         weight = np.maximum(0, 1 - (2 * distance / edit.width)**2)**2
         height += same * weight * edit.clearance
     return height
@@ -56,7 +59,7 @@ def target(request, part, fractions):
         xyz[:, 0] = interpolate(stations(main), main, values)
     hits, normals, _ = project(request.mesh, xyz, request.cancel)
     if np.any((normals * part.normals).sum(-1) < 0.3):
-        raise ValueError(f"Move the unsupported edge of stroke {part.index + 1} onto the drawing layer.")
+        raise ValueError(f"Move the edge of stroke {part.index + 1} onto the drawing layer.")
     height = offsets(part, hits, normals)
     return hits, height, hits + height[..., None] * normals
 
@@ -75,7 +78,8 @@ def roles(before, size):
         return [None] * size
     shared = min(size, len(before))
     result = [None] * size
-    for old, new in zip(np.linspace(0, len(before)-1, shared), np.linspace(0, size-1, shared), strict=True):
+    original = np.linspace(0, len(before)-1, shared)
+    for old, new in zip(original, np.linspace(0, size-1, shared), strict=True):
         result[round(new)] = before[round(old)]
     return result
 
@@ -101,7 +105,8 @@ def main_samples(part, edge, connections, xyz, heights):
     combined = sorted([*samples, *connections])
     positions = [s for s, _ in combined]
     roots = [key for _, key in combined]
-    return interpolate(axis, part.edges[:, edge], positions), np.interp(positions, axis, heights), roots
+    samples = interpolate(axis, part.edges[:, edge], positions)
+    return samples, np.interp(positions, axis, heights), roots
 
 
 def control_indices(xyz, height, roots, tolerance):
@@ -130,12 +135,14 @@ def deviation(samples):
 
 def controls(request, old, xyz, height, roots):
     indices = control_indices(xyz, height, roots, request.options.tolerance * 0.25)
-    hits = guide_landmarks.snap(request.document, request.resources, xyz[indices], request.cancel, request.draft.layer)
+    hits = guide_landmarks.snap(request.document, request.resources, xyz[indices],
+                                request.cancel, request.draft.layer)
     prior = roles(old.points if old else (), len(indices))
     result = []
     for i, hit, existing in zip(indices, hits, prior, strict=True):
         point = existing or CurvePoint()
-        result.append(replace(point, position=hit.position, guide=hit, junction=roots[i], clearance=float(height[i])))
+        result.append(replace(point, position=hit.position, guide=hit, junction=roots[i],
+                              clearance=float(height[i])))
     return tuple(result)
 
 
@@ -144,7 +151,8 @@ def rail(request, old_id, samples, label, shared):
     points = controls(request, old, *samples)
     if shared:
         root = shared[points[0].junction]
-        first = replace(points[0], guide=root.guide, position=root.position, clearance=root.clearance)
+        first = replace(points[0], guide=root.guide, position=root.position,
+                        clearance=root.clearance)
         points = (first, *points[1:])
     if old:
         return object_revisions.authored(old, replace(old, points=points))
@@ -158,15 +166,38 @@ def samples_for(request, index, j, count, links, xyz, heights):
         roots[0] = links[index][j][1]
     elif j in (0, count - 1):
         edge = int(j > 0)
-        pairs = [p for i, values in links.items() if request.parts[i].boundary == edge for p in values]
+        pairs = [p for i, values in links.items() if request.parts[i].boundary == edge
+                 for p in values]
         if pairs:
             return main_samples(request.parts[0], edge, pairs, xyz, heights)
     return xyz, heights, roots
 
 
+def lateral_drift(part):
+    axis = stations(part.xyz)
+    along = (part.tangent * part.flow).sum(1)
+    across = (part.side * part.flow).sum(1)
+    slopes = np.divide(across, along, out=np.zeros_like(along), where=np.abs(along) > 0.2)
+    distance = np.cumsum((slopes[:-1] + slopes[1:]) * 0.5 * np.diff(axis))
+    return np.r_[0, distance] - axis * distance[-1] / axis[-1]
+
+
+def rail_targets(request, part, positions):
+    material, height, _ = target(request, part, positions)
+    if request.steer and len(positions) > 2:
+        width = np.ptp(part.width, axis=1)
+        drift = np.clip(lateral_drift(part), -width / 5, width / 5)
+        weights = 4 * positions * (1 - positions)
+        shift = drift[:, None] * part.side
+        proposed = material + weights[:, None, None] * shift
+        material, axes, _ = project(request.mesh, proposed, request.cancel)
+        height = offsets(part, material, axes)
+    return material, height
+
+
 def group(request, index, layout, links, shared):
     positions = layout[index]
-    xyz, height, _ = target(request, request.parts[index], positions)
+    xyz, height = rail_targets(request, request.parts[index], positions)
     prior = roles(previous_group(request, index), len(positions))
     for j, key in enumerate(prior):
         samples = samples_for(request, index, j, len(positions), links, xyz[j], height[j])
@@ -178,13 +209,15 @@ def branch(request, main, group, index, links):
     boundary = main[0 if edge == 0 else -1].id
     prior = request.previous
     key = prior.branches[index - 1].id if prior and index <= len(prior.branches) else identity()
-    return SurfaceBranch(boundary, tuple(c.id for c in group), tuple(k for _, k in links[index]), key)
+    roots = tuple(k for _, k in links[index])
+    return SurfaceBranch(boundary, tuple(c.id for c in group), roots, key)
 
 
 def membrane(request, groups, branches):
     curves = tuple(CurveUse(c.id) for group in groups for c in group)
     main = tuple(c.id for c in groups[0]) if branches else ()
-    settings = dict(curves=curves, kind="BRANCHED" if branches else "LOFT", main=main, branches=branches)
+    kind = "BRANCHED" if branches else "LOFT"
+    settings = dict(curves=curves, kind=kind, main=main, branches=branches)
     if request.previous:
         prior = request.previous
         value = replace(prior, **settings, alignment=(), across=())
@@ -196,7 +229,8 @@ def construct(request, layout):
     links = connectors(request, layout)
     main = tuple(group(request, 0, layout, links, {}))
     shared = {p.junction: p for c in main for p in c.points if p.junction}
-    junctions = tuple(Junction(PointRef(c.id, p.id), p.junction) for c in main for p in c.points if p.junction)
+    junctions = tuple(Junction(PointRef(c.id, p.id), p.junction)
+                      for c in main for p in c.points if p.junction)
     groups, branches = [main], []
     for index in links:
         children = tuple(group(request, index, layout, links, shared))

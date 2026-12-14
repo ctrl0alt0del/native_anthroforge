@@ -10,8 +10,10 @@ def view(controller, ray):
     tool = controller.drawing_tools
     camera = tool.branch.camera or ray[:3]
     leases = controller.render_model.leases
-    obstacles = [(leases[int(h)], m) for h, m in zip(controller.snap_handles, controller.snap_matrices, strict=True)]
-    return dict(eye=camera, direction=ray[3:6], perspective=tool.branch.perspective, occluders=obstacles)
+    pairs = zip(controller.snap_handles, controller.snap_matrices, strict=True)
+    obstacles = [(leases[int(h)], m) for h, m in pairs]
+    return dict(eye=camera, direction=ray[3:6], perspective=tool.branch.perspective,
+                occluders=obstacles)
 
 
 def shape(part):
@@ -41,6 +43,7 @@ class MuscleTool:
         self.options = dict(width=0.03, mode="directional", separate=False, clearance=0.001,
                             index=0, count=0, angle=10., tolerance=0.001)
         self.receipt, self.segments = {}, []
+        self.shapes, self.correction, self.indices = [], "", []
         self.previous, self.fit_job = None, ""
 
     @property
@@ -67,8 +70,9 @@ class MuscleTool:
         state = service.status()
         if self.previous is not draft:
             self.refresh(draft)
-        self.receipt = dict(state, options=self.options, shapes=self.shapes, correction=self.correction,
-                            strokes=self.indices, name=draft.name if draft else "")
+        self.receipt = dict(state, options=self.options, shapes=self.shapes,
+                            correction=self.correction, strokes=self.indices,
+                            name=draft.name if draft else "")
         if self.receipt != old:
             self.tool.changed.emit()
         if state["job"] and state["job"] == self.fit_job and state["state"] == "succeeded":
@@ -78,7 +82,8 @@ class MuscleTool:
     def refresh(self, draft):
         self.previous = draft
         self.shapes, self.correction = overlay(draft) if draft else ([], "")
-        self.indices = [i for i, s in enumerate(draft.strokes) if s.mode == "directional"] if draft else []
+        strokes = draft.strokes if draft else ()
+        self.indices = [i for i, s in enumerate(strokes) if s.mode == "directional"]
         if self.options["index"] not in self.indices:
             self.options["index"] = self.indices[0] if self.indices else 0
 
@@ -132,7 +137,8 @@ class MuscleTool:
         self.tool.painting = False
         segments = [row for row in self.segments if len(row) >= 2]
         if segments:
-            settings = {k: self.options[k] for k in ("mode", "width", "separate", "clearance", "index")}
+            keys = ("mode", "width", "separate", "clearance", "index")
+            settings = {k: self.options[k] for k in keys}
             settings.update(segments=segments, view=self.camera, revision=self.tool.guide.revision)
             self.controller.run("muscle.paint.stroke", settings)
         self.tool.resetPreview.emit()

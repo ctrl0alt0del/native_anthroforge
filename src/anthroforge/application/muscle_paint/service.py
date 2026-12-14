@@ -17,6 +17,7 @@ def attach(session):
     return Service("muscle_paint", (
         (Event.DOCUMENT_CHANGED, service.changed),
         (Event.HISTORY_BEGIN, service.navigating),
+        (Event.GESTURE_COMMITTED, service.committed),
         (Event.HISTORY_RESTORED, service.restored),
         (Event.GESTURE_CANCELING, service.navigating),
         (Event.INTERACTION_CANCEL, service.cancel),
@@ -30,6 +31,7 @@ class MusclePaint:
         self.previous = session.document
         self.active = self.job = ""
         self.restoring = self.publishing = False
+        self.ended = set()
 
     @property
     def drafts(self):
@@ -48,6 +50,7 @@ class MusclePaint:
         raise ValueError("Choose or start a Muscle Paint painting.")
 
     def put(self, draft):
+        jobs.require_workspace(self.session, draft)
         self.store(tuple(draft if p.id == draft.id else p for p in self.drafts))
 
     def new(self, name="Muscle", layer=""):
@@ -72,15 +75,28 @@ class MusclePaint:
     def discard(self):
         key = self.current().id
         self.cancel()
+        self.ended.add(key)
         self.store(tuple(p for p in self.drafts if p.id != key))
         self.active = ""
 
     def navigating(self, direction=0):
         self.restoring = True
 
+    def committed(self):
+        from anthroforge.core.tissues import TissueVCP
+
+        history = self.session.history
+        if not history.cursor:
+            return
+        earlier = history.entries[history.cursor - 1].paintings
+        if earlier and len(earlier) > len(self.drafts):
+            created = {o.source for o in self.session.document.objects if isinstance(o, TissueVCP)}
+            self.ended.update(p.id for p in earlier if p.membrane in created)
+
     def restored(self):
         self.restoring = False
         self.previous = self.session.document
+        self.store(tuple(p for p in self.drafts if p.id not in self.ended))
         self.resume()
 
     def resume(self):
@@ -116,10 +132,13 @@ class MusclePaint:
         draft = self.current()
         if layer and layer != draft.layer:
             raise ValueError("A painting cannot mix guide layers.")
-        if revision is not None and revision != self.session.document.guiding_surface.drawing.stage.revision:
+        stage = self.session.document.guiding_surface.drawing.stage
+        if revision is not None and revision != stage.revision:
             raise ValueError("The drawing layer changed. Redraw the stroke.")
-        frozen = tuple(tuple(tuple(p) for p in row) for row in (segments if segments is not None else [points]))
-        arguments = (frozen, mode, width, separate, clearance, index, capture_view(view))
+        paths = segments if segments is not None else [points]
+        frozen = tuple(tuple(tuple(p) for p in row) for row in paths)
+        camera = capture_view(self.session, view)
+        arguments = (frozen, mode, width, separate, clearance, index, camera)
         worker = partial(jobs.compute_stroke, draft, arguments)
         return jobs.schedule(self, "Paint muscle stroke", worker, self.put, sum(map(len, frozen)))
 
@@ -132,7 +151,8 @@ class MusclePaint:
         strokes = list(draft.strokes)
         if strokes[index].root != choice:
             strokes[index] = replace(strokes[index], root=choice)
-            self.put(replace(draft, strokes=tuple(strokes), revision=draft.revision + 1, findings=()))
+            self.put(replace(draft, strokes=tuple(strokes),
+                             revision=draft.revision + 1, findings=()))
 
     def generate(self, **options):
         if self.current().membrane:
@@ -144,6 +164,14 @@ class MusclePaint:
             raise ValueError("Generate the Membrane first.")
         return jobs.generate(self, Options(**options))
 
+    def inspect(self):
+        draft = self.current()
+        strokes = [dict(index=i, mode=s.mode, points=s.points, widths=s.widths,
+                        clearance=s.clearance, flow=s.flow, root=s.root, separate=s.separate)
+                   for i, s in enumerate(draft.strokes)]
+        return dict(name=draft.name, layer=draft.layer, revision=draft.revision,
+                    generated=draft.generated, strokes=strokes, **proposal(draft))
+
     def status(self):
         task = self.task()
         guide = self.session.document.guiding_surface
@@ -152,15 +180,36 @@ class MusclePaint:
         draft = next((p for p in self.drafts if p.id == self.active), None)
         return dict(paintings=paintings, active=self.active, job=self.job, pending=self.pending(),
                     state=task.state if task else "idle", error=task.error if task else "",
-                    membrane=draft.membrane if draft else "", findings=list(draft.findings) if draft else [],
+                    membrane=draft.membrane if draft else "",
+                    findings=list(draft.findings) if draft else [],
                     count=len(draft.generated) if draft else 0, roots=roots(draft) if draft else [],
                     changed=bool(draft and draft.revision != draft.fitted))
 
 
-def capture_view(view):
+def proposal(draft):
+    try:
+        parts = strips.resolve(draft.strokes)
+    except ValueError as error:
+        return dict(correction=str(error), parts=[])
+    return dict(correction="", parts=[dict(stroke=p.index, edges=p.edges.tolist(),
+                                           direction=p.flow.tolist(), interval=p.interval)
+                                     for p in parts])
+
+
+def obstacle(session, key):
+    from .. import surface_providers
+
+    if isinstance(key, str):
+        provider = surface_providers.snapshot(session.engine, session.document, session.assets, key)
+        return provider.resource.mesh, provider.frame
+    mesh, matrix = key
+    return mesh, tuple(matrix)
+
+
+def capture_view(session, view):
     if not view:
         return None
-    occluders = tuple((mesh, tuple(matrix)) for mesh, matrix in view.get("occluders", ()))
+    occluders = tuple(obstacle(session, key) for key in view.get("occluders", ()))
     return dict(eye=tuple(view["eye"]), perspective=view.get("perspective", True),
                 direction=tuple(view.get("direction", ())), occluders=occluders)
 

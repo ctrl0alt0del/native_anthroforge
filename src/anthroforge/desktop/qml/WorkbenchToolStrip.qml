@@ -107,9 +107,7 @@ Rectangle {
     }
     function instruction() {
         if (mode === "INFLATION") return tissue.previewEditor.preview.error || DisplayNames.label(tissue.previewEditor.preview.state)
-        if (mode === "MUSCLE_PAINT") return muscle.pending ? "Working on the drawing layer…"
-            : muscle.error || muscle.correction || (!muscle.active ? "Choose or start a painting."
-            : muscle.changed ? "Drag on the guide. Release to finish a stroke." : "Edit the painting or create Tissue.")
+        if (mode === "MUSCLE_PAINT") return muscleInstruction()
         if (mode === "FIELD") return "Select vertices to set their weight."
         if (mode === "LAYER_MOVE") return move.error || ({rebuilding:"Building the destination layer.",awaiting_place:"Ready to place the tissue.",placing:"Evaluating placement.",review:"Review the placement in the viewport."})[move.phase] || move.phase
         if (["PLACEMENT","TISSUE_POINT"].includes(mode)) return "Click the surface to inspect a point."
@@ -119,6 +117,14 @@ Rectangle {
         if (placing && drawing.count) return "Click to place another point.";
         if (placing) return mode === "BRANCH" ? "Click a curve control point to start the branch." : "Click to place the first point.";
         return gestureInstruction()
+    }
+    function muscleInstruction() {
+        if (muscle.pending) return "Working on the drawing layer…"
+        if (muscle.error || muscle.correction) return muscle.error || muscle.correction
+        if (!muscle.active) return "Choose or start a painting."
+        if (["start","end"].includes(muscle.options?.mode)) return "Drag from the selected end along the guide."
+        if (muscle.changed) return "Drag on the guide. Release to finish a stroke."
+        return "Edit the painting or create Tissue."
     }
     function brushSummary() {
         const brush = App.tissuePainting.state

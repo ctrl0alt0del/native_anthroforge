@@ -5,6 +5,9 @@ and why an approach changed**. Update the current inventory and add a change rec
 in the same change set as the implementation. A passing solver return is not proof
 that a shape is correct; records must connect the observed problem to the actual result.
 
+[Muscle Paint](specification_muscle_paint.md) uses native geodesic capture,
+adaptive rail placement and sampled loft validation. See CH-108.
+
 The [guide compiler](../src/anthroforge/application/guide_build_plan.py)
 orders ordinary extensions, sibling passes and explicit [batches](guide_batches.md).
 See CH-107 for batch generation and CH-106 for numerical behavior and validation.
@@ -4580,3 +4583,47 @@ recipes, so the existing capture check remains in force.
 
 See the [batch QA record](tasks/guide-batches-054-qa.md) for test cases,
 limits and the original failure sequences.
+
+
+## CH-108 — Muscle Paint on a single guide (0.6.0 development, 14 December 2026)
+
+The earlier boundary tool clips an enclosed guide patch. Its rails cannot
+describe an open muscle with independent directions and branch junctions.
+The [new brush](../src/anthroforge/application/muscle_paint/brush.py) samples
+a directional path and measures both visible sides in world units. Native
+triangle projection and open segment tests check 17 transverse samples.
+Opposite stroke travel is compatible. Near a crest the incident face can
+alternate from one station to the next. Symmetric probes stabilize the
+brush normal without changing the traced face of a generated Fiber.
+
+The [fitter](../src/anthroforge/application/muscle_paint/fit.py) uses the sparse
+rail idea from the [initial review](muscle_paint_research.md). It rejects free
+routing and a smooth temporary surface as final evidence because the actual
+geodesics and straight loft spans can depart from either. It starts with
+two outer Fibers per part. It inserts a rail near the largest relative error,
+tries redistribution and tests control steering for redrawn flow. The larger
+normalized error determines the score, with the other error breaking ties.
+Automatic search stops at a passing candidate, two unproductive insertions
+or the larger of 16 and the structural minimum plus 8. Exact count consumes
+the full budget. A local search provides no global optimality guarantee.
+
+Sampling uses 17 transverse fractions during fitting and 32 during the final
+check. The end rails occur in both sets. Distances are measured from requested
+points to the assembled native surface and from vertices and triangle centers
+back to a sampled target. Axial error compares material directions along and
+between rails. The initial tolerances are 0.001 m and 10 degrees. These are
+engineering defaults pending wider anatomical measurements.
+
+The first real raised-layer replay failed the footprint check. Interior
+vertices of a straight loft between curved rails can be off the guide.
+[Material correspondence](../src/anthroforge/application/guide_projection.py)
+uses the closest captured rail sample to estimate clearance, projects the
+corrected Base position to the actual support and supplies those faces to
+the existing displacement calculation. Reject a normal disagreement beyond
+60 degrees or a correction exceeding half the nearest rail distance plus
+0.1 micrometre. This conservative check can reject sparse, sharply folded
+sheets. It leaves the physical Tissue, the closed patch mapping and the
+native footprint and displacement audits in place.
+
+The [verification record](tasks/muscle-paint-060.md) includes the ridge case,
+production solver replay, timings, known limitations and remaining checks.

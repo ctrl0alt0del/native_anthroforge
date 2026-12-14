@@ -106,8 +106,10 @@ dab accumulation, point resampling, smoothing, new visibility rule or numerical 
 Native computation, resource preparation, publication and downstream domain work remain
 separately visible through the existing profiler (`painting` task kind).
 
-Muscle Paint, Paint Outer, envelope generation, physical-width brushes, gap interpolation,
-queued consecutive strokes and transient-paint history remain outside this increment.
+The [Muscle Paint tool](specification_muscle_paint.md) uses a separate directional
+brush and session history on the same coordinator. A weight stroke still commits
+one scalar edit. Paint Outer, envelope generation, gap interpolation and queued
+consecutive strokes remain outside the weight painting workflow.
 
 ## Qualification evidence
 

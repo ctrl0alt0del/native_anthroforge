@@ -32,6 +32,22 @@ def require(session, draft):
         raise ValueError("The painting needs its current guide. Rebuild the drawing layer.")
     if draft.membrane:
         object_operations.editable(session, draft.membrane)
+    require_workspace(session, draft)
+
+
+def require_workspace(session, draft):
+    from anthroforge.core.mirroring import source
+
+    from ..guide_correspondence import face_id, patch_contributors
+
+    if not session.workspace.focused or not draft.support:
+        return
+    stage = session.document.guiding_surface.layer(draft.layer).stage
+    mesh = session.assets[stage.asset].mesh
+    ids = [face_id(mesh, face) for face in draft.support]
+    owners = patch_contributors(session.resources.skin[stage.data], ids)
+    if owners and not set(session.workspace.members).intersection(map(source, owners)):
+        raise ValueError("The painted support is outside the focused workspace.")
 
 
 def stamp(service):
@@ -39,7 +55,8 @@ def stamp(service):
     history = session.history
     stage = session.document.guiding_surface.drawing.stage
     return (session._editing.key, id(history.entries[history.cursor]), session.document.revision,
-            stage.asset, stage.revision, service.active, service.current().revision, session.workspace)
+            stage.asset, stage.revision, service.active,
+            service.current().revision, session.workspace)
 
 
 def compute_stroke(draft, arguments, payload, cancel):
@@ -59,7 +76,8 @@ def schedule(service, label, worker, publish, count):
         raise ValueError("Finish or cancel the pending Muscle Paint operation.")
     state = stamp(service)
     prepare = partial(capture, service, state)
-    task = Job(label, frozenset(), prepare, worker, partial(commit, service, state, publish), kind="guide_paint")
+    install = partial(commit, service, state, publish)
+    task = Job(label, frozenset(), prepare, worker, install, kind="guide_paint")
     task.cancel = NativeCancellation(session.engine)
     task.workload = lambda _: Workload(candidates=count)
     service.job = task.id
@@ -98,6 +116,7 @@ def authorize(session, draft, candidate):
     if not draft.membrane:
         return
     construction_policy.require_topology_edit(session.document, draft.membrane)
+    # Intermediate fits can move a shared rail that the chosen layout leaves intact.
     changed = {c.id for group in candidate.groups for c in group if c.id in draft.generated
                and c != session.document.object(c.id)}
     for key in changed:
@@ -105,18 +124,36 @@ def authorize(session, draft, candidate):
     construction.check_shared(session.document, draft, changed)
 
 
-def publish_fit(service, payload):
-    candidate, findings = payload
-    session, draft = service.session, service.current()
-    authorize(session, draft, candidate)
-    surface = candidate.surface
-    keys = tuple(u.curve for u in surface.curves)
+def register(session, candidate, keys):
     for key in keys:
         asset = candidate.document.object(key).result.asset
         session.resources.paths[asset] = candidate.resources.paths[asset]
-    session.assets[surface.result.asset] = Asset(candidate.mesh, "generated", "", 1.0, False)
-    session.replace_document(objects=candidate.document.objects, junctions=candidate.document.junctions)
-    service.put(replace(draft, membrane=surface.id, generated=keys, findings=findings, fitted=draft.revision))
+    output = candidate.surface.result.asset
+    session.assets[output] = Asset(candidate.mesh, "generated", "", 1.0, False)
+
+
+def unchanged(document, draft, candidate, findings):
+    if not draft.membrane or draft.fitted != draft.revision:
+        return False
+    if tuple(use.curve for use in candidate.surface.curves) != draft.generated:
+        return False
+    same = all(document.object(k) == candidate.document.object(k) for k in draft.generated)
+    return same and findings == draft.findings
+
+
+def publish_fit(service, payload):
+    candidate, findings = payload
+    session, draft = service.session, service.current()
+    if unchanged(session.document, draft, candidate, findings):
+        return
+    authorize(session, draft, candidate)
+    surface = candidate.surface
+    keys = tuple(u.curve for u in surface.curves)
+    register(session, candidate, keys)
+    result = candidate.document
+    session.replace_document(objects=result.objects, junctions=result.junctions)
+    updated = replace(draft, membrane=surface.id, generated=keys, findings=findings)
+    service.put(replace(updated, fitted=draft.revision))
     if draft.membrane:
         dependent_tasks.changed(session, {Port(surface.id, "geometry")})
 
@@ -126,4 +163,5 @@ def generate(service, options):
     if not draft.strokes:
         raise ValueError("Paint a direction first.")
     worker = partial(fit.fit, draft, options)
-    return schedule(service, "Fit painted Membrane", worker, partial(publish_fit, service), len(draft.strokes))
+    publish = partial(publish_fit, service)
+    return schedule(service, "Fit painted Membrane", worker, publish, len(draft.strokes))

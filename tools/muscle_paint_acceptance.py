@@ -17,13 +17,15 @@ from anthroforge.desktop.runtime import native_runtime
 
 
 def scene(controller):
-    from pytest import MonkeyPatch
+    from acceptance_support import graph_subject
 
-    from tests.test_skin_jobs import build, imported
-
-    with MonkeyPatch.context() as patch:
-        key = imported(controller.session, patch)
-        build(controller.session)
+    session = controller.session
+    session.command("guide.configure", values={"root_vertices": 1602})
+    key = graph_subject(session, fixture="box")
+    job = session.command("guide.layer.build", layer="root")
+    session.wait()
+    status = session.scheduler.registry.by_id[job]
+    assert session.document.guiding_surface.drawing.stage.asset, status.error
     controller.refresh()
     settle(controller)
     controller.selection_view.select(key)
@@ -31,9 +33,10 @@ def scene(controller):
     QTest.qWait(350)
 
 
-def drag(window, pointer):
+def drag(window, pointer, vertical=False):
     def position(x):
-        return pointer.mapToScene(QPointF(pointer.width() * x, pointer.height() * 0.5)).toPoint()
+        u, v = (0.5, x) if vertical else (x, 0.5)
+        return pointer.mapToScene(QPointF(pointer.width() * u, pointer.height() * v)).toPoint()
 
     QTest.mousePress(window, Qt.LeftButton, pos=position(0.44))
     for step in range(1, 17):
@@ -47,18 +50,43 @@ def screenshot(window, name):
     assert window.grabWindow().save(str(directory / (name + ".png")))
 
 
+def settle_paint(controller):
+    settle(controller)
+    for _ in range(100):
+        if not controller.drawing_tools.muscle.receipt.get("pending"):
+            return
+        QTest.qWait(20)
+    raise AssertionError("Muscle Paint is still showing a pending job.")
+
+
+def choose_root(controller, window):
+    session = controller.session
+    drag(window, find(window, "drawingPointer"), vertical=True)
+    settle_paint(controller)
+    state = session.muscle_paint.status()
+    assert len(state["roots"]) == 2, (state, controller.message)
+    screenshot(window, "roots")
+    press(window, "muscleRoot_1_1")
+    settle(controller)
+    assert session.muscle_paint.status()["roots"][1]["selected"]
+    session.command("undo")
+    session.command("undo")
+    settle(controller)
+    assert len(session.muscle_paint.current().strokes) == 1
+
+
 def paint(controller, window):
     scene(controller)
     press(window, "stageVCP")
     press(window, "openGuideLayers")
     press(window, "musclePaintAction")
-    tool = controller.drawing_tools
-    tool.muscleAction("setting", dict(width=0.16, count=4))
+    controller.drawing_tools.muscleAction("setting", dict(width=0.16, count=4))
     drag(window, find(window, "drawingPointer"))
-    settle(controller)
+    settle_paint(controller)
     state = controller.session.muscle_paint.status()
     screenshot(window, "stroke")
     assert state["paintings"][0]["strokes"], (state, controller.message)
+    choose_root(controller, window)
     press(window, "fitPaintedMembrane")
     settle(controller)
     screenshot(window, "generated")
@@ -75,8 +103,10 @@ def scenario(controller, window):
     assert controller.session.muscle_paint.status()["count"] == 3
     press(window, "createPaintedTissue")
     assert not controller.session.muscle_paint.drafts
+    controller.session.wait()
     settle(controller)
     screenshot(window, "tissue")
+    assert controller.session.command("guide.inspect")["layers"][1]["current"]
 
 
 def main():

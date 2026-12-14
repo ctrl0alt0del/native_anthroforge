@@ -1,7 +1,8 @@
 # AnthroForge — Muscle Paint
 
-**Confirmed product requirements · reviewed against 0.5.3 (`8373671b`) on 12 December 2026.**
-Muscle Paint remains postponed, unimplemented and without an assigned release.
+**0.6.0 implementation on the 0.5.4 baseline · 14 December 2026.**
+See the [implementation and verification record](tasks/muscle-paint-060.md) for
+current coverage and the remaining release checks.
 
 Paint a muscle base **on one guide layer**. Follow the guide across spaces between
 bones. Use **Fiber clearance** to adjust local height. **Generate Membrane** creates
@@ -16,7 +17,7 @@ covering muscle, create the pectoral Tissue and choose layer 1 when it is curren
 
 | Workflow | Input | Result |
 | --- | --- | --- |
-| **Muscle Paint** (future) | Open directional strokes and perimeter refinements on one guide | A named session draft. Generate or Update publishes a Membrane with editable Fibers as its rails. |
+| **Muscle Paint** (0.6.0 target) | Open directional strokes and perimeter refinements on one guide | A named session draft. Generate or Update publishes a Membrane with editable Fibers as its rails. |
 | [Paint muscle boundary](../src/anthroforge/application/guide_paint.py) (0.5.3) | Connect a closed boundary, pick its interior and preview the patch | `guide.paint.commit` creates closed boundary Fibers, a clipped patch Membrane and a Tissue together. |
 | [Tissue weight painting](../src/anthroforge/application/painting_consumers.py) (0.5.3) | A screen-space brush on an existing Tissue | A scalar field edit through `painting.*`. |
 
@@ -164,6 +165,13 @@ exit action visible and return focus to the entry point on exit.
 | **Update Membrane** | Apply the edited draft to the associated Membrane in place. Preserve valid dependencies and respect shared sources and topology locks. | Restore the preceding construction. Keep the edited painting. |
 | **Create Tissue** | Use the generated Membrane as the existing source. End its painting on successful creation. | Reverse Tissue creation through ordinary history. Keep the Membrane. |
 
+Update must protect shared Fibers, including indirect changes through a junction.
+Name the Fiber and its other consumer when blocking a change. Recheck ownership
+and references when the job publishes. Automatically remove unused Fibers that
+this painting generated and still owns exclusively. Preserve externally used
+Fibers, including followers and shortcut targets. The requested count describes
+the Membrane's sources. Cleanup and the new layout share one undo step.
+
 Use one shared undo history with one step per changed action. Strokes never rebuild
 the authored Membrane on release. Generate and Update leave the guide stack unchanged.
 Publish all construction in one transaction. A failed or cancelled operation leaves
@@ -212,8 +220,12 @@ transition. Never revive state from a closed document or a different variant.
 
 ## 8. Approximation quality and findings
 
-Choose a manageable Fiber count automatically. Offer accuracy controls and an optional
-count override. Fit the painted coverage, guide curvature, clearance-adjusted shape,
+Choose a manageable Fiber count automatically. An explicit count sets the exact total
+across the entire Membrane. Reserve at least two distinct Fibers for the main sheet
+and two for each branch. Reject an impossible count and keep the draft. Allocate the
+remaining Fibers where the measured shape and direction errors need them most.
+Compare candidates by the larger of distance divided by distance tolerance and axial
+angle divided by angular tolerance. Break ties with the lower remaining ratio. Fit the painted coverage, guide curvature, clearance-adjusted shape,
 axial flow, narrow extensions, end strips and branch seams. Smooth hand jitter only
 within the requested accuracy. Keep spatial tolerance in app length units separate
 from angular direction tolerance. A small Fiber budget cannot relax either target.
@@ -248,20 +260,22 @@ decision resolves the [earlier conflict over VCP eligibility](tasks/guided-vcp-r
 | Rebuild on stroke release, save drafts, or keep repainting after Tissue creation | Explicit Generate or Update, session-only history and separate Tissue creation that ends the painting. |
 | Block on a missed tolerance or bone penetration | Publish structurally valid construction with the corresponding advisory findings. |
 
-## 10. Research and future implementation acceptance
+## 10. Research and implementation acceptance
 
 The [original method review](muscle_paint_research.md) inventoried the addon sparse
 Fiber planner and smooth-base fitter against 0.4.3. Reassess those ideas against
 actual geodesic rails, clearance and the [current surface evaluator](../src/anthroforge/application/surface_evaluation.py).
-The fitting method, brush sampling, numerical defaults and performance remain unqualified.
+The [fitter](../src/anthroforge/application/muscle_paint/fit.py) measures actual native lofts.
+Sampling and numerical defaults still need broader anatomical qualification.
 
 Follow the [engineering guidelines](engineering_guidelines.md). Share availability,
 draft edits, generation, validation, findings and history between desktop and headless
 Authoring. Use native numerical work and the existing coordinator. Give workers owned
 snapshots, independent of the UI. The [original painting lifecycle](painting_system.md) supplies
-patterns for capture, cancellation and ownership. Physical-width directional effects
-and transient steps in [document history](../src/anthroforge/application/history.py)
-still need implementation. No new command names or project format are assigned here.
+patterns for capture, cancellation and ownership. Physical-width directional effects use
+[session history](../src/anthroforge/application/history.py) and the shared
+[authoring operations](authoring_api.md#muscle-paint-in-060). Project files retain
+ordinary construction without a new painting record.
 
 Capture the editing context, draft revision, stable layer ID, accepted guide asset
 and revision, and all output dependencies. Enforce workspace and read-only mirror

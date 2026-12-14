@@ -51,7 +51,10 @@ def transport(draft, old, new, asset):
     if motion is None:
         return None
     strokes = tuple(moved(s, *motion) for s in draft.strokes)
-    return replace(draft, asset=asset, strokes=strokes, revision=draft.revision + 1)
+    rotation, offset = motion
+    findings = tuple(dict(f, position=tuple(np.array(f["position"]) @ rotation + offset))
+                     for f in draft.findings)
+    return replace(draft, asset=asset, strokes=strokes, findings=findings)
 
 
 def retained(session, before, draft):

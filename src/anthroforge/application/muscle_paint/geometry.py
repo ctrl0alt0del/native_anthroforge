@@ -2,8 +2,9 @@
 
 import numpy as np
 
-from anthroforge.core.entities import IDENTITY
-from anthroforge.native import point_attachments, segment_queries
+from anthroforge.native import segment_queries
+
+from ..guide_projection import project as project
 
 
 def rows(values):
@@ -43,17 +44,6 @@ def resample(points, spacing):
     return interpolate(axis, points, samples[np.r_[True, np.diff(samples) > 1e-10]])
 
 
-def project(mesh, points, cancel=0):
-    shape = points.shape
-    flat = np.ascontiguousarray(points.reshape(-1, 3))
-    _, records = point_attachments.capture(mesh.engine, [mesh.handle], [IDENTITY], flat, cancel=cancel)
-    corners = records[:, :3].astype(int)
-    faces = mesh.array(0)[corners]
-    positions = np.einsum("ij,ijk->ik", records[:, 3:6], faces)
-    normals = unit(np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0]))
-    return positions.reshape(shape), normals.reshape(shape), corners
-
-
 def frame(points, normals):
     tangent = np.gradient(points, axis=0)
     undefined = length(tangent) < 1e-12
@@ -74,9 +64,11 @@ def visible(mesh, points, view, cancel):
     eye = np.asarray(view["eye"], dtype=float)
     starts = np.broadcast_to(eye, ends.shape).copy()
     if not view.get("perspective", True):
-        starts = ends - unit(np.array(view["direction"])) * (2 * length(np.ptp(mesh.array(0), axis=0)))
+        depth = 2 * length(np.ptp(mesh.array(0), axis=0))
+        starts = ends - unit(np.array(view["direction"])) * depth
     target = ends + (starts - ends) * 1e-7
     hidden = segment_queries.obstructed(mesh, starts, target, None, cancel)
     for obstacle, matrix in view.get("occluders", ()):
-        hidden |= segment_queries.obstructed(obstacle, local(starts, matrix), local(target, matrix), None, cancel)
+        rays = local(starts, matrix), local(target, matrix)
+        hidden |= segment_queries.obstructed(obstacle, *rays, None, cancel)
     return ~hidden.reshape(points.shape[:-1])

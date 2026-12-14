@@ -40,6 +40,7 @@ COMMANDS = (
     direct("muscle.paint.new", method("muscle_paint.new"), journal=False),
     direct("muscle.paint.select", method("muscle_paint.select"), journal=False),
     direct("muscle.paint.discard", method("muscle_paint.discard"), journal=False),
+    direct("muscle.paint.inspect", method("muscle_paint.inspect"), journal=False),
     direct("muscle.paint.status", method("muscle_paint.status"), journal=False),
     direct("muscle.paint.stroke", method("muscle_paint.stroke"), journal=False),
     direct("muscle.paint.cancel", method("muscle_paint.cancel"), journal=False),

@@ -1,7 +1,6 @@
 """Evaluate each proposal in private resource tables, including all branch seams."""
 
 from dataclasses import dataclass, replace
-from types import SimpleNamespace
 from typing import Any
 
 from anthroforge.core.junctions import members
@@ -41,8 +40,10 @@ def outsiders(doc, draft, key):
     users.update(o.id for o in doc.objects if o.parent == key)
     users.update(c.id for c in doc.controls if c.follow == key)
     users.update(c.id for c in doc.controls if any(b.element.target == key for b in c.bindings))
-    users.update(o.id for o in doc.objects if any(u.reference_frame == key for u in getattr(o, "inputs", ())))
-    users.update(s.id for s in (*doc.shortcuts, *doc.driving_shortcuts) if key in shortcut_ownership.targets(doc, s))
+    users.update(o.id for o in doc.objects for u in getattr(o, "inputs", ())
+                 if u.reference_frame == key)
+    shortcuts = (*doc.shortcuts, *doc.driving_shortcuts)
+    users.update(s.id for s in shortcuts if key in shortcut_ownership.targets(doc, s))
     return users
 
 
@@ -51,7 +52,8 @@ def check_shared(doc, draft, changed):
         users = outsiders(doc, draft, key)
         if users:
             names = [getattr(doc.registry.records.get(k), "name", k) for k in sorted(users)]
-            raise ValueError(f"{draft.name} cannot change shared {doc.object(key).name} used by {', '.join(names)}.")
+            label = f"{draft.name} cannot change shared {doc.object(key).name}"
+            raise ValueError(f"{label} used by {', '.join(names)}.")
         construction_policy.require_topology_edit(doc, key)
 
 
@@ -59,11 +61,10 @@ def dropped(doc, draft, curves):
     owned = set(draft.generated)
     unused = owned - curves.keys()
     retained = {k for k in unused if outsiders(doc, draft, k)}
-    changed = {k for k in owned & curves.keys() if doc.object(k) != curves[k]}
-    check_shared(doc, draft, changed)
     for key in retained:
         if any(p.junction for p in doc.object(key).points):
-            raise ValueError(f"Keep shared junctions on {doc.object(key).name} or make the consumer independent.")
+            name = doc.object(key).name
+            raise ValueError(f"Keep shared junctions on {name} or make the consumer independent.")
     return unused - retained
 
 
@@ -85,12 +86,11 @@ def assemble(request, groups, junctions, surface):
 def require_cleanup(session, candidate):
     from .. import object_operations
 
-    graph = SimpleNamespace(document=candidate.document)
     for key in candidate.removed:
         old = object_operations.editable(session, key)
         object_removal.require_unbound(session, key)
         points = tuple(replace(p, junction="") for p in old.points)
-        object_removal.require_removable(graph, replace(old, points=points))
+        object_removal.require_removable_from(candidate.document, replace(old, points=points))
 
 
 def accepted_group(doc, resources, group, request):

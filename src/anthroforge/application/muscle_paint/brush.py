@@ -57,7 +57,8 @@ def capture(mesh, stroke, view, cancel):
     broken = (step > stroke.width / 2) | (step < 1e-11)
     broken |= (normals[1:] * normals[:-1]).sum(-1) < 0.35
     for part in ranges(valid, np.r_[False, broken]):
-        result = replace(stroke, points=rows(xyz[part]), normals=rows(normals[part]), widths=rows(widths[part]))
+        result = replace(stroke, points=rows(xyz[part]), normals=rows(normals[part]),
+                         widths=rows(widths[part]))
         yield result, faces[part][used[part]]
 
 
@@ -74,7 +75,7 @@ def gesture(mesh, segments, mode, width, separate, clearance, view, cancel):
 
 
 def edit(draft, strokes, support, mode, index):
-    if not strokes:
+    if not strokes or (mode == "clearance" and all(s.clearance == 0 for s in strokes)):
         return draft
     if mode in ("redraw", "start", "end"):
         updated = correct(draft.strokes, strokes, mode, index)
@@ -99,11 +100,30 @@ def correct(existing, strokes, mode, index):
     return (*existing[:index], corrected, *existing[index + 1:])
 
 
+def end_trim(old, new, start):
+    points = np.array(old.points if start else old.points[::-1])
+    if length(points[0] - new.points[0]) > max(old.width, new.width):
+        raise ValueError("Start the adjustment on the selected end and drag along the guide.")
+    tangent = points[1] - points[0]
+    if (np.array(new.points[-1]) - points[0]) @ tangent <= 0:
+        return 0
+    distances = length(points - new.points[-1])
+    nearest = int(np.argmin(distances))
+    if nearest == len(points) - 1 or distances[nearest] > old.width:
+        raise ValueError("Trim along the selected stroke without removing the opposite end.")
+    return nearest + 1
+
+
 def move_end(old, new, mode):
     start = mode == "start"
-    def adjusted(values, replacement):
-        point = replacement[-1]
-        return (point, *values[1:]) if start else (*values[:-1], point)
+    trim = end_trim(old, new, start)
 
-    return replace(old, points=adjusted(old.points, new.points), normals=adjusted(old.normals, new.normals),
+    def adjusted(values, replacement):
+        extension = replacement[-1:] if trim else replacement[1:]
+        if start:
+            return (*extension[::-1], *values[trim:])
+        return (*values[:len(values)-trim], *extension)
+
+    return replace(old, points=adjusted(old.points, new.points),
+                   normals=adjusted(old.normals, new.normals),
                    widths=adjusted(old.widths, new.widths))

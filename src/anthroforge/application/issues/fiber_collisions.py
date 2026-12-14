@@ -40,9 +40,16 @@ def fibers(document: Any) -> list[AttachedCurve | Fiber]:
 
 def surfaces(document: Any) -> tuple[SurfaceReference, ...]:
     defaults = anatomical_surfaces.defaults(document.entities, document.objects)
+    if not any(isinstance(f, AttachedCurve) for f in fibers(document)):
+        defaults = tuple(ref for ref in defaults if ref.role == "SCP_GEOMETRY")
     bound = {b.reference for f in fibers(document) for b in getattr(f, "bindings", ())}
     bound = {r for r in bound if r.role != "GUIDE_LAYER"}  # Collisions read SCP and tissues.
-    return tuple(sorted(set(defaults) | bound))
+    mirrored = {
+        SurfaceReference(m.source, instance=m.rule)
+        for m in document.mirrors.instances.values()
+        if m.source in document.index.entities
+    }
+    return tuple(sorted(set(defaults) | bound | mirrored))
 
 
 def scopes(document: Any) -> set[str]:
@@ -85,8 +92,9 @@ def provider(session: Any) -> Provider:
 
 
 def check(context: Any, scope: str, cancel: Any) -> tuple[Issue, ...]:
-    items = fibers(context.document)
-    stamp = fingerprint(source(context.document, scope))
+    doc = context.document
+    items = fibers(doc)
+    stamp = fingerprint(source(doc, scope))
     targets, unavailable = available(context, stamp)
     if not items or not targets:
         return unavailable
@@ -95,7 +103,8 @@ def check(context: Any, scope: str, cancel: Any) -> tuple[Issue, ...]:
         finding(context, item, (targets[i], int(segment)), tolerance, stamp)
         for item, result in zip(items, collisions, strict=True)
         for i, segment in enumerate(result)
-        if segment >= 0 and (isinstance(item, AttachedCurve) or targets[i].target in context.document.index.entities)
+        if segment >= 0
+        and (isinstance(item, AttachedCurve) or targets[i].target in doc.index.entities)
     )
 
 
@@ -131,7 +140,8 @@ def unavailable_surface(document: Any, ref: SurfaceReference, stamp: str, reason
 
 
 def query(
-    context: Context, items: list[AttachedCurve | Fiber], targets: tuple[SurfaceReference, ...], cancel: int
+    context: Context, items: list[AttachedCurve | Fiber],
+    targets: tuple[SurfaceReference, ...], cancel: int,
 ) -> Any:
     handles, frames = surface_providers.inputs(
         context.engine, context.document, context.resources.meshes, targets
@@ -155,7 +165,8 @@ def input_row(
 
 
 def finding(
-    context: Context, item: AttachedCurve | Fiber, hit: tuple[SurfaceReference, int], tolerance: float, stamp: str
+    context: Context, item: AttachedCurve | Fiber, hit: tuple[SurfaceReference, int],
+    tolerance: float, stamp: str,
 ) -> Issue:
     target, segment = hit
     parent = context.document.object(target.target)
@@ -169,19 +180,24 @@ def finding(
     )
 
 
-def finding_identity(item: AttachedCurve | Fiber, target: SurfaceReference, stamp: str) -> dict[str, Any]:
+def finding_identity(
+    item: AttachedCurve | Fiber, target: SurfaceReference, stamp: str
+) -> dict[str, Any]:
+    suffix = ":" + target.instance if target.instance else ""
     return dict(
         target=item.id,
         kind=kind(item),
         stage="collision",
         source=stamp,
         related=(target.target,),
-        local_key=item.id + ":" + target.target + ":" + target.role,
+        local_key=item.id + ":" + target.target + ":" + target.role + suffix,
         details="Accepted path intersects the surface. Authored shape and engine are unchanged.",
     )
 
 
-def collision_evidence(item: AttachedCurve | Fiber, parent: Any, role: str, segment: int, tolerance: float) -> str:
+def collision_evidence(
+    item: AttachedCurve | Fiber, parent: Any, role: str, segment: int, tolerance: float
+) -> str:
     return evidence(
         segment=segment,
         tolerance_metres=tolerance,

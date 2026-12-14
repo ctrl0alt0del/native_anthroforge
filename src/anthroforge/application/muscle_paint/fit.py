@@ -1,6 +1,6 @@
 """Adaptive allocation using independent shape and axial flow errors."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -41,7 +41,7 @@ def angles(axes, flow):
 def grid(request, part, holdout):
     fractions = np.linspace(0, 1, 17)
     if holdout:
-        fractions = np.r_[0, (fractions[:-1] + fractions[1:]) / 2, 1]
+        fractions = np.linspace(0, 1, 32)
     material, _, raised = target(request, part, fractions)
     return fractions, material, raised
 
@@ -58,14 +58,17 @@ def trace(candidate, group, count):
 def directions(request, candidate, index, layout, fractions):
     part = request.parts[index]
     rails = trace(candidate, candidate.groups[index], len(part.xyz))
-    nearest = cKDTree(part.xyz).query(rails)[1]
-    error = angles(np.gradient(rails, axis=1), part.flow[nearest])
-    return interpolate(layout, error, fractions), rails
+    across = interpolate(layout, rails.reshape(len(rails), -1), fractions)
+    interior = across.reshape(len(fractions), len(part.xyz), 3)
+    nearest = cKDTree(part.xyz).query(interior)[1]
+    error = angles(np.gradient(interior, axis=1), part.flow[nearest])
+    return error, rails
 
 
 def measurement(kind, errors, limit, index, fractions, points):
     i, j = np.unravel_index(errors.argmax(), errors.shape)
-    return Sample(kind, float(errors[i, j]), limit, index, float(fractions[i]), tuple(points[i, j].tolist()))
+    where = tuple(points[i, j].tolist())
+    return Sample(kind, float(errors[i, j]), limit, index, float(fractions[i]), where)
 
 
 def errors(request, candidate, index, layout, data):
@@ -75,7 +78,8 @@ def errors(request, candidate, index, layout, data):
     flow, rails = directions(request, candidate, index, layout, fractions)
     i = np.searchsorted(fractions, layout).clip(max=len(fractions)-1)
     axes = stations(request.parts[index].xyz)
-    actual = np.array([interpolate(np.linspace(0, 1, len(row)), row, axes / axes[-1]) for row in rails])
+    knots = np.linspace(0, 1, rails.shape[1])
+    actual = np.array([interpolate(knots, row, axes / axes[-1]) for row in rails])
     reference = target(request, request.parts[index], layout)[0]
     np.maximum.at(shape, i, length(actual - reference))
     position = measurement("shape", shape, request.options.tolerance, index, fractions, raised)
@@ -94,8 +98,9 @@ def triangles(data, start):
 def reverse_error(request, candidate, grids):
     rows = [g[2].reshape(-1, 3) for g in grids]
     offsets = np.cumsum([0, *map(len, rows)])
-    indices = np.concatenate([triangles(g, start) for g, start in zip(grids, offsets, strict=False)])
-    mesh = request.mesh.engine.create_mesh(np.vstack(rows), indices, np.arange(0, len(indices)+1, 3))
+    indices = np.concatenate([triangles(g, offsets[i]) for i, g in enumerate(grids)])
+    faces = np.arange(0, len(indices)+1, 3)
+    mesh = request.mesh.engine.create_mesh(np.vstack(rows), indices, faces)
     xyz = candidate.mesh.array(0)
     probes = np.vstack((xyz, xyz[candidate.mesh.array(3)].mean(1)))
     distances = length(project(mesh, probes, request.cancel)[0] - probes)
@@ -103,7 +108,8 @@ def reverse_error(request, candidate, grids):
     nearest = cKDTree(np.vstack(rows)).query(where)[1]
     group = int(np.searchsorted(offsets, nearest, side="right")) - 1
     fraction = grids[group][0][(nearest - offsets[group]) // grids[group][2].shape[1]]
-    return Sample("shape", float(distances.max()), request.options.tolerance, group, float(fraction), tuple(where.tolist()))
+    return Sample("shape", float(distances.max()), request.options.tolerance,
+                  group, float(fraction), tuple(where.tolist()))
 
 
 def measure(request, candidate, layout, grids):
@@ -131,8 +137,42 @@ def insert(layout, samples):
 def budget(count, groups):
     size = groups * 2
     if count and count < size:
-        raise ValueError(f"Choose at least {size} Fibers for the entire Membrane including branches.")
+        raise ValueError(f"Choose at least {size} Fibers for the Membrane including branches.")
     return size, count or max(16, size + 8)
+
+
+def trial(request, layout, grids):
+    candidate = evaluate(request, layout)
+    samples = measure(request, candidate, layout, grids)
+    return score(samples), candidate, layout, samples
+
+
+def alternatives(layout, samples):
+    # Reallocate one interior rail, preserving both end boundaries of every part.
+    worst = max(samples, key=lambda s: s.ratio)
+    for index, values in enumerate(layout):
+        if len(values) <= 2:
+            continue
+        gaps = values[2:] - values[:-2]
+        remove = int(np.argmin(gaps)) + 1
+        smaller = [*layout[:index], np.delete(values, remove), *layout[index + 1:]]
+        yield insert(smaller, samples)
+        if index == worst.part:
+            yield [*layout[:index], np.linspace(0, 1, len(values)), *layout[index + 1:]]
+
+
+def refine(request, best, grids):
+    if best[0][0] <= 1:
+        return best
+    if best[3][1].ratio > 1 and any(s.flow for s in request.draft.strokes):
+        steered = trial(replace(request, steer=True), best[2], grids)
+        best = min(best, steered, key=lambda item: item[0])
+    for layout in alternatives(best[2], best[3]):
+        if all(np.array_equal(a, b) for a, b in zip(layout, best[2], strict=True)):
+            continue
+        candidate = trial(request, layout, grids)
+        best = min(best, candidate, key=lambda item: item[0])
+    return best
 
 
 def search(request, grids):
@@ -140,14 +180,13 @@ def search(request, grids):
     layout = [np.array([0., 1.]) for _ in grids]
     best = None
     for count in range(size, limit + 1):
-        candidate = evaluate(request, layout)
-        samples = measure(request, candidate, layout, grids)
-        if request.options.count or best is None or score(samples) < best[0]:
-            best = score(samples), candidate, layout
+        current = trial(request, layout, grids)
+        if request.options.count or best is None or current[0] < best[0]:
+            best = current
         if done(request, count, best):
             break
-        layout = insert(layout, samples)
-    return best[1:]
+        layout = insert(layout, current[3])
+    return refine(request, best, grids)[1:3]
 
 
 def done(request, count, best):

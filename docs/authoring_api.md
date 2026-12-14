@@ -1,5 +1,36 @@
 # Local authoring API
 
+## Muscle Paint in 0.6.0
+
+Run the [headless example](../examples/muscle_paint.json) from the repository
+root. It builds a guide over the bundled graph fixture. The example uses
+1,602 root vertices for that particular shape. Use a current drawing layer
+when working on an existing project.
+
+| Operation | Arguments and result |
+| --- | --- |
+| `muscle.paint.new` | Supply `name` and optionally the currently selected `layer`. Returns the session painting ID. |
+| `muscle.paint.select` | Pass `painting` or its associated `membrane`. Selection restores the painting's layer. |
+| `muscle.paint.stroke` | Use world XYZ `points` or a list of disconnected `segments`, positive `width` in metres and a `mode`. Optional `layer` and guide `revision` reject stale input. |
+| `muscle.paint.inspect` | Read the current stroke records, resolved edges and flow, correction and generated IDs. |
+| `muscle.paint.root` | Pass zero-based stroke `index` and `choice` from `muscle.paint.status` when a branch crosses the main sheet. |
+| `muscle.paint.generate`, `muscle.paint.update` | Optionally supply `tolerance` in metres, `angle` in degrees and integer `count` for the entire Membrane. Omit count for Auto. |
+| `muscle.paint.status` | Lists paintings, active ID, pending job, error, root choices, Membrane ID, count and sampled findings. |
+| `muscle.paint.cancel`, `muscle.paint.discard` | Cancel outstanding work or explicitly end the selected painting. Both preserve accepted construction. |
+
+Stroke, Generate and Update return job IDs. Issue `wait`, then check status for
+`succeeded` before consuming an output. A failed Update retains the earlier
+Membrane ID. To create Tissue, pass the accepted `membrane` as `source` to
+`tissue.create`. The painting ends on successful authoring.
+
+The default mode is `directional`. Set `separate` to prevent a merge. Use
+`add` and `erase` for perimeter changes, `clearance` with a signed distance
+in `clearance`, or `redraw`, `start` and `end` with a directional stroke
+`index`. A miss starts a new segment. A headless caller can supply visible
+guide hits and an optional `view` containing `eye`, `perspective`,
+`direction` for orthographic views and an `occluders` list of anatomical
+surface IDs. Without a view, the caller supplies the visibility decision.
+
 ## Layered guides in 0.4.5
 
 `guide.inspect` returns an ordered `layers` list and the projectвЂ™s `active` drawing layer. Entries expose stable IDs, displayed numbers, accepted asset and revision, status and peer-overlap warnings. Use `guide.layer.select` or `guide.layer.build` with the stable `layer` ID. The skeletal root has ID `root`.

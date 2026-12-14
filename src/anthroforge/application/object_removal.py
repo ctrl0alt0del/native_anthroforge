@@ -20,12 +20,16 @@ if TYPE_CHECKING:
 
 
 def require_removable(session: "Session", item: Authored) -> None:
+    require_removable_from(session.document, item)
+
+
+def require_removable_from(document, item: Authored) -> None:
     from .mirror_policy import require_removal
 
-    require_removal(session.document, item.id)
+    require_removal(document, item.id)
     if isinstance(item, Curve) and any(p.junction for p in item.points):
         raise ValueError("Detach shared junctions before deleting this curve.")
-    users = curve_sources.consumers(session.document, {item.id})
+    users = curve_sources.consumers(document, {item.id})
     if users:
         raise ValueError("Object is referenced by consumers: " + ", ".join(sorted(users)))
 

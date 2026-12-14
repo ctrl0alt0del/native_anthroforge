@@ -15,13 +15,16 @@ Canvas {
         function onDistanceChanged() { ink.requestPaint() }
     }
     function screen(p) { return viewport.projectPoint(p[0], p[1], p[2]) }
-    function line(ctx, points, color, thickness, fill) {
+    function projectPath(ctx, points) {
         ctx.beginPath()
         for (let i = 0; i < points.length; i++) {
             const p = screen(points[i])
             if (i) ctx.lineTo(p.x,p.y)
             else ctx.moveTo(p.x,p.y)
         }
+    }
+    function line(ctx, points, color, thickness, fill) {
+        projectPath(ctx, points)
         if (fill) {
             ctx.closePath()
             ctx.fillStyle = fill
@@ -58,6 +61,7 @@ Canvas {
         model: ink.state.roots || []
         Rectangle {
             required property var modelData
+            objectName: "muscleRoot_" + modelData.index + "_" + modelData.choice
             readonly property point projected: {
                 const camera = ink.viewport.cameraState, distance = ink.viewport.distance
                 return ink.screen(modelData.position)

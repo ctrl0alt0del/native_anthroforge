@@ -45,8 +45,8 @@ def curve_source(doc: Any, resources: Any, source: Any, item: Any, guide: Any) -
 def surface_source(doc: Any, resources: Any, source: Any, item: Any, guide: Any) -> tuple[Any, Any]:
     base = resources.meshes[item.base_result.asset].mesh
     if not source.guide_interior:
-        faces = [resources.paths[doc.object(use.curve).result.asset].guide_faces for use in source.curves]
-        return base.array(0), np.unique(np.concatenate(faces))
+        # The loft interior is mapped after Final material samples have been resolved.
+        return base.array(0), None
     origins, _ = triangle_material.arrays(base)
     if len(origins) < 2 or origins[0] != guide.counts[3]:
         raise ValueError(f"{item.name}: missing guide face correspondence on tissue Base.")
@@ -99,11 +99,17 @@ def original(engine: Any, doc: Any, resources: Any, identity: Any, guide: Any, c
 def material_samples(doc: Any, resources: Any, item: Any, guide: Any, row: Any, cancel: int) -> Any:
     if not item.final_material or item.final_material.base != item.base_result.asset:
         raise ValueError(f"{item.name}: waiting for matching Base and Final material.")
-    base, faces = ADAPTERS[item.base_state.kind](doc, resources, doc.object(item.source), item, guide)
+    source = doc.object(item.source)
+    base, faces = ADAPTERS[item.base_state.kind](doc, resources, source, item, guide)
     samples = tissue_domain.base_samples(row.mesh, base, cancel)
     if samples is None:
         raise ValueError(f"{item.name}: Final tissue lost its base material correspondence.")
-    return transform(row.frame, samples), faces
+    points = transform(row.frame, samples)
+    if item.base_state.kind == "SURFACE" and not source.guide_interior:
+        from .guide_projection import loft_material
+
+        return loft_material(doc, resources, source, guide, points, cancel)
+    return points, faces
 
 
 def physical_faces(guide: Any, points: Any, faces: Any, instance: str, cancel: int) -> Any:

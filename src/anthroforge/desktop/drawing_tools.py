@@ -2,7 +2,13 @@
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from . import branch_placement, drawing_context, guide_paint_tool, muscle_paint_tool, scene_projection
+from . import (
+    branch_placement,
+    drawing_context,
+    guide_paint_tool,
+    muscle_paint_tool,
+    scene_projection,
+)
 from .image_tools import context_owner
 
 GUIDE_MODES = ("MUSCLE_PAINT", "GUIDE_PAINT", "GUIDE_INTERIOR")
@@ -54,10 +60,16 @@ class DrawingTools(QObject):
             hover=self.hover,
             options=self.options,
             branched=self.mode == "BRANCH",
-            muscle=self.muscle.receipt, guide=self.guide.receipt, choosing_interior=self.guide.select_interior,
+            muscle=self.muscle.receipt,
+            placement_mode=self.placement_mode, can_finish=self.can_finish_curve,
+            **self.guide_state(),
+        )
+
+    def guide_state(self):
+        return dict(
+            guide=self.guide.receipt, choosing_interior=self.guide.select_interior,
             guide_active=self.uses_guide, boundary_ready=self.guide.boundary_ready,
             guide_message=self.guide.message, guide_pending=self.guide.preview_pending,
-            placement_mode=self.placement_mode, can_finish=self.can_finish_curve,
         )
 
     @Slot(str)

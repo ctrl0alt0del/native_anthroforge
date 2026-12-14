@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from anthroforge.application.guide_projection import project
-from anthroforge.application.muscle_paint import brush, fit
+from anthroforge.application.muscle_paint import brush, fit, lifetime
 from anthroforge.application.muscle_paint.model import Draft, Options
 from anthroforge.application.muscle_paint.service import inputs
 from anthroforge.native.mesh import NativeCancellation
@@ -162,6 +162,22 @@ def test_manual_edit_and_deletion_restore_draft(guide):
     assert not session.muscle_paint.drafts
     session.command("undo")
     assert session.muscle_paint.current().membrane == state["membrane"]
+
+
+@pytest.mark.parametrize("choice", [0, 1])
+def test_branch_roots_are_numeric_and_undoable(guide, choice):
+    session = start(guide)
+    state = run(session, "stroke", points=[(0, -0.4, 0.51), (0, 0.4, 0.51)], width=0.1)
+    a, b = state["roots"]
+    assert a["position"] != b["position"]
+    assert all(type(x) is float for row in (a, b) for x in row["position"])
+    session.command("muscle.paint.root", index=1, choice=choice)
+    selected = session.command("muscle.paint.status")["roots"]
+    assert [r["choice"] for r in selected if r["selected"]] == [choice]
+    session.command("undo")
+    assert session.command("muscle.paint.status")["roots"] == [a, b]
+    session.command("redo")
+    assert session.command("muscle.paint.status")["roots"] == selected
 
 
 def test_branch_counts_and_choices(guide):
@@ -386,6 +402,21 @@ def test_balanced_comparison_and_reversal():
         assert fit.score(samples) < fit.score([error, samples[1]])
     assert fit.angles(np.array([1, 0, 0]), np.array([-1, 0, 0])) == 0
 
+
+
+def test_fit_markers_remain_numeric_after_guide_motion(guide):
+    session = start(guide)
+    run(session, "generate", count=4)
+    draft, mesh = session.muscle_paint.current(), guide[1]
+    offset = np.array([0., 0., .3])
+    faces = mesh.array(3).ravel()
+    starts = np.arange(0, len(faces) + 1, 3)
+    moved = session.engine.create_mesh(mesh.array(0) + offset, faces, starts)
+    after = lifetime.transport(draft, mesh, moved, "translated")
+    assert len(after.findings) == 2
+    for old, new in zip(draft.findings, after.findings, strict=True):
+        np.testing.assert_allclose(new["position"], old["position"] + offset, atol=1e-7)
+        assert all(type(x) is float for x in new["position"])
 
 
 def test_rigid_support_motion(guide):

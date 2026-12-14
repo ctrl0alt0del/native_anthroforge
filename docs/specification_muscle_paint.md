@@ -114,7 +114,10 @@ Changing interior flow preserves both end strips. The author relocates ends expl
 A directional stroke can propose a branch by entering or leaving the main area.
 The author need not hit an exact boundary point. If the stroke
 crosses the entire main area or has several possible roots, highlight the choices
-in the viewport and require a choice before generation.
+in the viewport and require a choice before generation. Place each numbered
+button at its corresponding guide edge. Keep it aligned through zoom, orbit
+and viewport resize. Undoing a choice restores the unresolved stroke and its
+available roots.
 
 A single stroke can describe a whole strip. For a branch, fit enough rails to
 meet the existing [surface branch rules](../src/anthroforge/core/surface_branches.py).

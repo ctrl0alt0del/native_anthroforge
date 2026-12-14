@@ -34,7 +34,8 @@ class Snapshot:
 def root_options(main, todo):
     for child, stroke in todo:
         for number, (_, station, edge, _) in enumerate(strips.choices(main, child)):
-            yield child.index, number, stroke.root == number, tuple(main.edges[station, edge])
+            position = tuple(main.edges[station, edge].tolist())
+            yield child.index, number, stroke.root == number, position
 
 
 def freeze(part):

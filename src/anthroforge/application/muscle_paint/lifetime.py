@@ -52,9 +52,8 @@ def transport(draft, old, new, asset):
     if motion is None:
         return None
     strokes = tuple(moved(s, *motion) for s in draft.strokes)
-    rotation, offset = motion
-    findings = tuple(dict(f, position=tuple(np.array(f["position"]) @ rotation + offset))
-                     for f in draft.findings)
+    positions = transform([f["position"] for f in draft.findings], *motion)
+    findings = tuple(dict(f, position=p) for f, p in zip(draft.findings, positions, strict=True))
     moved_draft = replace(draft, asset=asset, strokes=strokes, findings=findings, ribbon=None)
     return attach(new, moved_draft) if draft.ribbon else moved_draft
 

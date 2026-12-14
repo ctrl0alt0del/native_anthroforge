@@ -5,7 +5,7 @@ from pathlib import Path
 from time import sleep
 
 from acceptance_support import settle
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
 from shiboken6 import delete
@@ -100,18 +100,73 @@ def check_context_bar(window, generated=False):
     assert summary.isVisible() and "Layer 0" in summary.property("text")
 
 
+def check_root_positions(controller, window):
+    view = find(window, "viewport")
+    centers = []
+    for row in controller.session.muscle_paint.status()["roots"]:
+        item = find(window, f"muscleRoot_{row['index']}_{row['choice']}")
+        assert item.isVisible() and item.isEnabled()
+        center = item.mapToItem(view, QPointF(item.width() / 2, item.height() / 2))
+        expected = view.projectPoint(*map(float, row["position"]))
+        assert view.contains(center), (center, expected)
+        assert (center - expected).manhattanLength() < 1, (center, expected)
+        centers.append(center)
+    assert len(centers) == 2 and centers[0] != centers[1], centers
+
+
+def check_root_orbit(controller, window):
+    view = find(window, "viewport")
+    center = view.mapToScene(QPointF(view.width() / 2, view.height() / 2)).toPoint()
+    turned = center + QPoint(37, 16)
+    QTest.mousePress(window, Qt.MiddleButton, pos=center)
+    for point in (turned, center):
+        before = view.property("cameraTransform")
+        QTest.mouseMove(window, point, 45)
+        QTest.qWait(120)
+        assert view.property("cameraTransform") != before
+        check_root_positions(controller, window)
+    QTest.mouseRelease(window, Qt.MiddleButton, pos=center)
+
+
+def check_root_views(controller, window):
+    view = find(window, "viewport")
+    distance, size = view.property("distance"), window.size()
+    check_root_positions(controller, window)
+    window.resize(size.width() - 140, size.height() - 85)
+    QTest.qWait(200)
+    check_root_positions(controller, window)
+    view.setProperty("distance", distance * 0.8)
+    QTest.qWait(180)
+    check_root_positions(controller, window)
+    view.setProperty("distance", distance)
+    window.resize(size)
+    QTest.qWait(200)
+    check_root_positions(controller, window)
+
+
+def check_root_choice(controller, window, choice):
+    session = controller.session
+    press(window, f"muscleRoot_1_{choice}")
+    settle(controller)
+    choices = session.muscle_paint.status()["roots"]
+    assert [row["choice"] for row in choices if row["selected"]] == [choice]
+    assert find(window, "fitPaintedMembrane").isEnabled()
+    session.command("undo")
+    settle(controller)
+    assert not find(window, "fitPaintedMembrane").isEnabled()
+
+
 def choose_root(controller, window):
     session = controller.session
     drag(window, find(window, "drawingPointer"), vertical=True)
     settle_paint(controller)
-    assert len(session.muscle_paint.status()["roots"]) == 2, controller.message
     assert not find(window, "fitPaintedMembrane").isEnabled()
     assert "root" in find(window, "musclePaintFeedback").property("text")
     screenshot(window, "roots")
-    press(window, "muscleRoot_1_1")
-    settle(controller)
-    assert session.muscle_paint.status()["roots"][1]["selected"]
-    session.command("undo")
+    check_root_views(controller, window)
+    check_root_orbit(controller, window)
+    for choice in (0, 1):
+        check_root_choice(controller, window, choice)
     session.command("undo")
     settle(controller)
     assert len(session.muscle_paint.current().strokes) == 1

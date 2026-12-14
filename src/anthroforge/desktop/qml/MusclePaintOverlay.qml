@@ -10,7 +10,8 @@ Canvas {
     onVisibleChanged: requestPaint()
     Connections {
         target: ink.viewport
-        function onCameraStateChanged() { ink.requestPaint() }
+        function onCameraTransformChanged() { ink.requestPaint() }
+        function onOrthographicChanged() { ink.requestPaint() }
         function onDistanceChanged() { ink.requestPaint() }
     }
     function screen(p) { return viewport.projectPoint(p[0], p[1], p[2]) }
@@ -33,7 +34,8 @@ Canvas {
             required property var modelData
             objectName: "muscleRoot_" + modelData.index + "_" + modelData.choice
             readonly property point projected: {
-                const camera = ink.viewport.cameraState, distance = ink.viewport.distance
+                // mapPositionFromScene requires the applied camera transform after navigation.
+                const transform = ink.viewport.cameraTransform
                 return ink.screen(modelData.position)
             }
             x: projected.x - width / 2; y: projected.y - height / 2

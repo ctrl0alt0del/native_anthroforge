@@ -77,6 +77,7 @@ Item {
         (curveEditor.dragging || (gizmo.dragging && toolMode==="Move") || (modalTransforming && modalTransform.gesture.mode==="Move"))
     readonly property bool insertionPreview: curveEditor.previewActive
     readonly property bool navigating: !!(navigation.pressedButtons & (Qt.MiddleButton | Qt.RightButton))
+    readonly property matrix4x4 cameraTransform: view.camera.sceneTransform
     readonly property var cameraState: [cameraOrigin.x,cameraOrigin.y,cameraOrigin.z,cameraOrigin.eulerRotation.x,cameraOrigin.eulerRotation.y,cameraOrigin.eulerRotation.z,orthographic]
     readonly property real gizmoSize: distance * 1.1 * 90 / Math.max(1,height)
     readonly property real perspectiveExtent: perspectiveCamera.fieldOfViewOrientation === PerspectiveCamera.Horizontal ? width : height

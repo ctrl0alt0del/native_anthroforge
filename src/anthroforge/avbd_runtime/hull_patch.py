@@ -4,7 +4,7 @@ from time import perf_counter
 
 import numpy as np
 
-from . import guide_ancestry, joint_enclosure, worker
+from . import guide_ancestry, joint_enclosure, root_seed, worker
 
 
 def joined_surface(meshes):
@@ -21,9 +21,7 @@ def prepare(run, slots, stage):
     local.write_input(stage / "input.bin", run.meshes[: slots[-1] + 1])
     proposal = [*run.meshes[:slots[0]], joined_surface(pieces)]
     row = dict(folder=str(stage), wall={})
-    local.geometry.refined_seed(
-        stage, run.stages.parent, proposal, step.settings, row, step.patch_remesh_density
-    )
+    root_seed.follow_extension(stage, run.stages.parent, proposal, row, step.patch_remesh_density)
     return pieces
 
 

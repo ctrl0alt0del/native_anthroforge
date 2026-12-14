@@ -263,11 +263,18 @@ def test_one_child_proposal_with_all_members(monkeypatch, tmp_path, count):
     local = Mock()
     monkeypatch.setattr(hull_patch.worker, "module", lambda _: local)
     meshes = [(np.eye(3) + i, np.array([[0, 1, 2]])) for i in range(count + 3)]
-    step = SimpleNamespace(settings={}, patch_remesh_density=1.5)
+    step = SimpleNamespace(settings={"material_length_ratio": 0.67}, patch_remesh_density=1.5)
     run = SimpleNamespace(steps=[step] * len(meshes), meshes=meshes, stages=Mock())
     hull_patch.prepare(run, tuple(range(2, 2 + count)), tmp_path)
+    assert_follow_proposal(local, step, meshes, count)
+
+
+def assert_follow_proposal(local, step, meshes, count):
     local.geometry.refined_seed.assert_called_once()
-    active = local.geometry.refined_seed.call_args.args[2]
+    _, _, active, geometry, _, density = local.geometry.refined_seed.call_args.args
+    assert geometry == {}
+    assert density == 1.5
+    assert step.settings == {"material_length_ratio": 0.67}
     assert len(active) == 3
     assert np.array_equal(active[-1][0], np.concatenate([v for v, _ in meshes[2:-1]]))
     assert np.array_equal(active[-1][1].ravel(), np.arange(count * 3))

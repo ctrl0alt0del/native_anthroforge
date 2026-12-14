@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from . import mirror_patches, worker
+from . import mirror_patches, root_seed, worker
 
 
 def prepare(temp, run, index, first):
@@ -14,14 +14,9 @@ def prepare(temp, run, index, first):
     stage.mkdir()
     active = [*run.meshes[:first], run.meshes[index]]
     local.write_input(stage / "input.bin", active)
-    return local.geometry.refined_seed(
-        stage,
-        run.stages.parent,
-        active,
-        run.steps[index].settings,
-        dict(folder=str(stage), wall={}),
-        run.steps[index].patch_remesh_density,
-    )
+    row = dict(folder=str(stage), wall={})
+    density = run.steps[index].patch_remesh_density
+    return root_seed.follow_extension(stage, run.stages.parent, active, row, density)
 
 
 def prepare_pair(stage, run, indices):

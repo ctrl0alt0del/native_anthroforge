@@ -1,4 +1,4 @@
-"""Initial sampling policy over the qualified native seed and unchanged later stages."""
+"""Geometry inputs for the root and Follow Geometry extensions of a guide."""
 
 import shutil
 from contextlib import closing
@@ -19,9 +19,18 @@ def stages(root: Path, meshes: Any, frame: Path, vertices: int) -> Any:
         def seed(self, folder: Path, step: Any, active: Any, row: Any) -> Any:
             if self.parent is None:
                 return build(folder, active[-1], row, vertices)
+            if step.route == "follow":
+                return follow_extension(folder, self.parent, active, row, step.patch_remesh_density)
             return super().seed(folder, step, active, row)
 
     return InitialRootStages(root, meshes, frame)
+
+
+def follow_extension(folder, parent, meshes, row, density):
+    # The bundled mesher interprets nonempty geometry settings as a limb joint.
+    # The solver reads material settings separately from the original step.
+    geometry = worker.module("local_skin_stage").geometry
+    return geometry.refined_seed(folder, parent, meshes, {}, row, density)
 
 
 def build(folder: Path, bone: Any, row: Any, vertices: int) -> Path:

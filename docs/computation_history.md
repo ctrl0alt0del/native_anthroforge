@@ -4770,3 +4770,25 @@ An initial desktop replay timed out during graph import. Rerunning the
 [same scenario](../tools/muscle_paint_acceptance.py) in isolation rebuilt
 the waiting layer with one click, opened the brush and created tissue.
 This check used the box fixture. The full T-pose limitation above remains.
+
+## CH-109 — Follow Geometry inputs for guide extensions (0.6.0, 14 December 2026)
+
+After the first bone, the worker passed the material length ratio into
+the geometry settings for ordinary guide extensions. The bundled mesher
+interpreted any nonempty settings as a limb joint and requested
+`parent_point`. A single bone exercised only the initial seed.
+
+The [worker](../src/anthroforge/avbd_runtime/root_seed.py) now passes
+empty joint settings for Follow Geometry, including serial extensions,
+mirrored pairs and combined hulls. The solver still receives the original
+material settings. Supplying a synthetic point would have selected the
+wrong geometry algorithm. Root sampling, remesh density, checkpoint
+formats and geometry acceptance checks are unchanged.
+
+The installed worker reproduced the missing key on the saved T-pose
+sacrum and fifth lumbar vertebra. The same two inputs passed geometric
+validation with the fix. A separate run wrote a nondefault ratio of 0.53
+for both solver stages. The [worker tests](../tests/test_skin_root_worker.py)
+and [combined hull tests](../tests/test_combined_qhull.py) exercise the
+three paths. This change addresses guide construction and does not
+alter Kinetic transport of an existing guide.

@@ -36,6 +36,28 @@ def grid(bounds, pitch, padding):
     return shape, origin
 
 
+def spacing_for(settings, multiplier):
+    spacing = settings["edge"] / 1000 / math.sqrt(multiplier)
+    if spacing <= 0:
+        raise ValueError("Use a positive remeshing edge length.")
+    return spacing
+
+
+def parallelism(jobs, settings):
+    """Leave half the voxel and remeshing budget for the other independent part."""
+    if len(jobs) < 2:
+        return 1
+    budget = memory_budget() // 2
+    for body, multiplier in jobs:
+        bounds = np.reshape(body.bounding_box(), (2, 3))
+        padding = settings["sigma"] * settings["radius"]
+        shape, _ = grid(bounds, settings["pitch"] / 1000, padding)
+        sites = body.surface_area() / spacing_for(settings, multiplier) ** 2
+        if math.prod(shape) * 64 + sites * 512 > budget:
+            return 1
+    return 2
+
+
 def contour(body, settings):
     import pyvista as pv
 
@@ -98,8 +120,12 @@ def regularize(folder, solid, spacing, quality):
     exe = Path.cwd() / "build/avbd-envelope/cuda-native/guide_isotropic.exe"
     args = [exe, source, dest, str(spacing), str(quality)]
     subprocess.run(args, check=True, timeout=120)
-    result = reg.seed.solid(*read_off(dest))
-    if len(result.decompose()) != 1 or solid.genus() != result.genus():
+    return read_off(dest), solid.genus()
+
+
+def checked_solid(geometry, genus):
+    result = worker.module("regional_solid").seed.solid(*geometry)
+    if len(result.decompose()) != 1 or genus != result.genus():
         raise ValueError("Guide topology changed during isotropic remeshing")
     return result
 
@@ -107,9 +133,9 @@ def regularize(folder, solid, spacing, quality):
 def remesh(folder, body, settings, multiplier, quality):
     reg = worker.module("regional_solid")
     area = body.surface_area()
-    spacing = settings["edge"] / 1000 / math.sqrt(multiplier)
-    if spacing <= 0 or area / (spacing * spacing) > memory_budget() / 512:
-        raise ValueError("Insufficient remeshing memory. Increase the edge length or reduce density.")
+    spacing = spacing_for(settings, multiplier)
+    if area / (spacing * spacing) > memory_budget() / 512:
+        raise ValueError("Insufficient remeshing memory. Increase edge length or reduce density.")
     count = round(area * (settings["density"] * 10000) * multiplier)
     raw = simplify(contour(body, settings), count, settings)
     solid = reg.seed.solid(*raw)

@@ -83,6 +83,21 @@ def decode(data: bytes) -> scp.GraphScp:
         raise ValueError(f"Not a complete graph SCP file: {error!r}") from error
 
 
+def graph_inputs(data: bytes) -> tuple[scp.PreparationState, RawGraph]:
+    """Read only the construction inputs of an already verified graph asset."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            manifest = _read_manifest(archive)
+            archive.getinfo(SOURCE + manifest["inputs"]["file_name"])
+            if manifest["graph"] is None:
+                raise ValueError("This graph SCP has no graph yet. Extract one in the editor.")
+            arrays = _read_arrays(archive, ("working/", "raw/"))
+        preparation = _read_preparation(manifest["preparation"], arrays)
+        return preparation, _read_raw(manifest["graph"], arrays)
+    except (KeyError, TypeError, zipfile.BadZipFile) as error:
+        raise ValueError(f"Not a complete graph SCP file: {error!r}") from error
+
+
 def _member(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
     info = zipfile.ZipInfo(name, DATE)
     info.compress_type = zipfile.ZIP_DEFLATED
@@ -220,10 +235,13 @@ def _check_version(major: int) -> None:
         )
 
 
-def _read_arrays(archive: zipfile.ZipFile) -> dict[str, NDArray[Any]]:
+def _read_arrays(
+    archive: zipfile.ZipFile, sections: tuple[str, ...] = ("",)
+) -> dict[str, NDArray[Any]]:
     arrays = {}
+    prefixes = tuple(ARRAYS + part for part in sections)
     for name in archive.namelist():
-        if name.startswith(ARRAYS) and name.endswith(".npy"):
+        if name.startswith(prefixes) and name.endswith(".npy"):
             data = io.BytesIO(archive.read(name))
             arrays[name[len(ARRAYS) : -len(".npy")]] = np.load(data, allow_pickle=False)
     return arrays
@@ -282,11 +300,15 @@ def _read_mirror(data: dict[str, Any] | None) -> Mirror | None:
     return Mirror(Plane(_vector(data["point"]), _vector(data["normal"])), int(data["side"]))
 
 
-def _read_graph(data: dict[str, Any], arrays: dict[str, NDArray[Any]]) -> scp.GraphState:
+def _read_raw(data: dict[str, Any], arrays: dict[str, NDArray[Any]]) -> RawGraph:
     mcs = data["mcs"]
     statistics = (int(mcs["iterations"]), float(mcs["area_ratio"]), int(mcs["version"]))
     nodes, edges, offsets, correspondence = (arrays[f"raw/{name}"] for name in RAW)
-    raw = RawGraph(nodes, edges, offsets, correspondence, *statistics)
+    return RawGraph(nodes, edges, offsets, correspondence, *statistics)
+
+
+def _read_graph(data: dict[str, Any], arrays: dict[str, NDArray[Any]]) -> scp.GraphState:
+    raw = _read_raw(data, arrays)
     built = {name: arrays[f"built/{name}"] for name in bone_graph.ARRAYS}
     twins = arrays["graph/control_twins"] if data["twins"] else None
     fk_root = None if data["fk_root"] is None else _key_index(built, data["fk_root"])

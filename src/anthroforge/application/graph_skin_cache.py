@@ -12,7 +12,6 @@ their creation.
 
 from collections import OrderedDict
 from collections.abc import Callable
-from dataclasses import replace
 from threading import RLock
 from typing import Any, TypeVar
 
@@ -29,7 +28,7 @@ from . import graph_scp as scp
 from . import graph_scp_file as codec
 from .assets import Asset
 from .graph_constructions import native_rules, surface_settings
-from .graph_editor import prepared_graph, working_mesh
+from .graph_editor import prepare_raw, working_mesh
 
 LIMIT = 32  # Entries kept; a few bones under edit each hold four or five.
 T = TypeVar("T")
@@ -62,11 +61,10 @@ def source(asset: Asset) -> scp.GraphScp:
 
 def prepared(engine: GeometryEngine, asset: Asset, mirrored: bool) -> PreparedGraph:
     def make() -> PreparedGraph:
-        document = source(asset)
-        if document.graph is None:
-            raise ValueError("This graph SCP has no graph yet; extract one in the editor first.")
-        graph = replace(document.graph, mirrored=mirrored)
-        return prepared_graph(engine, replace(document, graph=graph))
+        if not asset.graph:
+            raise ValueError("A graph SCP needs its graph asset.")
+        state, raw = codec.graph_inputs(asset.graph)
+        return prepare_raw(engine, state, raw, mirrored)
 
     return CACHE.get(("prepared", id(engine), asset.digest, mirrored), make)
 

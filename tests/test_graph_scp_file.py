@@ -66,6 +66,32 @@ def test_an_opened_file_holds_the_same_document(document):
     assert opened.graph.raw.version == document.graph.raw.version
 
 
+def test_joint_inputs_skip_embedded_mesh_and_preserve_raw_graph(document, monkeypatch):
+    archive = codec.encode(document)
+    read = zipfile.ZipFile.read
+
+    def tracked(self, name, *args, **kwargs):
+        assert name.startswith(("arrays/raw/", "arrays/working/")) or name == codec.MANIFEST
+        return read(self, name, *args, **kwargs)
+
+    monkeypatch.setattr(zipfile.ZipFile, "read", tracked)
+    preparation, raw = codec.graph_inputs(archive)
+    assert preparation.mirror == document.preparation.mirror
+    assert np.array_equal(preparation.working.vertices, document.preparation.working.vertices)
+    for key in codec.RAW:
+        np.testing.assert_array_equal(getattr(raw, key), getattr(document.graph.raw, key))
+
+
+def test_joint_inputs_reject_invalid_and_incomplete_graphs(document):
+    archive = codec.encode(document)
+    with pytest.raises(ValueError, match="newer"):
+        codec.graph_inputs(_rewrite(archive, lambda row: row.update(version=[4, 0])))
+    with pytest.raises(ValueError, match="complete"):
+        codec.graph_inputs(_rewrite(archive, lambda row: row["inputs"].update(file_name="gone")))
+    with pytest.raises(ValueError, match="no graph"):
+        codec.graph_inputs(codec.encode(replace(document, graph=None, shape=None)))
+
+
 def test_an_opened_file_restores_the_graph_and_shape_without_rebuilding(engine, document):
     opened = codec.decode(codec.encode(document))
     mesh = (opened.preparation.working.vertices, opened.preparation.working.triangles)

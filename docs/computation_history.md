@@ -12,7 +12,8 @@ The [guide compiler](../src/anthroforge/application/guide_build_plan.py)
 orders ordinary extensions, sibling passes and explicit [batches](guide_batches.md).
 See CH-107 for batch generation and CH-106 for numerical behavior and validation.
 CH-116 covers [Connect chains](guide_batches.md#connect-chains), which adds
-clipped bridge volumes to those batches.
+clipped bridge volumes to those batches. CH-117 covers the graph inputs
+used to locate joints and the scheduling of independent contour work.
 
 Initial inventory: **0.2.2**, source `a93b5149e853eefd71a7875a3885a3a68a1d4a3a`,
 2026-10-20. The historical entries below are backfilled from identified implementation
@@ -5098,3 +5099,67 @@ already overlap, especially between close toes.
 [Tests](../tests/test_guide_chains.py) cover order, spur removal, curved
 paths, clipping, contributor masks, saved identities, stale edits, undo and
 ordinary and packed storage.
+
+## CH-117 — Fill Region preparation and joint lookup (15 December 2026)
+
+The first Connect chains query previously unpacked the whole embedded source
+mesh and its shape for every joint. On the CH-116 hand, 6.34 s of a 6.63 s
+profile came from decoding graph files. Enlarging the cache would leave the
+first read unchanged. For an immutable asset already verified on import or
+[project load](../src/anthroforge/application/resource_storage.py), the
+[graph reader](../src/anthroforge/application/graph_scp_file.py) now reads
+the working mesh and raw graph arrays needed to prepare the native graph.
+The joint calculation still uses the current rules, controls, hooks, mirror
+and geometry transform. Full graph import and editing still decode the source
+and verify its content hash.
+
+In the same offscreen Qt exercise, opening the hand editor took 7.04 s before
+and 0.38 s after. The foot took 6.83 s and 0.33 s. These are first queries in
+a loaded project and include the harness settling delay. Both returned exactly
+the same paths, stations, projection and outlines. Applying, reopening,
+dragging, reordering, restoring and clearing were exercised on both regions.
+
+In separate processes starting from the same saved copy with both manual
+overrides, staging an already captured skeleton for rebuilding took 10.38 s
+before and 0.20 s after. Deriving the joint cuts accounted for 10.30 s and
+0.13 s respectively. The 205 source records, mesh bytes, frame, batch settings
+and cuts matched. This measurement excludes file open and solver execution.
+
+The [batch worker](../src/anthroforge/avbd_runtime/batch_enclosure.py)
+formerly padded four hulls at a time, remeshed components serially and
+matched every coordinate and face through Python tuples. It now prepares
+up to eight hulls concurrently and remeshes at most two components when
+their estimated grids and remeshing work each fit half the existing budget.
+Constructing the resulting solids in worker completion order could change
+face order and checkpoint bytes. The caller constructs them in input order.
+Exact row matching normalizes signed zero, preserves last-match semantics
+and compares unordered triangle vertices. Seed screening overlaps ancestry
+and fixture preparation. The solve still waits for the screen to pass.
+
+On an RTX 4080, the CH-116 manual hand and foot batches were replayed three
+times each from the same two full-skeleton checkpoints, with Automatic
+contact caching before and after. Relative to 2cf0c9d7, median stage times
+were 6.58 to 6.09 s for both hands and 11.86 to 11.09 s for both feet.
+The median of the paired sums fell from 18.37 to 17.08 s. All 12 checkpoint
+files per batch matched byte for byte, including coordinates, triangles,
+material, contacts, velocity and contributor masks.
+
+The earlier 63.03 s combined figure used a manually bounded 2,097,152-slot
+cache. Both batches spilled to host memory during their first frame. A
+single repeat at that limit took 65.10 s with identical checkpoint files.
+No speedup was established at that limit. The Automatic replays stayed
+resident. The changes preserve cache preferences, recovery capacity,
+resolution, motion thresholds and validation.
+
+The worker accepted a separate Automatic replay from checkpoint 61 through
+84 in 373.12 s while regression tests ran. That time excludes the first 61
+steps. Its timing reporter stopped after acceptance on a missing optional
+cache field for a serial step. A second replay from checkpoint 80 verified
+the finished closed guide with 146,300 triangles, no intersection pairs and
+nonempty contributor masks. All 12 files at each of steps 81–84 matched
+the CH-116 reference. These timings describe the supplied pose on this GPU.
+
+[Graph tests](../tests/test_graph_scp_file.py) and
+[batch preparation tests](../tests/test_guide_batch_preparation.py) cover
+selective reads, invalid data, bounded remeshing, deterministic order,
+exact ancestry and rejection before solving.

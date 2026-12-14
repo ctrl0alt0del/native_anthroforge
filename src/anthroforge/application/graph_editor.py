@@ -20,6 +20,7 @@ from anthroforge.native.bone_graph import BuiltGraph, PreparedGraph
 from anthroforge.native.bone_mesh import DEFAULT_REPAIR, RepairSettings
 from anthroforge.native.bone_skin import Binding
 from anthroforge.native.mesh import GeometryEngine, Mesh
+from anthroforge.native.skeleton import RawGraph
 
 from . import graph_preparation as prep
 from . import graph_scp as scp
@@ -145,15 +146,20 @@ def derive(session: Session, document: scp.GraphScp) -> EditorState:
 
 
 def prepared_graph(engine: GeometryEngine, document: scp.GraphScp) -> PreparedGraph:
-    working, graph, mirror = (
-        document.preparation.working,
-        document.graph,
-        document.preparation.mirror,
-    )
-    if working is None or graph is None:
+    graph = document.graph
+    if graph is None:
         raise ValueError("The graph needs a prepared working mesh.")
-    prepared = PreparedGraph(engine, graph.raw, working.vertices, working.triangles)
-    if not graph.mirrored:
+    return prepare_raw(engine, document.preparation, graph.raw, graph.mirrored)
+
+
+def prepare_raw(
+    engine: GeometryEngine, state: scp.PreparationState, raw: RawGraph, mirrored: bool
+) -> PreparedGraph:
+    working, mirror = state.working, state.mirror
+    if working is None:
+        raise ValueError("The graph needs a prepared working mesh.")
+    prepared = PreparedGraph(engine, raw, working.vertices, working.triangles)
+    if not mirrored:
         return prepared
     if mirror is None:
         raise ValueError("Graph mirroring needs a mirror plane.")

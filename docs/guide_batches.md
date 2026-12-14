@@ -92,6 +92,7 @@ notice also appears when the last batch has been removed.
 | Batch | One solve and checkpoint for all its additions, including every disconnected contour. |
 
 Each connected component within a remeshing group is processed independently.
+Two small components can be remeshed in parallel when memory permits.
 The patches must join into one valid cumulative guide. They can overlap during
 the final union. Separate processing cannot guarantee an open gap.
 

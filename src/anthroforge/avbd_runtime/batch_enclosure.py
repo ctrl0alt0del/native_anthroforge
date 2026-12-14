@@ -1,5 +1,6 @@
 """One AVBD checkpoint for a set of independently remeshed hull groups."""
 
+import os
 import shutil
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -48,7 +49,7 @@ def prepare_hulls(run, node, stage):
         with TemporaryDirectory(dir=stage) as temp:
             return padded(run, patch.slots, Path(temp))
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
         values = list(pool.map(build, node.patches))
     return assemble(run, node, values)
 
@@ -83,15 +84,19 @@ def components(solids, density):
 
 def contours(run, node, stage):
     groups, supports, density = prepare_hulls(run, node, stage)
-    bodies, parts, multipliers = [], [], []
-    for solids in groups.values():
-        for body, multiplier in components(solids, density):
-            folder = stage / f"part{len(parts)}"
-            folder.mkdir()
-            parts.append(batch_contours.remesh(folder, body, node.batch, multiplier, run.quality))
-            bodies.append(body)
-            multipliers.append(multiplier)
-    return parts, bodies, supports, multipliers
+    jobs = [pair for solids in groups.values() for pair in components(solids, density)]
+
+    def build(i):
+        body, multiplier = jobs[i]
+        folder = stage / f"part{i}"
+        folder.mkdir()
+        return batch_contours.remesh(folder, body, node.batch, multiplier, run.quality)
+
+    workers = batch_contours.parallelism(jobs, node.batch)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        # Manifold assigns IDs on construction. Preserve input order for face ancestry.
+        parts = [batch_contours.checked_solid(*mesh) for mesh in pool.map(build, range(len(jobs)))]
+    return parts, [b for b, _ in jobs], supports, [m for _, m in jobs]
 
 
 def seed(stage, parent, parts):
@@ -105,15 +110,30 @@ def seed(stage, parent, parts):
     result = reg.geometry(combined)
     folder = stage / "seed"
     reg.seed.save(folder, result)
-    indices = ancestry(result, previous)
-    worker.module("local_skin_seed").ancestry(folder, *indices)
-    return folder
+    return result, previous
 
 
 def ancestry(result, previous):
-    if previous:
-        return worker.module("hand_web_trial").ancestry(*result, *previous)
-    return tuple(np.full(len(values), -1, dtype="<i4") for values in result)
+    if not previous:
+        return tuple(np.full(len(values), -1, dtype="<i4") for values in result)
+    points, faces = result
+    old, triangles = previous
+    # Normalize the sign of zero before comparing exact coordinate bytes.
+    ids = matching_rows(old + 0.0, points + 0.0)
+    parents = matching_rows(np.sort(triangles, axis=1), np.sort(ids[faces], axis=1))
+    return ids, parents
+
+
+def matching_rows(parent, current):
+    """Match entire rows, preserving the last parent for duplicates and -1 for new rows."""
+    if not len(parent):
+        return np.full(len(current), -1, dtype="<i4")
+    dtype = np.dtype((np.void, parent.shape[1] * parent.itemsize))
+    keys = np.ascontiguousarray(parent).view(dtype).ravel()
+    query = np.ascontiguousarray(current, dtype=parent.dtype).view(dtype).ravel()
+    order = keys.argsort(kind="stable")
+    candidates = order[keys[order].searchsorted(query, side="right") - 1]
+    return np.where(keys[candidates] == query, candidates, -1).astype("<i4")
 
 
 def colliders(run, slots):
@@ -124,16 +144,32 @@ def colliders(run, slots):
             yield raw
 
 
-def solve(run, node, stage, process):
-    local = worker.module("local_skin_stage")
+def screen(stage):
     audit = worker.module("bone_group_audit")
+    audit.require_valid(audit.run(stage / "screen", stage / "seed", [stage / "input.bin"]))
+
+
+def prepare_stage(run, node, stage, parts):
+    result, previous = seed(stage, run.stages.parent, parts)
+    local = worker.module("local_skin_stage")
     active = list(colliders(run, range(node.slots[-1] + 1)))
     local.write_input(stage / "input.bin", active)
-    audit.require_valid(audit.run(stage / "screen", stage / "seed", [stage / "input.bin"]))
-    local.material_settings(stage / "seed", run.steps[node.slots[0]].settings)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        audit = pool.submit(screen, stage)
+        indices = ancestry(result, previous)
+        worker.module("local_skin_seed").ancestry(stage / "seed", *indices)
+        local.material_settings(stage / "seed", run.steps[node.slots[0]].settings)
+        parent = run.stages.parent
+        obstacles = active if parent else [hull_patch.joined_surface(active)]
+        fixture = local.stage_fixture(stage, parent, run.stages.frame, obstacles)
+        audit.result()
+    return fixture, active
+
+
+def solve(run, node, stage, process, parts):
+    fixture, active = prepare_stage(run, node, stage, parts)
+    local = worker.module("local_skin_stage")
     parent = run.stages.parent
-    obstacles = active if parent else [hull_patch.joined_surface(active)]
-    fixture = local.stage_fixture(stage, parent, run.stages.frame, obstacles)
     local.run_solver(stage, stage / "seed", fixture, parent, process)
     frames = local.validate_stage(stage, fixture, False)
     run.stages.obstacles = active
@@ -145,8 +181,7 @@ def apply(run, node, process):
     stage = run.root / f"batch-{node.slots[0]}"
     stage.mkdir()
     parts, unions, supports, density = contours(run, node, stage)
-    seed(stage, run.stages.parent, parts)
-    frames = solve(run, node, stage, process)
+    frames = solve(run, node, stage, process, parts)
     report = dict(hulls=len(node.patches), densities=density)
     batch_support.record(stage, run.stages.parent, unions, supports, node.slots[-1], report)
     run.stages.parent = stage

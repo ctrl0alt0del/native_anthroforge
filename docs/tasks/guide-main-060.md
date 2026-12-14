@@ -1,8 +1,8 @@
 # Guide visibility on the 0.6.0 branch
 
 On 2026-12-14 the desktop work on `codex/guide-main-060` started from
-`main` at `9409b315`. The user deferred merging and rebuilding until further
-notice. Keep the two steps pending until the user gives approval.
+`main` at `9409b315`. The user approved merging the tested branch and
+rebuilding published Main on the same day.
 
 ## Result
 
@@ -34,7 +34,6 @@ in the primary checkout. The original project stays outside Git.
 
 ## Next steps
 
-After approval, reconcile with the latest published `main`, verify any
-overlapping changes and integrate. Use [Branch Builds](../release_candidate.md)
+For delivery, use [Branch Builds](../release_candidate.md)
 in Quick mode for published Main. Check the installed revision, source
 archive, native runtime and guide visibility in the new package.

@@ -56,9 +56,14 @@ def stages(session, show_drawing_guide=False):
         yield name, stage
 
 
+def guide_layer(document, name):
+    guide = document.guiding_surface
+    return guide.drawing if name == "scp_guide" else guide.layers[-1]
+
+
 def stage_for(document, name):
-    if name == "scp_guide":
-        return document.guiding_surface.drawing.stage
+    if name in GUIDES:
+        return guide_layer(document, name).stage
     return document.skin_stage(name)
 
 
@@ -74,13 +79,18 @@ def rows(controller):
     for name, stage in stages(session, drawing_guide):
         if preview is not None and name not in GUIDES:
             continue
-        row = record(session.document, stage, session.assets[stage.asset].mesh)
-        if result or name in GUIDES and name != primary(session):
-            row["id"] = name + ":" + str(session.document.id)
-        if name in GUIDES:
-            row["color"] = GUIDES[name][1]
-        result.append(row)
+        result.append(stage_row(session, name, stage, bool(result)))
     return result + paint_preview(session) + move_preview(session)
+
+
+def stage_row(session, name, stage, secondary):
+    row = record(session.document, stage, session.assets[stage.asset].mesh)
+    if secondary or name in GUIDES and name != primary(session):
+        row["id"] = name + ":" + str(session.document.id)
+    if name in GUIDES:
+        row["guide_layer"] = guide_layer(session.document, name).id
+        row["color"] = GUIDES[name][1]
+    return row
 
 
 def move_preview(session):

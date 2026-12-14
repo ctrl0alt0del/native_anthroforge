@@ -134,7 +134,7 @@ native algorithms and retained material-binding semantics. Final evidence is bel
 | C01 | Bézier path evaluation: handle modes, cubic sampling, open/closed paths and authored radius/tilt. | [curves.cpp](../native/src/curves.cpp), [path registry](../native/src/path_registry.cpp) | [curve parity](../tests/test_curve_parity.py), [curve engines](../tests/test_curve_engine.py) |
 | C02 | Exact polyline evaluation: straight segments through authored points, including ordinary closure without a duplicated authored endpoint. | [path registry](../native/src/path_registry.cpp) | [native paths](../tests/test_native_paths.py) |
 | C03 | Path frames and consumer sampling: arc-length/range sampling, direction and start correspondence, anchored sampling, frame transport and body placement. Solver samples remain separate from authored controls. | [curve_frames.cpp](../native/src/curve_frames.cpp), [path_resampling.cpp](../native/src/path_resampling.cpp) | [anchored sampling](../tests/test_anchored_sampling.py), [consumer sampling](../tests/test_consumer_sampling.py) |
-| C04 | Drawing/fitting: pointer-stroke depth, surface projection/fallback, offsets, image-plane drawing, corner detection and native cubic fitting. Branch placement can explicitly seed an existing control position (CH-015). A completed stroke authors one curve. | [drawing.cpp](../native/src/drawing.cpp), [curve_fit.cpp](../native/src/curve_fit.cpp), [drawing tasks](../src/anthroforge/application/drawing_tasks.py) | [drawing parity](../tests/test_drawing_parity.py), [strokes](../tests/test_strokes.py), [branch placement](../tests/test_branch_placement.py) |
+| C04 | Curve drawing uses pointer depth, nearest visible anatomy and guide hits (CH-111), plane fallback, offsets, image tracing, corner detection and native cubic fitting. Branch placement can seed an existing control position (CH-015). A completed stroke authors one curve. | [stroke inputs](../src/anthroforge/desktop/drawing_context.py), [drawing.cpp](../native/src/drawing.cpp), [curve_fit.cpp](../native/src/curve_fit.cpp), [drawing tasks](../src/anthroforge/application/drawing_tasks.py) | [guide snapping](../tests/test_curve_guide_snap.py), [drawing parity](../tests/test_drawing_parity.py), [strokes](../tests/test_strokes.py), [branch placement](../tests/test_branch_placement.py) |
 | C05 | Curve editing math: closest location to the pointer, cubic subdivision/insertion, handle updates, selected-control transforms and current-path rebasing/deformation. | [curve_queries.cpp](../native/src/curve_queries.cpp), [path_editing.cpp](../native/src/path_editing.cpp) | [curve queries](../tests/test_curve_queries.py), [standalone editing](../tests/test_standalone_editing.py) |
 | C06 | Routed path solving: capture obstacles, classify contacts, plan corridors, retain required bends with adaptive sampling, validate warm starts, solve constrained SQP with collision/clearance checks and report termination. Open/cyclic paths share the engine. Geometry and correspondence use one prepared layout. Application preferences choose Custom or PIQP (CH-020). Optional bounded read-only path/contact snapshots use the same execution (CH-026), without changing accepted geometry. | [routing.cpp](../native/src/routing.cpp), [routing_planner.cpp](../native/src/routing_planner.cpp), [routing_handoff.cpp](../native/src/routing_handoff.cpp), [routing_trace.cpp](../native/src/routing_trace.cpp) | [routing parity](../tests/test_routing_parity.py), [surface pins](../tests/test_routing_surface_pins.py), [snapped routing](../tests/test_snapped_routing.py), [route diagnostics](../tests/test_route_inspection.py) |
 | C07 | Explicit junction resolution: canonical shared-point identity, incident-curve updates, transforms and atomic propagation. Branched placement creates/reuses a junction in the new curve's single transaction (CH-015). Proximity alone never creates a junction. | [junction evaluation](../src/anthroforge/application/junction_evaluation.py), [junction edits](../src/anthroforge/application/junction_edits.py), [branch creation](../src/anthroforge/application/curve_branch_creation.py) | [junction workflow](../tests/test_junction_workflow.py), [fiber junctions](../tests/test_fiber_junctions.py), [branch creation](../tests/test_branch_creation.py) |
@@ -4830,3 +4830,21 @@ afterward. At a deep fold four rails missed the sampled 1 mm and 10 degree
 tolerances. Preserve those advisories. Sampling cannot certify features
 narrower than the mask spacing, and a valid ribbon cannot guarantee that a
 fixed rail budget reproduces every crease.
+
+## CH-111 — Guide surfaces in curve placement (14 December 2026)
+
+Curve creation previously passed only anatomy to the native stroke. Ctrl reached
+the tool, but the ray hit the bone underneath a visible guide or fell back to a
+plane. The [scene](../src/anthroforge/desktop/skin_scene.py) now identifies the
+drawing and outer guide layers on their render rows. Stroke capture includes a
+guide only when its displayed asset matches the accepted layer. The retained
+mesh supplies the preview and the layer reference supplies asynchronous confirmation.
+Keeping these inputs local to curve creation avoids changing guide paint occlusion,
+cursor placement or object selection.
+
+The nearest-hit rule, selected-only anatomy filter, depth fallback, outward offset,
+branch seed and single Undo remain in effect. On the box fixture all three Ctrl-clicks
+previously landed on the bone. After the change the finished points matched the
+guide ray hits within 0.000001 m, including the native outward margin. This places
+control points without binding the curve or projecting the spans between them.
+See the [test record](tasks/curve-guide-snap.md).

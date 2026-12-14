@@ -3,7 +3,9 @@
 from dataclasses import asdict
 from math import isfinite, radians
 
+from anthroforge.core.anatomical_surfaces import usable
 from anthroforge.core.drawing import FitSettings, ProjectionSettings
+from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.native import strokes
 
 
@@ -19,16 +21,29 @@ def capture(tool, normal):
 
 def surface_inputs(tool):
     controller, options = tool.controller, tool.options
-    selected = set(controller.selection_view.selectedObjects)
-    indices = [
-        i
-        for i, key in enumerate(controller.snap_ids)
-        if options["depth"] != "SURFACE" or not options["selected_only"] or key in selected
-    ]
-    handles, frames = controller.snap_handles[indices], controller.snap_matrices[indices]
-    tool.targets = tuple(controller.snap_ids[i] for i in indices)
+    anatomy = zip(
+        controller.snap_ids, controller.snap_handles, controller.snap_matrices, strict=True
+    )
+    if options["depth"] == "SURFACE" and options["selected_only"]:
+        selected = set(controller.selection_view.selectedObjects)
+        surfaces = [row for row in anatomy if row[0] in selected]
+    else:
+        surfaces = [*anatomy, *displayed_guides(controller)]
+    tool.targets = tuple(target for target, _, _ in surfaces)
+    handles = [handle for _, handle, _ in surfaces]
     tool.leases = tuple(controller.render_model.leases[int(key)] for key in handles)
-    return handles, frames
+    return handles, [frame for _, _, frame in surfaces]
+
+
+def displayed_guides(controller):
+    layers = controller.session.document.guiding_surface.layers
+    accepted = {layer.id: layer.stage.asset for layer in layers if usable(layer.stage)}
+    for row in controller.render_model.active_rows():
+        layer = row.get("guide_layer")
+        if not layer or not row["surface_visible"] or not row["handle"]:
+            continue
+        if accepted.get(layer) == row["geometry_asset"]:
+            yield SurfaceReference(layer, "GUIDE_LAYER"), row["handle"], row["matrix"]
 
 
 def placement(tool):

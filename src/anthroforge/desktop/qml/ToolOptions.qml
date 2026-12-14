@@ -12,7 +12,6 @@ Popup {
     padding: Theme.inset; width: Math.min(320,viewport.width)
     height: Math.min(viewport.height, content.implicitHeight + 2 * padding)
     onModeChanged: close()
-    onOpened: { segment.value = 1; fraction.value = 50 }
     background: Rectangle { color: Theme.panel; border.color: Theme.border; radius: Theme.radius }
     contentItem: UiScrollView {
         id: scroll; contentWidth: availableWidth; clip: true

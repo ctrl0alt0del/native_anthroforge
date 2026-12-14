@@ -24,6 +24,8 @@ Choose **Skeleton · SCP**, **Tissue · VCP** or **Final skin** below the menu b
 
 ## Curve placement and drafts
 
+To place points on a guide, show the guide first. In **Place curve points → Options → Curve placement**, set **Draw on** to **Surface** and choose **Follow surfaces**. Leave **Selected geometry only** off. Each click uses the nearest visible guide or anatomy surface under the pointer. Ctrl is optional in this mode. In **View** or **Image**, hold Ctrl to snap individual points and release it to return to the configured plane. Snapping places the control points. It does not attach the curve or constrain the segments between points to the guide.
+
 Every plain viewport click adds one point. Use **Finish curve** or Enter to commit the draft, **Remove last point** or Backspace to step back, and **Cancel** or Esc to exit. An open curve requires two points and a closed curve requires three. Branch placement joins a visible curve control point before placing the remaining points. A freehand stroke still creates a curve on release and leaves the tool ready for another stroke. Choose **Done** to exit.
 
 When switching tools with an unfinished point draft or painted boundary, choose **Finish and switch**, **Discard and switch**, or **Keep editing**. Finish is available when the draft is valid. A completed ruler measurement stays visible after **Done**.

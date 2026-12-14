@@ -28,6 +28,7 @@ def test_preview_seed_finish_and_single_undo(controller):
     click(tool, 0.1, 1.1)
     assert tool.state["count"] == 1 and not session.document.junctions
     click(tool, 1, 1.5)
+    tool.finish()
     session.wait()
     assert not tool.mode and session.document.objects[-1].points[0].junction
     session.command("undo")
@@ -43,7 +44,7 @@ def test_backspace_retargets_and_cancel_does_not_mutate(controller):
     assert not tool.branch.source
     click(tool, 0, 2)
     np.testing.assert_allclose(tool.stroke.read()[0, :3], [0, 2, 0])
-    click(tool, 1, 2, keep=True)
+    click(tool, 1, 2)
     assert tool.mode == "BRANCH" and tool.stroke.count == 2
     tool.cancel()
     assert controller.session.document == before and tool.stroke is None

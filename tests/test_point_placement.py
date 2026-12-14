@@ -4,6 +4,7 @@ import pytest
 from PySide6.QtCore import QCoreApplication
 
 from anthroforge.desktop.controller import Controller
+from tests.test_strokes import pointer
 
 
 @pytest.fixture
@@ -16,20 +17,27 @@ def controller():
     assert app
 
 
-def click(tool, x, y=0, keep=False):
-    tool.click([x, y, 3, 0, 0, -1, 500 + x * 50, 500 + y * 50, 1], [0, 0, -1], keep)
+def click(tool, x, y=0):
+    tool.pointer(pointer(x, y), [0, 0, -1], True)
+    tool.release()
 
 
-def test_plain_second_click_finishes_once_and_undo_restores_empty_document(controller):
+def test_two_clicks_then_finish_creates_one_curve_and_undo_restores_empty_document(controller):
     tool, session = controller.drawing_tools, controller.session
     tool.begin("POINTS")
     before = session.history.cursor
     click(tool, 0)
     assert tool.mode == "POINTS" and tool.state["count"] == 1 and not session.document.objects
     click(tool, 1)
+    assert tool.can_finish_curve and not session.document.objects
+    tool.finish()
     session.wait(5)
     assert not tool.mode and len(session.document.objects[0].points) == 2
     assert session.history.cursor == before + 1
+    check_undo_redo(session)
+
+
+def check_undo_redo(session):
     session.command("undo")
     assert not session.document.objects
     session.command("redo")
@@ -41,27 +49,34 @@ def test_continuation_and_backspace_do_not_commit_provisional_points(controller)
     tool = controller.drawing_tools
     tool.begin("POINTS")
     for i in range(4):
-        click(tool, i, keep=True)
+        click(tool, i)
     assert tool.mode == "POINTS" and not controller.session.document.objects
     tool.removeLast()
     assert tool.state["count"] == 3
     click(tool, 4)
+    tool.finish()
     controller.session.wait(5)
     assert not tool.mode and len(controller.session.document.objects[0].points) == 4
 
 
-def test_closed_early_finish_retains_draft_and_cancel_creates_nothing(controller):
+def test_closed_early_finish_retains_draft(controller):
     tool = controller.drawing_tools
     tool.setting("closed", True)
     tool.begin("POINTS")
     click(tool, 0)
     click(tool, 1)
+    tool.finish()
     assert tool.mode == "POINTS" and tool.state["count"] == 2
     assert "three" in controller.message and not controller.session.document.objects
     click(tool, 1, 1)
+    tool.finish()
     controller.session.wait(5)
     assert controller.session.document.objects[0].closed and not tool.mode
+
+
+def test_cancel_creates_nothing(controller):
+    tool = controller.drawing_tools
     tool.begin("POINTS")
     click(tool, 5)
     tool.cancel()
-    assert len(controller.session.document.objects) == 1
+    assert not controller.session.document.objects

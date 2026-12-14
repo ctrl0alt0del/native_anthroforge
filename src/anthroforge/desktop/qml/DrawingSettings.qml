@@ -18,7 +18,15 @@ ColumnLayout {
             visible: panel.tool.state.mode==="DRAW" || ["POINTS","BRANCH"].includes(panel.tool.state.mode); Layout.fillWidth: true
             Label { text: "Draw on"; color: Theme.muted }
             UiCombo { enumLabels:true; Layout.fillWidth: true; enabled: !panel.capturing; model: ["VIEW","SURFACE","IMAGE"]; currentIndex: model.indexOf(panel.options.depth); onActivated: panel.tool.setting("depth",currentText) }
-            Label { text: panel.options.depth==="VIEW" ? "View plane through the 3D cursor" : panel.options.depth==="SURFACE" ? "Project onto visible geometry" : "Trace in the selected image's plane"; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            Label {
+                text: {
+                    if (panel.options.depth === "VIEW") return "View plane through the 3D cursor"
+                    if (panel.options.depth === "IMAGE") return "Trace in the selected image's plane"
+                    return panel.options.selected_only ? "Project onto selected anatomy only"
+                        : "Project onto the nearest visible guide or anatomy surface"
+                }
+                color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true
+            }
             UiCheck { visible: panel.options.depth==="SURFACE"; enabled: !panel.capturing; text: "Selected geometry only"; checked: panel.options.selected_only; onClicked: panel.tool.setting("selected_only",checked) }
             UiCombo { visible: panel.options.depth==="SURFACE"; enabled: !panel.capturing; Layout.fillWidth: true; model: ["Follow surfaces","First hit · view plane","First hit · surface plane","First hit · tangent view plane"]; currentIndex: panel.options.first_plane; onActivated: panel.tool.setting("first_plane",currentIndex) }
             NumericSetting { live: false; visible: panel.options.depth==="SURFACE"; enabled: !panel.capturing; label: "Surface offset"; minimum: 0; value: panel.options.offset; length: !panel.options.relative; onEdited: value=>panel.tool.setting("offset",value) }
@@ -33,6 +41,7 @@ ColumnLayout {
             UiCheck { enabled: !panel.capturing; visible: panel.tool.state.mode==="DRAW" && !panel.options.closed; text: "Close near starting point"; checked: panel.options.auto_close; onClicked: panel.tool.setting("auto_close",checked) }
             Label {
                 visible: ["POINTS","BRANCH"].includes(panel.tool.state.mode)
+                    && (panel.options.depth !== "SURFACE" || panel.options.first_plane !== 0)
                 text: "Hold " + panel.keyboard.modifierName("snapSurface") + " to snap to a surface."
                 color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true
             }

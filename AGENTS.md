@@ -23,6 +23,7 @@
 
 - Inspect repository status before editing. Preserve unrelated changes and stage only task-owned files; never discard work or rewrite shared history without explicit authorization.
 - Follow the established branch and integration workflow. Keep one active writer per task branch and reconcile upstream changes without overwriting others' work.
+- When work finishes on a branch other than `main`, name the branch and explicitly tell the user whether the changes are in `main`. If they are still separate, ask whether to merge into `main` and wait for approval. Respect any decision already given, including a request to wait.
 - For work spanning checkpoints or handoffs, keep a concise durable record of decisions, current state, validation and next actions. Checkpoint coherent increments and push when authorized; verify success before claiming remote recovery.
 - Keep generated environments, temporary outputs, secrets and large local assets out of commits unless explicitly required.
 - Update affected documentation with behavior or architectural changes. For computational changes, record the old and new approach, rationale, preserved contracts, evidence and limits; retain reasons for rejected approaches.

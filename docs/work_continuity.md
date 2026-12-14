@@ -6,12 +6,12 @@ It does not change the application's document-save or calculation-checkpoint beh
 
 ## Authorization and ownership
 
-The user's October 17, 2026 instruction provides standing authorization for routine fetches,
-creating task branches, committing/pushing intermediate work, reconciling desktop/cloud
-changes, and merging/pushing completed work into the intended integration branch. Do not
-ask again for these ordinary steps. This replaces this repository's previous per-request
-remote-authorization rule. It does not authorize unrelated repositories, PR creation,
-deleting remote branches, force-pushes, protection bypasses, or discarding someone else's work.
+Standing authorization covers routine fetches, creating task branches, committing and
+pushing task checkpoints, and reconciling desktop and cloud work on the task branch.
+The [agent instructions](../AGENTS.md) require user approval before integrating the
+result into `main`. This applies equally to a merge, a fast-forward, a cherry-pick or
+a direct push to `main`. Standing authorization excludes unrelated repositories, PR creation,
+deleting remote branches, force-pushes, protection bypasses and discarding someone else's work.
 
 Use one active writer per task branch. A handoff records the writer for orientation; it is
 not a distributed lock. Stop work in the old chat before continuing in another environment.
@@ -110,11 +110,14 @@ the integration branch and check whether any local-only changes remain relevant.
 3. Mark implementation/validation complete in the handoff, with any remaining integration
    step explicit. Move durable product/design decisions into their existing authoritative
    documents rather than leaving them only in a task note. Commit and push the final changes.
-4. Update the integration checkout safely and merge the task branch normally, preferably
+4. Name the completed branch and state explicitly whether its changes are in `main`. If
+   they are still separate, ask the user whether to merge into the intended integration
+   branch. Honor existing approval or a request to wait without asking again.
+5. After approval, update the integration checkout and merge the task branch, preferably
    with a merge commit to retain its checkpoint history. Push the integration branch. If
    upstream advanced in the meantime, preserve it, reconcile and revalidate affected behavior;
    do not force the push. Respect repository branch protections if present.
-5. Verify the remote integration tip contains the task result. Report the branch/commit and
+6. Verify the remote integration tip contains the task result. Report the branch/commit and
    whether any local-only work remains. Keep the task note and branch history available;
    cleanup is not part of routine recovery. Git ancestry establishes integration even if
    an old branch's note still describes its final pre-merge state.

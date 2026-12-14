@@ -106,13 +106,15 @@ def test_typed_repair_runs_automatically_retaining_final_and_outdating_fits(sess
     session.wait()
     after = session.document.skin
     assert calls == ["downstream", "construction"]
-    assert after.update_mode == "FINAL" and session.document.guiding_surface.layers[-1].stage != guide
+    assert after.update_mode == "FINAL"
+    assert session.document.guiding_surface.layers[-1].stage != guide
     assert after.final.asset != before.final.asset and after.fits == (replace(fit, stale=True),)
     assert session.command("skin.status")["pipeline"]["phase"] == "current"
 
 
 def test_last_contributor_removal_hides_draft_but_undo_restores_resources(session, monkeypatch):
     owner = imported(session, monkeypatch)
+    session.command("workspace.update", show_scp_guide=True)
     previous = displayed(session)
     session.command("scp.delete", entity=owner)
     session.wait()

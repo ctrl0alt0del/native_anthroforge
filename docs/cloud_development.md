@@ -113,7 +113,8 @@ for the checked-in parity fixtures and are not copied from the PC automatically.
 Follow [work continuity](work_continuity.md): each change request has a `codex/<task-slug>`
 branch and a tracked `docs/tasks/<task-slug>.md` handoff. Push the initial record and useful
 intermediate checkpoints while working, rather than waiting for the entire request to finish.
-The user has authorized routine fetch/commit/push and validated integration for this repository.
+Routine fetches, commits and task branch pushes are authorized. Follow the
+[merge approval rule](../AGENTS.md) before integrating completed work into `main`.
 
 Start a cloud chat in **AnthroForge Standalone** and identify the existing task branch.
 Fetch its current GitHub tip before editing; a published environment or old checkout is not

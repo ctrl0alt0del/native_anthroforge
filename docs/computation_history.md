@@ -4957,3 +4957,77 @@ document and history unchanged. A count-only Update from four to three
 retained the released rail for five mirrors. A separate unshared fixture
 removed its unused rail in the same undo step. Fitting, ownership policy,
 persistence and the command schema remain unchanged.
+
+## CH-115 — Raised guides and skeletal cache recovery (0.6.0, 14 December 2026)
+
+### Open loft support
+
+The closest Fiber alone rejected a valid short steep face on the three-Fiber
+Torso and rejected two material samples on the four-Fiber mirror by up to
+0.0192 mm. The former also had disputed samples inside the mirrored end.
+Testing only attachment edges missed interior stations. Increasing the
+nearest-rail tolerance globally could admit a different sheet.
+
+Keep the original nearest projection, clearance adjustment and normal and
+gap tests. For a disputed sample, [verify its station](../src/anthroforge/application/guide_loft_support.py)
+on the transformed Base of an open, unbranched loft. Reconstruct the row
+offsets by adding one interval per rail pair to the saved subdivision counts.
+Require a unique Base vertex within 0.1 µm and linear interpolation between
+the two adjacent rails at that column. Both anchors must lie on the guide
+within the same tolerance. Explicitly closed or reflected row layouts,
+ambiguous stations and unsupported anchor offsets cannot use this path.
+
+Trace the guide section in the plane of the chord and summed endpoint
+normals, for at most twice the span. Require forward progress to the
+opposite rail and its face. Every disputed projection must lie on a
+traversed face. Check both ends of each face against the interpolated rail
+normal at a minimum cosine of 0.5. Limit section deviation to a quarter of
+the span, the ordinary half-distance allowance at the midpoint. Preserve the
+physical Tissue, captured Fibers and projected points. [Support tests](../tests/test_guide_loft_support.py)
+reject disconnected faces, excess depth, duplicates and off-station samples.
+
+### Local folds on a displaced guide
+
+After support was established, the whole-shell check identified 83 and
+71 intersecting triangle pairs respectively. Clearance along the original
+normals alone had folded the shell near a mirrored end. A second candidate
+is eligible only for an otherwise clean, closed skeletal self-intersection
+report with complete triangle pairs. Every pair must touch editable support.
+
+[Fair the displacement](../src/anthroforge/application/guide_folds.py) within
+four adjacency rings, restricted to the existing dirty and active mask.
+The parent guide, authored objects, stored motion fields and other vertices
+remain fixed. Use 32 half-steps toward the neighbor mean, rescaling nonzero
+vectors to retain at least their initial length. Plain averaging lost coverage.
+Sixteen rescaled steps left intersections on both examples. Give the final
+motion an outward component of at least a quarter of its pre-adjustment
+length. Smaller floors of zero and one tenth left skeletal crossings despite
+passing the existing margin policy. These bounds are empirical.
+
+Repeat local native clearance on the affected vertices and run the complete
+skeletal and Tissue checks again, including lower layers. Keep peer-overlap
+warnings. [Reject a second failure](../tests/test_guide_fold_repair.py).
+Record the original pair and editable repair counts in `audit.fold_repair`.
+The Torso replays touched 182 and 186 vertices respectively. Both passed
+strict skeletal checks with zero pairs and all six Tissue checks. This
+recovery does not change the displacement cache or previously accepted guides.
+
+### Automatic skeletal worker recovery
+
+The full T-pose guide exhausted memory while extending a mirrored toe.
+[Retry once](../src/anthroforge/application/skin_avbd_memory.py) only when
+the failed-node identity and rejected worker receipt agree on an allocation
+failure during skeletal extension, automatic cache sizing is active and
+cancellation has not been requested. Rebuild the private request from
+validated checkpoints. Use the existing 2,097,152-slot streaming cache
+without changing preferences, authoring parameters or validation. Retain
+the latest accepted checkpoint prefix on failure. Record a successful retry
+under `construction.cache_retry`. [Tests](../tests/test_skin_avbd_checkpoints.py)
+cover explicit settings, invalid evidence, cancellation and failed restaging.
+
+A replay injected the recorded failure at the worker boundary after 106
+accepted checkpoints. The real retry completed 120 checkpoints and retained
+owners on 144,604 triangles in 445.06 seconds for the replay. The last solve
+reported 2,302,925,892 peak GPU bytes versus 9,503,706,180 in the saved run.
+The smaller cache spilled contacts. This measures one resumed workload.
+It establishes neither a cold start under memory pressure nor a speedup.

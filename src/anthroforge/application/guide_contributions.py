@@ -106,9 +106,9 @@ def material_samples(doc: Any, resources: Any, item: Any, guide: Any, row: Any, 
         raise ValueError(f"{item.name}: Final tissue lost its base material correspondence.")
     points = transform(row.frame, samples)
     if item.base_state.kind == "SURFACE" and not source.guide_interior:
-        from .guide_projection import loft_material
-
-        return loft_material(doc, resources, source, guide, points, cancel)
+        from .guide_loft_support import loft_material
+        grid = transform(row.frame, base)
+        return loft_material(doc, resources, source, guide, points, cancel, grid)
     return points, faces
 
 

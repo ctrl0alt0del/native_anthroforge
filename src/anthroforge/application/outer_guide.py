@@ -1,6 +1,8 @@
 """Compose tissue material displacement on a frozen SCP shell and publish only audited results."""
 
 import json
+from dataclasses import replace
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -11,11 +13,14 @@ from anthroforge.core.mesh_normals import vertex_normals
 from anthroforge.native import construction, guide_displacement
 
 from . import (
+    guide_attachment_audit,
     guide_audit,
     guide_contributions,
     guide_correspondence,
     guide_edit_region,
+    guide_folds,
     guide_landmarks,
+    guide_overlap,
     skin_assets,
     skin_capture,
 )
@@ -100,7 +105,21 @@ def displaced(
     if np.any(editable):
         tissues = [row.mesh for row in rows]
         guide_displacement.correct(guide, tissues, editable, lengths, positions, cancel)
-    return construction.deformed(guide, positions, cancel), arrays
+    return positions, editable, arrays
+
+
+def checked(guide, rows, positions, editable, lengths, cancel, inspect):
+    mesh = construction.deformed(guide, positions, cancel)
+    try:
+        return mesh, inspect(mesh)
+    except guide_attachment_audit.Fold as error:
+        active = guide_folds.repair(guide, positions, editable, error.pairs, cancel)
+        evidence = dict(pairs=len(error.pairs), vertices=int(active.sum()))
+    guide_displacement.correct(guide, [r.mesh for r in rows], active, lengths, positions, cancel)
+    mesh = construction.deformed(guide, positions, cancel)
+    report = inspect(mesh)
+    report["fold_repair"] = evidence
+    return mesh, report
 
 
 def support_records(rows: Any, skeletal: Any) -> list[dict[str, Any]]:
@@ -130,20 +149,20 @@ def lower_tissues(engine: Any, doc: Any, resources: Any, support: str, cancel: i
     return lower
 
 
-def audited(engine: Any, doc: Any, resources: Any, parent: Any, rows: Any, previous: Any, retained: Any, cancel: int) -> ComputedStage:
-    from . import guide_overlap
-
+def audited(engine, doc, resources, parent, rows, previous, retained, cancel) -> ComputedStage:
     guide = resources.meshes[parent.stage.asset].mesh
     bones, frame = skeleton(engine, doc, resources, cancel)
     lower = lower_tissues(engine, doc, resources, parent.id, cancel)
     warnings = guide_overlap.assess(doc, rows, lower, frame[3])
     lengths = Lengths.from_extent(frame[3])
-    mesh, arrays = displaced(guide, rows, previous, retained, lengths, cancel)
-    report = guide_audit.run(engine, mesh, bones, [*rows, *lower], frame, lengths.clearance, cancel)
+    xyz, editable, arrays = displaced(guide, rows, previous, retained, lengths, cancel)
+    inspect = partial(guide_audit.run, engine, bones=bones, tissues=[*rows, *lower],
+                      frame=frame, clearance=lengths.clearance, cancel=cancel)
+    mesh, report = checked(guide, rows, xyz, editable, lengths, cancel, inspect)
     report["peer_overlaps"] = warnings
-    from dataclasses import replace
     result = layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
-    return replace(result, construction_generation=parent.stage.construction_generation or parent.stage.asset)
+    generation = parent.stage.construction_generation or parent.stage.asset
+    return replace(result, construction_generation=generation)
 
 
 def layer_result(doc: Any, resources: Any, key: str, mesh: Any, arrays: Any, rows: Any, report: Any) -> ComputedStage:

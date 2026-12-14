@@ -7,15 +7,16 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 
-from anthroforge.application import skin_avbd_capture, skin_evaluation
+from anthroforge.application import skin_avbd, skin_avbd_capture, skin_avbd_memory, skin_evaluation
 from anthroforge.application import skin_avbd_checkpoints as checkpoints
 from anthroforge.application import skin_avbd_identity as identity
 from anthroforge.application import skin_checkpoint_assets as assets
-from anthroforge.application.skin_draft_build import CheckpointFailure, DraftOutput
+from anthroforge.application.skin_draft_build import CheckpointFailure, DraftOutput, DraftRequest
 from anthroforge.avbd_runtime.displacements import surface_files
 from anthroforge.core.skin_checkpoints import Checkpoint
 from tests.test_skin_jobs import imported
@@ -222,3 +223,97 @@ def test_guide_build_cache_override(session, monkeypatch, override, expected):
     session.wait()
     assert captured == [expected]
     assert session.preferences.value.contact_cache_slots == 4096
+
+
+def fail_extension(request, attempts, reason):
+    folder = request.log.parent
+    recipe = json.loads((folder / "recipe.json").read_text())
+    attempts.append(recipe["contact_cache_slots"])
+    key = recipe["operations"][0]["key"]
+    output = folder / "output"
+    output.mkdir()
+    (output / "failed-node.json").write_text(json.dumps(key))
+    failure = dict(accepted=False, error=f"Guide extension {key}: {reason}")
+    (output / "result.json").write_text(json.dumps(failure))
+    return 1
+
+
+def failed_extension_job(session, monkeypatch, reason, slots):
+    owner = imported(session, monkeypatch)
+    attempts, before = [], session.document.guiding_surface.layers
+    install_builder(monkeypatch, skin_avbd.build)
+    monkeypatch.setattr(skin_avbd, "runtime", lambda: (Path(), Path()))
+    monkeypatch.setattr(identity, "runtime", lambda _: "test")
+    monkeypatch.setattr(skin_avbd.process, "run",
+                        lambda _, job, __: fail_extension(job, attempts, reason))
+    key = session.command("guide.layer.build", layer="root", contact_cache_slots=slots)
+    session.wait()
+    job = session.scheduler.registry.by_id[key]
+    assert job.state == "failed" and session.document.guiding_surface.layers == before
+    return attempts, job.error, session.document.entity(owner).name
+
+
+def test_automatic_guide_retries_only_one_exhausted_enclosure(session, monkeypatch):
+    attempts, error, name = failed_extension_job(session, monkeypatch, "out of memory", 0)
+    assert attempts == [0, 2097152], error
+    assert "memory" in error and name in error and "retry" in error.lower()
+
+
+@pytest.mark.parametrize("reason,slots", [("folded shell", 0), ("out of memory", 65536)])
+def test_geometry_failure_and_manual_cache_skip_retry(session, monkeypatch, reason, slots):
+    attempts, error, _ = failed_extension_job(session, monkeypatch, reason, slots)
+    assert attempts == [slots] and reason in error.lower()
+
+
+def interrupted(session):
+    inputs = session.engine, session.document, session.resources
+    request = DraftRequest(*inputs, 0, None, None, skeletal=True)
+    saved = bundle("ENCLOSURE", "a", "a" * 64)
+    return request, skin_avbd_memory.Exhausted(ValueError("No memory"), (saved,))
+
+
+def test_retry_only_restores_accepted_checkpoints_in_a_private_snapshot(session):
+    request, error = interrupted(session)
+    saved, = error.checkpoints
+    attempt = Mock(return_value=DraftOutput(None, dict(construction={})))
+    output = skin_avbd_memory.retry(request, error, attempt)
+    resumed, = attempt.call_args.args
+    assert resumed.document.guiding_surface.checkpoints == (saved.checkpoint,)
+    assert resumed.resources.skin[saved.checkpoint.resource] is saved.asset
+    assert not request.document.guiding_surface.checkpoints
+    assert saved.checkpoint.resource not in request.resources.skin
+    slots = output.details["construction"]["cache_retry"]["slots"]
+    assert slots == resumed.contact_cache_slots == 2097152
+
+
+def test_retry_startup_failure_preserves_first_checkpoints(session):
+    request, error = interrupted(session)
+    with pytest.raises(CheckpointFailure, match="staging") as caught:
+        skin_avbd_memory.retry(request, error, Mock(side_effect=OSError("staging")))
+    assert caught.value.checkpoints == error.checkpoints
+
+
+def test_cancelled_worker_never_retries(session):
+    request, error = interrupted(session)
+    token = skin_avbd_memory.NativeCancellation(session.engine)
+    token.set()
+    attempt = Mock()
+    with pytest.raises(skin_avbd_memory.Exhausted):
+        skin_avbd_memory.retry(replace(request, cancel=token.handle), error, attempt)
+    attempt.assert_not_called()
+
+
+@pytest.mark.parametrize("key,receipt", [('""', '{}'), ('"a"', '[]'), ('"a"', '{'), ('{', '{}')])
+def test_unreadable_evidence_never_triggers_a_retry(tmp_path, key, receipt):
+    (tmp_path / "failed-node.json").write_text(key)
+    (tmp_path / "result.json").write_text(receipt)
+    assert skin_avbd_memory.exhausted_node(tmp_path) is None
+
+
+@pytest.mark.parametrize("key", ["mirror/invalid", "other-node"])
+def test_retry_requires_a_well_formed_matching_node(tmp_path, key):
+    (tmp_path / "failed-node.json").write_text(json.dumps(key))
+    identity = key if key.startswith("mirror/") else "different-node"
+    result = dict(accepted=False, error=f"Guide extension {identity}: out of memory")
+    (tmp_path / "result.json").write_text(json.dumps(result))
+    assert skin_avbd_memory.exhausted_node(tmp_path) is None

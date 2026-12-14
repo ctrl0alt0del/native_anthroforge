@@ -10,7 +10,8 @@ and check each change through the desktop and the shared operations it uses.
 | 2 | D2 · Branch controls outside the window | B02, P03. Cross a vertical stroke. Exercise each visible root independently, including after orbit and resize. Check Generate, Undo and Redo. | Merged as `b137dae2`. Desktop acceptance and command replays passed. |
 | 3 | D3, D4 · Ineffective edits and workspace boundaries | E04, A06. Verify remote edits preserve history, findings and subsequent geometry. Enforce scope for each new stroke even after a valid one. Keep real perimeter edits working. | Merged as `133621c6`. Focused tests and Torso replays passed. |
 | 4 | D5, D6 · Hairpins and invalid loops | G06, B04. Check 10, 30 and 60 mm turns for duplicate triangles and edges shared by more than two faces. Keep prior valid geometry visible when a second stroke closes. Verify correction and Undo. | Merged as `a427f88d`. Torso turn and loop checks passed. |
-| 5 | D7 · Shared Fiber feedback and regression run | P04, P05. Identify protected Fibers and a recovery action in the available space. Verify blocked publication, legal count changes, identity and undo. Rerun the 42 cases and report unrelated failures separately. | Implemented. Shared-Fiber feedback, blocked publication, legal updates and reconnection checked. See Part 5 for the regression run. |
+| 5 | D7 · Shared Fiber feedback and regression run | P04, P05. Identify protected Fibers and a recovery action in the available space. Verify blocked publication, legal count changes, identity and undo. Rerun the 42 cases and report unrelated failures separately. | Merged as `67f7595a`. Shared-Fiber feedback, blocked publication, legal updates and reconnection checked. See Part 5 for the regression run. |
+| 6 | Raised Torso guides and T-pose memory | Build both Torso layers, check the complete audit, draw on the new layer, switch back, undo and reopen. Replay the interrupted skeletal extension. | Implemented on the task branch. See Part 6. |
 
 ## Part 1 checkpoint
 
@@ -87,10 +88,27 @@ of a Torso stroke. The [overlap test](../computation_history.md#ch-114--muscle-p
 restored both connecting passes at three input densities. Check a genuine gap
 and both perpendicular branch choices alongside this case.
 
-Two existing Torso Membranes still report ambiguous guide support when building
+At the end of Part 5, two existing Torso Membranes reported ambiguous guide support when building
 the Tissue layer. A short 18 mm six-Fiber control built layer 1. The desktop
 accepted a stroke on that layer and cleared it from view on a switch to the
 root. A full skeleton build ran out of memory in the guide worker. Keep that
 resource failure distinct from testing strokes on an existing T-pose guide.
 See the local QA folder `build/qa-muscle-060-ed006f6e/part-5` for individual
 outcomes, controls and limitations.
+
+## Part 6 checkpoint
+
+The [guide corrections](../computation_history.md#ch-115--raised-guides-and-skeletal-cache-recovery-060-14-december-2026)
+keep the Muscle Paint stroke and fitting contracts. On the three- and
+four-Fiber Torso copies, create a Tissue from Muscle 1. Expect both guides
+current, all six Tissue contributions audited and zero skeletal intersection
+pairs. Keep the existing overlap warnings for coincident mirrored peers.
+Draw over the raised region and return to Skeleton. The upper stroke and
+brush should disappear. Save the raised guide, undo Tissue creation, then
+reopen the saved copy and compare the restored layer asset.
+
+On T-pose, replay the failed mirrored toe extension after checkpoint 106.
+The allocation failure was injected for this replay. The native retry
+completed the remaining work. The separate default box fixture also failed
+on local main at `67f7595a`. See the local QA folder
+`build/qa-muscle-060-ed006f6e/part-6` for the comparison, screenshots and limits.

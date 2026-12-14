@@ -9,7 +9,7 @@ import numpy as np
 
 from anthroforge.native import process
 
-from . import skin_avbd_capture, skin_avbd_checkpoints, skin_avbd_runtime
+from . import skin_avbd_capture, skin_avbd_checkpoints, skin_avbd_memory, skin_avbd_runtime
 from .skin_draft_build import CheckpointFailure, DraftOutput, DraftRequest
 
 
@@ -66,6 +66,13 @@ def build(request: DraftRequest) -> DraftOutput:
 
     if shifted := reuse(request):
         return shifted
+    try:
+        return attempt(request)
+    except skin_avbd_memory.Exhausted as error:
+        return skin_avbd_memory.retry(request, error, attempt)
+
+
+def attempt(request: DraftRequest) -> DraftOutput:
     installed = runtime()
     with TemporaryDirectory(prefix="afskin-") as tmp:
         folder = Path(tmp).resolve()
@@ -81,21 +88,24 @@ def run_build(request: DraftRequest, folder: Path, installed: Any, prepared: Any
         evidence = stage_evidence(folder / "output")
         material = read_material(folder / "output", request.skeletal)
     except Exception as error:
-        checkpoints = skin_avbd_checkpoints.collect(folder, prepared, False)
-        reason = describe_failure(request.document, folder, error)
-        raise CheckpointFailure(reason, checkpoints) from error
+        raise failed_build(request, folder, prepared, error) from error
     unavailable = ["mesh_quality", "coverage", "source_intersections"]
     checkpoints = skin_avbd_checkpoints.collect(folder, prepared, True)
-    return DraftOutput(
-        mesh, dict(quality=dict(unavailable=unavailable), construction=evidence), checkpoints, material
-    )
+    details = dict(quality=dict(unavailable=unavailable), construction=evidence)
+    return DraftOutput(mesh, details, checkpoints, material)
+
+
+def failed_build(request, folder, prepared, error):
+    checkpoints = skin_avbd_checkpoints.collect(folder, prepared, False)
+    if request.skeletal and (key := skin_avbd_memory.exhausted_node(folder / "output")):
+        return skin_avbd_memory.failure(request, key, checkpoints)
+    return CheckpointFailure(describe_failure(request.document, folder, error), checkpoints)
 
 
 def describe_failure(document, folder, error):
-    failed = folder / "output/failed-node.json"
-    if not failed.is_file():
+    key = skin_avbd_memory.evidence(folder / "output/failed-node.json")
+    if not isinstance(key, str):
         return error
-    key = json.loads(failed.read_text())
     from .skin_builder_configuration import decode
     for batch in decode(document.guiding_surface, "AVBD").batches:
         if key == "batch/" + batch.id:

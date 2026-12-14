@@ -17,6 +17,26 @@ class ContainmentError(ValueError):
     """The candidate missed a physical surface; any correction needs a complete new audit."""
 
 
+class Fold(ValueError):
+    """Pure self-intersection with a complete witness from the skeletal auditor."""
+
+    def __init__(self, message, pairs):
+        super().__init__(message)
+        self.pairs = pairs
+
+
+def rejection(folder, name, report, detail):
+    message = f"Transported guide failed {name} validation: {detail}"
+    if detail["outside"] or detail["crossings"]:
+        return ContainmentError(message)
+    count = report.get("intersection_pairs", 0)
+    path = folder / name / "intersection-pairs.bin"
+    if name == "bones" and report.get("closed") and detail["self"] and not detail["degenerate"]:
+        if count > 0 and path.is_file() and path.stat().st_size == 8 * count:
+            return Fold(message, np.fromfile(path, "<i4").reshape(count, 2))
+    return ValueError(message)
+
+
 def write(folder: Path, request: Any, shell: Any) -> None:
     shell.array(0).astype("<f8").tofile(folder / "latest.bin")
     shell.array(3).astype("<i4").tofile(folder / "faces.bin")
@@ -43,9 +63,7 @@ def receipt(folder: Path) -> dict[str, Any]:
         margin = json.loads((folder / name / "margin.json").read_text())
         detail.update(strict_valid=bool(report["valid"]), **margin)
         if not detail["valid"]:
-            missed = detail["outside"] or detail["crossings"]
-            error = ContainmentError if missed else ValueError
-            raise error(f"Transported guide failed {name} validation: {detail}")
+            raise rejection(folder, name, report, detail)
         result[name] = report | detail
     return result
 

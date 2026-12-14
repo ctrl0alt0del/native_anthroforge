@@ -59,6 +59,12 @@ rail from the Membrane while keeping it for other consumers.
 
 `guide.inspect` returns an ordered `layers` list and the projectвЂ™s `active` drawing layer. Entries expose stable IDs, displayed numbers, accepted asset and revision, status and peer-overlap warnings. Use `guide.layer.select` or `guide.layer.build` with the stable `layer` ID. The skeletal root has ID `root`.
 
+For a root build, `contact_cache_slots=0` chooses automatic sizing. If the
+skeletal worker reports an out-of-memory error for a specific guide extension,
+the job can resume once from validated checkpoints with 2,097,152 slots.
+Explicit nonzero slot counts remain fixed. The retry leaves preferences
+unchanged. Cancellation and geometry failures do not trigger this retry.
+
 `construction.point.create` with `guided=true`, `curve.create` with `engine="GEODESIC"`, and `guide.paint.preview` accept a support `layer`. A Membrane inherits the common layer of its boundary Fibers. Pass the Anchor, Fiber or Membrane ID to `tissue.create`. Begin and commit a transaction to batch peer edits. The scheduler publishes each affected layer in dependency order. See the [executable two-muscle recipe](../examples/tissues.json).
 
 Use `guide.move.begin` with a tissue `target` and destination `layer`. Inspect `guide.move.status`, wait for `awaiting_place`, then issue `guide.move.place`. Optional `corrections` map a construction ID and landmark ID to a world position. A point or interior uses an empty landmark ID. After `review`, commit using `guide.move.commit`, or discard using `guide.move.cancel`. Use `guide.layer.deletion` to inspect an empty layerвЂ™s dependents before `guide.layer.delete`. Explicitly choose `active` when deleting the selected layer and pass `rebind=true` when approving dependent bindings.

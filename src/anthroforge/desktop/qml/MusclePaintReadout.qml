@@ -41,12 +41,19 @@ Column {
     }
     Label {
         objectName: "musclePaintFeedback"
-        width: parent.width
+        readonly property bool warning: !!(readout.paint.error || readout.paint.correction)
+        width: Math.min(parent.width, implicitWidth)
+        padding: warning ? Theme.compactGap : 0
         visible: !!text
         text: readout.feedback()
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.pixelSize: 11
-        color: readout.paint.error || readout.paint.correction ? Theme.accent : Theme.muted
+        color: warning ? Theme.accent : Theme.muted
+        background: Rectangle {
+            visible: parent.warning
+            color: Theme.canvas
+            radius: Theme.radius
+        }
     }
 }

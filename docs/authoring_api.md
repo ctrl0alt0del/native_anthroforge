@@ -48,6 +48,13 @@ original indices. Check `correction` before fitting. Use `start` or `end`
 with the affected zero-based index to reopen a loop. A stroke that encloses
 a hole in the covered surface also needs correction before fitting.
 
+A connecting directional stroke must touch the same guide sheet and align
+over the shared length. Turns beyond either end do not force a branch.
+An Update blocked by sharing reports the affected Fiber, a consumer name
+when available, remaining uses and a recovery action. The previous Membrane
+and its dependencies remain intact. A count reduction can release a shared
+rail from the Membrane while keeping it for other consumers.
+
 ## Layered guides in 0.4.5
 
 `guide.inspect` returns an ordered `layers` list and the projectвЂ™s `active` drawing layer. Entries expose stable IDs, displayed numbers, accepted asset and revision, status and peer-overlap warnings. Use `guide.layer.select` or `guide.layer.build` with the stable `layer` ID. The skeletal root has ID `root`.

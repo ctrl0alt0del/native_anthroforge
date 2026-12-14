@@ -16,6 +16,7 @@ from .. import (
     surface_evaluation,
 )
 from ..evaluation_results import accepted_result
+from . import sharing
 from .layout import construct
 from .model import identity
 
@@ -48,24 +49,26 @@ def outsiders(doc, draft, key):
 
 
 def check_shared(doc, draft, changed):
-    for key in changed:
+    for key in draft.generated:
+        if key not in changed:
+            continue
         users = outsiders(doc, draft, key)
         if users:
-            names = [getattr(doc.registry.records.get(k), "name", k) for k in sorted(users)]
-            label = f"{draft.name} cannot change shared {doc.object(key).name}"
-            raise ValueError(f"{label} used by {', '.join(names)}.")
+            raise sharing.conflict(doc, draft, key, users)
         construction_policy.require_topology_edit(doc, key)
 
 
 def dropped(doc, draft, curves):
-    owned = set(draft.generated)
-    unused = owned - curves.keys()
-    retained = {k for k in unused if outsiders(doc, draft, k)}
-    for key in retained:
-        if any(p.junction for p in doc.object(key).points):
-            name = doc.object(key).name
-            raise ValueError(f"Keep shared junctions on {name} or make the consumer independent.")
-    return unused - retained
+    removed = set()
+    for key in draft.generated:
+        if key in curves:
+            continue
+        users = outsiders(doc, draft, key)
+        if not users:
+            removed.add(key)
+        elif any(p.junction for p in doc.object(key).points):
+            raise sharing.conflict(doc, draft, key, users, junction=True)
+    return removed
 
 
 def updated(doc, changes, removed, links):

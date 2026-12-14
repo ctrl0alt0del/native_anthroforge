@@ -826,3 +826,68 @@ def test_closed_preview_identifies_the_ends_before_release(guide):
     assert not service.current().strokes
     service.preview.clear()
     assert service.display() is None
+
+
+@pytest.mark.parametrize("count,description", [(1, "1 mirror."), (5, "5 mirrors.")])
+def test_blocked_update_summarizes_mirrors_and_suggests_recovery(guide, monkeypatch, count,
+                                                                 description):
+    from anthroforge.application.muscle_paint import construction
+    from anthroforge.core.mirroring import MirrorInstance
+
+    session = start(guide)
+    run(session, "generate", count=4)
+    before = session.document
+    users = {MirrorInstance("source", str(i)).id for i in range(count)}
+    monkeypatch.setattr(construction, "outsiders", lambda *_: users)
+    run(session, "stroke", mode="clearance", clearance=.012, width=.42, points=MAIN)
+    error = failure(session, "update", count=4)
+    assert "Fiber 1.1" in error and description in error and "Undo" in error
+    assert "mirror/" not in error and len(error) <= 90
+    assert session.document == before
+
+
+def test_shared_consumer_names_are_readable_and_bounded(guide, monkeypatch):
+    from anthroforge.application.muscle_paint import construction
+
+    session = start(guide)
+    run(session, "generate", count=4)
+    draft = session.muscle_paint.current()
+    control = session.command("control.create", entity=session.document.entities[0].id)
+    users = {control, "mirror/rule/source", "unresolved-reference"}
+    monkeypatch.setattr(construction, "outsiders", lambda *_: users)
+    with pytest.raises(ValueError) as blocked:
+        construction.check_shared(session.document, draft, set(draft.generated))
+    message = str(blocked.value)
+    assert session.document.control(control).name in message and "1 mirror" in message
+    assert "unresolved-reference" not in message and "current count" in message
+
+
+def test_unused_exclusive_fiber_and_layout_share_one_undo_step(guide):
+    session = start(guide)
+    run(session, "generate", count=4)
+    before = session.muscle_paint.current()
+    run(session, "update", count=3)
+    after = session.muscle_paint.current()
+    removed, = set(before.generated) - set(after.generated)
+    assert before.membrane == after.membrane and removed not in session.document.registry.records
+    session.command("undo")
+    assert session.muscle_paint.current() is before
+    assert removed in session.document.registry.records
+    session.command("redo")
+    assert session.muscle_paint.current() is after
+    assert removed not in session.document.registry.records
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_same_direction_bridge_ignores_a_bend_beyond_its_end(guide, reverse):
+    session, _ = guide
+    session.command("muscle.paint.new", name="Bridge")
+    run(session, "stroke", points=[MAIN[0], (-.15, 0, .51)], width=.15)
+    far = [(.04, 0, .51), (.15, 0, .51), (.33, .26, .51)]
+    run(session, "stroke", points=far[::-1] if reverse else far, width=.15)
+    assert "Connect stroke" in session.muscle_paint.current().ribbon.correction
+    end = session.muscle_paint.current().strokes[1].points[0 if reverse else -1]
+    run(session, "stroke", points=[(-.23, 0, .51), (.09, 0, .51)], width=.15)
+    result = session.muscle_paint.current().ribbon
+    assert not result.correction and len(result.parts) == 1
+    np.testing.assert_allclose(result.parts[0].xyz[-1], end, atol=1e-8)

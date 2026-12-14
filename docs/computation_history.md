@@ -4928,3 +4928,32 @@ correction. The seven other paths generated four Fibers. See the
 [geometry tests](../tests/test_muscle_ribbon.py) for coverage, guide attachment,
 seam and hole checks, and the [command tests](../tests/test_muscle_paint.py)
 for loop order, preview, reopening, blocked fitting and history.
+
+## CH-114 — Muscle Paint reconnection and protected updates (0.6.0, 14 December 2026)
+
+A 30 mm connecting stroke on the Torso could leave a false branch. The
+direction test considered every sample within brush reach, including a bend
+18 mm past the tip. The two strokes agreed where their lengths overlapped.
+Changing the alignment threshold would also make true crossings easier to
+merge. Instead, [stroke assembly](../src/anthroforge/application/muscle_paint/strips.py)
+projects each touching sample onto the main path's local tangent and compares
+directions only within its longitudinal extent. Use the first such sample
+to orient the join. Keep the 0.8 absolute tangent dot threshold, sheet and
+depth checks, explicit separation and gap rejection. This local test does
+not infer a route across a missed section of the guide.
+
+Both connecting passes produced one part at 2, 8 and 40 input hits per
+segment. The shorter two-hit pass generated four Fibers. A disconnected
+control still requested a connection. [Command tests](../tests/test_muscle_paint.py)
+cover a bend in either travel direction, crossing choices and separate strokes.
+
+Shared-Fiber errors previously enumerated internal references in set order.
+Check the affected generated Fibers in painting order and use the same
+[message builder](../src/anthroforge/application/muscle_paint/sharing.py)
+for a changed rail and a protected junction. Name an available consumer,
+summarize remaining uses and mirrors and suggest recovery. The Torso message
+for five mirrors shrank from 466 to 72 characters. A refused Update left the
+document and history unchanged. A count-only Update from four to three
+retained the released rail for five mirrors. A separate unshared fixture
+removed its unused rail in the same undo step. Fitting, ownership policy,
+persistence and the command schema remain unchanged.

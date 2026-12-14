@@ -84,13 +84,17 @@ def contact(main, child):
     return ids, touching, inside, along, across
 
 
-def join(main, child, ids):
-    if np.dot(main.tangent[ids[0]], child.tangent[0]) < 0:
-        reverse(child)
+def projected_stations(main, child, ids):
     axis = stations(main.xyz)
-    _, nearest = cKDTree(main.xyz).query(child.xyz)
-    offset = child.xyz - main.xyz[nearest]
-    along = axis[nearest] + (offset * main.tangent[nearest]).sum(1)
+    offset = child.xyz - main.xyz[ids]
+    return axis, axis[ids] + (offset * main.tangent[ids]).sum(1)
+
+
+def join(main, child, ids, contact_index):
+    if np.dot(main.tangent[ids[contact_index]], child.tangent[contact_index]) < 0:
+        reverse(child)
+        ids = ids[::-1]
+    axis, along = projected_stations(main, child, ids)
     widen(main, child, along, axis)
     before, after = along < -1e-8, along > axis[-1] + 1e-8
     for name in ("xyz", "normals", "width", "tangent", "side", "flow"):
@@ -187,21 +191,29 @@ def arrange(directions):
 
 def overlap(main, child, ids):
     # Width is transverse. A pair of nearby ends cannot bridge an unpainted gap.
-    axis = stations(main.xyz)
-    extent = axis[ids] + ((child.xyz - main.xyz[ids]) * main.tangent[ids]).sum(1)
+    axis, extent = projected_stations(main, child, ids)
     return extent.min() <= axis[-1] + 1e-7 and extent.max() >= -1e-7
 
 
-def compatible(main, child, ids, touching, along):
-    return (main.sheet == child.sheet and touching.any() and np.min(along[touching]) >= 0.8
-            and overlap(main, child, ids))
+def aligned_contact(main, child, ids, touching, along):
+    if main.sheet != child.sheet or not touching.any():
+        return None
+    axis, extent = projected_stations(main, child, ids)
+    # A bend past an end can fall inside the brush radius without sharing any length.
+    shared = np.flatnonzero(touching & (extent >= -1e-7) & (extent <= axis[-1] + 1e-7))
+    if len(shared) and np.min(along[shared]) >= 0.8:
+        return shared[0]
+    return None
 
 
 def merge_one(main, todo):
     for index, (child, stroke) in enumerate(todo):
+        if stroke.separate:
+            continue
         ids, touching, _, along, _ = contact(main, child)
-        if not stroke.separate and compatible(main, child, ids, touching, along):
-            join(main, child, ids)
+        shared = aligned_contact(main, child, ids, touching, along)
+        if shared is not None:
+            join(main, child, ids, shared)
             todo.pop(index)
             return True
     return False

@@ -120,6 +120,13 @@ Changing interior flow preserves both end strips. The author relocates ends expl
 
 ## 3. Branches and closed paths
 
+Determine whether strokes can join by comparing directions where they touch
+along a shared length of the same guide sheet. A bend past the end of a
+stroke may fall within the brush radius. Exclude that bend from the direction
+check. Preserve the main stroke's orientation, including for reverse travel.
+Keep separate strokes independent when requested. A gap along the direction
+of travel still needs a connecting stroke.
+
 A directional stroke can propose a branch by entering or leaving the main area.
 The author need not hit an exact boundary point. If the stroke
 crosses the entire main area or has several possible roots, highlight the choices
@@ -234,10 +241,12 @@ locations on the model. Return focus to the entry point on exit.
 | **Create Tissue** | Use the generated Membrane as the existing source. End its painting on successful creation. | Reverse Tissue creation through ordinary history. Keep the Membrane. |
 
 Update must protect shared Fibers, including indirect changes through a junction.
-Name the Fiber and its other consumer when blocking a change. Recheck ownership
-and references when the job publishes. Automatically remove unused Fibers that
-this painting generated and still owns exclusively. Preserve externally used
-Fibers, including followers and shortcut targets. The requested count describes
+When blocking a change, identify the first affected Fiber in painting order,
+name an available consumer and count other uses and mirrors. Offer a recovery
+action appropriate to the edit. Keep internal object paths out of the message.
+Recheck ownership and references when the job publishes. Automatically remove
+unused Fibers that this painting generated and still owns exclusively. Preserve
+externally used Fibers, including followers and shortcut targets. The requested count describes
 the Membrane's sources. Cleanup and the new layout share one undo step.
 
 Use one shared undo history with one step per changed action. Strokes never rebuild

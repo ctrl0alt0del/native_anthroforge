@@ -9,8 +9,8 @@ and check each change through the desktop and the shared operations it uses.
 | 1 | D1 · Sparse strokes split on curved guides | G01–G04. Recheck upper chest and sacral fold at 30 mm. Compare two hits with a dense drag in preview and final. Generate four Fibers on the chest. Keep the vertical control continuous, the leg gap open and occluded surfaces clear. | Merged as `1931f15c`. Desktop, worker and focused checks passed. |
 | 2 | D2 · Branch controls outside the window | B02, P03. Cross a vertical stroke. Exercise each visible root independently, including after orbit and resize. Check Generate, Undo and Redo. | Merged as `b137dae2`. Desktop acceptance and command replays passed. |
 | 3 | D3, D4 · Ineffective edits and workspace boundaries | E04, A06. Verify remote edits preserve history, findings and subsequent geometry. Enforce scope for each new stroke even after a valid one. Keep real perimeter edits working. | Merged as `133621c6`. Focused tests and Torso replays passed. |
-| 4 | D5, D6 · Hairpins and invalid loops | G06, B04. Check 10, 30 and 60 mm turns for duplicate triangles and edges shared by more than two faces. Keep prior valid geometry visible when a second stroke closes. Verify correction and Undo. | Implemented. Torso turn and loop checks passed. |
-| 5 | D7 · Shared Fiber feedback and regression run | P04, P05. Identify protected Fibers and a recovery action in the available space. Verify blocked publication, legal count changes, identity and undo. Rerun the 42 cases and report unrelated failures separately. | Next |
+| 4 | D5, D6 · Hairpins and invalid loops | G06, B04. Check 10, 30 and 60 mm turns for duplicate triangles and edges shared by more than two faces. Keep prior valid geometry visible when a second stroke closes. Verify correction and Undo. | Merged as `a427f88d`. Torso turn and loop checks passed. |
+| 5 | D7 · Shared Fiber feedback and regression run | P04, P05. Identify protected Fibers and a recovery action in the available space. Verify blocked publication, legal count changes, identity and undo. Rerun the 42 cases and report unrelated failures separately. | Implemented. Shared-Fiber feedback, blocked publication, legal updates and reconnection checked. See Part 5 for the regression run. |
 
 ## Part 1 checkpoint
 
@@ -70,3 +70,27 @@ select Stroke 2 and extend its highlighted end on the guide. The correction
 then asks to connect the separate stroke. Undo restores the closed path, and
 a second Undo returns to the first stroke. [Regression tests](../../tests/test_muscle_paint.py)
 also cover a closed first stroke, invalid Update, preview and Redo.
+
+## Part 5 checkpoint
+
+On the Torso, generate four Fibers along a 30 mm vertical stroke. Add along
+the right edge and request three. The warning identifies Fiber 1.1 and five
+mirrors. With an independent Membrane on the rail it also names that consumer.
+At 1080 and 1443 logical pixels wide, the mirror warning fits on one line.
+Errors and corrections use a compact canvas-colored background so the guide
+does not wash out the text. Undo removes only the edit. Update to three keeps
+the original Membrane ID and retains the released rail for its mirrors.
+Undo gives four, Redo gives three. A separate unshared test verifies removal.
+
+The 42-case run also revealed a false branch when connecting two sections
+of a Torso stroke. The [overlap test](../computation_history.md#ch-114--muscle-paint-reconnection-and-protected-updates-060-14-december-2026)
+restored both connecting passes at three input densities. Check a genuine gap
+and both perpendicular branch choices alongside this case.
+
+Two existing Torso Membranes still report ambiguous guide support when building
+the Tissue layer. A short 18 mm six-Fiber control built layer 1. The desktop
+accepted a stroke on that layer and cleared it from view on a switch to the
+root. A full skeleton build ran out of memory in the guide worker. Keep that
+resource failure distinct from testing strokes on an existing T-pose guide.
+See the local QA folder `build/qa-muscle-060-ed006f6e/part-5` for individual
+outcomes, controls and limitations.

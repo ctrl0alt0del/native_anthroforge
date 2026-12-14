@@ -56,8 +56,13 @@ def enter(window, text):
     QTest.qWait(100)
 
 
+def action(window, menu, command):
+    click(window, menu)
+    click(window, command)
+
+
 def check_creation(window, session):
-    click(window, "newGuideBatch")
+    action(window, "guideBatchActions", "newGuideBatch")
     assert window.activeFocusItem().objectName() == "newBatchName"
     enter(window, "Arm")
     assert len(session.command("guide.batch.list")) == 1
@@ -67,19 +72,27 @@ def check_creation(window, session):
     choose(window, "batchPreset", 2)
     assert find(window, "guideBatchSelector").property("currentText") == "Feet"
     assert [b["preset"] for b in session.command("guide.batch.list")] == ["General", "Feet"]
+    action(window, "guideBatchActions", "renameGuideBatch")
+    enter(window, "Toes")
+    assert find(window, "guideBatchSelector").property("currentText") == "Toes"
     choose(window, "guideBatchSelector", 0)
 
 
-def check_pass(window, session):
+def check_pass_name(window):
     choose(window, "batchPassSelector", 1)
-    click(window, "batchPassName")
+    action(window, "batchPassActions", "newBatchPass")
     enter(window, "Forearm")
-    assert find(window, "batchPassName").property("text") == "Forearm"
+    assert window.activeFocusItem().property("text") == "Forearm"
+    QTest.keyClick(window, Qt.Key_Escape)
+    QTest.qWait(100)
     assert find(window, "batchPassSelector").property("currentText") == "Shoulder"
+
+
+def check_pass(window, session):
     choose(window, "batchPassSelector", 0)
     click(window, "separateMirrors")
     assert find(window, "batchPassSelector").property("currentText") == "Forearm"
-    click(window, "deleteBatchPass")
+    action(window, "batchPassActions", "deleteBatchPass")
     rows = session.command("guide.batch.list")[0]["passes"]
     assert [p["label"] for p in rows] == ["Shoulder"]
     QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
@@ -88,16 +101,35 @@ def check_pass(window, session):
 
 
 def check_targets(window):
+    reveal(window, "batchMember")
     choose(window, "batchMember", 1)
+    reveal(window, "changePassMember")
     click(window, "changePassMember")
     assert find(window, "batchMember").property("currentText") == "Ulna"
     click(window, "changePassMember")
+    reveal(window, "batchTopicRemesh")
+    click(window, "batchTopicRemesh")
     reveal(window, "batchHull")
     choose(window, "batchHull", 1)
     choose(window, "batchHullGroup", 1)
     enter(window, "Palm")
     assert find(window, "batchHull").property("currentText") == "Shoulder"
     assert find(window, "batchHullGroup").property("currentText") == "Palm"
+
+
+def check_contributor(window):
+    reveal(window, "guideModeContributor")
+    click(window, "guideModeContributor")
+    reveal(window, "editContributorBatch")
+    assert not find(window, "scpPatchRemeshDensity").isVisible()
+    click(window, "scpOverridePatchDensity")
+    assert find(window, "scpPatchRemeshDensity").isVisible()
+    click(window, "scpOverridePatchDensity")
+    click(window, "editContributorBatch")
+    assert find(window, "guideBatchSelector").property("currentText") == "Arm"
+    assert find(window, "batchHull").isVisible()
+    assert not find(window, "batchPreset").isVisible()
+    assert not find(window, "batchPassSelector").isVisible()
 
 
 def inspect(window, session):
@@ -109,11 +141,11 @@ def inspect(window, session):
     click(window, "guideModeBatches")
     reveal(window, "guideBatchSelector")
     check_creation(window, session)
-    reveal(window, "Members & passesToggle")
-    click(window, "Members & passesToggle")
-    reveal(window, "batchMember")
+    click(window, "batchTopicPasses")
+    check_pass_name(window)
     check_pass(window, session)
     check_targets(window)
+    check_contributor(window)
 
 
 def run():
@@ -135,4 +167,4 @@ def run():
 
 if __name__ == "__main__":
     run()
-    print("Guide batch selection, creation, duplicate names, dissolution and remeshing passed.")
+    print("Guide batch actions, pass edits, remeshing and contributor navigation passed.")

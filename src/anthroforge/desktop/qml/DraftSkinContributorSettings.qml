@@ -6,6 +6,8 @@ import QtQuick.Layouts
 UiSection {
     id: section
     required property var source
+    signal editBatch(string key)
+    readonly property string batchName: App.skinPanel.state.guides?.batches?.find(b => b.id === draft.batch)?.label || ""
     property bool guidePanel: false
     property var densityParameter: null
     readonly property var settings: source.settings || ({})
@@ -24,43 +26,9 @@ UiSection {
         App.runtime.run("skin.contributor.configure", {owner:source.owner, values:values})
     }
     GuideBatchDialog { id: chooser }
-    ColumnLayout {
-        visible: !!section.densityParameter
-        Layout.fillWidth: true
-        UiCheck {
-            objectName: "scpOverridePatchDensity"
-            enabled: section.patch
-            text: "Override project density"
-            checked: section.settings.patch_remesh_density != null
-            onClicked: section.change("patch_remesh_density", checked ? section.densityParameter.value : null)
-        }
-        NumericSetting {
-            objectName: "scpPatchRemeshDensity"
-            label: section.densityParameter?.label || ""
-            enabled: section.patch && section.settings.patch_remesh_density != null
-            value: section.source.effective?.patch_remesh_density ?? 1
-            minimum: section.densityParameter?.minimum ?? 0
-            decimals: section.densityParameter?.decimals ?? 2
-            step: section.densityParameter?.step ?? 0.25
-            hint: section.batched ? "Highest density per connected contour, including a batched root." : "Applies to this SCP and its mirrors."
-            live: false
-            onEdited: value => section.change("patch_remesh_density", value)
-        }
-        Label {
-            visible: !!section.source.reason
-            text: section.source.reason || ""; color: Theme.muted
-            Layout.fillWidth: true; wrapMode: Text.Wrap
-        }
-        Label {
-            visible: !section.patch
-            text: !section.source.surface ? "A mesh is required to generate a patch."
-                  : section.draft.mode === "FILL" ? "Fill Region uses its own surface construction."
-                  : "Initial root vertices controls the first enclosure."
-            color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
-        }
-    }
-    UiCombo {
-        objectName: "scpSkinMode"; Layout.fillWidth: true
+    GuideCombo {
+        objectName: "scpSkinMode"
+        Accessible.name: "Guide processing · " + currentText
         model: section.choices.map(choice => choice.label)
         readonly property int authored: section.modes.indexOf(section.batched ? "BATCH" : section.settings.build_mode || "INHERIT")
         currentIndex: authored
@@ -84,8 +52,70 @@ UiSection {
         text: "Fill Region is saved. Building this region still requires compartment inputs."
         color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true
     }
-    UiButton {
-        objectName: "moveToBatch"; visible: section.batched; Layout.fillWidth: true
-        text: "Move to batch…"; onClicked: chooser.choose(section.source.owner)
+    GridLayout {
+        visible: section.batched
+        Layout.fillWidth: true
+        columns: section.width < 195 ? 1 : 2
+        columnSpacing: Theme.gap
+        rowSpacing: Theme.compactGap
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: "Batch · " + section.batchName
+            color: Theme.text
+        }
+        RowLayout {
+            spacing: Theme.compactGap
+            ToolIcon {
+                objectName: "editContributorBatch"
+                glyph: "sliders"
+                text: "Edit " + section.batchName + " batch"
+                implicitWidth: Theme.controlHeight
+                onClicked: section.editBatch(section.draft.batch)
+            }
+            UiButton {
+                objectName: "moveToBatch"
+                text: "Move…"
+                Accessible.name: "Move to batch"
+                onClicked: chooser.choose(section.source.owner)
+            }
+        }
+    }
+    ColumnLayout {
+        visible: !!section.densityParameter
+        Layout.fillWidth: true
+        UiCheck {
+            objectName: "scpOverridePatchDensity"
+            visible: section.patch
+            Layout.fillWidth: true
+            text: "Override project density"
+            checked: section.settings.patch_remesh_density != null
+            onClicked: section.change("patch_remesh_density", checked ? section.densityParameter.value : null)
+        }
+        NumericSetting {
+            objectName: "scpPatchRemeshDensity"
+            label: section.densityParameter?.label || ""
+            visible: section.patch && section.settings.patch_remesh_density != null
+            stacked: section.width < 200
+            value: section.source.effective?.patch_remesh_density ?? 1
+            minimum: section.densityParameter?.minimum ?? 0
+            decimals: section.densityParameter?.decimals ?? 2
+            step: section.densityParameter?.step ?? 0.25
+            hint: section.batched ? "Highest density per connected contour, including a batched root." : "Applies to this SCP and its mirrors."
+            live: false
+            onEdited: value => section.change("patch_remesh_density", value)
+        }
+        Label {
+            visible: !!section.source.reason
+            text: section.source.reason || ""; color: Theme.muted
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+        }
+        Label {
+            visible: !section.patch
+            text: !section.source.surface ? "A mesh is required to generate a patch."
+                  : section.draft.mode === "FILL" ? "Fill Region uses its own surface construction."
+                  : "Initial root vertices controls the first enclosure."
+            color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
+        }
     }
 }

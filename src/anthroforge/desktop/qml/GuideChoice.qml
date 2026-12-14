@@ -1,14 +1,11 @@
 import QtQuick
-import QtQuick.Layouts
 
-// Refreshing a ComboBox model can reset an index even when the selected ID survives.
-UiCombo {
+// Resolve the display and the next edit from the same ID across model refreshes.
+GuideCombo {
     required property var rows
     property string selectedId: ""
     readonly property var selectedRow: rows.find(row => row.id === selectedId) || rows[0]
 
-    Layout.fillWidth: true
-    Layout.minimumWidth: 0
     visible: !!selectedRow
     model: rows
     textRole: "label"

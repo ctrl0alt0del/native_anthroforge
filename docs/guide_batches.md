@@ -10,10 +10,13 @@ remain available. Fill Region still requires compartment inputs.
 1. Open an SCP's tree menu and choose **Add to batch…**, or select **Batched
    Follow Geometry** in its contributor settings. Choose a batch or give a new
    one a name. Cancel leaves the old assignment intact.
-2. Open **Guide settings → Batches**. Check the selected batch, SCP and hull
-   counts. Start with General, Hands or Feet. Edit values directly if needed.
-3. Open **Members & passes** to combine hulls or isolate remeshing. Open
-   **Smoothing** to adjust the field or mesh smoothing.
+2. Open **Guide settings → Batches** or click the sliders beside the batch name
+   in **Contributor**. Check the batch, SCP count, hull count and rebuild status.
+   In **Surface**, pick General, Hands or Feet. Adjust the four surface values
+   directly and expand **Smoothing** for the other parameters.
+3. Use **Passes** to combine SCPs into a Qhull pass. Use **Remesh** to assign
+   a whole hull to a group. At narrow widths, switch views with the selector
+   below the rebuild status.
 4. Choose **Rebuild** on layer 0. Until then, compatible motion uses the
    applied guide. A rejected build keeps the last accepted guide. A successful
    rebuild can change connectivity and require binding repair.
@@ -24,10 +27,14 @@ Geometry. The build follows the current tree. A batch that depends on one of
 its own external descendants creates a cycle. Move the intervening SCP into the
 batch or split the batch to restore a valid order.
 
-New selects the batch it creates. Selecting another preset or editing a value
-keeps that batch active. If a batch or pass name is taken, edit the name and
-submit again. The previous selection stays in place. At narrow widths the
-parameter names appear above the fields.
+**Batch actions** (… beside the batch name) lets you create, rename or delete
+a batch. A new batch becomes the selection. Editing a value keeps that batch
+active. Use the reset arrow beside a modified preset to restore its defaults.
+
+In **Passes**, create the first pass directly. Use **Pass actions** (… beside
+the pass name) to create another or dissolve the selected pass. Choose an SCP
+to add or remove it. Expand the member count to see all names. If a batch or
+pass name is taken, correct it in the open dialog or press Escape to cancel.
 
 After deleting an applied batch, **Removal pending rebuild** lists its name
 until the next successful layer-zero rebuild. Undo restores the batch. The
@@ -39,7 +46,7 @@ notice also appears when the last batch has been removed.
 | --- | --- |
 | Combined Qhull pass | One convex hull for the selected inputs. Within a batch, members can have different parents. Standalone passes still require siblings. |
 | Split by mirror rule | One hull for the originals and one per rule. Every member must have matching rules. Shared mode permits different rule sets. |
-| Remesh separately | Choose a whole hull and a named group. A separate mirror hull can have its own assignment. Automatic is the remaining set. |
+| Remesh | Choose a whole hull and a named group. A separate mirror hull can have its own assignment. Automatic is the remaining set. |
 | Batch | One solve and checkpoint for all its additions, including every disconnected contour. |
 
 Each connected component within a remeshing group is processed independently.
@@ -63,7 +70,7 @@ Turning off a mirror removes the remeshing assignment for that mirror hull
 when it disappears. The original and other live hulls keep their groups.
 Undo restores the assignment. Enabling the mirror again in a separate edit
 starts it at Automatic. For a project saved with an assignment to a missing
-hull, open **Members & passes → Remesh separately** and use **Clear missing
+hull, open **Batches → Remesh** and use **Clear missing
 hull** before rebuilding.
 
 ## Surface settings

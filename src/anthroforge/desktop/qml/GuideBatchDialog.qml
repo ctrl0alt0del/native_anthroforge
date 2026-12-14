@@ -9,9 +9,16 @@ UiDialog {
     parent: Overlay.overlay
     anchors.centerIn: parent
     modal: true
-    width: Math.min(400, parent.width - 24)
+    focus: true
+    width: Math.min(dissolved.length ? 650 : 400, parent.width - 2 * Theme.inset)
+    readonly property var affected: removing?.members.map(m => m.name) || options.names || []
+    readonly property bool multiple: affected.length > 1
+    readonly property bool returning: !!removing || whole
     signal created(string key)
-    onOpened: if (name.visible) name.forceActiveFocus()
+    onOpened: {
+        if (name.visible) name.forceActiveFocus()
+        else if (target.visible) target.forceActiveFocus()
+    }
     property string member: ""
     property var options: ({})
     property string releaseMode: ""
@@ -59,35 +66,86 @@ UiDialog {
         } else if (!assign()) return
         close()
     }
-    contentItem: ColumnLayout {
+    component AffectedList: ColumnLayout {
+        id: list
+        required property var entries
+        required property string heading
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: 1
+        Layout.alignment: Qt.AlignTop
         spacing: Theme.gap
         Label {
-            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.text
-            visible: !!text
-            text: dialog.removing ? "Return these SCPs to Follow Geometry."
-                : dialog.whole ? "Return these SCPs to Follow Geometry."
-                    + (dialog.options.unit ? (dialog.options.dissolve ? " Dissolve " : " Keep ") + dialog.options.unit + "." : "")
-                : dialog.releaseMode ? "Remove only " + dialog.options.label + " from its batch"
-                  + (dialog.options.unit ? " and " + dialog.options.unit : "") + "?"
-                : dialog.options.unit ? "The entire pass moves together · " + dialog.options.unit : ""
+            Layout.fillWidth: true
+            text: list.heading
+            font.weight: Font.DemiBold
+            color: Theme.text
+            wrapMode: Text.Wrap
         }
         UiScrollView {
-            visible: dialog.whole || (!dialog.releaseMode && (!!dialog.member || !!dialog.removing))
-            Layout.fillWidth: true; Layout.preferredHeight: Math.min(138, names.implicitHeight + 4)
-            contentWidth: availableWidth
-            Label {
+            id: scroll
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredHeight: Math.min(names.implicitHeight, 210)
+            activeFocusOnTab: contentHeight > availableHeight
+            Accessible.name: list.heading
+            onVisibleChanged: if (visible) contentItem.contentY = 0
+            Column {
                 id: names
-                width: parent.width; wrapMode: Text.Wrap; color: Theme.muted
-                text: (dialog.removing?.members.map(m => m.name) || dialog.options.names || []).join(", ")
+                width: scroll.availableWidth
+                spacing: Theme.gap
+                Repeater {
+                    model: list.entries
+                    Label {
+                        required property string modelData
+                        width: names.width
+                        textFormat: Text.PlainText
+                        text: modelData
+                        color: Theme.muted
+                        wrapMode: Text.Wrap
+                    }
+                }
             }
         }
+    }
+    contentItem: ColumnLayout {
+        spacing: Theme.inset
         Label {
-            visible: dialog.dissolved.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: "These passes cannot stand alone and will dissolve · " + dialog.dissolved.map(p => p.label).join(", ")
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
             color: Theme.text
+            visible: !!text
+            textFormat: Text.PlainText
+            text: dialog.removing && !dialog.affected.length ? "This batch has no SCPs."
+                : dialog.whole && dialog.options.unit
+                    ? dialog.options.unit + (dialog.options.dissolve ? " will dissolve." : " will stay together.")
+                : dialog.releaseMode && !dialog.whole ? "Remove only " + dialog.options.label + " from its batch"
+                    + (dialog.options.unit ? " and " + dialog.options.unit : "") + "?"
+                : dialog.options.unit && !dialog.returning
+                    ? (dialog.multiple ? "The entire pass moves together" : dialog.options.label + " moves with its pass")
+                        + " · " + dialog.options.unit
+                : !dialog.returning && !dialog.multiple ? dialog.affected[0] || "" : ""
         }
-        UiCombo {
-            id: target; objectName: "guideBatchTarget"; Layout.fillWidth: true
+        RowLayout {
+            visible: dialog.returning ? dialog.affected.length > 0 : !dialog.releaseMode && dialog.multiple
+            Layout.fillWidth: true
+            spacing: Theme.sectionGap
+            AffectedList {
+                entries: dialog.affected
+                heading: dialog.returning
+                    ? entries.length + (dialog.multiple ? " SCPs return" : " SCP returns") + " to Follow Geometry"
+                    : entries.length + " SCPs"
+            }
+            AffectedList {
+                entries: dialog.dissolved.map(p => p.label)
+                visible: entries.length > 0
+                heading: entries.length + (entries.length === 1 ? " pass will dissolve" : " passes will dissolve")
+            }
+        }
+        GuideCombo {
+            id: target
+            objectName: "guideBatchTarget"
+            Accessible.name: "Destination batch · " + currentText
             visible: !dialog.releaseMode && !dialog.removing && dialog.choices.length > 0
             model: dialog.choices.map(b => b.label).concat(["New batch…"])
         }

@@ -10,13 +10,16 @@ UiScrollView {
     readonly property var tool: App.drawingTools.state
     property string lastGuideMode: ""
     contentWidth: availableWidth
+    function revealSection(item) {
+        if (!item.visible) return
+        const top = item.mapToItem(contentItem.contentItem, 0, 0).y
+        contentItem.contentY = Math.max(0, Math.min(top, contentHeight - availableHeight))
+    }
     function editContributor() {
         guideSettings.expanded = true
         guideSettings.choice = "Contributor"
         contributor.expanded = true
-        Qt.callLater(() => {
-            contentItem.contentY = Math.max(0,Math.min(contributor.mapToItem(contentItem.contentItem,0,0).y,contentHeight-availableHeight))
-        })
+        Qt.callLater(() => revealSection(contributor))
     }
     onToolChanged: {
         if (lastGuideMode && !tool.guide_active && visible) {
@@ -127,7 +130,13 @@ UiScrollView {
                 text: pane.state.configuration_state || ""; color: Theme.muted; font.pixelSize: 11
             }
             BatchSettings {
+                id: batches
                 visible: guideSettings.current === "Batches"
+                function reveal() {
+                    if (visible) pane.revealSection(batches)
+                }
+                onVisibleChanged: if (visible) Qt.callLater(reveal)
+                onTopicChanged: if (visible) Qt.callLater(reveal)
                 dataRows: pane.state.guides?.batches || []
                 removedBatches: pane.state.guides?.removed_batches || []
                 source: pane.state.contributor || ({})
@@ -138,10 +147,21 @@ UiScrollView {
             }
             ColumnLayout {
                 visible: guideSettings.current === "Contributor"; Layout.fillWidth: true
-                Label { visible: contributor.visible; text: contributor.source.name || ""; color: Theme.text }
+                Label {
+                    visible: contributor.visible
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: contributor.source.name || ""
+                    color: Theme.text
+                    font.weight: Font.DemiBold
+                }
                 DraftSkinContributorSettings {
                     id: contributor; guidePanel: true; inlineContent: true
                     source: pane.state.contributor || ({})
+                    onEditBatch: key => {
+                        batches.selectBatch(key)
+                        guideSettings.choice = "Batches"
+                    }
                     densityParameter: source.scp ? (pane.state.parameters || []).find(p => p.key === "patch_remesh_density") : null
                 }
             }

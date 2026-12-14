@@ -10,34 +10,28 @@ ColumnLayout {
     required property var removedBatches
     readonly property string preferred: source?.draft?.batch || ""
     readonly property var batch: selector.selectedRow
-    readonly property var presets: ["General","Hands","Feet"]
-    Layout.fillWidth: true; spacing: Theme.gap
+    readonly property string batchId: batch?.id || ""
+    readonly property int topic: topicsBar.currentIndex
+    readonly property var topics: ["Surface", "Passes", "Remesh"]
+    readonly property bool compact: width < 204
+    Layout.fillWidth: true
+    spacing: Theme.gap
     enabled: !App.runtime.state.waiting
-    onPreferredChanged: if (preferred) selector.selectedId = preferred
+    onPreferredChanged: if (preferred) selectBatch(preferred)
+    onBatchIdChanged: if (rename.visible) rename.reject()
+
+    function selectBatch(key) {
+        selector.selectedId = key
+    }
     function configure(fields) {
-        return App.runtime.run("guide.batch.configure", Object.assign({batch_id:batch.id}, fields))
-    }
-    function fields(smoothing) {
-        return smoothing ? [["sigma","Gaussian σ · cells",0.1],["radius","Radius factor",0.1],
-                            ["iterations","Iterations",1],["relaxation","Relaxation",0.01]]
-                         : [["pitch","Voxel pitch · mm",0.1],["level","Contour level",0.01],
-                            ["density","Vertices / cm²",0.1],["edge","Target edge · mm",0.1]]
-    }
-    component Parameter: NumericSetting {
-        required property var modelData
-        readonly property string key: modelData[0]
-        objectName: "batch_" + key; live: false
-        label: modelData[1]; step: modelData[2]
-        stacked: panel.width < 200
-        minimum: key === "iterations" || key === "relaxation" ? 0 : 0.001
-        maximum: key === "level" ? 0.999 : key === "relaxation" ? 1 : Infinity
-        decimals: key === "iterations" ? 0 : 3
-        value: panel.batch?.surface[key] ?? 0
-        onEdited: value => panel.configure({surface:{[key]: decimals ? value : Math.round(value)}})
+        return App.runtime.run("guide.batch.configure", Object.assign({batch_id:batchId}, fields))
     }
     GuideBatchDialog {
         id: chooser
-        onCreated: key => selector.selectedId = key
+        onCreated: key => {
+            panel.selectBatch(key)
+            topicsBar.currentIndex = 0
+        }
     }
     Label {
         objectName: "pendingBatchRemovals"
@@ -47,59 +41,126 @@ ColumnLayout {
         color: Theme.accent
         text: "Removal pending rebuild · " + panel.removedBatches.join(", ")
     }
-    RowLayout {
+    Label {
+        visible: !panel.batch
         Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        color: Theme.muted
+        text: "Add an SCP from the tree or create a batch here."
+    }
+    UiButton {
+        objectName: "createFirstGuideBatch"
+        visible: !panel.batch
+        Layout.fillWidth: true
+        text: "New batch…"
+        glyph: "plus"
+        onClicked: chooser.choose("")
+    }
+    RowLayout {
+        visible: !!panel.batch
+        Layout.fillWidth: true
+        spacing: Theme.compactGap
         GuideChoice {
             id: selector
             objectName: "guideBatchSelector"
             rows: panel.dataRows
+            font.weight: Font.DemiBold
+            Accessible.name: "Batch · " + currentText
         }
-        UiButton {
-            objectName: "newGuideBatch"; text: panel.batch ? "New" : "New batch"
-            onClicked: chooser.choose("")
+        ToolIcon {
+            id: actions
+            objectName: "guideBatchActions"
+            text: "Batch actions"
+            glyph: "more"
+            implicitWidth: Theme.controlHeight
+            ToolTip.visible: !menu.visible && (hovered || visualFocus)
+            onClicked: menu.popup(actions, 0, height)
+            UiMenu {
+                id: menu
+                UiMenuItem {
+                    objectName: "newGuideBatch"
+                    text: "New batch…"
+                    onTriggered: chooser.choose("")
+                }
+                UiMenuItem {
+                    objectName: "renameGuideBatch"
+                    text: "Rename batch…"
+                    onTriggered: rename.begin(panel.batch.label)
+                }
+                UiMenuItem {
+                    objectName: "deleteGuideBatch"
+                    text: "Delete batch…"
+                    onTriggered: chooser.choose("", "", panel.batch)
+                }
+            }
         }
     }
-    Label {
-        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
-        text: !panel.batch ? "Choose Batched Follow Geometry on an SCP or add it from the tree."
-            : panel.batch.members.length + " SCPs · " + panel.batch.hulls.length + " hulls · "
-              + (panel.batch.pending ? "Pending rebuild" : "Applied")
+    BatchNameDialog {
+        id: rename
+        title: "Rename batch"
+        verb: "Rename"
+        fieldName: "batchName"
+        acceptName: "saveBatchName"
+        submit: name => panel.configure({label:name})
+        onClosed: selector.forceActiveFocus()
     }
-    ColumnLayout {
-        visible: !!panel.batch; Layout.fillWidth: true; spacing: Theme.compactGap
-        Label { text: "Surface preset"; color: Theme.muted }
-        RowLayout {
+    GridLayout {
+        visible: !!panel.batch
+        Layout.fillWidth: true
+        columns: panel.compact ? 1 : 2
+        rowSpacing: Theme.compactGap
+        columnSpacing: Theme.gap
+        Label {
+            readonly property int members: panel.batch?.members.length ?? 0
+            readonly property int hulls: panel.batch?.hulls.length ?? 0
             Layout.fillWidth: true
-            UiCombo {
-                objectName: "batchPreset"; Layout.fillWidth: true; Layout.minimumWidth: 0
-                model: panel.presets
-                currentIndex: panel.presets.indexOf(panel.batch?.preset || "")
-                onActivated: panel.configure({preset:currentText})
-            }
-            UiButton {
-                objectName: "resetBatchPreset"; text: "Reset"
-                enabled: !!panel.batch?.modified
-                onClicked: panel.configure({preset:panel.batch.preset})
+            color: Theme.muted
+            text: members + (members === 1 ? " SCP" : " SCPs") + " · " + hulls + (hulls === 1 ? " hull" : " hulls")
+            wrapMode: Text.Wrap
+        }
+        Label {
+            objectName: "batchState"
+            color: panel.batch?.pending ? Theme.accent : Theme.muted
+            text: panel.batch?.pending ? "Pending rebuild" : "Applied"
+        }
+    }
+    UiTabBar {
+        id: topicsBar
+        visible: !!panel.batch && !panel.compact
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Repeater {
+            model: panel.topics
+            UiTabButton {
+                required property string modelData
+                objectName: "batchTopic" + modelData
+                text: modelData
+                horizontalPadding: Theme.compactGap
             }
         }
-        Label { visible: !!panel.batch?.modified; text: "Modified preset"; color: Theme.muted }
-        Repeater { model: panel.fields(false); delegate: Parameter {} }
-        UiSection {
-            title: "Smoothing"; expanded: false
-            Repeater { model: panel.fields(true); delegate: Parameter {} }
-        }
-        UiSection {
-            title: "Members & passes"; expanded: false
-            BatchMembers { batch: panel.batch }
-            UiField {
-                Layout.fillWidth: true
-                placeholderText: "Rename batch"
-                onAccepted: if (text.trim() && panel.configure({label:text})) clear()
-            }
-            UiButton {
-                objectName: "deleteGuideBatch"; text: "Delete batch…"; Layout.fillWidth: true
-                onClicked: chooser.choose("", "", panel.batch)
-            }
-        }
+    }
+    UiCombo {
+        objectName: "batchTopic"
+        visible: !!panel.batch && panel.compact
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        model: panel.topics
+        currentIndex: topicsBar.currentIndex
+        Accessible.name: "Batch settings · " + currentText
+        onActivated: index => topicsBar.currentIndex = index
+    }
+    BatchSurface {
+        compact: panel.compact
+        visible: !!panel.batch && topicsBar.currentIndex === 0
+        batch: panel.batch
+        onConfigure: fields => panel.configure(fields)
+    }
+    BatchMembers {
+        visible: !!panel.batch && topicsBar.currentIndex === 1
+        batch: panel.batch
+    }
+    BatchRemesh {
+        visible: !!panel.batch && topicsBar.currentIndex === 2
+        batch: panel.batch
     }
 }

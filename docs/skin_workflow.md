@@ -5,7 +5,7 @@ Open **Guiding Surface** and choose **Draw and snap on**. Layer 0 encloses the s
 A raised guide follows the exposed muscle with a minimum separation of 0.001% of the skeletal normalization length, capped at 0.1 mm. The separation can be larger where a triangle bridges a change in curvature or covers another muscle. Local smoothing and correction can move the guide as far as the tissue shape requires. Every accepted layer passes whole-mesh checks for tissue clearance, skeletal enclosure and intersections.
 
 To combine multiple additions in one solve, choose **Batched Follow Geometry** on an SCP or **Add to batch** in the tree.
-In **Guide settings → Batches**, choose a preset and open **Members & passes** to group hulls or remesh them separately.
+In **Guide settings → Batches**, choose a preset under **Surface**. Use **Passes** to combine SCPs into hulls and **Remesh** to assign hulls to groups.
 Choose **Rebuild** on layer 0 to apply pending changes. Existing projects keep their authored layout.
 See [Batched Follow Geometry](guide_batches.md) for the settings, limits and recovery steps.
 

@@ -4855,3 +4855,37 @@ open. [Regression tests](../tests/test_muscle_ribbon.py) cover both cameras,
 a steep ridge, a slot within one sheet, a rear sheet and obstructions.
 Sampling cannot recover unreported pointer turns or guarantee detection of
 gaps smaller than the sampling interval.
+
+## CH-112 — Muscle Paint refinements and workspace scope (0.6.0, 14 December 2026)
+
+Every captured brush run used to enter the draft and add its whole guide
+footprint to support. A distant Erase could cut into a later extension.
+Comparing the rendered outlines alone would miss a clearance edit. Checking
+workspace membership on accumulated support also let a prior valid stroke
+authorize later runs entirely outside the workspace.
+
+For [perimeter edits](../src/anthroforge/application/muscle_paint/strips.py),
+retain only stations where the brush can change a boundary. Preserve the
+error for an interior hole. For [clearance](../src/anthroforge/application/muscle_paint/refinements.py),
+test compatible normals and brush reach against the clipped material. Retain
+the local triangles with the session edit so that the falloff cannot spread
+onto a later extension. Move both masks with the rigid guide. A miss returns
+the accepted draft unchanged. Only the resulting clipped ribbon can add
+support for these edits. Save format, fitting tolerances and history remain
+unchanged.
+
+[Preview and final workers](../src/anthroforge/application/muscle_paint/jobs.py)
+check each captured run against the initiating workspace before combining
+support. A run with known contributors needs at least one member after
+resolving mirror sources. Reject the entire gesture on failure. Keep the
+existing behavior for unknown contributors and recheck context at publication.
+This checks runs, not individual brush pixels. A continuous run may straddle
+a boundary.
+
+In the Torso replay all four misses retained 426 faces and two findings.
+One real Add increased support to 484 faces. Repeating it preserved history.
+Both orders of mixed inside and outside runs failed without committing a
+prefix. [Tests](../tests/test_muscle_paint.py) cover partial strokes, later
+extensions, workspace previews, rigid motion and Redo. Clearance retains
+local mesh data for the lifetime of the edit in session history. Long-session
+memory cost has not been measured.

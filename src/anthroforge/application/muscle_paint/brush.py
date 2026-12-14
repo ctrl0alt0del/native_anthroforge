@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from . import coverage, sampling
+from . import coverage, refinements, sampling
 from .geometry import frame, length, resample, rows, unit
 from .model import Stroke
 from .neighborhood import project
@@ -56,27 +56,31 @@ def capture(mesh, stroke, view, cancel, preview=False):
         yield result, sections.support(mesh, widths, included)
 
 
-def gesture(mesh, segments, mode, width, separate, clearance, view, cancel, preview=False):
+def gesture(mesh, segments, mode, width, separate, clearance, view, cancel, preview=False,
+            *, validate=None):
     if mode not in MODES or not np.isfinite(width) or width <= 0 or not np.isfinite(clearance):
         raise ValueError("Choose a brush mode, a positive physical width and a finite clearance.")
     result, support = [], []
     for segment in sampling.paths(mesh, segments, width, view, cancel):
         stroke = Stroke(mode, segment, (), (), width, separate, clearance)
         for part, faces in capture(mesh, stroke, view, cancel, preview):
+            if validate is not None:
+                validate(faces)
             result.append(part)
             support.extend(rows(faces))
     return tuple(result), tuple(sorted(set(support)))
 
 
-def edit(draft, strokes, support, mode, index):
+def edit(mesh, draft, strokes, support, mode, index, cancel=0):
     if not strokes or (mode == "clearance" and all(s.clearance == 0 for s in strokes)):
         return draft
     if mode in ("redraw", "start", "end"):
         updated = correct(draft.strokes, strokes, mode, index)
-    else:
-        if mode != "directional" and not draft.strokes:
-            raise ValueError("Paint the main direction first.")
+    elif mode == "directional":
         updated = draft.strokes + strokes
+    else:
+        support = ()  # Only the clipped result adds material support.
+        updated = draft.strokes + refinements.on_ribbon(mesh, draft, strokes, cancel)
     if updated == draft.strokes:
         return draft
     faces = tuple(sorted(set(draft.support).union(support)))

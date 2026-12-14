@@ -54,7 +54,7 @@ class Preview:
     def submit(self, arguments):
         session = self.service.session
         prepare = partial(jobs.capture, self.service, self.state)
-        worker = partial(jobs.compute_stroke, self.service.current(), arguments, preview=True)
+        worker = jobs.stroke_worker(self.service, arguments, preview=True)
         install = partial(self.install, self.gesture, self.sequence)
         task = Job("Preview muscle stroke", frozenset(), prepare, worker, install,
                    kind="guide_paint", writes=False, user_cancelable=False)
@@ -67,6 +67,6 @@ class Preview:
         if gesture != self.gesture or sequence <= self.accepted or self.state is None:
             return
         jobs.verify(self.service, self.state)
-        if draft.ribbon and draft.ribbon.parts:
+        if draft is self.service.current() or (draft.ribbon and draft.ribbon.parts):
             self.ribbon = draft.ribbon
             self.accepted = sequence

@@ -1,7 +1,6 @@
 """A painting list belongs to one editing context and its shared undo history."""
 
 from dataclasses import replace
-from functools import partial
 
 from anthroforge.core.jobs import TERMINAL
 
@@ -149,7 +148,7 @@ class MusclePaint:
         self.preview.clear(retain=True)
         arguments = inputs(self.session, segments if segments is not None else [points], mode,
                            width, separate, clearance, index, view)
-        worker = partial(jobs.compute_stroke, draft, arguments)
+        worker = jobs.stroke_worker(self, arguments)
         count = sum(map(len, arguments[0]))
         return jobs.schedule(self, "Paint muscle stroke", worker, self.put, count)
 

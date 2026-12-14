@@ -332,6 +332,16 @@ patterns for capture, cancellation and ownership. Physical-width directional eff
 [authoring operations](authoring_api.md#muscle-paint-in-060). Project files retain
 ordinary construction without a new painting record.
 
+Check the support of each continuous run in the focused workspace. If all
+known contributors to a run are outside, reject the whole gesture and restore
+the accepted preview. Earlier strokes cannot authorize a new run. Preserve
+the existing rule for support with no known contributors.
+
+Apply perimeter edits at the affected stations of the current ribbon and
+clearance on the covered guide triangles at the time of the edit. Extending the
+ribbon later must not activate a missed region. An ineffective edit preserves
+the current result, fit findings, support, draft revision and Undo/Redo position.
+
 Capture the editing context, draft revision, stable layer ID, accepted guide asset
 and revision, and all output dependencies. Enforce workspace and read-only mirror
 rules. Recheck inputs, permissions and the initiating undo step before publication.

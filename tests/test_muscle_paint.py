@@ -27,7 +27,7 @@ def test_private_fit(guide):
     draft = Draft("Pectoral", layers.active, layers.drawing.stage.asset)
     points = [(-0.3, 0, 0.51), (0.3, 0, 0.51)]
     strokes, support = brush.gesture(mesh, [points], "directional", 0.16, False, 0, None, 0)
-    draft = brush.edit(draft, strokes, support, "directional", 0)
+    draft = brush.edit(mesh, draft, strokes, support, "directional", 0)
     payload = session.document, session.resources.snapshot()
     candidate, findings = fit.fit(draft, Options(3), payload, NativeCancellation(session.engine))
     assert len(candidate.surface.curves) == 3
@@ -610,3 +610,155 @@ def test_seal_ignores_late_preview_and_preserves_one_undo(guide):
     assert preview.ribbon is None and session.history.cursor == cursor + 1
     session.command("undo")
     assert service.current().ribbon is draft.ribbon
+
+
+AWAY = [(-.18, .35, .51), (.18, .35, .51)]
+EDGE = [(-.18, .1, .51), (.18, .1, .51)]
+
+
+@pytest.mark.parametrize("mode,height", [("add", 0), ("erase", 0),
+                                         ("clearance", .003), ("clearance", -.003)])
+def test_missed_edit_keeps_the_accepted_fit_and_redo(guide, mode, height):
+    session = start(guide)
+    state = run(session, "generate", count=4)
+    before = session.muscle_paint.current()
+    cursor = session.history.cursor
+    run(session, "stroke", mode="add", points=EDGE, width=.08)
+    enlarged = session.muscle_paint.current()
+    session.command("undo")
+    result = run(session, "stroke", mode=mode, points=AWAY, width=.05, clearance=height)
+    assert session.muscle_paint.current() is before
+    assert session.history.cursor == cursor and not result["changed"]
+    assert result["findings"] == state["findings"] and result["membrane"] == state["membrane"]
+    session.command("redo")
+    assert session.muscle_paint.current() is enlarged
+
+
+def test_contained_and_repeated_add_leave_history_alone(guide):
+    session = start(guide)
+    cursor = session.history.cursor
+    run(session, "stroke", mode="add", points=MAIN, width=.04)
+    assert session.history.cursor == cursor
+    run(session, "stroke", mode="add", points=EDGE, width=.08)
+    enlarged = session.muscle_paint.current()
+    run(session, "stroke", mode="add", points=EDGE, width=.08)
+    assert session.muscle_paint.current() is enlarged
+    assert session.history.cursor == cursor + 1
+
+
+@pytest.mark.parametrize("mode", ["erase", "clearance"])
+def test_missed_edit_cannot_affect_a_future_extension(guide, mode):
+    session, _ = guide
+    session.command("muscle.paint.new", name="Extend")
+    run(session, "stroke", points=[MAIN[0], (0, 0, .51)], width=.2)
+    run(session, "stroke", mode=mode, points=[(.2, 0, .51), (.35, 0, .51)],
+        clearance=.003, width=.04)
+    run(session, "stroke", points=[(-.1, 0, .51), MAIN[1]], width=.2)
+    part, = session.muscle_paint.current().ribbon.parts
+    assert not part.height
+    assert part.xyz[-1, 0] > .45
+
+
+def test_mixed_edit_remembers_only_the_run_on_the_ribbon(guide):
+    session = start(guide)
+    run(session, "stroke", mode="add", segments=[AWAY, EDGE], width=.08)
+    mixed = session.muscle_paint.current()
+    session.command("undo")
+    run(session, "stroke", mode="add", points=EDGE, width=.08)
+    assert session.muscle_paint.current() == mixed
+
+
+@pytest.fixture
+def focused(guide, monkeypatch):
+    from anthroforge.application import guide_correspondence
+
+    session, mesh = guide
+    key = session.document.entities[0].id
+    session.command("workspace.create", name="Main only", members=[key], children=False)
+    session.wait()
+    centers = mesh.array(0)[mesh.array(3)].mean(axis=1)
+
+    def owners(payload, faces):
+        return (key,) if centers[faces, 1].min() < .2 else ("outside",)
+
+    monkeypatch.setattr(guide_correspondence, "patch_contributors", owners)
+    session.command("muscle.paint.new", name="Focused")
+    return session
+
+
+@pytest.mark.parametrize("segments", [[AWAY], [MAIN, AWAY], [AWAY, MAIN]])
+def test_focused_workspace_checks_each_new_run(focused, segments):
+    session = focused
+    assert "outside" in failure(session, "stroke", points=AWAY)
+    run(session, "stroke", points=MAIN, width=.1)
+    before = session.muscle_paint.current()
+    assert "outside" in failure(session, "stroke", segments=segments, width=.05)
+    assert session.muscle_paint.current() is before
+
+
+def test_focused_preview_cannot_show_an_outside_stroke(focused):
+    session = focused
+    run(session, "stroke", points=MAIN, width=.1)
+    service = session.muscle_paint
+    before = service.current()
+    service.preview.start()
+    service.preview.request(inputs(session, [AWAY], "directional", .04, False, 0, 0, None))
+    session.wait()
+    assert service.display() is before.ribbon
+    assert service.current() is before
+    service.preview.clear()
+
+
+@pytest.mark.parametrize("mode", ["add", "erase", "clearance"])
+def test_partial_refinement_stops_at_the_original_ribbon_end(guide, mode):
+    from anthroforge.application.muscle_paint.layout import offsets
+
+    session, _ = guide
+    session.command("muscle.paint.new", name="Partial")
+    run(session, "stroke", points=[MAIN[0], (0, 0, .51)], width=.2)
+    y = 0 if mode == "clearance" else .1
+    run(session, "stroke", mode=mode, points=[(-.25, y, .51), (.35, y, .51)],
+        width=.12, clearance=.003)
+    run(session, "stroke", points=[(-.1, 0, .51), MAIN[1]], width=.2)
+    part, = session.muscle_paint.current().ribbon.parts
+    effect = offsets(part, part.xyz, part.normals) if mode == "clearance" else part.width[:, 1] - .1
+    assert np.max(np.abs(effect[part.xyz[:, 0] < -.05])) > .001
+    np.testing.assert_allclose(effect[part.xyz[:, 0] > .01], 0, atol=1e-8)
+
+
+def test_refinements_follow_rigid_motion(guide):
+    from anthroforge.application.muscle_paint import layout
+
+    session = start(guide)
+    run(session, "stroke", mode="add", points=EDGE, width=.08)
+    run(session, "stroke", mode="clearance", points=MAIN, width=.15, clearance=.003)
+    draft, mesh = session.muscle_paint.current(), guide[1]
+    shift = np.array([1., -.5, .25])
+    moved = session.engine.create_mesh(mesh.array(0) + shift, mesh.array(1), mesh.array(2))
+    after = lifetime.transport(draft, mesh, moved, "shifted")
+    current, = after.ribbon.parts
+    before, = draft.ribbon.parts
+    np.testing.assert_allclose(current.width, before.width, atol=1e-8)
+    assert np.max(layout.offsets(current, current.xyz, current.normals)) > .0029
+
+
+def test_mixed_outside_preview_clears_an_earlier_prefix(focused):
+    service = focused.muscle_paint
+    service.preview.start()
+    service.preview.request(preview_input(focused, MAIN))
+    focused.wait()
+    assert service.display() is not None
+    arguments = inputs(focused, [MAIN, AWAY], "directional", .05, False, 0, 0, None)
+    service.preview.request(arguments)
+    focused.wait()
+    assert service.display() is None
+    assert not service.current().strokes
+    service.preview.clear()
+
+
+def test_interior_erase_is_still_an_error(guide):
+    session = start(guide)
+    draft = session.muscle_paint.current()
+    error = failure(session, "stroke", mode="erase", points=MAIN, width=.05)
+    assert "Interior holes" in error
+    assert session.muscle_paint.current() is draft

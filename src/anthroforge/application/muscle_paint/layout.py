@@ -15,6 +15,7 @@ from anthroforge.core.membranes import Membrane
 from anthroforge.core.surface_branches import SurfaceBranch
 
 from .. import guide_landmarks, object_revisions
+from . import refinements
 from .geometry import interpolate, length, stations
 from .model import identity
 from .neighborhood import project
@@ -40,13 +41,15 @@ class Request:
         return self.document.object(self.draft.membrane) if self.draft.membrane else None
 
 
-def offsets(part, xyz, normals):
+def offsets(part, xyz, normals, cancel=0):
     height = np.zeros(xyz.shape[:-1])
     for edit in part.height:
         distance, ids = cKDTree(edit.points).query(xyz)
         same = (normals * np.asarray(edit.normals)[ids]).sum(-1) > 0.5
         radius = np.min(np.asarray(edit.widths)[ids], axis=-1)
         same &= distance <= radius
+        if edit.regions and same.any():
+            same[same] = refinements.contains(edit.regions, xyz[same], cancel)
         weight = np.maximum(0, 1 - (2 * distance / edit.width)**2)**2
         height += same * weight * edit.clearance
     return height
@@ -68,7 +71,7 @@ def target(request, part, fractions):
     hits, normals, _ = project(request.mesh, xyz, request.cancel)
     if np.any(length(hits - xyz) > 1e-7):
         raise ValueError(f"Move the edge of stroke {part.index + 1} onto the drawing layer.")
-    height = offsets(part, hits, normals)
+    height = offsets(part, hits, normals, request.cancel)
     return hits, height, hits + height[..., None] * normals
 
 
@@ -200,7 +203,7 @@ def rail_targets(request, part, positions):
         proposed = part.sections.sample(distance)
         proposed[:, 0] = material[:, 0]
         material, axes, _ = project(request.mesh, proposed, request.cancel)
-        height = offsets(part, material, axes)
+        height = offsets(part, material, axes, request.cancel)
     return material, height
 
 

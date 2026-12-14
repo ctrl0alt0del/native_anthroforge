@@ -25,10 +25,17 @@ def transform(points, rotation, offset):
     return rows(np.asarray(points) @ rotation + offset) if points else ()
 
 
+def moved_region(mesh, rotation, offset):
+    points = mesh.array(0) @ rotation + offset
+    return mesh.engine.create_mesh(points, mesh.array(1), mesh.array(2))
+
+
 def moved(stroke, rotation, offset):
     return replace(stroke, points=transform(stroke.points, rotation, offset),
                    normals=transform(stroke.normals, rotation, 0),
-                   flow=transform(stroke.flow, rotation, offset))
+                   flow=transform(stroke.flow, rotation, offset),
+                   stations=transform(stroke.stations, rotation, offset),
+                   regions=tuple(moved_region(m, rotation, offset) for m in stroke.regions))
 
 
 def rigid(source, target):

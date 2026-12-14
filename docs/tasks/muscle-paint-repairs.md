@@ -7,9 +7,9 @@ and check each change through the desktop and the shared operations it uses.
 | Part | QA finding | Acceptance checks | Status |
 | --- | --- | --- | --- |
 | 1 | D1 · Sparse strokes split on curved guides | G01–G04. Recheck upper chest and sacral fold at 30 mm. Compare two hits with a dense drag in preview and final. Generate four Fibers on the chest. Keep the vertical control continuous, the leg gap open and occluded surfaces clear. | Merged as `1931f15c`. Desktop, worker and focused checks passed. |
-| 2 | D2 · Branch controls outside the window | B02, P03. Cross a vertical stroke. Exercise each visible root independently, including after orbit and resize. Check Generate, Undo and Redo. | Implemented. Desktop acceptance and command replays passed. |
-| 3 | D3, D4 · Ineffective edits and workspace boundaries | E04, A06. Verify remote edits preserve history, findings and subsequent geometry. Enforce scope for each new stroke even after a valid one. Keep real perimeter edits working. | Next |
-| 4 | D5, D6 · Hairpins and invalid loops | G06, B04. Check 10, 30 and 60 mm turns for duplicate triangles and edges shared by more than two faces. Keep prior valid geometry visible when a second stroke closes. Verify correction and Undo. | Pending |
+| 2 | D2 · Branch controls outside the window | B02, P03. Cross a vertical stroke. Exercise each visible root independently, including after orbit and resize. Check Generate, Undo and Redo. | Merged as `b137dae2`. Desktop acceptance and command replays passed. |
+| 3 | D3, D4 · Ineffective edits and workspace boundaries | E04, A06. Verify remote edits preserve history, findings and subsequent geometry. Enforce scope for each new stroke even after a valid one. Keep real perimeter edits working. | Implemented. Focused tests and Torso replays passed. |
+| 4 | D5, D6 · Hairpins and invalid loops | G06, B04. Check 10, 30 and 60 mm turns for duplicate triangles and edges shared by more than two faces. Keep prior valid geometry visible when a second stroke closes. Verify correction and Undo. | Next |
 | 5 | D7 · Shared Fiber feedback and regression run | P04, P05. Identify protected Fibers and a recovery action in the available space. Verify blocked publication, legal count changes, identity and undo. Rerun the 42 cases and report unrelated failures separately. | Pending |
 
 ## Part 1 checkpoint
@@ -40,3 +40,16 @@ also cover Redo and rigid guide movement. In the two-hit Torso replay both
 choices rejected a total of three Fibers, generated five on opposite main edges
 and updated to four with the original Membrane ID and two distinct junctions.
 Existing shared-Fiber protections and fitting rules remain in force.
+
+## Part 3 checkpoint
+
+On the Torso copy, generate four Fibers from a 30 mm chest stroke. Miss the
+ribbon with Add, Erase and both signs of clearance. Previously each miss
+raised supported faces from 426 to 520, removed both findings and consumed
+an Undo step. [Restricting edits to existing coverage](../computation_history.md#ch-112--muscle-paint-refinements-and-workspace-scope-060-14-december-2026)
+preserved the accepted draft in each replay. Adding at the edge changed it
+once. After an Erase or clearance miss, extending the stroke matched the
+control. A focused workspace rejected outside runs alone, after a valid
+stroke and within either ordering of a mixed gesture. The
+[focused tests](../../tests/test_muscle_paint.py) also check preview recovery,
+Redo, partial edits, motion and the existing interior-hole error.

@@ -19,7 +19,7 @@ def folded(engine):
 
 def paint(mesh, points, preview=False, view=None):
     capture = brush.gesture(mesh, [points], "directional", .4, False, 0, view, 0, preview)
-    draft = brush.edit(Draft("Fold", "root", "asset"), *capture, "directional", 0)
+    draft = brush.edit(mesh, Draft("Fold", "root", "asset"), *capture, "directional", 0)
     return ribbon.attach(mesh, draft)
 
 

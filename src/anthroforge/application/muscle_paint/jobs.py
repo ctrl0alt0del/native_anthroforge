@@ -35,19 +35,32 @@ def require(session, draft):
     require_workspace(session, draft)
 
 
-def require_workspace(session, draft):
+class OutsideWorkspace(ValueError):
+    """An incoming run has contributors, all of them outside the focused workspace."""
+
+
+def require_support(workspace, mesh, skin, faces):
     from anthroforge.core.mirroring import source
 
     from ..guide_correspondence import face_id, patch_contributors
 
-    if not session.workspace.focused or not draft.support:
-        return
-    stage = session.document.guiding_surface.layer(draft.layer).stage
-    mesh = session.assets[stage.asset].mesh
-    ids = [face_id(mesh, face) for face in draft.support]
-    owners = patch_contributors(session.resources.skin[stage.data], ids)
-    if owners and not set(session.workspace.members).intersection(map(source, owners)):
-        raise ValueError("The painted support is outside the focused workspace.")
+    owners = patch_contributors(skin, [face_id(mesh, face) for face in faces])
+    if owners and not set(workspace.members).intersection(map(source, owners)):
+        raise OutsideWorkspace("The painted support is outside the focused workspace.")
+
+
+def workspace_check(workspace, layer, document, resources):
+    if not workspace.focused:
+        return None
+    stage = document.guiding_surface.layer(layer).stage
+    mesh = resources.meshes[stage.asset].mesh
+    return partial(require_support, workspace, mesh, resources.skin[stage.data])
+
+
+def require_workspace(session, draft):
+    check = workspace_check(session.workspace, draft.layer, session.document, session.resources)
+    if check and draft.support:
+        check(draft.support)
 
 
 def stamp(service):
@@ -59,13 +72,24 @@ def stamp(service):
             service.current().revision, session.workspace)
 
 
-def compute_stroke(draft, arguments, payload, cancel, preview=False):
+def stroke_worker(service, arguments, preview=False):
+    return partial(compute_stroke, service.current(), arguments, service.session.workspace,
+                   preview=preview)
+
+
+def compute_stroke(draft, arguments, workspace, payload, cancel, preview=False):
     _, resources = payload
     mesh = resources.meshes[draft.asset].mesh
     segments, mode, width, separate, clearance, index, view = arguments
-    captured = brush.gesture(mesh, segments, mode, width, separate, clearance,
-                             view, cancel.handle, preview)
-    edit = brush.edit(draft, *captured, mode, index)
+    check = workspace_check(workspace, draft.layer, *payload)
+    try:
+        captured = brush.gesture(mesh, segments, mode, width, separate, clearance,
+                                 view, cancel.handle, preview, validate=check)
+    except OutsideWorkspace:
+        if preview:
+            return draft
+        raise
+    edit = brush.edit(mesh, draft, *captured, mode, index, cancel.handle)
     return edit if edit is draft else ribbon.attach(mesh, edit, cancel.handle)
 
 

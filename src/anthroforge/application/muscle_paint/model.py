@@ -21,6 +21,8 @@ class Stroke:
     root: int = -1
     flow: tuple = ()
     sheet: int = 0
+    stations: tuple = ()
+    regions: tuple = field(default=(), repr=False, compare=False)
 
 
 @dataclass(frozen=True)

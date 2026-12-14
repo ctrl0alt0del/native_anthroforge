@@ -198,15 +198,31 @@ def branches(main, todo):
         yield child
 
 
-def outline(part, stroke):
+def perimeter(part, stroke):
     dist, ids = cKDTree(stroke.points).query(part.xyz)
     offsets = np.asarray(stroke.points)[ids] - part.xyz
     x = (offsets * part.side).sum(1)
     radius = np.sqrt(np.maximum(0, (stroke.width / 2)**2 - np.maximum(0, dist**2 - x**2)))
     same = (np.asarray(stroke.normals)[ids] * part.normals).sum(1) > 0.5
     radius = np.minimum(radius, np.min(np.asarray(stroke.widths)[ids], axis=1))
+    hit = reaches_edge(part.width, x - radius, x + radius, stroke.mode)
+    return same & hit & (radius > 0), x, radius
+
+
+def reaches_edge(widths, lower, upper, mode):
+    lo, hi = widths.T
+    if mode == "add":
+        reaches = (lower <= hi) & (upper >= lo)
+        changes = (lower < lo - 1e-10) | (upper > hi + 1e-10)
+        return reaches & changes
+    return (lower < hi - 1e-10) & (upper > lo + 1e-10)
+
+
+def outline(part, stroke):
+    hit, x, radius = perimeter(part, stroke)
+    if stroke.stations:
+        hit &= cKDTree(stroke.stations).query(part.xyz)[0] < 1e-8
     lo, hi = part.width.T
-    hit = same & (radius > 0) & (x - radius <= hi) & (x + radius >= lo)
     if stroke.mode == "add":
         lo[hit], hi[hit] = np.minimum(lo, x - radius)[hit], np.maximum(hi, x + radius)[hit]
     else:

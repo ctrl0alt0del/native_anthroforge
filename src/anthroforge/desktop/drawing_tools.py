@@ -6,6 +6,7 @@ from . import (
     branch_placement,
     drawing_context,
     guide_paint_tool,
+    muscle_paint_entry,
     muscle_paint_tool,
     scene_projection,
 )
@@ -48,6 +49,7 @@ class DrawingTools(QObject):
         self.branch = branch_placement.BranchPlacement(controller)
         self.placement_mode = "POINTS"
         self.guide = guide_paint_tool.GuidePaintTool(self)
+        self.paint_entry = muscle_paint_entry.PaintEntry(self)
         self.muscle = muscle_paint_tool.MuscleTool(self)
 
     @Property("QVariantMap", notify=changed)
@@ -67,6 +69,7 @@ class DrawingTools(QObject):
 
     def guide_state(self):
         return dict(
+            muscle_entry=self.paint_entry.state(),
             guide=self.guide.receipt, choosing_interior=self.guide.select_interior,
             guide_active=self.uses_guide, boundary_ready=self.guide.boundary_ready,
             guide_message=self.guide.message, guide_pending=self.guide.preview_pending,
@@ -74,10 +77,10 @@ class DrawingTools(QObject):
 
     @Slot(str)
     def begin(self, mode):
-        if (
-            self.controller.session.history.before is not None
-            or self.controller.session.waiting_save
-        ):
+        session = self.controller.session
+        if session.history.before is not None or session.waiting_save:
+            return
+        if mode == "MUSCLE_PAINT" and not self.paint_entry.prepare():
             return
         if mode in GUIDE_MODES and not self.current_guide():
             return
@@ -122,7 +125,13 @@ class DrawingTools(QObject):
         return True
 
     @Slot()
+    def dismissPaintEntry(self):
+        self.paint_entry.clear()
+        self.changed.emit()
+
+    @Slot()
     def cancel(self):
+        self.paint_entry.clear()
         mode, self.mode = self.mode, ""
         if mode == "MUSCLE_PAINT":
             self.muscle.service.cancel()
@@ -183,6 +192,7 @@ class DrawingTools(QObject):
         elif self.mode == "MUSCLE_PAINT":
             self.muscle.synchronize()
         self.select_created()
+        self.paint_entry.synchronize()
 
     def select_created(self):
         published = [

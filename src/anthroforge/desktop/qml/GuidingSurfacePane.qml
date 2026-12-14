@@ -9,6 +9,9 @@ UiScrollView {
     readonly property var state: App.skinPanel.state
     readonly property var tool: App.drawingTools.state
     property string lastGuideMode: ""
+    readonly property var paintEntry: tool.muscle_entry
+    onVisibleChanged: if (!visible && paintEntry?.pending) App.drawingTools.dismissPaintEntry()
+    onTissueStageChanged: if (!tissueStage && paintEntry?.pending) App.drawingTools.dismissPaintEntry()
     contentWidth: availableWidth
     function revealSection(item) {
         if (!item.visible) return
@@ -66,11 +69,26 @@ UiScrollView {
                 id: muscleAction
                 objectName: "musclePaintAction"
                 visible: !pane.tool.guide_active
-                text: "Muscle Paint"
+                text: pane.paintEntry.pending ? "Cancel opening Muscle Paint" : "Muscle Paint"
                 Layout.fillWidth: true
-                primary: true
-                enabled: authoringActions.guideReady && !App.runtime.state.waiting
-                onClicked: App.drawingTools.begin("MUSCLE_PAINT")
+                primary: !pane.paintEntry.pending
+                enabled: pane.paintEntry.pending || !App.runtime.state.waiting
+                hint: pane.paintEntry.pending ? "The guide will keep building." : ""
+                onClicked: {
+                    if (pane.paintEntry.pending) App.drawingTools.dismissPaintEntry()
+                    else App.drawingTools.begin("MUSCLE_PAINT")
+                }
+            }
+            Label {
+                objectName: "muscleEntryFeedback"
+                Layout.fillWidth: true
+                visible: muscleAction.visible && !!text
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                color: pane.paintEntry.error ? Theme.accent : Theme.muted
+                text: pane.paintEntry.pending ? "Preparing the drawing layer…"
+                    : authoringActions.guideReady ? "" : pane.paintEntry.error
+                    || App.skinPanel.readiness.scp_guide.reason || "Builds the layer, then opens the brush."
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -102,7 +120,7 @@ UiScrollView {
                 visible: !!text
                 text: pane.tool.guide_message || authoringActions.preview.error
                     || (pane.tool.mode === "GUIDE_INTERIOR" ? "Click inside the selected boundary."
-                    : !authoringActions.painting ? (authoringActions.guideReady ? "" : "Build or select a current drawing layer.")
+                    : !authoringActions.painting ? ""
                     : pane.tool.choosing_interior ? "Click inside the painted boundary."
                     : authoringActions.pending ? "Preparing patch preview…"
                     : authoringActions.preview.ready ? "Preview ready."

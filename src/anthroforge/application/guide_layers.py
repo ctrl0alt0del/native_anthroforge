@@ -95,11 +95,15 @@ def request_next(runtime: Any, doc: Any, config: Any) -> bool:
     return False
 
 
-def require_hit(session: Any, layer: str) -> None:
+def pending_build(session: Any, layer: str) -> Any:
     guide = session.document.guiding_surface
     parents = guide.layers[:guide.index(layer) + 1]
     keys = {"skin-" + row.output for row in parents}
-    if any(job.key in keys for job in session.skin_pipeline.active()):
+    return next((job for job in session.skin_pipeline.active() if job.key in keys), None)
+
+
+def require_hit(session: Any, layer: str) -> None:
+    if pending_build(session, layer) is not None:
         raise ValueError("Wait for the supporting guide layer to finish rebuilding.")
 
 

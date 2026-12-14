@@ -1,4 +1,8 @@
+from concurrent.futures import CancelledError
+from threading import Event
+
 import numpy as np
+import pytest
 
 from anthroforge.application import guide_bone_following as following
 
@@ -11,6 +15,21 @@ def sphere(count=400, radius=0.05, centre=(0, 0, 0)):
 
 def everything(guide, sources):
     return np.ones((len(guide), sources), bool)
+
+
+def test_superseded_guide_stops_between_bone_fits(monkeypatch):
+    bone, guide = sphere(), sphere(200, 0.052)
+    cancel = Event()
+
+    def stop(rows, reference, current, tree):
+        assert not cancel.is_set()
+        cancel.set()
+        return rows
+
+    monkeypatch.setattr(following, "fitted", stop)
+    parts = [slice(0, len(bone))] * 2
+    with pytest.raises(CancelledError):
+        following.followed(guide, bone, bone, parts, everything(guide, 2), cancel)
 
 
 def test_rigid_bone_motion_moves_the_guide_rigidly():

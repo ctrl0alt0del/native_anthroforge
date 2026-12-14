@@ -361,9 +361,9 @@ class Controller(QObject):
         self.notify()
         self.viewport_view.restore_camera()
 
-    def run(self, operation, arguments):
+    def run(self, operation, arguments, *, refresh=None):
         self.shortcut_comparison.editing(operation)
-        return actions.run(self, operation, arguments)
+        return actions.run(self, operation, arguments, refresh=refresh)
 
     def close(self):
         self.timer.stop()

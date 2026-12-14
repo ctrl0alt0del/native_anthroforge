@@ -120,6 +120,10 @@ class ConstructionTaskScheduler(MeasuredTaskScheduler):
         from .construction_scheduling import estimate
 
         cost = estimate(workload.stages)
+        graph = len(workload.stages) == 1 and workload.stages[0].kind == "construction"
+        if interactive and graph and cost < INLINE_WINDOW_MS:
+            # A single cold build must not postpone the next 32 small graph edits.
+            return Schedule("worker", cost, reason="Interactive graph deformation")
         return Schedule(
             "worker",
             cost,
@@ -129,7 +133,7 @@ class ConstructionTaskScheduler(MeasuredTaskScheduler):
 
     def adjust(self, plan: Schedule, interactive: bool) -> Schedule:
         cost = plan.estimated_ms or 0
-        delay = min(MAX_INTERACTIVE_WAIT_MS, max(INLINE_WINDOW_MS, cost)) if interactive else 0
+        delay = min(plan.max_wait_ms, max(INLINE_WINDOW_MS, cost)) if interactive else 0
         return replace(plan, delay_ms=delay)
 
 

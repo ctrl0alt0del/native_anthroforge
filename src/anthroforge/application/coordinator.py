@@ -296,7 +296,7 @@ class TaskCoordinator:
                     break
                 self._finish(job)
                 self.publications += 1
-        self._dispatch()
+        self.dispatch_ready()
         self._checkpoint()
 
     def begin_publication_window(self) -> None:
@@ -314,7 +314,8 @@ class TaskCoordinator:
         cancelled = job.cancel is not None and job.cancel.is_set()
         return job.active and done and (cancelled or self.can_publish(job))
 
-    def _dispatch(self) -> None:
+    def dispatch_ready(self) -> None:
+        """Start eligible work in priority order without waiting for another timer tick."""
         running = [job for job in scheduling_context.all_active(self) if job.future is not None]
         if len(running) >= self.workers:
             return

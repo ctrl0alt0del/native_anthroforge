@@ -4,6 +4,8 @@ from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt, Signal
 
 from anthroforge.profiling.spans import measured
 
+CHUNKS_PER_TICK = 2
+
 
 def model_profiler(model):
     session = getattr(model.parent(), "session", None)
@@ -36,9 +38,11 @@ class RenderModel(QAbstractListModel):
         return None
 
     @measured("publication", model_profiler)
-    def publish(self, rows, resources=()):
+    def publish(self, rows, resources=(), *, reuse=False):
         self.wanted = {row["key"]: row for row in rows}
         self.leases.update({resource.handle: resource for resource in resources})
+        if reuse and not self.pending and not self.publication_group:
+            self._reuse_chunks(rows)
         owners = {row["id"] for row in rows}
         keep = {row["key"] for row in self.rows if row["active"] and row["id"] in owners}
         self._remove_missing(keep | self.wanted.keys())
@@ -46,6 +50,26 @@ class RenderModel(QAbstractListModel):
         present = {row["key"] for row in self.rows}
         self.pending = [dict(row, active=False) for row in rows if row["key"] not in present]
         self._collect_leases()
+
+    def _reuse_chunks(self, rows):
+        """Rebind a complete small replacement. Picking holds the old lease until frame swap."""
+        if len(rows) != len(self.rows) or not all(row["active"] for row in self.rows):
+            return
+        by_chunk = {(row["id"], row["chunk"]): row for row in rows}
+        replacements = {}
+        for index, row in enumerate(self.rows):
+            target = by_chunk.get((row["id"], row["chunk"]))
+            if target is None:
+                return
+            if target["key"] != row["key"]:
+                replacements[index] = target
+        if len(replacements) <= CHUNKS_PER_TICK:
+            self._rebind(replacements)
+
+    def _rebind(self, replacements):
+        for index, target in replacements.items():
+            self.rows[index] = dict(target, active=True)
+            self.dataChanged.emit(self.index(index), self.index(index))
 
     def _remove_missing(self, wanted):
         for index in range(len(self.rows) - 1, -1, -1):
@@ -64,7 +88,7 @@ class RenderModel(QAbstractListModel):
 
     @measured("publication", model_profiler)
     def drain(self):
-        for _ in range(min(2, len(self.pending))):
+        for _ in range(min(CHUNKS_PER_TICK, len(self.pending))):
             row = self.pending.pop(0)
             index = len(self.rows)
             self.beginInsertRows(QModelIndex(), index, index)

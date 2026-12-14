@@ -4467,6 +4467,26 @@ control in the 10,830-case sweep before conflict handling. Even after restoring
 hard limits for remaining conflicts, the largest step increased on femur and scapula
 in one-degree sweeps at 20% of the diagonal. Keep this experiment out of 0.5.2.
 
+### Main viewport graph control latency (14 December 2026)
+
+At `ed006f6e`, the 1,500-triangle sacrum took 0.31 ms to deform with a warm
+binding. Its construction worker took 2.86 ms, while the displayed mesh took
+212 ms on a 57-entity scene. Replacing the deformation algorithm would save
+little and risk the enclosure and attachment guarantees above.
+
+Small interactive graphs now enter the usual worker queue without a minimum
+wait. The gizmo updates the overlay immediately. The inspector projects skin
+sections separately and refreshes them when the drag commits or is cancelled.
+Complete, same-layout replacements within the two-chunk limit reuse viewport
+delegates. Picking holds the displayed revision until the frame changes.
+The median on the same scene dropped to 38 ms.
+
+Siblings from one import can reuse a verified source member across distinct
+graph archives. Joint preparation and kinetic guide prediction stop between
+bones on cancellation. This avoids delaying the next edit while an obsolete
+guide holds its CPU reservation. Resource limits, revision checks and the
+math for completed fits remain unchanged. See the [timings and limitations](tasks/scp-node-latency.md).
+
 ## CH-106 — Combined Qhull extensions (0.5.3, 2026-12-12)
 
 The previous scheduler used the anatomy traversal as its work list. Its

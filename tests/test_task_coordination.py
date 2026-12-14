@@ -12,7 +12,7 @@ from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.jobs import Job
 from anthroforge.core.results import EvaluationResult
-from anthroforge.core.scheduling import Schedule, Workload
+from anthroforge.core.scheduling import Schedule, StageWorkload, Workload
 
 
 @pytest.fixture
@@ -44,6 +44,29 @@ def test_small_update_finishes_on_owner_thread_without_a_tick(coordinated):
     assert published == [(0, get_ident())]
     assert job.execution == "inline" and job.state == "succeeded"
     assert not coordinator.blocked
+
+
+DISPATCH_CASES = [
+    ("construction", 1500, True),
+    ("construction", 10000, False),
+    ("surface", 1500, False),
+]
+
+
+@pytest.mark.parametrize("kind,faces,immediate", DISPATCH_CASES)
+def test_small_graph_dispatch_avoids_cold_sample_delay(coordinated, kind, faces, immediate):
+    coordinator, now, _, published = coordinated
+    job = attachment_job(published)
+    job.kind = "construction"
+    workload = Workload(stages=(StageWorkload(kind, 750, faces),))
+    job.workload = lambda doc: workload
+    coordinator.task_schedulers[job.kind].samples[workload.bucket()].append(60.0)
+    coordinator.submit(job)
+    coordinator.dispatch_ready()
+    assert (job.snapshot is not None) == immediate and not published
+    now[0] = job.ready_at
+    coordinator.wait(2)
+    assert job.execution == "worker" and len(published) == 1
 
 
 def test_expensive_update_waits_then_captures_fresh_inputs(coordinated):

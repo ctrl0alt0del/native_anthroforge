@@ -4,16 +4,30 @@ from dataclasses import asdict
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from anthroforge.application import (
+    guide_batch_queries,
+    guide_pass_operations,
+    guiding_surface,
+    skin_builder_configuration,
+    skin_pipeline_status,
+    skin_reports,
+)
 from anthroforge.core import enclosure_parameters
-from anthroforge.application import guiding_surface, skin_builder_configuration, skin_pipeline_status, skin_reports
-
-from anthroforge.application import guide_pass_operations, guide_batch_queries
 
 from . import skin_contributor, skin_scene
 from .controller_actions import local_path
+from .property_projection import PropertyProjection
 from .skin_export import SkinExport
 from .skin_fit_panel import SkinFitPanel
 from .values import qml
+
+
+class SkinState(PropertyProjection):
+    """Keep each section a plain QML value and publish only the sections that change."""
+
+    def update_field(self, key, value):
+        if key not in self._values or value != self._values[key]:
+            self.insert(key, qml(value))
 
 
 class SkinPanel(QObject):
@@ -24,7 +38,7 @@ class SkinPanel(QObject):
         self.controller = controller
         self.current = None
         self.display = None
-        self.values = {}
+        self.values = SkinState(self)
         self.fitting = SkinFitPanel(controller)
         self.exporting = SkinExport(controller)
         self.operations = controller.session.skin_status.snapshot().operations
@@ -42,18 +56,13 @@ class SkinPanel(QObject):
 
     def refresh(self):
         session = self.controller.session
+        if session.history.before is not None and self.controller.graph_display.gesture:
+            return  # Commit or Escape refreshes the inspector from the settled graph.
         skin, display = session.document.skin, context(self.controller, session)
         if skin is self.current and display == self.display:
             return
         self.current, self.display = skin, display
-        self.values = authored(skin, session.document.guiding_surface) | dict(
-            display=display[0], move=session.guide_move.status(),
-            showDrawingLayer=skin_scene.visible(session, "scp_guide"), tissueLayer=tissue_layer(session, display[1]),
-            guides=guide_status(session),
-            contributor=skin_contributor.describe(session, display[1]),
-            reports=skin_reports.describe(session),
-            pipeline=skin_pipeline_status.describe(session),
-        )
+        self.values.synchronize(panel_values(session, display[1]))
         self.changed.emit()
 
     @Slot(str, result="QVariantMap")
@@ -68,9 +77,9 @@ class SkinPanel(QObject):
     def importDraftPlan(self, path):
         self.controller.run("skin.draft.plan.import", {"path": local_path(path)})
 
-    @Property(dict, notify=changed)
+    @Property(QObject, constant=True)
     def state(self):
-        return qml(self.values)
+        return self.values
 
     @Property(dict, notify=changed)
     def readiness(self):
@@ -83,6 +92,21 @@ class SkinPanel(QObject):
     @Property(QObject, constant=True)
     def exporter(self):
         return self.exporting
+
+
+def panel_values(session, selected):
+    data = authored(session.document.skin, session.document.guiding_surface)
+    data.update(
+        display=session.workspace.skin_display,
+        move=session.guide_move.status(),
+        showDrawingLayer=skin_scene.visible(session, "scp_guide"),
+        tissueLayer=tissue_layer(session, selected),
+        guides=guide_status(session),
+        contributor=skin_contributor.describe(session, selected),
+        reports=skin_reports.describe(session),
+        pipeline=skin_pipeline_status.describe(session),
+    )
+    return data
 
 
 def authored(skin, guide):

@@ -18,10 +18,10 @@ def local_path(value):
     return url.toLocalFile() if url.isLocalFile() else value
 
 
-def run(controller, operation, arguments):
+def run(controller, operation, arguments, *, refresh=None):
     try:
         result = invoke(controller, operation, arguments)
-        controller.refresh()
+        (refresh or controller.refresh)()
         return qml(result)
     except Exception as error:
         numeric = getattr(controller, "numeric_edits", None)

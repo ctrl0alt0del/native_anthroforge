@@ -63,7 +63,9 @@ class KineticFacade(GuideEndpoint):
         parts = [part for part, _ in sections[::2]]  # One raw contact surface per capture source.
         guide = self.asset.arrays["vertices"]
         allowed = following.contributors(self.asset.arrays, len(guide), len(parts))
-        points = following.followed(guide, self.reference.points, self.current, parts, allowed)
+        points = following.followed(
+            guide, self.reference.points, self.current, parts, allowed, self.cancel
+        )
         return construction.deformed(mesh, motion.apply(self.frame, points), self.request.cancel)
 
     def correct(self, mesh: Any) -> Any:

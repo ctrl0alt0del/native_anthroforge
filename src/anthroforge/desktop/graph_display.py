@@ -148,7 +148,13 @@ class GraphDisplay(QObject):
         moved = np.flatnonzero(np.any(rows != gesture.edit.values, axis=1))
         gesture.sent.update(int(k) for k in moved)
         written = {gesture.edit.keys[k].text(): rows[k].tolist() for k in sorted(gesture.sent)}
-        self.controller.run("graph.controls.set", dict(entity=gesture.entity, controls=written))
+        arguments = dict(entity=gesture.entity, controls=written)
+        self.controller.run("graph.controls.set", arguments, refresh=self.refresh_drag)
+
+    def refresh_drag(self) -> None:
+        """Move the overlay now. The normal desktop tick refreshes the scene and inspectors."""
+        self.controller.session.scheduler.dispatch_ready()
+        self.synchronize()
 
     def end(self, cancel: bool) -> None:
         self.gesture = None

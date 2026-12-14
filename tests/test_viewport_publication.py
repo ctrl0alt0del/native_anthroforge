@@ -6,11 +6,11 @@ from anthroforge.desktop.controller import Controller
 from anthroforge.desktop.models import RenderModel
 
 
-def publish(model, handle, chunks, x=0):
+def publish(model, handle, chunks, x=0, *, reuse=False):
     rows = [
         dict(id="scp", key=f"scp:{handle}:{i}", handle=handle, chunk=i, x=x) for i in range(chunks)
     ]
-    model.publish(rows, [SimpleNamespace(handle=handle)])
+    model.publish(rows, [SimpleNamespace(handle=handle)], reuse=reuse)
 
 
 def initial_model():
@@ -20,6 +20,29 @@ def initial_model():
     model.presented()
     model.presented()
     return model
+
+
+def test_same_layout_drag_replaces_in_place_and_picking_waits_for_presentation():
+    model = initial_model()
+    publish(model, 2, 1, reuse=True)
+    publish(model, 3, 1, reuse=True)
+    assert not model.pending and len(model.rows) == 1
+    assert model.rows[0]["active"] and model.rows[0]["handle"] == 3
+    assert model.active_rows()[0]["handle"] == 1 and set(model.leases) == {1, 3}
+    model.presented()
+    assert model.active_rows()[0]["handle"] == 3 and set(model.leases) == {3}
+
+
+def test_drag_stages_changed_layout_and_over_budget_replacements():
+    model = initial_model()
+    publish(model, 2, 3, reuse=True)
+    assert len(model.pending) == 3 and model.rows[0]["handle"] == 1
+    model.drain()
+    model.drain()
+    model.presented()
+    model.presented()
+    publish(model, 3, 3, reuse=True)
+    assert len(model.pending) == 3 and model.active_rows()[0]["handle"] == 2
 
 
 def test_complete_geometry_and_picking_retained_until_replacement_is_presented():

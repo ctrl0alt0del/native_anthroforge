@@ -10,8 +10,9 @@ from anthroforge.desktop import controller_actions as actions
 from anthroforge.desktop.controller import Controller
 from tests.conftest import wait_for_geometry
 from tests.graph_fixtures import graph_path
-from tests.test_graph_construction import _end_key
+from tests.test_graph_construction import _end_key, vertices
 from tests.test_graph_joints import suppressed
+from tests.test_skin_jobs import mock_builder
 
 
 @pytest.fixture
@@ -80,6 +81,49 @@ def test_a_gizmo_drag_moves_the_control_as_one_undo_step(controller):
     assert np.allclose(display.graphs[entity].points[0], point + (0, 0, 0.03))
     controller.run("undo", {})
     assert session.document.entity(entity).construction.controls == ()
+
+
+def start_node_drag(controller, monkeypatch, mode="LIVE"):
+    mock_builder(monkeypatch)
+    entity = _bone(controller)
+    controller.run("update_mode", dict(entity=entity, mode=mode))
+    controller.selection_view.select(entity)
+    controller.graph_display.toggle(entity)
+    _pick_first(controller.graph_display, entity)
+    actions.start_transform(controller, "Move")
+    return entity
+
+
+def test_live_drag_dispatches_before_timer_and_escape_restores_mesh(controller, monkeypatch):
+    entity = start_node_drag(controller, monkeypatch)
+    session = controller.session
+    before = vertices(session, entity)
+    actions.transform_delta(controller, [0, 0, .04, 0, 0, 0, 1, 1, 1])
+    job = next(j for j in session.scheduler.active_jobs if j.kind == "construction")
+    assert job.future is not None and job.execution == "worker"
+    session.wait()
+    assert not np.allclose(vertices(session, entity), before)
+    actions.end_transform(controller, cancel=True)
+    session.wait()
+    np.testing.assert_allclose(vertices(session, entity), before)
+    assert not session.document.entity(entity).construction.controls
+
+
+@pytest.mark.parametrize("mode", ["ON_RELEASE", "MANUAL"])
+def test_deferred_modes_do_not_rebuild_during_drag(controller, monkeypatch, mode):
+    entity = start_node_drag(controller, monkeypatch, mode)
+    session = controller.session
+    before = vertices(session, entity)
+    state = controller.skin_panel.state
+    revision = state["contributor"]["revision"]
+    actions.transform_delta(controller, [0, 0, .04, 0, 0, 0, 1, 1, 1])
+    session.wait()
+    np.testing.assert_allclose(vertices(session, entity), before)
+    assert state["contributor"]["revision"] == revision
+    actions.end_transform(controller)
+    session.wait()
+    assert state["contributor"]["revision"] != revision
+    assert np.allclose(vertices(session, entity), before) == (mode == "MANUAL")
 
 
 def test_a_held_bone_shows_its_graph_read_only(controller):

@@ -5,6 +5,9 @@ points, so it turns and scales with the bone like the graph skinning that moved 
 between bones blend the bones by surface distance. The Kinetic Facade corrects the result.
 """
 
+from collections.abc import Iterable, Iterator
+from concurrent.futures import CancelledError
+from threading import Event
 from typing import Any
 
 import numpy as np
@@ -14,18 +17,31 @@ BLEND = 0.003  # Metres: how far past the nearest bone another bone still takes 
 RIDGE = 1e-2  # Pulls a poorly spread fit toward a pure translation.
 
 
-def followed(guide: Any, reference: Any, current: Any, parts: Any, allowed: Any) -> Any:
-    """guide: captured guide points; reference/current: bone points at capture and now; parts: one
-    slice per source; allowed: (points, sources) mask of each point's captured contributors."""
-    from scipy.spatial import cKDTree  # Loaded on first use: the headless server must start lean.
+def active[T](rows: Iterable[T], cancel: Event | None) -> Iterator[T]:
+    for row in rows:
+        if cancel is not None and cancel.is_set():
+            raise CancelledError("Guide prediction cancelled.")
+        yield row
 
-    trees = [cKDTree(reference[part]) for part in parts]
-    distances = np.stack([tree.query(guide)[0] for tree in trees], 1)
+
+def nearest_sources(guide: Any, trees: Any, allowed: Any, cancel: Event | None) -> Any:
+    distances = np.stack([tree.query(guide)[0] for tree in active(trees, cancel)], 1)
     owner = np.where(allowed, distances, np.inf).min(1, keepdims=True)
     near = allowed | (distances < owner)  # Captured bones, and any bone at least as close.
     near &= distances - np.where(near, distances, np.inf).min(1, keepdims=True) < 3 * BLEND
+    return distances, near
+
+
+def followed(
+    guide: Any, reference: Any, current: Any, parts: Any, allowed: Any, cancel: Event | None = None
+) -> Any:
+    """Fit each guide point to nearby bones using the captured contributor mask."""
+    from scipy.spatial import cKDTree  # Loaded on first use: the headless server must start lean.
+
+    trees = [cKDTree(reference[part]) for part in active(parts, cancel)]
+    distances, near = nearest_sources(guide, trees, allowed, cancel)
     moved = np.zeros((*distances.shape, 3))
-    for b, (part, tree) in enumerate(zip(parts, trees, strict=True)):
+    for b, (part, tree) in enumerate(active(zip(parts, trees, strict=True), cancel)):
         rows = np.flatnonzero(near[:, b])
         if len(rows):
             moved[rows, b] = fitted(guide[rows], reference[part], current[part], tree)

@@ -163,6 +163,10 @@ built + binding + values ──► af_bone_skin_frames ──► graph port (con
   - binding by both
 - Eviction releases only the cache's ownership; workers keep their leases. A drag that changes
   only control values reuses every layer and pays for `deform` alone.
+- The runtime LRU locks lookup and publication. Misses compute outside the lock
+  and concurrent misses reuse the first published value. The archive reader
+  retains one verified compressed source and its decoded bytes across graph assets.
+  Each bone still decodes its own manifest and arrays.
 - **A new native call, `af_bone_skin_frames`,** returns each control's deformed frame:
   position, and rotation from the skinning (tangent minimal rotation, no twist). The joint
   frame uses the lever arm (spec §5): the direction from the control to the joint point is
@@ -250,6 +254,20 @@ built + binding + values ──► af_bone_skin_frames ──► graph port (con
   misses the budget on a real bone, `geometry` alone moves to the worker. `graph`, child
   `pose` and hook frames stay inline, so children and hooks keep up with the cursor and the
   mesh trails by a frame or two.
+
+#### Desktop implementation, 14 December 2026
+
+The desktop uses the existing coordinator to dispatch eligible work after a
+gizmo command. Graph construction stays on workers. A single interactive graph
+stage estimated below 16 ms has no added delay. Measured outliers still inform
+the cost estimate. Larger jobs and surfaces keep their previous scheduling.
+The overlay synchronizes immediately and the next controller tick projects
+the document. The skin settings panel refreshes at the end of the gesture.
+
+During a drag, the viewport can rebind up to two changed chunks when all
+owners and chunk indices still match. Picks and their resource leases advance
+at frame presentation. Other layouts keep the normal staging barrier.
+See [SCP node edit latency](tasks/scp-node-latency.md) for the measured scope.
 
 ## 5. Application services
 

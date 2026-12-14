@@ -275,11 +275,17 @@ def publish(controller):
     rows = records(controller, rows)
     if rows != controller._render_rows:
         controller._render_rows = rows
-        controller.render_model.publish(
-            scene_state.render_rows(rows), surface_scene.resources(controller)
-        )
+        publish_meshes(controller, rows)
     controller.construction.publish()
     scene_state.control_picking_inputs(controller)
+
+
+def publish_meshes(controller, rows):
+    controller.render_model.publish(
+        scene_state.render_rows(rows),
+        surface_scene.resources(controller),
+        reuse=controller.graph_display.gesture is not None,
+    )
 
 
 def auxiliary_rows(controller):

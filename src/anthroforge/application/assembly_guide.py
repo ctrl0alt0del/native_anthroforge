@@ -1,10 +1,9 @@
 """Copy per-bone enclosure authoring and apply the chosen project-wide defaults."""
 
-from dataclasses import asdict, replace
+from dataclasses import replace
 from typing import Any
 
 from anthroforge.core import skin_avbd_settings, guide_batch_copy
-from anthroforge.core.skin_draft import configuration
 
 from . import assembly_guide_plan
 from .skin_builder_configuration import automatic
@@ -57,7 +56,7 @@ def merged(record: Any, source: Any, preparation: Any, strategy: str, pending=Tr
     globals_ = source if strategy == "apply_source" else existing
     plan = assembly_guide_plan.combined(preparation, existing, source, strategy)
     edited = replace(globals_, plan=plan, batches=batches, contributors=(*existing.contributors, *incoming))
-    return configuration("AVBD", asdict(edited))
+    return skin_avbd_settings.encode(edited)
 
 
 def install(guide: Any, settings: Any) -> Any:

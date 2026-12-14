@@ -44,7 +44,12 @@ PASS_VERSION = 18
 PASS_HISTORY_VERSION = 19
 BATCH_VERSION = 20
 BATCH_HISTORY_VERSION = 21
-READ_VERSIONS = (VERSION, FULL_HISTORY_VERSION, PASS_VERSION, PASS_HISTORY_VERSION, BATCH_VERSION, BATCH_HISTORY_VERSION)
+CHAIN_VERSION = 22
+CHAIN_HISTORY_VERSION = 23
+HISTORY_VERSIONS = (
+    FULL_HISTORY_VERSION, PASS_HISTORY_VERSION, BATCH_HISTORY_VERSION, CHAIN_HISTORY_VERSION
+)
+READ_VERSIONS = (VERSION, PASS_VERSION, BATCH_VERSION, CHAIN_VERSION, *HISTORY_VERSIONS)
 LAST_READER = "0.5.1"  # The last build that opens projects saved before version 16.
 STATE_RECORDS = (
     "entities",
@@ -107,9 +112,11 @@ def project_version(document: Document) -> int:
     records = [guide.draft_settings.configuration("AVBD"), guide.migration_draft]
     if guide.applied_draft:
         records.append(guide.applied_draft.configuration)
-    if guide.prior_passes is not None or any(r and r.values().get("batches") for r in records):
-        return BATCH_VERSION
-    versions = [PASS_VERSION if guide.combined_passes else VERSION]
+    batches = [b for r in records if r for b in r.values().get("batches", ())]
+    base = PASS_VERSION if guide.combined_passes else VERSION
+    if batches or guide.prior_passes is not None:
+        base = BATCH_VERSION
+    versions = [CHAIN_VERSION if any(b.get("chains") for b in batches) else base]
     return max(versions + [project_version(s.scene) for s in document.reconstruction.snapshots])
 
 
@@ -326,7 +333,7 @@ def read_package(path: Path, engine: GeometryEngine) -> tuple[Document, Resource
     archive = packed_project.Reader(path)
     data = json.loads(archive.read("manifest.json"))
     require_version(data)
-    archive.packed = data["version"] in (FULL_HISTORY_VERSION, PASS_HISTORY_VERSION, BATCH_HISTORY_VERSION)
+    archive.packed = data["version"] in HISTORY_VERSIONS
     vcp_format.require(data["document"])
     document = decode_document(data["document"])
     resources = resource_storage.read(archive, data, engine)

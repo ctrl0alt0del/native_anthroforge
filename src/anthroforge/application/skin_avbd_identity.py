@@ -91,6 +91,8 @@ def enclosure_prefixes(recipe, meshes, current):
         data = [(r, meshes[r["mesh_index"]]) for r in rows]
         partitions = [(p.slots, p.group) for p in node.patches]
         policy = (node.key, partitions, node.allow_alias, node.batch)
+        if node.bridges:
+            policy += (node.bridges,)
         required = [completed[k] for k in (node.required, *node.dependencies)]
         current = digest((current, required, policy, data))
         completed[node.key] = current

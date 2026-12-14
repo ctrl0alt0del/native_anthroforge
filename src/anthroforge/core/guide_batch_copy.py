@@ -1,9 +1,8 @@
 """Keep authored batches explicit through subtree edits, duplicates and imports."""
-from dataclasses import asdict, replace
+from dataclasses import replace
 from uuid import NAMESPACE_URL, uuid5
 
-from . import guide_batches, skin_avbd_settings
-from .skin_draft import configuration
+from . import guide_batches, guide_chains, skin_avbd_settings
 
 
 def retain_members(batches, keys):
@@ -49,7 +48,7 @@ def prune_record(record, retain):
     batches = retain(selected.batches)
     if batches == selected.batches:
         return record
-    return configuration("AVBD", asdict(replace(selected, batches=batches)))
+    return skin_avbd_settings.encode(replace(selected, batches=batches))
 
 
 def reconcile(guide, retain):
@@ -90,7 +89,7 @@ def copy_batch(batch, ids, used):
         label = next(f"{label} {n}" for n in range(2, len(used) + 3) if f"{label} {n}" not in used)
     used.add(label)
     return replace(batch, id=keys[batch.id], label=label, members=tuple(ids[k] for k in batch.members),
-                   passes=passes, groups=groups)
+                   passes=passes, groups=groups, chains=guide_chains.remap(batch.chains, ids))
 
 
 def merged(existing, source, ids):

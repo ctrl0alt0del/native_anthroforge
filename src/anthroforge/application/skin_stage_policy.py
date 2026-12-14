@@ -55,7 +55,7 @@ def compile_step(row: Any, src: Any) -> dict[str, Any]:
     if skin_source_policy.route(policy) == "fill":
         raise ValueError(
             f"Fill Region {policy.mode_owner} at {src.owner}: "
-            "the qualified regional worker still requires explicit compartment inputs."
+            "use Connect chains to supply the missing compartment inputs."
         )
     return dict(id=row["id"], route="follow")
 

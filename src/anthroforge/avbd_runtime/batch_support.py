@@ -49,6 +49,9 @@ def sample_masks(supports, width, ids, points):
         support = supports[key]
         if isinstance(support, int):
             labels[selected, support // 64] = np.uint64(1 << (support % 64))
+        elif isinstance(support, frozenset):
+            for slot in support:
+                labels[selected, slot // 64] |= np.uint64(1 << (slot % 64))
         else:
             bits = hull_patch.projected_masks(points[selected], support)
             labels[selected, :bits.shape[1]] = bits

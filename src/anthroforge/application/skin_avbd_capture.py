@@ -183,8 +183,11 @@ def stage(folder: Path, request: DraftRequest) -> None:
 
 
 def compiled_inputs(request, bones, table, config, plan):
+    from . import guide_chain_capture
+
     rows = enclosure_steps(bones, table, config)
-    return guide_build_plan.compile_plan(request.document, rows, plan, config.batches)
+    steps, tree = guide_build_plan.compile_plan(request.document, rows, plan, config.batches)
+    return guide_chain_capture.attach(request, steps, tree, config.batches)
 
 
 def write_raw(folder, raw, steps):

@@ -1,12 +1,12 @@
 """AVBD configuration and source routing are independent of FIELD controls."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 from typing import Any
 
 from . import enclosure_parameters
-from .skin_draft import BuilderConfiguration
+from .skin_draft import BuilderConfiguration, configuration
 from . import guide_batches
 from .skin_validation import choice
 
@@ -79,6 +79,14 @@ def decode(record: BuilderConfiguration) -> AvbdConfiguration:
     if record.builder != "AVBD":
         raise ValueError("Unsupported AVBD configuration.")
     return AvbdConfiguration(contributors=rows, **values)
+
+
+def encode(config: AvbdConfiguration) -> BuilderConfiguration:
+    values = asdict(config)
+    for batch in values["batches"]:
+        if not batch["chains"]:
+            del batch["chains"]
+    return configuration("AVBD", values)
 
 
 def patch_densities(config: AvbdConfiguration) -> dict[str, float]:

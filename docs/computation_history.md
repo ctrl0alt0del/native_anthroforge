@@ -11,6 +11,8 @@ adaptive rail placement and sampled loft validation. See CH-108 and CH-110.
 The [guide compiler](../src/anthroforge/application/guide_build_plan.py)
 orders ordinary extensions, sibling passes and explicit [batches](guide_batches.md).
 See CH-107 for batch generation and CH-106 for numerical behavior and validation.
+CH-116 covers [Connect chains](guide_batches.md#connect-chains), which adds
+clipped bridge volumes to those batches.
 
 Initial inventory: **0.2.2**, source `a93b5149e853eefd71a7875a3885a3a68a1d4a3a`,
 2026-10-20. The historical entries below are backfilled from identified implementation
@@ -5031,3 +5033,68 @@ owners on 144,604 triangles in 445.06 seconds for the replay. The last solve
 reported 2,302,925,892 peak GPU bytes versus 9,503,706,180 in the saved run.
 The smaller cache spilled contacts. This measures one resumed workload.
 It establishes neither a cold start under memory pressure nor a speedup.
+
+## CH-116 — Connect chains and regional guide fill (15 December 2026)
+
+The older hand experiment used a shared parent, manual order and a straight
+axis for each segment chain. The graph builder rejected Fill Region without
+compartment inputs. The supplied skeleton has five paths across four distinct
+parents in each region. A common immediate parent would omit valid paths.
+
+[Detection](../src/anthroforge/application/guide_chain_detection.py) walks the
+selected subtree. The scope search expands across compact supports to a shared
+shaft. A shaft spans over twice its next largest extent in principal axes.
+A single terminal branch shorter than 35% of the longest outgoing path can
+be omitted. Shared stems are trimmed and paths start at the first shaft in the
+unshared suffix when possible. Tip spread perpendicular to mean reach gives
+the display order. These heuristics can miss short branches or misorder
+crossing paths. The editor exposes scope, endpoints, order and gaps. Applying
+persists explicit identities, with no further automatic changes on rebuild.
+
+[Stations](../src/anthroforge/application/guide_chain_geometry.py) use captured
+graph joint midpoints and evaluated principal-axis ends for free ends or
+bones without a graph joint. The percentage follows 3D polyline length.
+The [worker](../src/anthroforge/avbd_runtime/chain_bridges.py) clips the last
+padded hull at each cut, including edge intersections, and takes the convex
+hull of the two selected prefixes. This can span the inside of a bend. A
+single hull over the whole group would close disabled gaps. Each enabled
+bridge joins the first path's remesh group. Each face supported by a bridge
+receives the participating physical source bits. No synthetic collider enters
+the solver. Per-instance cuts enter checkpoint identities. The original
+colliders, guide audits, accepted guide and explicit rebuild contract remain.
+
+The optimized BodyParts3D project at revision 405 yielded five ordered paths
+of 19 bones per region. Each of the 38 bones led back to the same respective
+region. Neither sesamoid entered the toe paths. Cold joint
+queries took about 6–7 seconds per region on the test machine. Cached queries
+took 5–9 ms. A separate packed save reopened with both groups, overrides,
+the original accepted layers and all 120 input checkpoints.
+
+With a 1.6 mm pitch, level 0.13, 7.5 intermediate vertices/cm² and 4.6 mm
+edges, ten smoothing iterations left 17 hand and 31 foot vertices outside
+the isolated seed. Three iterations passed the same audit on both regions
+with default cuts and again with a 67% cut and one gap disabled. A 2.3 mm
+edge with 30 vertices/cm² also passed locally, but added about 18,000
+vertices across both hands. The high-density full-project test slowed at
+the tenth rib even with a smaller contact cache. New groups use the lighter
+settings with three iterations. Existing batches keep their surface choices.
+
+The four isolated runs produced 4,196 and 4,224 triangles on the hand and
+3,346 and 3,332 on the foot (first joint and manual respectively). The
+manual test set chain 2 to 67% and disabled gap 3–4 in both groups. The
+full run used the same manual settings, with separate mirrored bridges.
+It reused 61 verified checkpoints preceding the first group and ran the
+remaining 23 steps with the 2,097,152-slot streaming contact cache. All 205
+physical inputs matched the receipts. The final closed mesh had 73,152
+vertices and 146,300 triangles with zero reported intersections, crossings,
+outside vertices or degeneracies. Every triangle carried a contributor mask,
+and all 38 physical inputs per group appeared on the finished mesh.
+
+These measurements describe one pose and resolution. The full run used a
+resumed solve and does not establish cold performance at default cache size.
+A disabled gap does not guarantee separate contours where the padded hulls
+already overlap, especially between close toes.
+
+[Tests](../tests/test_guide_chains.py) cover order, spur removal, curved
+paths, clipping, contributor masks, saved identities, stale edits, undo and
+ordinary and packed storage.

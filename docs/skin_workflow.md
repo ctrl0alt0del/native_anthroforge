@@ -166,7 +166,10 @@ Follow geometry strategy as SCPs. Surface-based tissues retain their displacemen
 Select an SCP or point tissue to edit its **Draft skin** section in Skin or Inspector.
 Point tissues use **Default → Follow geometry** independently of their anchor's SCP settings;
 SCPs inherit Follow Geometry or Fill Region through the tree. Batched Follow Geometry requires explicit membership.
-Fill Region remains unavailable for construction until explicit compartment inputs exist.
+Choose [Connect chains](guide_batches.md#connect-chains) to define the paths,
+gaps and extent for Fill Region. A legacy Fill Region setting without paths
+still needs explicit inputs. Applying the group replaces that inherited setting
+with Follow Geometry outside the connected paths.
 This skin routing does not enable overlapping-tissue stacking. See
 [source strategies](tasks/skin-source-strategies.md) for ordering and checkpoint behavior.
 

@@ -9,7 +9,15 @@ from time import perf_counter
 
 import numpy as np
 
-from . import batch_contours, batch_support, hull_patch, joint_enclosure, root_seed, worker
+from . import (
+    batch_contours,
+    batch_support,
+    chain_bridges,
+    hull_patch,
+    joint_enclosure,
+    root_seed,
+    worker,
+)
 
 
 def padded(run, slots, work):
@@ -56,6 +64,7 @@ def assemble(run, node, values):
         supports[key] = support
         density[key] = max(run.steps[i].patch_remesh_density for i in patch.slots)
         groups[patch.group].append(solid)
+    chain_bridges.add(node, values, groups, supports, density)
     return groups, supports, density
 
 

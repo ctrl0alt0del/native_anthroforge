@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field, replace
 from math import isfinite
 
+from . import guide_chains
+
 PRESETS = {"General": (3.0, 0.12, 4.2, 5.9), "Hands": (1.6, 0.13, 7.5, 4.6),
            "Feet": (2.1, 0.09, 7.5, 4.6)}
 
@@ -94,6 +96,7 @@ class Batch:
     groups: tuple[Assignment, ...] = ()
     preset: str = "General"
     surface: Surface = field(default_factory=Surface)
+    chains: tuple[guide_chains.Chain, ...] = ()
 
     def __post_init__(self):
         names(self.id, self.label, *self.members)
@@ -110,6 +113,7 @@ class Batch:
 
     def validate_groups(self):
         singles = set(self.members) - self.memberships.keys()
+        guide_chains.validate(self.chains, singles)
         passes = {p.id: p for p in self.passes}
         for r in self.groups:
             if r.hull in singles:
@@ -131,6 +135,7 @@ def decode(record):
     data["members"] = tuple(data.get("members", ()))
     data["passes"] = tuple(decode_pass(p) for p in data.get("passes", ()))
     data["groups"] = tuple(Assignment(**r) for r in data.get("groups", ()))
+    data["chains"] = tuple(guide_chains.decode(r) for r in data.get("chains", ()))
     data["surface"] = Surface(**data["surface"]) if "surface" in data else preset(data.get("preset", "General"))
     return Batch(**data)
 
@@ -155,4 +160,5 @@ def without(batch, removed, moved=()):
                    for p in batch.passes if p.id not in moved)
     dropped = set(removed) | set(moved) | {p.id for p in passes if not p.members}
     return replace(batch, members=members, passes=passes,
+                   chains=guide_chains.remaining(batch.chains, set(removed)),
                    groups=tuple(r for r in batch.groups if r.hull not in dropped))

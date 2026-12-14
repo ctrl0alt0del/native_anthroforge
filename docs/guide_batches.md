@@ -3,7 +3,49 @@
 Use batches to build a skeletal guide in fewer AVBD solves. A batch can include
 the root, several branches or just a few SCPs. It does not change the anatomy
 tree. Ordinary **Follow Geometry**, standalone sibling passes and **Fill Region**
-remain available. Fill Region still requires compartment inputs.
+remain available. [Connect chains](#connect-chains) supplies fill geometry for
+an ordered set of paths in a batch.
+
+## Connect chains
+
+Select a bone in the region. In **Guide settings → Contributor**, choose
+**Connect chains…**. Choosing **Fill Region** also opens the editor.
+The first query computes joint positions in the background.
+
+1. Check **Region**. It shows the root of the search, which can be several
+   joints above the selection. Pick a different ancestor to expand or narrow
+   the search. Name the **Group**. Its name also appears under **Batches**.
+2. Check the numbered paths. The detector uses the tree and evaluated shapes.
+   It can skip a short side branch, for example a small bone alongside a
+   longer path. Choose **Add chain** or **Remove** to correct membership.
+   Choose **Tip** first, then an ancestor as the **Base**. Two chains can
+   have different parents. They cannot share a bone. Use the arrows to
+   change their order.
+3. Under **Fill between**, choose the neighboring numbers to connect. Moving
+   a row changes which paths occupy those positions. Removing an interior
+   chain leaves the new gap unchecked.
+4. Choose **First joint** to follow the first joint as the skeleton changes.
+   For a custom position, drag a handle in the diagram, move the slider or
+   enter a percentage of the distance along the chain. A single bone starts
+   at 50%. A chain has one position shared by both adjoining fills.
+5. **Apply** records a single undoable edit. **Rebuild** layer 0 to use it.
+   Reopen a member to edit the saved paths. **Auto-detect** restores suggestions
+   in the editor. **Cancel** discards local edits. **Clear fill** removes the
+   bridges and leaves the group as a regular batch.
+
+For the optimized BodyParts3D tree, selecting a metacarpal searches from
+the radius. Selecting a metatarsal searches from the talus. Neither anatomical
+names nor a fixed number of chains are required.
+
+Chains use individual hulls. Release members from conflicting combined passes
+or other batches before adding them. The same paths apply independently to
+matching generated mirrors. The diagram shows projected bone outlines and the
+requested fill. A disabled gap omits its bridge. Closely spaced padded bones
+can still touch after remeshing and relaxation. Check the rebuilt guide.
+
+Projects with connections use format 22, or 23 with packed history. They need
+a build that supports Connect chains. A batch without connections keeps its
+existing format unless another saved configuration still contains bridges.
 
 ## Create and apply a batch
 

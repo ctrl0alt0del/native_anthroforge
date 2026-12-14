@@ -10,6 +10,7 @@ from anthroforge.application import guiding_surface, skin_builder_configuration,
 from anthroforge.application import guide_pass_operations, guide_batch_queries
 
 from . import skin_contributor, skin_scene
+from .chain_editor import ChainEditor
 from .controller_actions import local_path
 from .skin_export import SkinExport
 from .skin_fit_panel import SkinFitPanel
@@ -27,6 +28,7 @@ class SkinPanel(QObject):
         self.values = {}
         self.fitting = SkinFitPanel(controller)
         self.exporting = SkinExport(controller)
+        self.chain_editor = ChainEditor(controller)
         self.operations = controller.session.skin_status.snapshot().operations
         controller.changed.connect(self.refresh)
         controller.selectionChanged.connect(self.refresh)
@@ -75,6 +77,10 @@ class SkinPanel(QObject):
     @Property(dict, notify=changed)
     def readiness(self):
         return qml(self.controller.session.skin_status.describe()["operations"])
+
+    @Property(QObject, constant=True)
+    def chains(self):
+        return self.chain_editor
 
     @Property(QObject, constant=True)
     def fits(self):

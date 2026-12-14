@@ -44,6 +44,7 @@ class CheckpointFailure(RuntimeError):
 @dataclass(frozen=True)
 class BuilderSettingsPolicy:
     configuration: Callable[..., Any]
+    encode: Callable[..., Any]
     configure: Callable[..., Any]
     contributor: Callable[..., Any]
     configure_contributor: Callable[..., Any]

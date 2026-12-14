@@ -4,6 +4,7 @@ from functools import partial
 
 from .. import (
     guide_landmark_operations, guide_layers, guide_layer_edits,
+    guide_chain_operations,
     guiding_surface, guide_pass_operations, guide_batch_operations, guide_batch_hulls, guide_batch_queries,
     skin_contributor_queries,
     skin_export,
@@ -18,6 +19,9 @@ from .. import (
 from ..command_contracts import direct, edit, method
 
 COMMANDS = (
+    direct("guide.chains.detect", guide_chain_operations.options),
+    edit("guide.chains.configure", guide_chain_operations.configure, project_scope=True),
+    edit("guide.chains.clear", guide_chain_operations.clear, project_scope=True),
     edit("guide.batch.create", guide_batch_operations.create, project_scope=True),
     edit("guide.batch.configure", guide_batch_operations.configure, project_scope=True),
     edit("guide.batch.release", guide_batch_operations.release, project_scope=True),

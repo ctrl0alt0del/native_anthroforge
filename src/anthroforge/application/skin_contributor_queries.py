@@ -67,7 +67,8 @@ def draft(session: Any, item: Any) -> dict[str, Any]:
     config = skin_builder_configuration.decode(doc.guiding_surface, "AVBD")
     batch = next((b for b in config.batches if item.id in b.members), None)
     if batch:
-        return data | dict(mode="BATCH", mode_label="Batched Follow Geometry", batch=batch.id)
+        return data | dict(mode="BATCH", mode_label="Batched Follow Geometry", batch=batch.id,
+                           connected=any(item.id in c.members for c in batch.chains))
     return data
 
 

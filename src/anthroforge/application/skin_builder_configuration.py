@@ -1,10 +1,10 @@
 """Builder-owned parameter edits and immutable applied configuration selection."""
 
-from dataclasses import asdict, replace
+from dataclasses import replace
 from typing import Any
 
 from anthroforge.core.guiding_surface import GuidingSurface
-from anthroforge.core.skin_draft import BuilderConfiguration, configuration
+from anthroforge.core.skin_draft import BuilderConfiguration
 
 
 def policy(builder: str) -> Any:
@@ -21,7 +21,7 @@ def decode(skin: Any, builder: str = "") -> Any:
 
 
 def store(skin: Any, builder: str, values: Any) -> Any:
-    record = configuration(builder, asdict(values))
+    record = policy(builder).encode(values)
     return replace(skin, draft_settings=skin.draft_settings.updated(record))
 
 

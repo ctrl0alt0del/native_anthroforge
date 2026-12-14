@@ -14,6 +14,7 @@ def no_resources(record: BuilderConfiguration) -> set[str]:
 
 AVBD_SETTINGS = BuilderSettingsPolicy(
     skin_avbd_settings.decode,
+    skin_avbd_settings.encode,
     avbd.configure,
     avbd.contributor,
     avbd.configure_contributor,

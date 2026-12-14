@@ -64,6 +64,8 @@ def check_members(rows, batches, passes):
 
 def encoded(node):
     result = asdict(node)
+    if not node.bridges:
+        result.pop("bridges")
     if node.batch is None:
         result["patches"] = [dict(slots=p.slots) for p in node.patches]
     return result

@@ -368,6 +368,7 @@ class Controller(QObject):
     def close(self):
         self.timer.stop()
         self.graph_editor.close()
+        self.skin_panel.chain_editor.jobs.close()
         self.numeric_edits.cancel()
         if hasattr(self, "feedback"):
             self.feedback.close()

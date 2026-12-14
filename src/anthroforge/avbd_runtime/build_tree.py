@@ -1,6 +1,7 @@
 """Immutable numerical work contract shared by capture and the isolated interpreter."""
 
 from dataclasses import dataclass
+from math import isfinite
 
 PROTOCOL = 8
 
@@ -19,6 +20,7 @@ class BuildNode:
     allow_alias: bool = True
     dependencies: tuple[str, ...] = ()
     batch: dict | None = None
+    bridges: tuple = ()
 
     @property
     def slots(self):
@@ -34,6 +36,8 @@ class BuildNode:
             raise ValueError("Empty guide patch.")
         if any(type(i) is not int or i != cursor + j for j, i in enumerate(self.slots)):
             raise ValueError("Invalid guide patch coverage.")
+        if self.bridges:
+            verify_bridges(self)
         if self.batch is None:
             self.validate_ordinary(cursor)
         elif self.allow_alias or any(type(p.group) is not int or p.group < 0 for p in self.patches):
@@ -76,6 +80,30 @@ class GuideBuildTree:
         return cls(nodes).validate(len(recipe["bones"]))
 
 
+def verify_bridges(node):
+    individual = {p.slots[0] for p in node.patches if len(p.slots) == 1}
+    for pair in node.bridges:
+        if node.batch is None or len(pair) != 2:
+            raise ValueError("Chain bridges require two paths in a batch.")
+        used = set()
+        for cut in pair:
+            slots = cut["slots"]
+            if not slots or any(type(i) is not int for i in slots):
+                raise ValueError("Invalid bridge hull indices.")
+            if not set(slots) <= individual - used or len(set(slots)) != len(slots):
+                raise ValueError("Invalid bridge hull references.")
+            used.update(slots)
+            verify_cut(cut)
+
+
+def verify_cut(cut):
+    for vector in (cut["point"], cut["normal"]):
+        if len(vector) != 3 or not all(map(isfinite, vector)):
+            raise ValueError("Invalid chain station.")
+    if not any(cut["normal"]):
+        raise ValueError("Missing chain direction.")
+
+
 def verify_batch(node, terminal):
     if node.batch is None:
         return
@@ -88,8 +116,10 @@ def verify_batch(node, terminal):
 
 def decode_node(row):
     patches = tuple(Patch(tuple(p["slots"]), p.get("group", 0)) for p in row["patches"])
-    return BuildNode(row["key"], row["required"], patches, row["allow_alias"],
-                     tuple(row.get("dependencies", ())), row.get("batch"))
+    return BuildNode(
+        row["key"], row["required"], patches, row["allow_alias"],
+        tuple(row.get("dependencies", ())), row.get("batch"), tuple(row.get("bridges", ())),
+    )
 
 
 def verify_cursor(tree, state, rows):

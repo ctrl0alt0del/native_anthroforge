@@ -16,7 +16,7 @@ Rectangle {
     readonly property var tool: App.drawingTools
     readonly property var drawing: tool.state
     readonly property var muscle: drawing.muscle || ({})
-    readonly property var paintingInfo: muscle.paintings?.find(p => p.id === muscle.active)
+    readonly property bool musclePainting: mode === "MUSCLE_PAINT"
     property real calibrationDistance: 1
     readonly property var ruler: App.inspectionTools.state
     readonly property bool placing: ["POINTS", "BRANCH"].includes(drawing.mode)
@@ -99,7 +99,6 @@ Rectangle {
         return gestureTitle()
     }
     function gestureTitle() {
-        if (mode === "MUSCLE_PAINT") return muscle.name || "Muscle Paint"
         if (mode === "EDIT") return "Edit guide points";
         if (mode === "TRANSFORM") return viewport.transformGesture;
         return ({POINTS:"Place curve points", BRANCH:"Branch from curve", DRAW:"Draw freehand curve",
@@ -108,7 +107,6 @@ Rectangle {
     }
     function instruction() {
         if (mode === "INFLATION") return tissue.previewEditor.preview.error || DisplayNames.label(tissue.previewEditor.preview.state)
-        if (mode === "MUSCLE_PAINT") return muscleInstruction()
         if (mode === "FIELD") return "Select vertices to set their weight."
         if (mode === "LAYER_MOVE") return move.error || ({rebuilding:"Building the destination layer.",awaiting_place:"Ready to place the tissue.",placing:"Evaluating placement.",review:"Review the placement in the viewport."})[move.phase] || move.phase
         if (["PLACEMENT","TISSUE_POINT"].includes(mode)) return "Click the surface to inspect a point."
@@ -118,25 +116,6 @@ Rectangle {
         if (placing && drawing.count) return "Click to place another point.";
         if (placing) return mode === "BRANCH" ? "Click a curve control point to start the branch." : "Click to place the first point.";
         return gestureInstruction()
-    }
-    function muscleInstruction() {
-        if (muscle.pending) return "Working on the drawing layer…"
-        if (muscle.error || muscle.correction) return muscle.error || muscle.correction
-        if (!muscle.active) return "Choose or start a painting."
-        const mode = muscle.options.mode
-        if (!muscle.strokes.length) return "Drag on the guide to paint a direction."
-        if (["start","end"].includes(mode)) return "Drag from the selected end along the guide."
-        if (muscle.findings.some(row => row.missed)) return "Review sampled errors in Membrane fit."
-        if (!muscle.membrane) return "Refine the strokes or generate the Membrane."
-        return muscle.changed ? "Update the Membrane to apply your edits." : "Edit the painting or create Tissue."
-    }
-    function muscleSummary() {
-        if (!paintingInfo) return ""
-        const options = muscle.options
-        const width = Number((options.width / App.runtime.state.unit_factor).toPrecision(4))
-        const brush = muscle.labels[options.mode] + " · " + width + " " + App.runtime.state.display_units
-        const count = muscle.membrane ? " · " + muscle.count + " Fibers" : ""
-        return "Layer " + paintingInfo.number + " · " + brush + count
     }
     function brushSummary() {
         const brush = App.tissuePainting.state
@@ -187,28 +166,44 @@ Rectangle {
         anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
         anchors.margins: Theme.gap; anchors.leftMargin: Theme.inset; anchors.rightMargin: 18
         columns: strip.sideBySide ? 2 : 1; rowSpacing: Theme.gap; columnSpacing: Theme.inset
+        RowLayout {
+            visible: strip.musclePainting
+            Layout.fillWidth: true
+            spacing: Theme.compactGap
+            ToolIcon {
+                objectName: "fitPaintedMembrane"
+                primary: !strip.muscle.pending
+                enabled: !!strip.muscle.active && (strip.muscle.pending
+                    || (!!strip.muscle.strokes?.length && !strip.muscle.correction))
+                glyph: strip.muscle.pending ? "stop" : strip.muscle.membrane ? "rebuild" : "patch"
+                text: strip.muscle.pending ? "Cancel work" : strip.muscle.membrane ? "Update Membrane" : "Generate Membrane"
+                onClicked: strip.tool.finish()
+            }
+            ToolIcon {
+                objectName: "createPaintedTissue"
+                visible: !!strip.muscle.membrane
+                enabled: !strip.muscle.pending && !strip.muscle.changed
+                text: "Create Tissue"
+                glyph: "shell"
+                hint: "End this painting and keep its Membrane."
+                onClicked: strip.tool.muscleAction("tissue", {})
+            }
+            ToolDivider {}
+            ToolIcon {
+                objectName: "exitMusclePaint"
+                text: "Exit Muscle Paint"
+                hint: "Keep the draft in this session."
+                glyph: "close"
+                onClicked: strip.tool.cancel()
+            }
+            Item { Layout.fillWidth: true }
+        }
         ColumnLayout {
+            visible: !strip.musclePainting
             Layout.fillWidth: true; spacing: 2
             RowLayout {
                 Layout.fillWidth: true; spacing: Theme.gap
-                Label {
-                    text: strip.title()
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    color: Theme.text
-                    Layout.minimumWidth: 0
-                    elide: strip.mode === "MUSCLE_PAINT" ? Text.ElideRight : Text.ElideNone
-                    wrapMode: strip.mode === "MUSCLE_PAINT" ? Text.NoWrap : Text.Wrap
-                    ToolTip.visible: truncated && (titleHover.hovered || activeFocus)
-                    ToolTip.text: text
-                    activeFocusOnTab: truncated
-                    HoverHandler { id: titleHover }
-                }
-                Label {
-                    visible: strip.mode === "MUSCLE_PAINT" && !!text
-                    text: strip.muscleSummary()
-                    color: Theme.muted
-                }
+                Label { text: strip.title(); font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.text; wrapMode: Text.Wrap }
                 Label { visible: strip.placing && !strip.pending; text: strip.drawing.count + (strip.drawing.count === 1 ? " point" : " points"); color: Theme.accent }
                 Item { Layout.fillWidth: true }
             }
@@ -220,35 +215,11 @@ Rectangle {
             Layout.maximumWidth: strip.sideBySide ? Math.floor(layout.width * 0.64) : layout.width
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
             spacing: Theme.compactGap
-            visible: !!strip.mode || strip.hasTools
+            visible: !strip.musclePainting && (!!strip.mode || strip.hasTools)
             NumericSetting {
                 visible: strip.mode === "CALIBRATE" && App.imageTools.state.points.length === 2
                 width: 185; label: "Distance"; length: true; live: false; value: strip.calibrationDistance
                 onEdited: value => strip.calibrationDistance = value
-            }
-            UiButton {
-                objectName: "fitPaintedMembrane"
-                visible: strip.mode === "MUSCLE_PAINT"
-                primary: !strip.muscle.pending
-                enabled: !!strip.muscle.active && (strip.muscle.pending
-                    || (!!strip.muscle.strokes?.length && !strip.muscle.correction))
-                text: strip.muscle.pending ? "Cancel work" : strip.muscle.membrane ? "Update Membrane" : "Generate Membrane"
-                onClicked: strip.tool.finish()
-            }
-            UiButton {
-                objectName: "createPaintedTissue"
-                visible: strip.mode === "MUSCLE_PAINT" && !!strip.muscle.membrane
-                enabled: !strip.muscle.pending && !strip.muscle.changed
-                text: "Create Tissue"
-                onClicked: strip.tool.muscleAction("tissue", {})
-            }
-            ToolIcon {
-                objectName: "exitMusclePaint"
-                visible: strip.mode === "MUSCLE_PAINT"
-                text: "Exit Muscle Paint"
-                hint: "Keep the draft in this session."
-                glyph: "close"
-                onClicked: strip.tool.cancel()
             }
             ToolIcon { visible: strip.mode === "CALIBRATE"; text: "Calibrate"; enabled: App.imageTools.state.points.length === 2 && strip.calibrationDistance > 0; glyph: "ruler"; onClicked: App.imageTools.accept(strip.calibrationDistance) }
             ToolIcon { visible: strip.mode === "CALIBRATE"; text: "Cancel"; glyph: "close"; onClicked: App.imageTools.cancel() }
@@ -274,9 +245,9 @@ Rectangle {
             ToolIcon { visible: strip.mode === "LAYER_MOVE" && strip.move.phase === "review"; text: "Confirm placement"; glyph: "done"; onClicked: App.runtime.run("guide.move.commit",{}) }
             ToolIcon { visible: strip.mode === "LAYER_MOVE"; text: "Cancel move"; glyph: "close"; onClicked: App.runtime.run("guide.move.cancel",{}) }
             ToolIcon { visible: strip.mode === "WEIGHTS"; text: "Finish painting"; glyph: "done"; onClicked: App.tissuePainting.cancel() }
-            UiButton { visible: !!strip.pending; objectName: "finishAndSwitch"; text: "Finish and switch"; enabled: strip.canFinish; onClicked: strip.resolveSwitch(true) }
-            UiButton { visible: !!strip.pending; objectName: "discardAndSwitch"; text: "Discard and switch"; onClicked: strip.resolveSwitch(false) }
-            UiButton { visible: !!strip.pending; objectName: "keepEditingDraft"; text: "Keep editing"; primary: true; onClicked: strip.keepEditing() }
+            ToolIcon { visible: !!strip.pending; glyph: "done"; objectName: "finishAndSwitch"; text: "Finish and switch"; enabled: strip.canFinish; onClicked: strip.resolveSwitch(true) }
+            ToolIcon { visible: !!strip.pending; glyph: "delete"; objectName: "discardAndSwitch"; text: "Discard and switch"; onClicked: strip.resolveSwitch(false) }
+            ToolIcon { visible: !!strip.pending; glyph: "curve-points"; objectName: "keepEditingDraft"; text: "Keep editing"; primary: true; onClicked: strip.keepEditing() }
             ToolIcon { visible: !strip.pending && strip.placing && strip.drawing.count > 0; objectName: "removeLastDraftPoint"; text: "Remove last point"; flatStyle: true; glyph: "point-remove"; onClicked: strip.tool.removeLast() }
             ToolIcon { visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","GUIDE_INTERIOR","TRANSFORM"].includes(strip.mode); text: "Cancel"; flatStyle: true; glyph: "close"; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
             ToolIcon { visible: !strip.pending && strip.placing; objectName: "finishCurveDraft"; text: "Finish curve"; enabled: strip.canFinish; glyph: "done"; onClicked: strip.tool.finish() }

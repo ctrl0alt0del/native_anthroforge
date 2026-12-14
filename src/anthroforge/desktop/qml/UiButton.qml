@@ -51,8 +51,11 @@ Button {
         }
     }
     background: Rectangle {
+        // The shared SVG icons have light strokes and need a dark surface.
+        readonly property bool primaryIcon: control.primary && control.enabled && control.display === AbstractButton.IconOnly
         radius: Theme.radius
         color: {
+            if (primaryIcon) return control.hovered || control.down ? Theme.hover : Theme.selection;
             if (control.primary && control.enabled)
                 return control.hovered || control.down ? Theme.accentHover : Theme.accent;
             if (control.checked || control.down) return Theme.selection;
@@ -60,6 +63,7 @@ Button {
             return control.flatStyle ? "transparent" : Theme.header;
         }
         border.color: {
+            if (primaryIcon) return control.visualFocus ? Theme.focus : Theme.accent;
             if (control.visualFocus) return control.primary && control.enabled ? Theme.accentInk : Theme.focus;
             if (control.primary && control.enabled) return "transparent";
             if (control.checked) return Theme.selectionBorder;

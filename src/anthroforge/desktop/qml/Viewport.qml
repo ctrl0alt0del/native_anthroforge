@@ -468,6 +468,7 @@ Item {
     Column {
         anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 14; spacing: 5
         width: parent.width-28
+        MusclePaintReadout { width: parent.width }
         Label { text: viewport.viewName + (viewport.orthographic ? " · Orthographic" : " · Perspective"); color: Theme.muted; font.pixelSize: 11 }
         Label { visible: viewport.snapping; text: "Wheel: surface offset · Middle click: reset · Release snapping modifier: reset"; color: Theme.snapColor; font.pixelSize: 11 }
         UiNotice { text: App.runtime.state.publishing > 0 ? "Preparing viewport · previous geometry remains visible" : "" }

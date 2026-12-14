@@ -53,8 +53,8 @@ the model. The author can orbit and continue the same painting.
 
 The **Brush** page opens first. Use **Membrane fit** for count, tolerances and
 sampled results, and **Paintings** to start, select or discard a session draft.
-The tool row beneath the viewport shows the current layer, brush mode and width
-while these pages change.
+The viewport readout keeps the painting name, layer, brush mode and width
+visible while these pages change.
 
 Measure width in model length units and allow adjustment during painting. The
 viewport cursor is a circle centered on the pointer. Its diameter shows the
@@ -143,7 +143,7 @@ is unavailable.
 Start and end strips describe where the fitted rails begin and end on the guide.
 Distribute endpoints across each strip. A strip can span several underlying bones
 or lie on a raised layer. Show the proposed positions and allow adjustment. Highlight
-an unsupported end and explain the correction beside the primary action, for example
+an unsupported end and explain the correction in the viewport readout, for example
 “Move the highlighted end onto layer 1.” Branch roots use the junctions in §3.
 
 Each editable control carries a [guide landmark](../src/anthroforge/core/guide_landmarks.py).
@@ -165,9 +165,12 @@ owns propagation, even after the draft ends.
 
 ## 6. Generate, update and undo
 
-Keep one primary action in the active [workbench tool row](workbench_interaction.md).
-Show the next correction there and highlight its location on the model. Keep an
-exit action visible and return focus to the entry point on exit.
+Use only icon buttons in the active [workbench tool row](workbench_interaction.md).
+The first button is the primary action. It generates or updates the Membrane
+and changes to **Cancel work** while a job runs. Show action names on hover
+and keyboard focus. Separate **Exit** from the construction actions and keep
+it visible. Show corrections in the viewport readout and highlight their
+locations on the model. Return focus to the entry point on exit.
 
 | Action | Effect | Undo |
 | --- | --- | --- |

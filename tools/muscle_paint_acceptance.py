@@ -8,7 +8,8 @@ from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
 from shiboken6 import delete
 from ui_acceptance import find
-from workbench_layout_acceptance import press
+from ui_polish_acceptance import descendants
+from workbench_layout_acceptance import check_icons, commands, press
 
 from anthroforge.desktop.app import create_engine
 from anthroforge.desktop.controller import Controller
@@ -60,13 +61,24 @@ def settle_paint(controller):
     raise AssertionError("Muscle Paint is still showing a pending job.")
 
 
+def check_context_bar(window, generated=False):
+    bar = find(window, "activeToolStrip")
+    actions = {"Update Membrane", "Create Tissue"} if generated else {"Generate Membrane"}
+    assert commands(bar) == actions | {"Exit Muscle Paint"}, commands(bar)
+    check_icons(bar)
+    assert not any(i.isVisible() and i.inherits("QQuickText") for i in descendants(bar))
+    assert bar.height() < 54
+    summary = find(window, "musclePaintSummary")
+    assert summary.isVisible() and "Layer 0" in summary.property("text")
+
+
 def choose_root(controller, window):
     session = controller.session
     drag(window, find(window, "drawingPointer"), vertical=True)
     settle_paint(controller)
-    state = session.muscle_paint.status()
-    assert len(state["roots"]) == 2, (state, controller.message)
+    assert len(session.muscle_paint.status()["roots"]) == 2, controller.message
     assert not find(window, "fitPaintedMembrane").isEnabled()
+    assert "root" in find(window, "musclePaintFeedback").property("text")
     screenshot(window, "roots")
     press(window, "muscleRoot_1_1")
     settle(controller)
@@ -153,6 +165,7 @@ def narrow_layout(window):
     corner = field.mapToItem(pane, QPointF(field.width(), field.height()))
     assert field.isVisible() and 0 < corner.x() <= pane.width() and 0 < corner.y() <= pane.height()
     hover(window, find(window, "muscleBrushCursor"))
+    check_context_bar(window)
     screenshot(window, "brush-narrow")
     window.resize(1440, 900)
     QTest.qWait(200)
@@ -221,17 +234,32 @@ def weight_cursor(controller, window):
     assert not ring.isVisible()
 
 
+def check_cancel(controller, window):
+    action = find(window, "fitPaintedMembrane")
+    center = action.mapToScene(QPointF(action.width() / 2, action.height() / 2)).toPoint()
+    QTest.mouseClick(window, Qt.LeftButton, pos=center)
+    assert action.property("text") == "Cancel work"
+    assert action.property("glyph") == "stop" and action.isEnabled()
+    QTest.mouseClick(window, Qt.LeftButton, pos=center)
+    settle_paint(controller)
+    assert not controller.session.muscle_paint.current().membrane
+    check_context_bar(window)
+
+
 def paint(controller, window):
     scene(controller)
     prepare_brush(controller, window)
     drag(window, find(window, "drawingPointer"))
     settle_paint(controller)
-    state = controller.session.muscle_paint.status()
+    check_context_bar(window)
     screenshot(window, "stroke")
-    assert state["paintings"][0]["strokes"], (state, controller.message)
+    assert controller.session.muscle_paint.current().strokes, controller.message
     choose_root(controller, window)
+    check_cancel(controller, window)
     press(window, "fitPaintedMembrane")
     settle(controller)
+    check_context_bar(window, generated=True)
+    hover(window, find(window, "muscleBrushCursor"))
     screenshot(window, "generated")
 
 
@@ -242,7 +270,12 @@ def update_membrane(controller, window):
     press(window, "paintModeMembrane fit")
     screenshot(window, "fit")
     enter_number(window, "muscleFiberCountValue", "3")
-    press(window, "fitPaintedMembrane")
+    action = find(window, "fitPaintedMembrane")
+    action.forceActiveFocus(Qt.TabFocusReason)
+    QTest.qWait(120)
+    assert action.hasActiveFocus()
+    screenshot(window, "update-focus")
+    QTest.keyClick(window, Qt.Key_Space)
     settle(controller)
     assert controller.session.muscle_paint.status()["count"] == 3
 

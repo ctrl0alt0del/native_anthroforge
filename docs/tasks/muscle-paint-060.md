@@ -65,6 +65,16 @@ creation and the weight brush. A focused run passed 57 tests covering Muscle
 Paint, native drawing and painting, workbench state, QML models and viewport
 publication.
 
+The bottom context bar now uses the shared icon buttons. The viewport readout
+shows brush details and corrections. The desktop replay checked the bar before
+and after generation, cancelled a fit, verified the branch root correction
+in the viewport and activated Update with the Space key. A separate point
+draft check exercised Keep editing, Discard and switch and Finish and switch.
+
+The older workbench layout replay stops at the retired `primitive.create`
+command during setup. The [graph migration record](graph-driven-scps.md)
+lists that replay among the tools still awaiting migration.
+
 ## Measurements and remaining release work
 
 One coordinator trace used the bundled box graph with 1,602 root vertices.

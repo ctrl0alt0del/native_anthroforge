@@ -11,7 +11,7 @@ A person shaping a skeleton should be able to select a bone, see what they selec
 | When the user asks… | The interface should… |
 | --- | --- |
 | What did I select? | Reveal the selection on the model. Name it once in Properties. Show the facts that distinguish it, such as the curve type, point count and which body uses it. |
-| What can I do here? | Put the likely first action in the bottom row. Use recognizable icons with their names on hover and keyboard focus. Put a gap or rule between editing and creating. Open a chooser only when the operation needs a value, such as the shape of a new body. |
+| What can I do here? | Put the likely first action in the bottom row. Use icon-only buttons with names on hover and keyboard focus. Put a gap or rule between editing and creating. Open a chooser only when the operation needs a value, such as the shape of a new body. |
 | How do I do it? | Use direct input on the model. During point editing, show insertion, point operations and the knife directly. A checkmark finishes editing. In Split, point to the cut location. Offer exact segment and percentage on request. |
 | Where are the other settings? | Give each setting one home. Dimensions and relationships belong to the selection. Brush radius belongs to painting. Show a point weight once vertices are selected. Keep advanced properties accessible by name. |
 

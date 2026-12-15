@@ -5,6 +5,8 @@ import pytest
 from anthroforge.core.tissue_revisions import PHASES
 from tests.test_tissue_workflow import assembly, footprint, geodesic
 
+pytestmark = pytest.mark.usefixtures("dense_box_guide")
+
 
 def anchor(session, parent):
     source = session.command("construction.point.create", position=[0, 0, 0.7], guided=True)
@@ -84,7 +86,8 @@ def test_guided_retarget_expires_when_its_support_republishes(session, monkeypat
     mock_builder(monkeypatch)
     bone, _, target = assembly(session)
     token, state = assess(session, target, anchor(session, bone))
-    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    session.command("guide.checkpoint.build",
+        checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     assert session.command("tissue.source.replace.status")["state"] == "stale"
     with pytest.raises(ValueError, match="current successful|definitions changed"):
@@ -161,7 +164,7 @@ def test_retarget_roundtrip_preserves_all_accepted_stages(session, tmp_path):
     token, state = assess(session, target, source)
     apply(session, token, state)
     current = session.document.object(target)
-    output = tmp_path / "retarget.anthroforge"
+    output = tmp_path / "retarget.anthroforgex"
     session.command("save", path=str(output), blocked_policy="wait")
     session.command("open", path=str(output))
     session.wait(5)
@@ -201,14 +204,20 @@ def test_compatible_source_preserves_custom_material_field(session):
 
 
 def test_pending_manual_source_uses_accepted_path_with_provenance(session):
-    bone, _, target = assembly(session)
-    fiber = geodesic(session, [(-0.25, 0.2), (0.25, 0.2)])
+    _, _, target = assembly(session)
+    source = geodesic(session, [(-0.25, 0.2), (0.25, 0.2)])
+    session.wait()
+    fiber = session.command("fiber.create", curve=source)
     session.wait()
     session.command("update_mode", entity=fiber, mode="MANUAL")
     item = session.document.object(fiber)
     session.command(
         "curve.point.update", curve=fiber, point=item.points[1].id, position=[0.5, 0.2, 0.1]
     )
+    verify_manual_retarget(session, target, fiber)
+
+
+def verify_manual_retarget(session, target, fiber):
     accepted = session.document.object(fiber).result.asset
     apply(session, *assess(session, target, fiber))
     result = session.document.object(target)

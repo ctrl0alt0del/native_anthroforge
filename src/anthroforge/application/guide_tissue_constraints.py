@@ -56,7 +56,8 @@ def intersections(doc, bones, vertices, faces, key):
     for row in bones:
         v, f, _ = bone_surface(row)
         tolerance = max(np.linalg.norm(np.ptp(v, axis=0))*1.e-8, np.finfo(float).eps)
-        if np.any(np.minimum(v.max(0), vertices.max(0)) - np.maximum(v.min(0), vertices.min(0)) <= tolerance):
+        if np.any(np.minimum(v.max(0), vertices.max(0)) - np.maximum(v.min(0),
+            vertices.min(0)) <= tolerance):
             continue
         other = identity(row.identity)
         if tissue is None:

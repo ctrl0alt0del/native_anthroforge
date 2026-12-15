@@ -141,7 +141,7 @@ class MusclePaint:
                clearance=0., index=0, view=None, layer="", revision=None):
         draft = self.current()
         if layer and layer != draft.layer:
-            raise ValueError("A painting cannot mix guide layers.")
+            raise ValueError("A painting cannot mix checkpoints.")
         stage = self.session.document.guiding_surface.drawing.stage
         if revision is not None and revision != stage.revision:
             raise ValueError("The drawing layer changed. Redraw the stroke.")

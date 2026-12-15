@@ -1,6 +1,5 @@
 """Inspect mapped geodesics and enclosed footprints before committing an import."""
 
-import zipfile
 from typing import Any
 
 import numpy as np
@@ -30,7 +29,7 @@ def load_stage(p: Any, stage: Any, hits: Any) -> None:
     missing = {stage.asset, *(h.asset for h in hits)} - p.loaded.meshes.keys()
     if not missing and stage.data in p.loaded.skin:
         return
-    with zipfile.ZipFile(p.source.path) as archive:
+    with p.source.archive() as archive:
         for key in missing:
             p.loaded.meshes[key] = assembly_resources.read_one(archive, p.source.metadata, p.engine, "meshes", key)
         if stage.data not in p.loaded.skin:

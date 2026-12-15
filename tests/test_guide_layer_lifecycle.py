@@ -16,14 +16,15 @@ def point_tissue(session, name, layer, x):
     anchor = session.command("anchor.create", source=point)["object_id"]
     key = session.command("tissue.create", name=name, source=anchor, layer=layer, preset="CLOSED_BULK")
     session.wait()
-    assert all(row["current"] for row in session.command("guide.inspect")["checkpoints"]), [(j.kind, j.error) for j in session.scheduler.jobs if j.error]
+    errors = [(j.kind, j.error) for j in session.scheduler.jobs if j.error]
+    assert all(row["current"] for row in session.command("guide.inspect")["checkpoints"]), errors
     return key
 
 
 def model(session):
     add_graph(session, "box")
     session.wait()
-    low = point_tissue(session, "lower", "root", -.25)
+    low = point_tissue(session, "lower", session.document.guiding_surface.active, -.25)
     layer = session.document.guiding_surface.layers[-1].id
     high = point_tissue(session, "upper", layer, .3)
     return low, high, layer

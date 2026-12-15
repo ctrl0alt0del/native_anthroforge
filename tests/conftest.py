@@ -56,3 +56,9 @@ def assembly(session):
     session.command("scp.transform", entity=child, values=[7, 0, 0, 0, 0, 0, 1, 1, 1])
     session.command("wait")
     return root, child
+
+
+@pytest.fixture
+def dense_box_guide(session):
+    """The smooth box requires a denser initial hull to pass native containment."""
+    session.command("skin.configure", section="draft_settings", values=dict(root_vertices=802))

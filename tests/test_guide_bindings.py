@@ -54,7 +54,7 @@ def test_remeshed_layer_relocates_bound_points_with_their_offset(session, monkey
     session.wait()
     before, old = path(session, source), session.document.guiding_surface.layers[0].stage
     mock_builder(monkeypatch, coarse)
-    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.active)
     session.wait()
     new = session.document.guiding_surface.layers[0].stage
     assert session.assets[new.asset].mesh.counts != session.assets[old.asset].mesh.counts

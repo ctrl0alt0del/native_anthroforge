@@ -28,7 +28,11 @@ def prepare(folder: Path, request: Any, root: Path) -> tuple[Any, ...]:
     tissue = latest_tissue(records, prefixes[1]) if len(skeletal) == len(nodes) else None
     kept = (*skeletal, *((tissue,) if tissue else ()))
     save_resume(folder, request, skeletal, tissue, recipe)
-    return prefixes, tuple(assets.Bundle(r, request.resources.skin[r.resource], reused=True) for r in kept)
+    return prefixes, restored_bundles(kept, request.resources.skin)
+
+
+def restored_bundles(records, resources):
+    return tuple(assets.Bundle(r, resources[r.resource], reused=True) for r in records)
 
 
 def save_resume(folder, request, skeletal, tissue, recipe):

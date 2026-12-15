@@ -1,6 +1,5 @@
 """Selective reconstruction metadata transfer with explicit identity and resource ownership."""
 
-import zipfile
 from dataclasses import fields, replace
 from typing import Any
 from uuid import uuid4
@@ -91,7 +90,7 @@ def load_resources(p: Any, state: Any) -> None:
         | {r.source_asset for r in state.regions if r.source_asset},
         evidence={r.resource for r in state.evidence},
     )
-    with zipfile.ZipFile(p.source.path) as archive:
+    with p.source.archive() as archive:
         for kind, keys in groups.items():
             for key in keys - p.assets.keys():
                 cancelled(p.cancel)

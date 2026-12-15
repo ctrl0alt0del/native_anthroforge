@@ -34,7 +34,8 @@ def check_builder_result(request):
     assert not tissues and order[0]["id"] in table
     source = request.capture.sources[0]
     masks = np.ones((source.mesh.counts[3], 1), dtype=np.uint64)
-    details = dict(quality={}, observed=order, construction=dict(enclosures=[dict(entity=order[0]["id"])]))
+    details = dict(quality={}, observed=order,
+        construction=dict(enclosures=[dict(entity=order[0]["id"])]))
     return DraftOutput(source.mesh, details, material=dict(face_contributors=masks))
 
 
@@ -69,7 +70,8 @@ def test_unavailable_worker_keeps_accepted_draft_and_selection(session, monkeypa
     monkeypatch.setenv("ANTHROFORGE_AVBD_RUNTIME", str(tmp_path))
     mock_builder(monkeypatch, skin_avbd.build)
     choose(session, "AVBD")
-    job = session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    job = session.command("guide.checkpoint.build",
+        checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     error = session.scheduler.registry.by_id[job]
     assert error.state == "failed" and "runtime unavailable" in error.error
@@ -107,7 +109,8 @@ def test_explicit_plan_cannot_silently_drop_a_bone(session, monkeypatch):
     choose(session, "AVBD", plan={"bones": [{"id": "another-bone"}]})
     monkeypatch.setattr(skin_avbd, "runtime", lambda: (None, None))
     mock_builder(monkeypatch, skin_avbd.build)
-    job = session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    job = session.command("guide.checkpoint.build",
+        checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     error = session.scheduler.registry.by_id[job].error
     assert "source mismatch" in error and owner in error and "another-bone" in error

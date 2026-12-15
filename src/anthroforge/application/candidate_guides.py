@@ -10,8 +10,14 @@ from .construction_policy import revisions
 from .skin_builder_registry import BUILDERS
 
 
+def requested_stage(document, name):
+    if name.startswith("layer_") and document.guiding_surface.layer(name[6:]).enclosure:
+        return "scp_guide"
+    return name
+
+
 def evaluate(context: Any, port: Any) -> None:
-    name = port.output.removeprefix("skin_")
+    name = requested_stage(context.document, port.output.removeprefix("skin_"))
     document = context.document
     config = skin_builder_configuration.automatic(document.guiding_surface)
     projected = skin_builder_configuration.projected(document, config)
@@ -27,6 +33,7 @@ def evaluate(context: Any, port: Any) -> None:
 
 def compute(context: Any, document: Any, name: str, policy: Any) -> Any:
     from anthroforge.core.preferences import Preferences
+
     from . import guide_attachment_transport
 
     options = context.preferences or Preferences()
@@ -41,7 +48,13 @@ def retain(context: Any, outputs: Any, stages: Any, config: Any) -> None:
     for bundle in bundles:
         context.resources.skin[bundle.asset.digest] = bundle.asset
     applied = AppliedDraftConfiguration(config, BUILDERS[config.builder].version) if "scp_guide" in stages else None
-    context.document = skin_jobs.merge(context.document, stages, applied=applied, checkpoints=bundles)
+    update = None
+    if "scp_guide" in stages:
+        reads = stages["scp_guide"].inputs
+        update = skin_jobs.checkpoint_update(context, outputs, stages, reads, "")
+    context.document = skin_jobs.merge(
+        context.document, stages, applied=applied, checkpoints=bundles, update=update
+    )
 
 
 def failed(document: Any, name: str, reason: str) -> Any:

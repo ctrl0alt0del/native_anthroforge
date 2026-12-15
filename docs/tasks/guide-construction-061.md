@@ -41,6 +41,9 @@ sources is indivisible. [Repair](../../src/anthroforge/application/guide_repair.
 only publishes approved groups from the same document. Detached tissue keeps
 Final stale. Ordinary saves omit drawing and restart checkpoints. Extended
 saves preserve them. Embedded snapshots and recovery use the same dependency check.
+Selective assembly reads packed graph resources from the extended file. Both
+import strategies require a reviewed destination for every imported support.
+Including lower anatomy expands the selection without matching by depth.
 
 ## Final Skin
 
@@ -73,16 +76,30 @@ was left unchanged. These measurements describe that fixture only.
   reproduced the respective guiding surfaces exactly.
 - Moving the right humerus by 1 mm retained all seven IDs, kept the first
   three meshes and updated the four meshes from Arms onward.
+- Applying the viewport filter to the production copy's 206 skeletal and six
+  tissue scene IDs retained 76 at Head and restored 212 on exit. This checks
+  scene membership separately from interactive picking.
 - [Lifecycle tests](../../tests/test_checkpoint_lifecycle.py) exercise extended
   recovery, detached-only saving, invalid previews, group approval and undo.
   [Queue tests](../../tests/test_guide_construction_queue.py) cover peer barriers.
   A Qt offscreen inspection covered the checkpoint panel and projection review.
+- The final focused runs passed 251 application and queue tests, 116 related
+  workflow tests and two viewport tests. Some lifecycle tests use a bounded
+  mesh fixture. Native runs covered the sheet and coincident SCPs, combined
+  tissue edits compared with clean computation, Final deformation on a retained
+  topology and two extended assembly imports. Both shipped authoring examples
+  completed with current checkpoints and no detached groups.
+- A broader development sweep stopped at 50 failures during the cutover.
+  The focused runs above cover the repaired workflows. The entire repository
+  suite has not been rerun or qualified.
 
 ## Limits and next checks
 
 The probes use test tissues. They do not establish the anatomical quality of a
 finished serratus. Legacy multi-layer projects require separate targeted rebuilds.
 The 0.6.0 portable runtime rejects the smooth graph-box seed in some broader
-tests on both baseline and this branch. This is separate from the successful
-batched case. Run release qualification against the intended published version
-before distributing a portable build.
+tests at 402 initial vertices on both baseline and this branch. The same fixture
+passed native containment at 802. The tissue example and corresponding native
+tests select 802 explicitly. The project default remains 402. The headless
+paint example retains its own 1,602 setting. Run release qualification against
+the intended published version before distributing a portable build.

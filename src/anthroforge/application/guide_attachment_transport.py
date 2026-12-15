@@ -39,7 +39,8 @@ def grouped(guide):
 
 def operation(document: Any, resources: Any) -> str:
     guide = document.guiding_surface
-    if guide.incomplete or any(b.enclosure and b.predecessor != a.id for a, b in zip(guide.layers, guide.layers[1:], strict=False)):
+    pairs = zip(guide.layers, guide.layers[1:], strict=False)
+    if guide.incomplete or any(b.enclosure and b.predecessor != a.id for a, b in pairs):
         return "build"
     stage = guide.layers[0].stage
     if not stage.asset or (not stage.attachment and grouped(document.guiding_surface)):

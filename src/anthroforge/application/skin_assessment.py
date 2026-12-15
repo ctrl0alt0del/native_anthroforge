@@ -105,7 +105,7 @@ def sources(document: Any, resources: Any) -> Assessment:
     from .guide_retirement import incomplete_final
 
     if incomplete_final(document):
-        return Assessment(Condition.UNAVAILABLE, "Resolve missing checkpoints and detached Final inputs.")
+        return Assessment(Condition.UNAVAILABLE, "Resolve missing checkpoints and detached inputs.")
     rows = skin_sources.contributors(document)
     if not rows:
         return Assessment(Condition.EMPTY, "No contributing anatomy.")

@@ -40,7 +40,7 @@ def envelope(
     from . import guide_layers
     from .guide_retirement import incomplete_final
     if incomplete_final(document):
-        raise ValueError("Resolve incomplete checkpoints and orphaned tissue before building Final Skin.")
+        raise ValueError("Resolve incomplete checkpoints and detached tissue before Final Skin.")
     if not guide_layers.current(document, resources, row.id):
         raise ValueError("Wait for the terminal guide before building Final Skin.")
     return {"envelope": ComputedStage(resources.meshes[row.stage.asset].mesh, resources.skin[row.stage.data])}

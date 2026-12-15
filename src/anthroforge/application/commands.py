@@ -19,7 +19,7 @@ def registered() -> Mapping[str, Command]:
 
 def resolve(operation):
     if operation.startswith("guide.layer."):
-        raise ValueError("Use guide.checkpoint.select or guide.checkpoint.build with a checkpoint ID. "
+        raise ValueError("Use guide.checkpoint.select or guide.checkpoint.build with the ID. "
                          "An empty displacement is removed automatically.")
     command = registered().get(operation)
     if command is None:
@@ -44,7 +44,8 @@ def execute(session: Any, operation: str, arguments: dict[str, Any]) -> Any:
 
 
 def checkpoint_arguments(operation, arguments):
-    supported = ("construction.point.create", "curve.create", "tissue.create", "guide.paint.preview",
+    supported = ("construction.point.create", "curve.create", "tissue.create",
+        "guide.paint.preview",
                  "construction.point.guide", "muscle.paint.new")
     if operation not in supported or "checkpoint" not in arguments:
         return arguments

@@ -5,11 +5,12 @@ import numpy as np
 
 from anthroforge.core.guide_clearance import Lengths
 
-from . import guide_queue
+from . import guide_layers, guide_queue
 from . import skin_avbd_identity as identity
 
 
-def continuation(guide, bases):
+def continuation(request, bases):
+    guide = request.document.guiding_surface
     prefix, tissue, order = [], [], {}
     for j, row in enumerate(getattr(guide, "layers", ())):
         if row.enclosure:
@@ -17,8 +18,8 @@ def continuation(guide, bases):
             if row.transported or i >= len(bases) or row.prefix != signature(bases[i], tissue):
                 break
             prefix.append(row)
-        elif not prefix or not row.stage.data or row.predecessor != guide.layers[j-1].id:
-            break
+        elif not prefix or not guide_layers.valid_step(request.document, request.resources, j, row):
+            raise ValueError("Build the pending tissue checkpoint before continuing.")
         else:
             tissue.append(row)
             order.setdefault(prefix[-1].action, []).append(row)
@@ -32,7 +33,7 @@ def signature(base, tissues):
 def prepare(folder, request, recipe, bases):
     from .skin_avbd_capture import write_meshes
 
-    _, order = continuation(request.document.guiding_surface, bases)
+    _, order = continuation(request, bases)
     if not order:
         return bases
     insertions = {}

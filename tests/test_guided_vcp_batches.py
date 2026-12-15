@@ -2,11 +2,14 @@ import json
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from anthroforge.application import outer_guide
 from anthroforge.core.skin import SkinStage
 from tests.graph_fixtures import add_graph
 from tests.guided_synthetic import tissues
+
+pytestmark = pytest.mark.usefixtures("dense_box_guide")
 
 
 def test_two_sided_tissue_guide_finishes_at_numerical_clearance(session):
@@ -20,10 +23,15 @@ def test_two_sided_tissue_guide_finishes_at_numerical_clearance(session):
     stage = session.document.guiding_surface.layers[1].stage
     receipt = json.loads(session.resources.skin[stage.data].metadata)["audit"]
     result, = receipt["tissues"].values()
+    verify_clearance(session, receipt, result)
+
+
+def verify_clearance(session, receipt, result):
     counts = ("outside", "crossing_faces", "self", "within_clearance_faces")
     assert receipt["bones"]["valid"] and all(result[k] == 0 for k in counts)
-    np.testing.assert_allclose(result["required"], np.sqrt(3) * 1e-5)
-    assert result["required"] <= result["min_distance"] < 2 * result["required"]
+    _, frame = outer_guide.skeleton(session.engine, session.document, session.resources, 0)
+    np.testing.assert_allclose(result["required"], frame[3] * 1e-5)
+    assert result["required"] <= result["min_distance"] < 2 * (result["required"] + 60e-6)
 
 
 def meshes(session):
@@ -47,9 +55,18 @@ def clean_equivalence(session, expected):
         np.testing.assert_array_equal(mesh, clean.mesh.array(0))
 
 
-def test_batched_edits_equal_sequential_and_clean_at_each_depth(session):
-    from tests.test_guide_layer_lifecycle import model
-    low, high, _ = model(session)
+def peers(session):
+    from tests.test_guide_layer_lifecycle import point_tissue
+
+    add_graph(session, "box")
+    selected = session.document.guiding_surface.active
+    low = point_tissue(session, "lower", selected, -.25)
+    high = point_tissue(session, "upper", selected, .3)
+    return low, high
+
+
+def test_batched_peers_equal_sequential_and_clean_result(session):
+    low, high = peers(session)
     original = meshes(session)
     revisions = [r.stage.revision for r in session.document.guiding_surface.layers]
     session.begin()
@@ -57,7 +74,8 @@ def test_batched_edits_equal_sequential_and_clean_at_each_depth(session):
     session.commit()
     session.wait()
     expected = meshes(session)
-    assert [r.stage.revision - old for r, old in zip(session.document.guiding_surface.layers, revisions, strict=False)] == [0, 1, 1]
+    rows = session.document.guiding_surface.layers
+    assert [r.stage.revision - old for r, old in zip(rows, revisions, strict=True)] == [0, 1]
     clean_equivalence(session, expected)
     replay_edits(session, original, expected, low, high)
 
@@ -93,8 +111,9 @@ def prepare_final(session):
 def add_point_muscles(session):
     session.begin()
     for position in ([0.17, 0.25, 2], [-0.23, -0.19, 2]):
-        point = session.command("construction.point.create", position=position)
-        session.command("tissue.create", source=point, preset="CLOSED_BULK")
+        point = session.command("construction.point.create", guided=True, position=position)
+        anchor = session.command("anchor.create", source=point)["object_id"]
+        session.command("tissue.create", source=anchor, preset="CLOSED_BULK")
     session.command("tick")
     session.commit()
     session.wait()

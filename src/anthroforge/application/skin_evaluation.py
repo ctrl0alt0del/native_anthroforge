@@ -65,7 +65,8 @@ def constructed(request: Any, output: Any, asset: Any) -> ComputedStage:
     definition = capture(request, output.mesh, asset) if request.skeletal else None
     triple = output.mesh, asset, definition
     sequence = materialize(request, output.checkpoints, triple) if request.skeletal else ()
-    return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints, attachment=definition, sequence=sequence,
+    return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints,
+        attachment=definition, sequence=sequence,
                          construction_generation=str(uuid4()) if request.skeletal else "")
 
 

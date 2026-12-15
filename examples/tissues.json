@@ -1,5 +1,13 @@
 [
   {
+    "operation": "guide.configure",
+    "arguments": {
+      "values": {
+        "root_vertices": 802
+      }
+    }
+  },
+  {
     "operation": "import",
     "arguments": {
       "path": "examples/graphs/box.afgraph",
@@ -388,24 +396,6 @@
     "arguments": {}
   },
   {
-    "operation": "begin",
-    "arguments": {}
-  },
-  {
-    "operation": "commit",
-    "arguments": {}
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "guide.checkpoint.select",
-    "arguments": {
-      "checkpoint": "$lowerGuide.active"
-    }
-  },
-  {
     "operation": "curve.create",
     "arguments": {
       "name": "Rim source",
@@ -519,7 +509,7 @@
   {
     "operation": "save",
     "arguments": {
-      "path": "tissues.anthroforge",
+      "path": "tissues.anthroforgex",
       "blocked_policy": "wait"
     }
   },

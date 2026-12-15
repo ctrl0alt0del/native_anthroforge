@@ -97,7 +97,8 @@ def test_failed_rebuild_keeps_accepted_envelope(session, monkeypatch):
         raise ValueError("Numerical worker failed")
 
     mock_builder(monkeypatch, fail)
-    key = session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    key = session.command("guide.checkpoint.build",
+        checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     assert session.scheduler.registry.by_id[key].state == "failed"
     assert session.document.guiding_surface.layers[-1].stage == stage

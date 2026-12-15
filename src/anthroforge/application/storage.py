@@ -52,7 +52,8 @@ HISTORY_VERSIONS = (
     QUEUE_HISTORY_VERSION,
     FULL_HISTORY_VERSION, PASS_HISTORY_VERSION, BATCH_HISTORY_VERSION, CHAIN_HISTORY_VERSION
 )
-READ_VERSIONS = (QUEUE_VERSION, VERSION, PASS_VERSION, BATCH_VERSION, CHAIN_VERSION, *HISTORY_VERSIONS)
+READ_VERSIONS = (QUEUE_VERSION, VERSION, PASS_VERSION, BATCH_VERSION, CHAIN_VERSION,
+    *HISTORY_VERSIONS)
 LAST_READER = "0.5.1"  # The last build that opens projects saved before version 16.
 STATE_RECORDS = (
     "entities",
@@ -327,11 +328,13 @@ def decode_orphan(row):
 def decode_checkpoints(state):
     if "steps" in state:
         return tuple(GuideCheckpoint(**dict(row, stage=skin_codec.result(row["stage"]),
-                                             sources=tuple(row["sources"]))) for row in state["steps"])
+                                             sources=tuple(row["sources"])))
+                                                 for row in state["steps"])
     if "layers" in state:
         if len(state["layers"]) > 1:
-            raise ValueError("This project uses guide layers. Rebuild it using the 0.6.0 source project.")
-        return tuple(GuideCheckpoint(row["id"], skin_codec.result(row["stage"])) for row in state["layers"])
+            raise ValueError("This project uses guide layers. Rebuild from the 0.6.0 project.")
+        return tuple(GuideCheckpoint(row["id"], skin_codec.result(row["stage"]))
+            for row in state["layers"])
     return (GuideCheckpoint(ROOT, skin_codec.result(state.get("scp", {}))),)
 
 

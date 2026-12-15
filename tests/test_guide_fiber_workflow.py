@@ -132,7 +132,8 @@ def test_guide_rebuild_replaces_an_existing_fiber_capture(session, monkeypatch):
     fiber = session.command("fiber.create", curve=curve)
     original = session.resources.paths[session.document.object(fiber).result.asset].capture
     with patch.object(fiber_trace, "capture", wraps=fiber_trace.capture) as capture:
-        session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+        session.command("guide.checkpoint.build",
+            checkpoint=session.document.guiding_surface.layers[0].id)
         session.wait()
     current = session.document.object(fiber)
     assert current.result.status == "ready", current.result.error

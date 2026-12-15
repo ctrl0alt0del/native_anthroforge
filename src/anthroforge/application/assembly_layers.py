@@ -36,10 +36,8 @@ def plan(p: Any) -> LayerMapping:
     if not layers:
         return LayerMapping(guide, {}, False)
     strategy = p.options.get("guide_strategy")
-    if strategy == "include_supports":
-        return matching_depths(p, guide, layers)
-    if strategy != "map":
-        raise ValueError("Choose lower supporting anatomy or explicitly map the source guide layers.")
+    if strategy not in ("include_supports", "map"):
+        raise ValueError("Choose how to map the source checkpoints.")
     mapping = dict(p.options.get("guide_layer_map", {}))
     if len(layers) == 1 and (key := p.options.get("destination_layer")):
         mapping = {next(iter(layers)): key}
@@ -48,7 +46,7 @@ def plan(p: Any) -> LayerMapping:
 
 def mapped(p: Any, guide: Any, layers: Any, mapping: Any) -> LayerMapping:
     if not layers.issubset(mapping):
-        raise ValueError("Choose one destination for every imported support layer.")
+        raise ValueError("Choose a destination checkpoint for every imported support.")
     mapping = {key: mapping[key] for key in layers}
     from .guide_layers import require_assignable
     for dest in mapping.values():
@@ -57,19 +55,6 @@ def mapped(p: Any, guide: Any, layers: Any, mapping: Any) -> LayerMapping:
         if isinstance(obj, TissueVCP):
             guide = guide.with_successor(mapping[guide_support.support(p.source.document, obj)])
     return LayerMapping(guide, mapping, True)
-
-
-def matching_depths(p: Any, guide: Any, layers: Any) -> LayerMapping:
-    source = p.source.document
-    if source.guiding_surface.layers[0].prefix:
-        raise ValueError("Map the imported constructions to concrete destination checkpoints.")
-    highest = max(source.guiding_surface.index(key) for key in layers)
-    for o in p.selection.records.values():
-        if isinstance(o, TissueVCP):
-            highest = max(highest, source.guiding_surface.index(guide_support.support(source, o)) + 1)
-    while len(guide.layers) <= highest:
-        guide = guide.with_successor(guide.layers[-1].id)
-    return LayerMapping(guide, {key: guide.layers[source.guiding_surface.index(key)].id for key in layers}, False)
 
 
 def record(p: Any, original: Any, changed: Any) -> Any:
@@ -82,8 +67,6 @@ def record(p: Any, original: Any, changed: Any) -> Any:
         return changed
     layer = p.layer_mapping.mapping[hits[0].layer]
     p.mapping.changed.add(changed.id)
-    if not p.layer_mapping.project:
-        return guide_layer_edits.with_hits(changed, [replace(h, layer=layer) for h in hits])
     return project_record(p, original, changed, layer)
 
 

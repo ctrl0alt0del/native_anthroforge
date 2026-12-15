@@ -1,6 +1,5 @@
 """Selective resource loading and identity-safe transfer across independent documents."""
 
-import zipfile
 from dataclasses import replace
 from typing import Any
 from uuid import uuid4
@@ -44,7 +43,7 @@ def load(source: Any, selection: Any, engine: Any, cancel: Any, cache: Any = Non
     from .assembly_source import cancelled
 
     found, result, cache = required(source, selection), Resources(), cache or Resources()
-    with zipfile.ZipFile(source.path) as archive:
+    with source.archive() as archive:
         for kind, keys in found.items():
             for key in keys:
                 cancelled(cancel)

@@ -10,8 +10,8 @@ from typing import Any
 
 from anthroforge.core.document import Document
 
-from . import vcp_format
-from .storage import decode_document, require_version
+from . import packed_project, vcp_format
+from .storage import HISTORY_VERSIONS, decode_document, require_version
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,11 @@ class Source:
     digest: str
     document: Document | None
     metadata: dict[str, Any]
+
+    def archive(self) -> packed_project.Reader:
+        reader = packed_project.Reader(self.path)
+        reader.packed = self.metadata["version"] in HISTORY_VERSIONS
+        return reader
 
 
 def inspect(path: str, cancel: Any) -> Source:

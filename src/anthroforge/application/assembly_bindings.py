@@ -1,6 +1,5 @@
 """Verified material correspondence or explicit current-shape rebinding at import boundaries."""
 
-import zipfile
 from dataclasses import replace
 from typing import Any
 
@@ -129,7 +128,7 @@ class Bindings:
             else anatomical_surfaces.result(item, reference.role).asset
         )
         if key not in self.source_meshes:
-            with zipfile.ZipFile(self.p.source.path) as archive:
+            with self.p.source.archive() as archive:
                 metadata = self.p.source.metadata["assets"][key]
                 self.source_meshes[key] = resource_storage.read_mesh(
                     archive, key, metadata, self.p.engine

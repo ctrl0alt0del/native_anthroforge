@@ -75,7 +75,8 @@ def prepare(folder, run, shell, entries):
 def execute(folder, entries):
     exe = worker.module("bone_group_audit").GEOMETRY
     subprocess.run([exe, "batch-audit", folder], check=True)
-    issues = ("outside", "crossing_faces", "within_clearance_faces", "self", "degenerate_muscle_faces")
+    issues = ("outside", "crossing_faces", "within_clearance_faces", "self",
+        "degenerate_muscle_faces")
     if not worker.read(folder / "bones/audit.json")["valid"]:
         raise ValueError("Mixed enclosure failed skeletal validation.")
     for j, (_, record, i) in enumerate(entries):

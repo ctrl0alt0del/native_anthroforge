@@ -55,7 +55,8 @@ def test_mesh_review_survives_publication_of_a_downstream_guide(session, monkeyp
     target = source(session)
     token, _ = assessment(session, target, SAME)
     before = session.document.skin_stage("scp_guide").revision
-    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    session.command("guide.checkpoint.build",
+        checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     assert session.document.skin_stage("scp_guide").revision > before
     assert session.command("scp.mesh.replace.status")["state"] == "ready"
@@ -108,12 +109,12 @@ def test_stale_mesh_review_rejects_atomically(session):
     assert session.document == before
 
 
-def test_fiber_replacement_retains_pin_targets_and_accepted_shape(session):
+def test_fiber_replacement_retains_pin_targets_and_accepted_shape(session, dense_box_guide):
     from tests.test_fiber_creation import bind
     from tests.test_surface_workflow import curve
 
     target = source(session)
-    fiber = bind(session, target, curve(session, 0))
+    fiber = bind(session, session.document.guiding_surface.active, curve(session, 0))
     original = session.resources.paths[fiber.result.asset].path.array().copy()
     token, state = assessment(session, target, CHANGED)
     apply_review(session, token, state)

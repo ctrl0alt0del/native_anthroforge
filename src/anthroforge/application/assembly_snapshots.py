@@ -1,6 +1,5 @@
 """Retain only external surface evidence needed for source-independent reference repair."""
 
-import zipfile
 from dataclasses import replace
 from typing import Any
 from uuid import uuid4
@@ -15,7 +14,7 @@ from . import resource_storage, surface_providers
 
 def retain(preparation: Any) -> None:
     source = preparation.source
-    with zipfile.ZipFile(source.path) as archive:
+    with source.archive() as archive:
         for index, row in enumerate(preparation.mapping.references):
             if any(use.relationship in ("support", "stacking") and use.role for use in row.uses):
                 preparation.mapping.references[index] = snapshot(preparation, archive, row)

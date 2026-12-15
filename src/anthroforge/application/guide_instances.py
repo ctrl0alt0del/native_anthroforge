@@ -36,9 +36,11 @@ def prefix_result(request, bundle, rows, table):
     mesh = surface(request.engine, bundle.asset)
     sources = tuple(table[row["entity"]] for row in rows)
     capture = skin_avbd_capture.capture_rows(request.engine, sources, request.cancel)
-    labels = np.load(io.BytesIO(contents(bundle.asset, "guide-contributors.npy")), allow_pickle=False)
+    labels = np.load(io.BytesIO(contents(bundle.asset, "guide-contributors.npy")),
+        allow_pickle=False)
     metadata = skin_evaluation.metadata(capture)
-    metadata.update(construction=dict(enclosures=rows), guide_frame=skin_evaluation.root_frame(request.document))
+    metadata.update(construction=dict(enclosures=rows),
+        guide_frame=skin_evaluation.root_frame(request.document))
     asset = skin_assets.create(dict(face_contributors=labels), metadata)
     definition = guide_attachment_capture.capture(replace(request, capture=capture), mesh, asset)
     return mesh, asset, definition
@@ -85,7 +87,8 @@ def sequence(request, bundles, terminal, table, reuse):
         if "construction" not in state:
             return ()
         if bundle.reused and bundle.checkpoint.prefix in reuse:
-            snapshots.extend(Snapshot(row, None, None, None) for row in reuse[bundle.checkpoint.prefix])
+            snapshots.extend(Snapshot(row, None, None, None)
+                for row in reuse[bundle.checkpoint.prefix])
             continue
         final = terminal if i == len(bundles)-1 else None
         triple = final or prefix_result(request, bundle, state["rows"], table)

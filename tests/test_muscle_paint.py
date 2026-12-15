@@ -195,7 +195,7 @@ def test_failed_creation_and_saved_paths(guide, tmp_path):
 
     session = start(guide)
     state = run(session, "generate", count=3)
-    name = tmp_path / "paint.anthroforge"
+    name = tmp_path / "paint.anthroforgex"
     session.command("save", path=str(name), blocked_policy="wait")
     doc, resources = storage.read_package(name, session.engine)
     curve = doc.object(state["membrane"]).curves[0].curve
@@ -235,7 +235,7 @@ def test_shared_consumer_acquired_in_flight(guide):
 def test_mixed_layers_and_cancel(guide):
     session = start(guide)
     before = session.history.cursor
-    with pytest.raises(ValueError, match="mix guide layers"):
+    with pytest.raises(ValueError, match="mix checkpoints"):
         session.command("muscle.paint.stroke", points=MAIN, layer="other")
     session.command("muscle.paint.generate", count=8)
     session.command("muscle.paint.cancel")
@@ -468,7 +468,7 @@ def test_old_view_and_guide_revision(guide):
 def test_unapplied_draft_stays_out_of_project(guide, tmp_path):
     session = start(guide)
     state = run(session, "generate", count=2)
-    file = str(tmp_path / "temporary.anthroforge")
+    file = str(tmp_path / "temporary.anthroforgex")
     session.command("save", path=file, blocked_policy="wait")
     run(session, "stroke", mode="clearance", clearance=0.01, width=0.2, points=MAIN)
     assert session.document.revision == session.saved_revision

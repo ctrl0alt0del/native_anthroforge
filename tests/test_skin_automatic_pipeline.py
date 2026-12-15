@@ -154,7 +154,7 @@ def test_final_refreshes_guides_and_deforms_existing_topology(session, monkeypat
 
 def test_opening_saved_project_does_not_start_automatic_skin_jobs(session, monkeypatch, tmp_path):
     owner = imported(session, monkeypatch)
-    saved = tmp_path / "mode.anthroforge"
+    saved = tmp_path / "mode.anthroforgex"
     storage.atomic_save(saved, session.document, session.resources)
     previous = session.document.guiding_surface
     session.command("open", path=str(saved))

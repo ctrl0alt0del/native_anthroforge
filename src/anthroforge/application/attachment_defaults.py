@@ -1,4 +1,4 @@
-"""Use only the author's selected drawing checkpoint; all geometric searches stay in the native service."""
+"""Use the selected checkpoint and delegate geometry searches to the native service."""
 
 from typing import Any
 

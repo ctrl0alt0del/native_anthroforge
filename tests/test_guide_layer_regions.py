@@ -17,7 +17,8 @@ def test_guide_layer_region_is_lineaged_and_needs_redefining_after_a_remesh(sess
     row = region_inspection(session, region)
     assert row["available"] and (row["role"], row["construction"]) == ("GUIDE_LAYER",) * 2
     mock_builder(monkeypatch, coarse)
-    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    session.command("guide.checkpoint.build",
+        checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     row = region_inspection(session, region)
     assert not row["available"] and "redefine" in row["reason"]

@@ -306,7 +306,6 @@ def render_record(row):
 
 def drawing_context(controller, rows):
     from anthroforge.core import guide_support
-    from anthroforge.core.mirroring import source
     from anthroforge.core.tissues import TissueVCP
 
     doc = controller.session.document
@@ -316,6 +315,15 @@ def drawing_context(controller, rows):
     prefix = guide.layers[:guide.index(guide.active)+1]
     bones = next(r for r in reversed(prefix) if r.enclosure)
     earlier = {r.id for r in prefix[:-1]}
-    hidden = {o.id for o in doc.objects if isinstance(o, TissueVCP) and guide_support.support(doc, o) not in earlier}
-    return [r for r in rows if source(r["id"]) not in hidden
-            and (not bones.prefix or source(r["id"]) not in doc.index.entities or r["id"] in bones.sources)]
+    tissues = (o for o in doc.objects if isinstance(o, TissueVCP))
+    hidden = {o.id for o in tissues if guide_support.support(doc, o) not in earlier}
+    return [r for r in rows if visible_at_checkpoint(r["id"], doc, hidden, bones)]
+
+
+def visible_at_checkpoint(key, doc, hidden, bones):
+    from anthroforge.core.mirroring import source
+
+    owner = source(key)
+    if owner in hidden:
+        return False
+    return not bones.prefix or owner not in doc.index.entities or key in bones.sources

@@ -50,7 +50,8 @@ def test_waiting_click_starts_one_build_and_opens_brush(waiting):
 
 def test_reuse_running_build_and_keep_it_when_opening_is_cancelled(waiting):
     session = waiting.controller.session
-    job = session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    job = session.command("guide.checkpoint.build",
+        checkpoint=session.document.guiding_surface.layers[0].id)
     waiting.begin("MUSCLE_PAINT")
     assert [j.id for j in session.skin_pipeline.active()] == [job]
     waiting.dismissPaintEntry()

@@ -37,7 +37,8 @@ def test_upper_penetration_blocks_publication_while_root_remains_current(session
     session.wait()
     point_tissue(session, "lower", "root", -.25)
     root, lower = session.document.guiding_surface.layers
-    point = session.command("construction.point.create", guided=True, layer=lower.id, position=[-.25, .1, 2])
+    point = session.command("construction.point.create", guided=True, layer=lower.id,
+        position=[-.25, .1, 2])
     anchor = session.command("anchor.create", source=point)["object_id"]
     session.command("tissue.create", source=anchor, name="upper", preset="CLOSED_BULK", layer=lower.id)
     session.wait()

@@ -66,7 +66,8 @@ def current(document: Any, resources: Any) -> bool:
 
     guide = document.guiding_surface
     stage = next(r.stage for r in reversed(guide.layers) if r.enclosure)
-    return not guide.incomplete and stage.asset in resources.meshes and reads_current(document, stage, inputs(document))
+    return not guide.incomplete and stage.asset in resources.meshes and reads_current(document,
+        stage, inputs(document))
 
 
 def prepare_consumers(session: Any, seeds: set[Port]) -> None:
@@ -120,7 +121,8 @@ def states(session: Any) -> dict[str, Any]:
         valid = valid and guide_layers.valid_step(document, session.resources, i, row)
         rows.append(guide_layers.describe(session, document, row, i, valid))
     return dict(active=guide.active, checkpoints=rows, orphans=guide_repair.describe(document),
-                review=guide_repair.status(session), incomplete=guide.incomplete, terminal=guide.layers[-1].id)
+                review=guide_repair.status(session), incomplete=guide.incomplete,
+                    terminal=guide.layers[-1].id)
 
 
 def inspect(session: Any) -> dict[str, Any]:

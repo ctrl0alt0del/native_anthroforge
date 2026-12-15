@@ -4,13 +4,13 @@
 
 Run the [headless example](../examples/muscle_paint.json) from the repository
 root. It builds a guide over the bundled graph fixture. The example uses
-1,602 root vertices for that particular shape. Use a current drawing layer
+1,602 root vertices for that particular shape. Use a current drawing checkpoint
 when working on an existing project.
 
 | Operation | Arguments and result |
 | --- | --- |
-| `muscle.paint.new` | Supply `name` and optionally the currently selected `layer`. Returns the session painting ID. |
-| `muscle.paint.select` | Pass `painting` or its associated `membrane`. Selection restores the painting's layer. |
+| `muscle.paint.new` | Supply `name` and optionally the selected `checkpoint`. Returns the session painting ID. |
+| `muscle.paint.select` | Pass `painting` or its associated `membrane`. Selection restores the painting's checkpoint. |
 | `muscle.paint.stroke` | Use world XYZ `points` or a list of disconnected `segments`, positive `width` in metres and a `mode`. Optional `layer` and guide `revision` reject stale input. |
 | `muscle.paint.inspect` | Read the current stroke records, resolved edges and flow, correction and generated IDs. |
 | `muscle.paint.root` | Pass zero-based stroke `index` and `choice` from `muscle.paint.status` when a branch crosses the main sheet. |
@@ -88,7 +88,7 @@ returned groups. Pass the preview `token` and a list of valid group IDs in
 `approved` to `guide.orphan.commit`. Use `guide.orphan.cancel` to discard
 the preview. A document change invalidates the review.
 
-For selective assembly, choose `guide_strategy="include_supports"` or `guide_strategy="map"` with `guide_layer_map` from source IDs to destination IDs. `destination_layer` is a shortcut when the selection uses one support. Review `assembly.status` evidence before committing. A bones-only extraction can read older files containing unsupported VCPs.
+For selective assembly, choose `guide_strategy="include_supports"` to include lower anatomy or `guide_strategy="map"` to import only the selected constructions. Both require a `guide_layer_map` from source checkpoint IDs to concrete destination checkpoint IDs. `destination_layer` is a shortcut for one support. Review `assembly.status` evidence before committing. A bones-only extraction can read older files containing unsupported VCPs.
 
 The [0.4.3 authoring additions](authoring_043.md) close audit A1вЂ“A4: resolved component
 reads, immutable candidate inspection, contextual choices and literal JSON arguments.
@@ -296,9 +296,8 @@ returns a region ID. Use `tissue.constraint.update(target, constraint, changes)`
 `tissue.constraint.remove(target, constraint)` to edit/remove it. Regions are source-relative
 by default. `tissue.constraint.bind(target, constraint, parent, role?)` captures or explicitly
 recaptures target-relative goals against accepted inflated rest geometry; it returns a job
-ID. `parent` is a guide layer id (role `GUIDE_LAYER`) or a tissue (`TISSUE_BASE` or
-`TISSUE_FINAL`); an SCP is refused since 0.5.2. When a guide rebuild remeshes the layer, the
-goals are recaptured from the rest surface on the new mesh. `tissue.constraint.unlink(target, constraint)` restores source-relative goals. Capture
+ID. `parent` is a concrete checkpoint ID (role `GUIDE_LAYER`) or a tissue (`TISSUE_BASE` or
+`TISSUE_FINAL`). Choose a current checkpoint explicitly if a previous one was retired. `tissue.constraint.unlink(target, constraint)` restores source-relative goals. Capture
 and target movement preserve shared sources. Normal offsets follow the captured target
 frame; changed rest topology requires explicit rebind/unlink. Contradictory exact goals
 fail evaluation and retain accepted geometry. Iteration-limit solves can publish usable
@@ -319,7 +318,7 @@ Generated tissue transforms remain unavailable. Generic object deletion preserve
 Fiber creation binding rows accept an explicit `role`: `GUIDE_LAYER`, `TISSUE_BASE`,
 or `TISSUE_FINAL`. `construction.curve.binding.set(curve, point, target, scope?, role?)` uses the same
 provider policy. A guide checkpoint uses its concrete instance ID. Omitted
-roles choose the provider's ordinary surface (the layer, or tissue final); an explicitly
+roles choose the provider's ordinary surface (the checkpoint or tissue final). An explicitly
 unavailable role is rejected, and SCP surfaces are refused since 0.5.2. Captured material geometry
 is retained through deformation and untouched endpoints are not recaptured during edits.
 Desktop selectors show the role and availability. Automatic routing includes tissue final
@@ -375,15 +374,15 @@ Attached-point operations added in 0.2.2:
 
 | Operation | Arguments | Result |
 | --- | --- | --- |
-| `construction.point.create` | optional `name`, `position`, `parent`, `owner`, TRS `values`, `guided` and guide `layer` | Point ID; omitted position uses the workspace cursor. A guided Point starts on the layer. |
+| `construction.point.create` | optional `name`, `position`, `parent`, `owner`, TRS `values`, `guided` and `checkpoint` | Returns a Point ID. Omitted position uses the workspace cursor. A guided Point starts on that checkpoint. |
 | `construction.point.update` | `target`, local `position` | Ordinary Point edit; Anchors require explicit rebind. |
 | `anchor.create` | Guided Point `source`, optional `name` | Returns the new Anchor ID in `object_id`. The Point continues to define its guide position. |
-| `anchor.rebind` | Anchor `target` | Refreshes its capture on its defining PointвЂ™s layer. |
-| `construction.point.guide` | Free Point `target`, optional guide `layer` (the active layer by default) | Moves the Point to its nearest position on the layer and gives it a guide landmark. Points attached to SCP or tissue surfaces were removed in 0.5.2. |
-| `surface.create` | Curve or Fiber `curves`, surface settings | Creates a Membrane when defined exclusively by Fibers on one layer. |
+| `anchor.rebind` | Anchor `target` | Refreshes its capture on the checkpoint of its defining Point. |
+| `construction.point.guide` | Free Point `target`, optional `checkpoint` (the active choice by default) | Moves the Point to its nearest position on the checkpoint and gives it a guide landmark. Points attached to SCP or tissue surfaces were removed in 0.5.2. |
+| `surface.create` | Curve or Fiber `curves`, surface settings | Creates a Membrane when defined exclusively by Fibers on one checkpoint. |
 | `membrane.create` | `fibers`, optional `name` | Returns object and job IDs for a Membrane with the selected Fibers as rails. |
 
-For a Curve attachment, a per-control `target` identifies the provider: a guide layer (`GUIDE_LAYER`) or a tissue (`TISSUE_BASE`, `TISSUE_FINAL`). Automatic capture selects the selected current checkpoint. SCP surfaces are read-only for attachment since 0.5.2; routing, collisions, snapping and measurements still read them.
+For a Curve attachment, a per-control `target` identifies the provider: a guide checkpoint (`GUIDE_LAYER`) or a tissue (`TISSUE_BASE`, `TISSUE_FINAL`). Automatic capture uses the selected current checkpoint. SCP surfaces are read-only for attachment since 0.5.2; routing, collisions, snapping and measurements still read them.
 Generic inspection, naming, deletion and Make Independent retain their existing meanings.
 Primitive `curve.point.*` operations are unrelated to construction-point lifecycle.
 See the [tissue walkthrough](tissues_022.md) and [executable example](../examples/tissues.json).
@@ -750,9 +749,9 @@ and its limits are in [release validation](development_status.md#construction-ob
 
 ### Fiber creation and material attachment
 
-`fiber.create(curve, name="Fiber")` creates an independent Fiber from a geodesic Curve on its selected guide layer. A current accepted Curve returns the new Fiber ID immediately. A pending Curve returns object and job IDs. Each generated path sample retains its own triangle and material frame. Guide publications move those samples, while authored shape edits and guide rebuilds recalculate the geodesic and renew the capture. Edit `clearance` with `curve.point.update` to republish the cosmetic offset. [Capture, branching and persistence](tasks/fiber-guide-attachments.md)
+`fiber.create(curve, name="Fiber")` creates an independent Fiber from a geodesic Curve on its selected guide checkpoint. A current accepted Curve returns the new Fiber ID immediately. A pending Curve returns object and job IDs. Each generated path sample retains its own triangle and material frame. Compatible pose changes move those samples. A retired checkpoint requires reviewed reassignment. Edit `clearance` with `curve.point.update` to republish the cosmetic offset. [Capture, branching and persistence](tasks/fiber-guide-attachments.md)
 
-`construction.curve.attach(curve, bindings?)` attaches an ordinary BГ©zier, polyline or routed Curve in place. With no explicit bindings, both open endpoints or the first closed control bind to the selected current checkpoint. Each binding can specify a control point, target and surface role. A point bound to a layer also stores a guide landmark; when a rebuild remeshes the layer, the curve is recaptured with its bound points at their landmarks, keeping each binding's offset. The command returns a capture job ID. Existing Hook and surface consumers continue to reference the same Curve and authored control IDs.
+`construction.curve.attach(curve, bindings?)` attaches an ordinary BГ©zier, polyline or routed Curve in place. With no explicit bindings, both open endpoints or the first closed control bind to the selected current checkpoint. Each binding can specify a control point, target and surface role. A point bound to a checkpoint stores a landmark. If the checkpoint is retired, review the projection before restoring the binding. The command returns a capture job ID. Existing Hook and surface consumers continue to reference the same Curve and authored control IDs.
 
 Use `construction.curve.binding.set`, `construction.curve.binding.remove`, `construction.curve.binding.offset` and `construction.curve.binding.scope` to edit an anatomical capture. Scope can be `CURRENT_PARENT` or `ANY_PARENT`. Both open endpoints or at least one closed control must retain a binding. `construction.curve.rebind` explicitly renews the captures. Ordinarily, motion of the provider resolves the retained binding.
 
@@ -781,7 +780,7 @@ the complete view. Crop inspection leaves tissue, guides, routing, final skin an
 history intact. For another stage or a world-space plane, use `tissue.inspect.section`.
 
 Older projects retain any material trim already saved as anatomy. A fully trimmed muscle
-contributes no surface to its guide layer. Its other dependencies and layer membership
+contributes no surface to the displacement. Its other dependencies and assignment
 remain intact.
 
 `consumer.make_independent(entity=tissue_id)` copies its complete attached construction
@@ -1330,7 +1329,7 @@ Desktop and headless clients use the same saved mode and coordinator lifecycle:
 | `skin.build` | Select Final and explicitly build the full pipeline in one undo action. |
 | `skin.configure`, `section="draft_settings"`, `values={"backend":"AVBD"}` | AVBD is the active default. Builder parameter edits stay pending until successfully applied; legacy FIELD selection is no longer authorable. |
 | `skin.configure`, `section="draft_settings"`, `values={"root_vertices":802}` with AVBD selected | Sets the initial root sampling target (integer 4вЂ“500000, default 402). Apply with `skin.envelope.build`, then `wait`. It affects only the first envelope; later SCP/VCP stages can increase the mesh count. |
-| `guide.configure`, `values={"patch_remesh_density":1.25}` | Project-wide starting vertex multiplier for added Follow Geometry and limb patches. Default 1.0, positive finite number. Rebuild layer 0 to apply. |
+| `guide.configure`, `values={"patch_remesh_density":1.25}` | Project-wide starting vertex multiplier for added Follow Geometry and limb patches. Default 1.0, positive finite number. Rebuild the skeletal guide to apply. |
 | `skin.contributor.configure`, `owner=<SCP source id>`, `values={"patch_remesh_density":2.0}` | Use this absolute multiplier for the SCP and its mirror instances. Pass `null` to inherit the project setting. Inspect authored and resolved values with `skin.contributor.inspect`. Earlier unaffected stage checkpoints remain reusable. |
 | `skin.configure`, `section="topology_settings"`, `values={"target_quads":8100}` | Sets the document's quad topology target, independently of Draft initialization. Subtree reservations draw from this total or their nearest explicit ancestor budget. |
 

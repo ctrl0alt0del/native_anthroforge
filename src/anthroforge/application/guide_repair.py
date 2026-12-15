@@ -70,9 +70,14 @@ def preview(session, checkpoint, targets, corrections=None):
     return status(session)
 
 
+def captured_positions(doc, group):
+    return {key: points for old in doc.guiding_surface.orphans
+            for key, points in old.positions if key in group["objects"]}
+
+
 def project(session, group, updates, destination, corrections):
     local = {}
-    group.update(landmarks={}, error="")
+    group.update(landmarks=captured_positions(session.document, group), error="")
     try:
         for key in group["objects"]:
             item = session.document.object(key)
@@ -113,8 +118,10 @@ def fiber(item, old, dest, hits, frame):
     moved = guide_bindings.moved(item, old, dest)
     ids = [b.point for b in item.bindings if b.target == old]
     inverse = np.linalg.inv(np.asarray(frame).reshape(4, 4))
-    positions = {k: tuple(inverse[:3, :3] @ h.position + inverse[:3, 3]) for k, h in zip(ids, hits, strict=True)}
-    points = tuple(replace(p, position=positions[p.id]) if p.id in positions else p for p in moved.points)
+    positions = {k: tuple(inverse[:3, :3] @ h.position + inverse[:3, 3])
+        for k, h in zip(ids, hits, strict=True)}
+    points = tuple(replace(p, position=positions[p.id]) if p.id in positions else p
+        for p in moved.points)
     refs = tuple(s.reference for s in moved.supports)
     edit = FiberEdit(item.result.asset, refs, tuple(ids), True)
     return object_revisions.authored(item, replace(moved, points=points, edit=edit))
@@ -149,7 +156,8 @@ def commit(session, token, approved):
 
 def repaired_guide(doc, keys, dest):
     remaining = set(doc.registry.records) - keys
-    orphans = tuple(r for o in doc.guiding_surface.orphans if (r := guide_retirement.retain(o, remaining)))
+    orphans = tuple(r for o in doc.guiding_surface.orphans
+        if (r := guide_retirement.retain(o, remaining)))
     guide = replace(doc.guiding_surface, orphans=orphans)
     if any(isinstance(doc.object(k), TissueVCP) for k in keys):
         return guide.with_successor(dest)
@@ -158,7 +166,8 @@ def repaired_guide(doc, keys, dest):
 
 def install(session, guide, changes):
     doc = session.document
-    ports = set().union(*(object_revisions.changed_ports(doc.object(k), v) for k, v in changes.items()))
+    ports = set().union(*(object_revisions.changed_ports(doc.object(k), v)
+        for k, v in changes.items()))
     objects = tuple(changes.get(o.id, o) for o in doc.objects)
     session.scheduler.invalidate_ports(ports)
     session.replace_document(objects=objects, guiding_surface=guide)

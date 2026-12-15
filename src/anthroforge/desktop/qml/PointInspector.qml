@@ -31,7 +31,7 @@ ColumnLayout {
         title: "Place on guide"
         Label { text: "Project the Point onto a checkpoint to follow its surface."; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         UiCombo {
-            id: guideLayer; objectName: "pointGuideLayer"; hint: "Guide layer"
+            id: guideLayer; objectName: "pointGuideLayer"; hint: "Guide checkpoint"
             visible: guidePlacement.layers.length > 1; Layout.fillWidth: true
             model: guidePlacement.labels
             currentIndex: guidePlacement.layers.findIndex(layer => layer.id === guidePlacement.guides.active)

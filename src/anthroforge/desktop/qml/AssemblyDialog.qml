@@ -26,19 +26,19 @@ UiDialog {
             objectName: "assemblyGuideLayers"
             visible: !dialog.service.state.repair
             Layout.fillWidth: true
-            model: ["Choose how to import guided tissue", "Include lower supporting anatomy", "Map to a destination layer"]
+            model: ["Choose how to import guided tissue", "Include lower supporting anatomy", "Map to a destination checkpoint"]
             currentIndex: ["", "include_supports", "map"].indexOf(dialog.service.state.options?.guide_strategy || "")
             onActivated: index => dialog.service.option("guide_strategy", ["", "include_supports", "map"][index])
         }
         Repeater {
-            model: dialog.service.state.options?.guide_strategy === "map" ? dialog.service.state.guide_layers || [] : []
+            model: dialog.service.state.options?.guide_strategy ? dialog.service.state.guide_layers || [] : []
             UiCombo {
                 required property var modelData
                 Layout.fillWidth: true
                 readonly property var targets: App.skinPanel.state.guides?.checkpoints?.filter(r => r.assignable) || []
                 readonly property var mapping: dialog.service.state.options?.guide_layer_map || ({})
-                model: ["Source checkpoint " + modelData.number + " · choose destination"].concat(
-                    targets.map(row => "Source " + modelData.number + " → destination " + row.number))
+                model: ["Source checkpoint " + (modelData.number + 1) + " · choose destination"].concat(
+                    targets.map(row => "Source " + (modelData.number + 1) + " → " + row.label))
                 currentIndex: targets.findIndex(row => row.id === mapping[modelData.id]) + 1
                 onActivated: index => dialog.service.option("guide_layer_map",
                     Object.assign({}, mapping, {[modelData.id]: index ? targets[index-1].id : ""}))

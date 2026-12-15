@@ -47,7 +47,7 @@ def closed_solid(xyz, faces, key):
     mesh = manifold3d.Mesh64(xyz.copy(), np.ascontiguousarray(faces, dtype=np.uint64))
     result = manifold3d.Manifold(mesh)
     if result.status() != manifold3d.Error.NoError:
-        raise ValueError(f"Cannot establish a closed tissue volume for {key}: {result.status().name}.")
+        raise ValueError(f"Cannot close tissue volume for {key}: {result.status().name}.")
     return result
 
 

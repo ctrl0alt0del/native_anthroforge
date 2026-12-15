@@ -169,10 +169,10 @@ def audited(engine, doc, resources, parent, rows, previous, retained, cancel) ->
     lower = lower_tissues(engine, doc, resources, parent.id, cancel)
     warnings = guide_overlap.assess(doc, rows, lower, frame[3])
     lengths = Lengths.from_extent(frame[3])
-    xyz, editable, arrays = displaced(guide, rows, previous, retained, margin(base, lengths), cancel)
+    xyz, mask, arrays = displaced(guide, rows, previous, retained, margin(base, lengths), cancel)
     inspect = partial(guide_audit.run, engine, bones=bones, tissues=[*rows, *lower],
                       frame=frame, clearance=lengths.clearance, cancel=cancel)
-    mesh, report = checked(guide, rows, xyz, editable, lengths, cancel, inspect)
+    mesh, report = checked(guide, rows, xyz, mask, lengths, cancel, inspect)
     report["peer_overlaps"] = warnings
     result = layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
     return replace(result, construction_generation=uuid4().hex)

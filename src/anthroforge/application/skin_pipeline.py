@@ -186,17 +186,20 @@ class Pipeline:
         return tuple(j for j in self.session.scheduler.active_jobs if j.active and j.kind in KINDS)
 
     def request(self) -> None:
-        from . import guiding_surface
+        from . import guide_layers, guiding_surface
+
         config = self.pending_config or builders.automatic(self.session.document.guiding_surface)
         doc = builders.projected(self.session.document, config)
-        if guiding_surface.skeletal_sources(doc) and not guiding_surface.current(doc, self.session.resources):
+        resources = self.session.resources
+        due = guiding_surface.skeletal_sources(doc) and not guiding_surface.current(doc, resources)
+        step = guide_layers.next_step(doc, resources)
+        if step and not step.enclosure and (not due or doc.guiding_surface.layers[0].prefix):
+            guide_layers.request_peers(self, doc, config, step)
+        elif due or (step and step.enclosure):
             if self.session.history.before is None:
                 self.request_scp(doc, config)
-            return
-        from . import guide_layers
-        if guide_layers.request_next(self, doc, config):
-            return
-        self.dispatch_output(doc, config)
+        else:
+            self.dispatch_output(doc, config)
 
     def dispatch_output(self, doc, config):
         from .guide_retirement import orphaned_vcp
@@ -224,7 +227,7 @@ class Pipeline:
 
     def request_scp(self, document: Any, config: Any) -> None:
         if blocked_restart(document):
-            self.reason = "Pose preserved. Rebuild explicitly to replace the incompatible solver state."
+            self.reason = "Pose preserved. Rebuild to replace incompatible solver state."
             self.desired = False
             return
         self.schedule_scp(document, config)
@@ -287,7 +290,8 @@ class Pipeline:
         if state in ("failed", "cancelled"):
             self.failed(job, intent)
         elif state == "succeeded":
-            self.pending_config = None
+            if not job.key.startswith("skin-layer_"):
+                self.pending_config = None
             self.clear_failure()
             self.desired = intent.automatic or job.key == "skin-scp_guide" or job.key.startswith("skin-layer_")
             if self.session.document.skin.update_mode == "DRAFT" or job.kind not in ("skin_scp_guide", "skin_envelope"):

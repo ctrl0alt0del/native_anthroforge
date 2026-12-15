@@ -89,7 +89,8 @@ def landmarks(doc, resources, item, key):
         return tuple(guide_move_candidate.positions(doc, resources, item, 0).values())
     stage = doc.guiding_surface.layer(key).stage
     return tuple(guide_correspondence.resolve(stage, resources, b.guide).position
-                 for b in getattr(item, "bindings", ()) if getattr(b, "guide", None) and b.target == key)
+                 for b in getattr(item, "bindings", ())
+                     if getattr(b, "guide", None) and b.target == key)
 
 
 def dependent_tail(rows):

@@ -72,4 +72,5 @@ class GuideConstructionQueue:
         action = self.next_action
         if not action or key != action.key or tuple(members) != action.payload.members:
             raise ValueError("Incomplete or out-of-order construction pass.")
-        return GuideConstructionQueue(self.plan, self.cursor + 1, self.physical + action.physical_count)
+        return GuideConstructionQueue(self.plan, self.cursor + 1,
+            self.physical + action.physical_count)

@@ -15,7 +15,8 @@ def transport_sequence(engine, doc, resources, cancel, minimum, method):
     base = DraftRequest(engine, doc, resources, cancel.handle, capture, None, True, minimum, method)
     snapshots = []
     for row in doc.guiding_surface.layers:
-        if row.enclosure and not skin_assessment.current(doc, row.stage, guide_layers.skeletal_inputs(doc, row)):
+        if row.enclosure and not skin_assessment.current(doc, row.stage,
+            guide_layers.skeletal_inputs(doc, row)):
             snapshots.append(transport_step(base, table, row, cancel))
         else:
             snapshots.append(Snapshot(row, None, None, None))
@@ -28,7 +29,8 @@ def terminal_result(snapshots, resources):
     stage = terminal.checkpoint.stage
     mesh = terminal.mesh or resources.meshes[stage.asset].mesh
     data = terminal.data or resources.skin[stage.data]
-    return ComputedStage(mesh, data, sequence=tuple(snapshots), construction_generation=terminal.checkpoint.id)
+    return ComputedStage(mesh, data, sequence=tuple(snapshots),
+        construction_generation=terminal.checkpoint.id)
 
 
 def transport_step(base, table, row, cancel):
@@ -47,4 +49,5 @@ def transport_step(base, table, row, cancel):
 def snapshot(row, result):
     stage = replace(row.stage, asset=str(uuid4()), data=result.data.digest,
                     attachment=result.attachment.digest, revision=row.stage.revision+1)
-    return Snapshot(replace(row, stage=stage, transported=True), result.mesh, result.data, result.attachment)
+    return Snapshot(replace(row, stage=stage, transported=True), result.mesh, result.data,
+        result.attachment)

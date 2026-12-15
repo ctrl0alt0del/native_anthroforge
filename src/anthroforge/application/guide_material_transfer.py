@@ -91,7 +91,8 @@ def samples(old, mesh, arrays, current, cancel):
     after = np.einsum("ij,ijk->ik", w, mesh.array(0)[new])
     active = influence(arrays, current, ids, new)
     for i in np.flatnonzero(~same & active):
-        after[i], new[i] = recovered(mesh, triangles[i], before[i], current["guide_owners"], expected[i], cancel)
+        after[i], new[i] = recovered(mesh, triangles[i], before[i], current["guide_owners"],
+            expected[i], cancel)
     return np.where(active[:, None], after - before, 0.)
 
 
@@ -105,5 +106,5 @@ def apply(doc, resources, arrays, old, proposed, cancel):
     try:
         delta = samples(old, mesh, arrays, current, cancel)
     except (KeyError, ValueError) as error:
-        raise RepairRequired("reference", "Cannot resolve terminal tissue correspondence.") from error
+        raise RepairRequired("reference", "Cannot match tissue on the terminal guide.") from error
     return proposed + delta

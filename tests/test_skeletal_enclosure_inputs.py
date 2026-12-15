@@ -14,14 +14,16 @@ def root(session):
     return session.command("guide.inspect")["checkpoints"][0]
 
 
-def test_preferences_control_sheet_thickness_across_rebuilds(session, tmp_path):
+def test_preferences_control_sheet_thickness_across_rebuilds(session, tmp_path, dense_box_guide):
     sheet = tmp_path / "sheet.obj"
     sheet.write_text("v -0.5 -0.5 0\nv 0.5 -0.5 0\nv 0.5 0.5 0\nv -0.5 0.5 0\nf 1 2 3 4\n")
     owner = mesh_scp(session, sheet)
     authored = session.document.entity(owner).result.asset
+    session.command("guide.checkpoint.build", checkpoint=root(session)["id"])
+    session.wait()
     before = session.assets[root(session)["asset"]].mesh.bounds
     session.command("preferences.set", scp_minimum_thickness=0.08)
-    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    session.command("guide.checkpoint.build", checkpoint=root(session)["id"])
     session.wait()
     after = session.assets[root(session)["asset"]].mesh.bounds
     assert after[5] - after[2] > before[5] - before[2] + 0.04
@@ -42,7 +44,7 @@ def test_reused_geometry_keeps_both_authored_contributors(session):
     root_scp = session.command("scp.empty", name="Assembly")
     first, second = (add_graph(session, parent=root_scp) for _ in range(2))
     session.wait()
-    stage = session.document.guiding_surface.layers[0].stage
+    stage = session.document.guiding_surface.layers[-1].stage
     data = session.resources.skin[stage.data]
     stages = json.loads(data.metadata)["construction"]["enclosures"]
     assert [r["entity"] for r in stages] == [first, second]

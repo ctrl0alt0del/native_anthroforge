@@ -99,20 +99,21 @@ def valid_step(doc, resources, i, row):
     return skin_assessment.current(doc, row.stage, inputs(doc, row.id))
 
 
-def request_next(runtime: Any, doc: Any, config: Any) -> bool:
-    for i, row in enumerate(doc.guiding_surface.layers[1:], 1):
-        if valid_step(doc, runtime.session.resources, i, row):
-            continue
-        if row.enclosure:
-            runtime.request_scp(doc, config)
-            return True
-        if not ready_peers(runtime, doc, row):
-            return True
-        if runtime.repair == row.output:
-            runtime.repair = ""
-        runtime.dispatch(row.output, config)
-        return True
-    return False
+def next_step(doc, resources):
+    rows = doc.guiding_surface.layers
+    start = 0 if rows[0].prefix else 1
+    for i, row in enumerate(rows[start:], start):
+        if not valid_step(doc, resources, i, row):
+            return row
+    return None
+
+
+def request_peers(runtime, doc, config, row):
+    if not ready_peers(runtime, doc, row):
+        return
+    if runtime.repair == row.output:
+        runtime.repair = ""
+    runtime.dispatch(row.output, config)
 
 
 def pending_build(session: Any, layer: str) -> Any:
@@ -131,10 +132,11 @@ def pending_removal(doc, layer):
 
     guide = doc.guiding_surface
     batches = {"batch/" + b.id for b in decode(guide, "AVBD").batches if b.members}
+    passes = {"pass/" + p.id for p in guide.combined_passes}
     for row in guide.layers[:guide.index(layer)+1]:
         if row.action.startswith("batch/") and row.action not in batches:
             return True
-        if row.action.startswith("pass/") and not any(row.action == "pass/"+p.id for p in guide.combined_passes):
+        if row.action.startswith("pass/") and row.action not in passes:
             return True
     return False
 

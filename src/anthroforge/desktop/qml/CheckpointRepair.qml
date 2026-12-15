@@ -16,6 +16,12 @@ ColumnLayout {
         checked = []
         adjustments = ({})
     }
+    function corrections() {
+        const values = {}
+        for (const group of review.groups)
+            Object.assign(values, group.landmarks)
+        return Object.assign(values, adjustments)
+    }
     function adjust(key, points, index, value) {
         const source = (adjustments[key] || points).slice()
         source[index] = value
@@ -82,7 +88,7 @@ ColumnLayout {
         text: "Update projection"
         onClicked: App.runtime.run("guide.orphan.preview", {
             targets: panel.review.groups.map(g => g.id),
-            checkpoint: panel.review.checkpoint, corrections: panel.adjustments
+            checkpoint: panel.review.checkpoint, corrections: panel.corrections()
         })
     }
     RowLayout {

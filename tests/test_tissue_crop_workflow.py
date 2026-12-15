@@ -12,6 +12,8 @@ from tests.legacy_material_crop import install
 from tests.test_guide_layer_lifecycle import point_tissue
 from tests.test_tissue_workflow import assembly, roundtrip
 
+pytestmark = pytest.mark.usefixtures("dense_box_guide")
+
 
 def crop(session, target, **changes):
     session.command("tissue.crop", target=target, changes=changes)
@@ -40,7 +42,7 @@ def test_crop_is_transient_and_roundtrip_keeps_anatomy(session, tmp_path):
     _, _, target = assembly(session)
     item = session.document.object(target)
     crop(session, target, enabled=True, origin=[100, 0, 0])
-    roundtrip(session, tmp_path / "inspection.anthroforge")
+    roundtrip(session, tmp_path / "inspection.anthroforgex")
     assert session.tissue_inspection.crop is None
     assert session.document.object(target) == item
     assert all(row["state"] == "current" for row in session.command("guide.inspect")["checkpoints"])
@@ -71,7 +73,7 @@ def test_crop_plane_follows_tissue_frame_under_reflection_and_scale():
 def test_legacy_empty_cut_keeps_other_contributions(session, sibling):
     _, _, target = assembly(session)
     if sibling:
-        point_tissue(session, "Retained muscle", "root", 0.3)
+        point_tissue(session, "Retained muscle", session.document.guiding_surface.active, 0.3)
     install(session, target, enabled=True, origin=(100, 0, 0))
     guide = session.document.guiding_surface
     assert all(row["state"] == "current" for row in session.command("guide.inspect")["checkpoints"])
@@ -80,8 +82,9 @@ def test_legacy_empty_cut_keeps_other_contributions(session, sibling):
     assert (np.max(np.abs(vertices - root)) > 0) == sibling
     session.command("object.delete", target=target)
     session.wait()
-    after = session.document.guiding_surface.layers[1].stage.asset
-    np.testing.assert_array_equal(vertices, session.assets[after].mesh.array(0))
+    rows = session.document.guiding_surface.layers
+    assert len(rows) == 1 + int(sibling)
+    np.testing.assert_array_equal(vertices, session.assets[rows[-1].stage.asset].mesh.array(0))
 
 
 def test_legacy_empty_stage_reports_no_samples_but_failed_geometry_stays_invalid(session):

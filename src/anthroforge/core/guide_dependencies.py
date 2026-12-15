@@ -40,7 +40,8 @@ def physical_ports(document, row, default):
     from .mirroring import source
 
     ids = {source(key) for key in row.sources}
-    return {Port(e.id, kind) for e in document.entities if e.id in ids for kind in ("geometry", "pose")}
+    return {Port(e.id, kind) for e in document.entities if e.id in ids
+        for kind in ("geometry", "pose")}
 
 
 def add_layer_edges(document: Any, inputs: Any) -> None:
@@ -52,8 +53,10 @@ def add_layer_edges(document: Any, inputs: Any) -> None:
             support = guide_support.identity(records[item.source])
             supports.setdefault(support, set()).add(Port(item.id, "final"))
     for parent, child in zip(layers, layers[1:], strict=False):
-        required = physical_ports(document, child, ()) if child.enclosure else supports.get(parent.id, ())
-        inputs[guide_support.port(document, child.id)] = {guide_support.port(document, parent.id), *required}
+        required = physical_ports(document, child,
+            ()) if child.enclosure else supports.get(parent.id, ())
+        inputs[guide_support.port(document, child.id)] = {guide_support.port(document,
+            parent.id), *required}
     inputs[Port(str(document.id), "skin_envelope")] = {guide_support.port(document, layers[-1].id)}
 
 

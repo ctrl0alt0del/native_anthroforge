@@ -158,7 +158,8 @@ def accepted_stages(document: Any, outputs: Any, reads: Any) -> Any:
     }
     if "envelope" in stages:
         stages["envelope"] = document.skin_stage("envelope")
-    for parent, row in zip(document.guiding_surface.layers, document.guiding_surface.layers[1:], strict=False):
+    for parent, row in zip(document.guiding_surface.layers, document.guiding_surface.layers[1:],
+        strict=False):
         stage = stages.get(row.output)
         if stage and stage.data == parent.stage.data:
             stages[row.output] = replace(stage, asset=parent.stage.asset)
@@ -218,12 +219,12 @@ def install(
 
 def checkpoint_update(session, outputs, stages, reads, error):
     from . import guide_instances, guide_retirement
-
     for name, result in outputs.items():
         if result.sequence:
             guide_instances.retain(session, result.sequence)
             rows = guide_instances.installed(result.sequence, reads, session.document.skin.revision)
-            return partial(guide_retirement.change, resources=session.resources, rows=rows, incomplete=bool(error))
+            return partial(guide_retirement.change, resources=session.resources,
+                           rows=rows, incomplete=bool(error))
         if name.startswith("layer_") and result.construction_generation and result.data:
             fields = json.loads(result.data.metadata).get("fields", ())
             if fields:
@@ -240,7 +241,10 @@ def notify_guide_dependents(session: Any, previous: Any) -> None:
 
     guide = session.document.guiding_surface
     old = {row.id: row.stage for row in previous.layers}
-    changed = {Port(str(session.document.id), "skin_" + row.output) for row in guide.layers if row.id not in old or row.stage.asset != old[row.id].asset}
+    changed = {
+        Port(str(session.document.id), "skin_" + row.output)
+        for row in guide.layers if row.id not in old or row.stage.asset != old[row.id].asset
+    }
     if changed:
         dependent_tasks.changed(session, changed)
 

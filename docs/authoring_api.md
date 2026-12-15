@@ -876,7 +876,8 @@ part of the initiating undo step; a newer authored curve edit supersedes pending
 ## Application preferences (0.2.3)
 
 `preferences.get` returns `routing_backend`, `routing_conversion_points`, `fiber_propagation`,
-`autosave_enabled`, `autosave_minutes`, `path`, and any loading `error`.
+`autosave_enabled`, `autosave_minutes`, `autosave_max_files`, `path`, and any loading `error`.
+`autosave_max_files` is a positive integer and defaults to 10 total recovery files.
 `preferences.set` accepts `routing_backend: "CUSTOM" | "PIQP"` and
 `routing_conversion_points: "ENDPOINTS" | "ALL_POINTS"`, and
 `fiber_propagation: "SMOOTH_SHAPE" | "LOCAL_SURFACE"`, and returns updated state

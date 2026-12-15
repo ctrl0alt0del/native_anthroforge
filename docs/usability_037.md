@@ -11,7 +11,11 @@ discarding the current document. Clear removes history, not project files.
 interval from 1 to 1440. The default is enabled, every five minutes. This is a runtime
 preference shared across projects. It creates separate copies, including for untitled
 projects, under `%LOCALAPPDATA%/AnthroForge/Autosaves` (beside the preferences file when
-its location is explicitly overridden). The latest three copies per project are kept.
+its location is explicitly overridden). **Maximum autosaves** defaults to 10 across
+all projects. Each saved project path or untitled document keeps one recovery copy.
+A successful autosave replaces that project's previous recovery copy and removes
+the oldest copies above the limit. Startup and changes to the limit also apply this
+policy to existing copies. Unreadable copies are reported in the recovery list.
 
 **Open autosave folder** in Preferences opens that directory in the system file browser.
 It creates the directory if necessary and reports access/launch failures.

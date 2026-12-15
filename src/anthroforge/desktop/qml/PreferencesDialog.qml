@@ -42,7 +42,14 @@ UiDialog {
                     visible: dialog.category === 0; Layout.fillWidth: true; spacing: Theme.gap
                     UiCheck { objectName:"autosaveEnabled"; text:"Autosave recovery copies"; checked:App.preferences.state.autosave_enabled; onClicked:App.preferences.setAutosaveEnabled(checked) }
                     NumericSetting { objectName:"autosaveMinutes"; label:"Interval · minutes"; decimals:0; minimum:1; maximum:1440; live:false; enabled:App.preferences.state.autosave_enabled; value:App.preferences.state.autosave_minutes; onEdited:value=>App.preferences.setAutosaveMinutes(value) }
-                    Label { text:"Keep the latest three copies per project. Active calculations use the latest committed revision."; color:Theme.muted; Layout.fillWidth:true; wrapMode:Text.Wrap }
+                    NumericSetting {
+                        objectName: "autosaveMaxFiles"
+                        label: "Maximum autosaves"
+                        decimals: 0; minimum: 1; maximum: 2147483647; step: 1; live: false
+                        value: App.preferences.state.autosave_max_files
+                        onEdited: value => App.preferences.setAutosaveMaxFiles(value)
+                    }
+                    Label { text:"Keeps one recovery copy per project and removes the oldest when the limit is exceeded. Active calculations use the latest committed revision."; color:Theme.muted; Layout.fillWidth:true; wrapMode:Text.Wrap }
                     Flow {
                         Layout.fillWidth:true; spacing: Theme.gap
                         UiButton { objectName:"preferencesRecover"; text:"Recover autosave…"; onClicked:{ dialog.close(); App.projectLibrary.showRecovery(); } }

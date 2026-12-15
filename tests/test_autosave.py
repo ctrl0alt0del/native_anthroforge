@@ -7,8 +7,9 @@ from time import monotonic, sleep
 import pytest
 
 from anthroforge.application.autosave import Autosave
-from anthroforge.application.recovery import KEEP, RecoveryStore
-from anthroforge.application.storage import atomic_save, read_package
+from anthroforge.application.preferences import PreferenceStore
+from anthroforge.application.recovery import RecoveryStore, metadata
+from anthroforge.application.storage import FileLock, atomic_save, read_package
 from anthroforge.core.jobs import Job
 
 
@@ -118,19 +119,99 @@ def test_disabled_and_interval_settings_do_not_touch_document(session, tmp_path)
     assert len(saver.store.scan()[0]) == 1
 
 
-def test_retention_keeps_three_copies_and_unrelated_files(session, tmp_path):
+def test_retention_keeps_one_copy_and_unrelated_files(session, tmp_path):
     saver, now = service(session, tmp_path)
     saver.store.directory.mkdir()
     unrelated = saver.store.directory / "my-project.anthroforge"
     unrelated.write_bytes(b"User file")
     root = session.command("scp.empty", name="Initial")
-    for index in range(KEEP + 2):
+    for index in range(3):
         session.command("scp.rename", entity=root, name=str(index))
         advance(session, saver, now)
     rows, _ = saver.store.scan()
-    assert len(rows) == KEEP and rows[0]["revision"] == session.document.revision
+    assert len(rows) == 1 and rows[0]["revision"] == session.document.revision
     assert unrelated.read_bytes() == b"User file"
     assert not list(saver.store.directory.glob("*.lock"))
+
+
+def save_recovery(store, session, origin):
+    return store.write(
+        session.document,
+        session.resources,
+        str(origin),
+        Event(),
+        session.preferences.value.autosave_max_files,
+    )
+
+
+def test_default_global_limit_removes_oldest_projects(session, tmp_path):
+    store = RecoveryStore(tmp_path / "Autosaves")
+    origins = [tmp_path / f"{index}.anthroforge" for index in range(12)]
+    for origin in origins:
+        save_recovery(store, session, origin)
+    rows, _ = store.scan()
+    assert [row["origin"] for row in rows] == [str(origin) for origin in reversed(origins[2:])]
+
+
+def test_first_named_autosave_supersedes_untitled_copy(session, tmp_path):
+    store = RecoveryStore(tmp_path / "Autosaves")
+    old = Path(save_recovery(store, session, "")["path"])
+    named = tmp_path / "project.anthroforge"
+    save_recovery(store, session, named)
+    assert not old.exists()
+    assert [row["origin"] for row in store.scan()[0]] == [str(named)]
+
+
+def test_lowering_limit_prunes_with_autosave_disabled(session, tmp_path):
+    saver, _ = service(session, tmp_path)
+    for name in ("oldest", "newer", "newest"):
+        save_recovery(saver.store, session, tmp_path / name)
+    session.command("preferences.set", autosave_enabled=False, autosave_max_files=2)
+    saver.poll(session)
+    session.wait(5)
+    assert [row["name"] for row in saver.store.scan()[0]] == ["newest", "newer"]
+    settings = PreferenceStore(session.preferences.path)
+    assert settings.value.autosave_max_files == 2
+
+
+def write_legacy(store, session, origin, group):
+    store.directory.mkdir(exist_ok=True)
+    info = dict(metadata(session.document, str(origin)), group=group)
+    path = store.directory / f"autosave-{group}-legacy.anthroforge"
+    atomic_save(path, session.document, session.resources, recovery=info)
+    return path
+
+
+def test_startup_prunes_legacy_groups_for_the_same_saved_project(session, tmp_path):
+    store = RecoveryStore(tmp_path / "Autosaves")
+    origin = tmp_path / "project.anthroforge"
+    old = write_legacy(store, session, origin, "old-group")
+    newest = write_legacy(store, session, tmp_path / "folder" / ".." / origin.name, "new-group")
+    untitled = write_legacy(store, session, "", "untitled-group")
+    saver, _ = service(session, tmp_path)
+    session.wait(5)
+    assert not old.exists() and newest.exists() and untitled.exists()
+    assert saver.job is None
+
+
+def test_retention_keeps_locked_copy_and_reports_failure(session, tmp_path):
+    store = RecoveryStore(tmp_path / "Autosaves")
+    old = Path(save_recovery(store, session, tmp_path / "old")["path"])
+    lock = FileLock(old)
+    try:
+        session.command("preferences.set", autosave_max_files=1)
+        new = save_recovery(store, session, tmp_path / "new")
+        assert old.exists() and Path(new["path"]).exists()
+        assert "Could not remove 1" in new["warning"]
+    finally:
+        lock.close()
+    assert not store.prune(1) and not old.exists()
+
+
+@pytest.mark.parametrize("limit", [0, -1, 1.5, True])
+def test_autosave_limit_requires_positive_integer(session, limit):
+    with pytest.raises(ValueError, match="Maximum autosaves"):
+        session.command("preferences.set", autosave_max_files=limit)
 
 
 def test_failure_retries_later_and_does_not_affect_edits(session, tmp_path, monkeypatch):

@@ -23,12 +23,17 @@ def evaluate(context: Any, port: Any) -> None:
     projected = skin_builder_configuration.projected(document, config)
     if name == "scp_guide" and guiding_surface.current(projected, context.resources):
         return
+    build(context, projected, name, config)
+
+
+def build(context, projected, name, config):
+    document = context.document
     policy = skin_stages.policy(name)
     outputs = compute(context, projected, name, policy)
     reads = revisions(projected, policy.inputs(projected))
     stages = skin_jobs.accepted_stages(document, outputs, reads)
     skin_jobs.retain_resources(context, outputs, stages)
-    retain(context, outputs, stages, config)
+    retain(context, outputs, stages, config, reads)
 
 
 def compute(context: Any, document: Any, name: str, policy: Any) -> Any:
@@ -43,15 +48,12 @@ def compute(context: Any, document: Any, name: str, policy: Any) -> Any:
     return policy.compute(context.engine, document, context.resources, context.cancel, options)
 
 
-def retain(context: Any, outputs: Any, stages: Any, config: Any) -> None:
+def retain(context: Any, outputs: Any, stages: Any, config: Any, reads: Any) -> None:
     bundles = tuple(b for output in outputs.values() for b in output.checkpoints)
     for bundle in bundles:
         context.resources.skin[bundle.asset.digest] = bundle.asset
     applied = AppliedDraftConfiguration(config, BUILDERS[config.builder].version) if "scp_guide" in stages else None
-    update = None
-    if "scp_guide" in stages:
-        reads = stages["scp_guide"].inputs
-        update = skin_jobs.checkpoint_update(context, outputs, stages, reads, "")
+    update = skin_jobs.checkpoint_update(context, outputs, stages, reads, "")
     context.document = skin_jobs.merge(
         context.document, stages, applied=applied, checkpoints=bundles, update=update
     )

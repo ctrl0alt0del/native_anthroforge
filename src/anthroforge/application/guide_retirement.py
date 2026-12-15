@@ -45,7 +45,10 @@ def publish_displacement(document, resources, target, stage, members):
     reads = tuple(rename_members(r, target, identity) for r in stage.inputs)
     step = replace(guide.layers[i], id=identity, action="tissue/"+parent.id, sources=members,
                    predecessor=parent.id, count=parent.count, stage=replace(stage, inputs=reads))
-    tail = dependent_tail(guide.layers[i+1:])
+    tail = guide.layers[i+1:]
+    step = replace(step, transported=identity == target)
+    if not step.transported:
+        tail = dependent_tail(tail)
     return change(document, resources, (*guide.layers[:i], step, *tail), guide.incomplete)
 
 
@@ -60,20 +63,24 @@ def orphaned_vcp(document):
     return any(isinstance(o, TissueVCP) and o.id in detached for o in document.objects)
 
 
-def remove_empty(session):
+def without_empty(doc, resources):
     from . import guide_layers
 
-    doc = session.document
     guide = doc.guiding_surface
     remaining = [guide.layers[0]]
     for parent, row in zip(guide.layers, guide.layers[1:], strict=False):
         if row.enclosure or (parent == remaining[-1] and guide_layers.tissues(doc, parent.id)):
             remaining.append(row)
     if len(remaining) != len(guide.layers):
-        guide = change(doc, session.resources, tuple(remaining), guide.incomplete)
+        guide = change(doc, resources, tuple(remaining), guide.incomplete)
     orphans = tuple(kept for o in guide.orphans if (kept := retain(o, doc.registry.records)))
-    if guide != doc.guiding_surface or orphans != guide.orphans:
-        session.replace_document(guiding_surface=replace(guide, orphans=orphans))
+    return replace(guide, orphans=orphans)
+
+
+def remove_empty(session):
+    guide = without_empty(session.document, session.resources)
+    if guide != session.document.guiding_surface:
+        session.replace_document(guiding_surface=guide)
 
 
 def retain(orphan, keys):

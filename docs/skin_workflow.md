@@ -18,6 +18,15 @@ explains those controls. Automatic mode queues structural edits on commit.
 Manual mode waits for **Rebuild**. A checkpoint pending removal can still
 be inspected. Use an unaffected current checkpoint for new work.
 
+## Move an existing tissue
+
+Select the tissue and choose a destination under **Guide surface**. Choose
+**Move tissue**, wait for the preview, then choose **Place**. A displacement
+that would disappear when the tissue leaves is unavailable. For a later
+skeletal destination, the preview may show a rebuilt checkpoint with the
+same name. Check the surface and the number of other objects that will detach
+before choosing **Confirm placement**. Cancel preserves the original project.
+
 ## When a support changes
 
 Compatible pose transport and exact reuse retain the instance. A fresh solve
@@ -27,7 +36,8 @@ later work pauses until you choose an explicit rebuild.
 
 Detached objects keep their last evaluated positions. Select a destination,
 choose the affected groups and select **Preview projection**. Review the
-landmarks, check complete groups and choose **Confirm selected**. Cancel
+landmarks in metres. Edit X, Y or Z if needed and choose **Update projection**.
+Check complete groups and choose **Confirm selected**. Cancel
 leaves the project untouched. Removing the last member of a displacement
 retires its output. Undo restores the original support and dependents.
 Unresolved tissue keeps Final Skin stale.
@@ -202,4 +212,3 @@ compressed checkpoint records. On the 205-contributor BodyParts3D anatomical
 tree this reduced the archive from 9,443,281,021 to 2,639,182,022 bytes while
 retaining all 120 checkpoints. Contact byte shuffling increased the size in a
 full-history experiment, so the writer compresses the original records directly.
-

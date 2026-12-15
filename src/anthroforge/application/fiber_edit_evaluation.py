@@ -29,18 +29,15 @@ class EditGeometry:
 
 
 def evaluate(
-    engine: Any,
-    item: AttachedCurve,
-    resources: Any,
-    document: Any,
-    world: Any,
-    cancel: int,
+    engine: Any, item: AttachedCurve, resources: Any, document: Any,
+    world: Any, cancel: int,
     propagation: str = "SMOOTH_SHAPE",
 ) -> Any:
     assert item.edit is not None
-    opening = resources.paths[item.edit.baseline].authored
-    current = resolved_opening(engine, document, resources, opening, world, cancel, propagation)
-    return finish_edit(engine, document, resources, item, opening, world, cancel, current)
+    path = resources.paths[item.edit.baseline]
+    current = path if item.edit.frozen_baseline else resolved_opening(
+        engine, document, resources, path.authored, world, cancel, propagation)
+    return finish_edit(engine, document, resources, item, path.authored, world, cancel, current)
 
 
 def finish_edit(

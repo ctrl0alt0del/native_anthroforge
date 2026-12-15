@@ -12,6 +12,7 @@ ColumnLayout {
     property bool length: false
     property bool live: true
     property int decimals: 4
+    property int minimumAxisWidth: 0
     property real minimum: -Infinity
     property real maximum: Infinity
     property real step: length ? 0.001 : 0.01
@@ -19,7 +20,9 @@ ColumnLayout {
     signal edited(var values)
     Layout.fillWidth: true
     Label { text: setting.label + (setting.length ? " · " + App.runtime.state.display_units : ""); color: Theme.muted; font.pixelSize: 11 }
-    RowLayout {
+    GridLayout {
+        Layout.fillWidth: true
+        columns: setting.minimumAxisWidth && setting.width < 3 * setting.minimumAxisWidth + 2 * columnSpacing ? 1 : 3
         Repeater {
             model: 3
             UiNumberField {

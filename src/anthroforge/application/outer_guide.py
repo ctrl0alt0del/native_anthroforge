@@ -18,6 +18,7 @@ from . import (
     guide_audit,
     guide_contributions,
     guide_correspondence,
+    guide_displacement_pose,
     guide_edit_region,
     guide_folds,
     guide_landmarks,
@@ -142,10 +143,8 @@ def evaluate(engine: Any, doc: Any, resources: Any, cancel: int, target: str) ->
     if not rows:
         return ComputedStage(guide, resources.skin[parent.stage.data],
                              construction_generation=parent.stage.construction_generation or parent.stage.asset)
-    stage = doc.guiding_surface.layer(target).stage
-    previous = cached(resources, stage, key)
-    retained = resources.meshes[stage.asset].mesh if previous else None
-    return audited(engine, doc, resources, parent, rows, previous, retained, cancel)
+    step = doc.guiding_surface.layer(target)
+    return audited(engine, doc, resources, parent, rows, step, cancel)
 
 
 def lower_tissues(engine: Any, doc: Any, resources: Any, support: str, cancel: int) -> list[Any]:
@@ -161,21 +160,33 @@ def margin(base, lengths):
     return Lengths(lengths.clearance + 60e-6, lengths.movement)
 
 
-def audited(engine, doc, resources, parent, rows, previous, retained, cancel) -> ComputedStage:
-    guide = resources.meshes[parent.stage.asset].mesh
+def audited(engine, doc, resources, parent, rows, step, cancel) -> ComputedStage:
     prefix = doc.guiding_surface.layers[:doc.guiding_surface.index(parent.id)+1]
     base = next(r for r in reversed(prefix) if r.enclosure)
     bones, frame = skeleton(engine, doc, resources, cancel, base.sources)
     lower = lower_tissues(engine, doc, resources, parent.id, cancel)
     warnings = guide_overlap.assess(doc, rows, lower, frame[3])
     lengths = Lengths.from_extent(frame[3])
-    xyz, mask, arrays = displaced(guide, rows, previous, retained, margin(base, lengths), cancel)
     inspect = partial(guide_audit.run, engine, bones=bones, tissues=[*rows, *lower],
                       frame=frame, clearance=lengths.clearance, cancel=cancel)
-    mesh, report = checked(guide, rows, xyz, mask, lengths, cancel, inspect)
+    mesh, report, arrays, identity = raised_surface(
+        doc, resources, parent, step, rows, margin(base, lengths), cancel, inspect)
     report["peer_overlaps"] = warnings
     result = layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
-    return replace(result, construction_generation=uuid4().hex)
+    return replace(result, construction_generation=identity)
+
+
+def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect):
+    moved = guide_displacement_pose.transported(doc, resources, parent, step, rows, cancel)
+    if moved is not None:
+        mesh, arrays = moved
+        return mesh, inspect(mesh), arrays, step.id
+    guide = resources.meshes[parent.stage.asset].mesh
+    previous = cached(resources, step.stage, parent.stage.asset)
+    retained = resources.meshes[step.stage.asset].mesh if previous else None
+    xyz, mask, arrays = displaced(guide, rows, previous, retained, lengths, cancel)
+    mesh, report = checked(guide, rows, xyz, mask, lengths, cancel, inspect)
+    return mesh, report, arrays, uuid4().hex
 
 
 def layer_result(doc: Any, resources: Any, key: str, mesh: Any, arrays: Any, rows: Any, report: Any) -> ComputedStage:

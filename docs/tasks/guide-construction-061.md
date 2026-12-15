@@ -93,6 +93,39 @@ was left unchanged. These measurements describe that fixture only.
   The focused runs above cover the repaired workflows. The entire repository
   suite has not been rerun or qualified.
 
+## Corrections after manual QA
+
+- The old move preview could keep an obsolete destination or skip a changed
+  predecessor when the last skeletal stage still appeared current.
+  [Move preparation](../../src/anthroforge/application/guide_move_candidate.py)
+  now excludes the tissue, removes empty actions and evaluates the first
+  invalid step in order on owned state. A later output is a proposal for
+  explicit review only. Confirmation publishes the reviewed instances.
+  A move onto its disappearing output is rejected before work starts.
+- An attached polyline used to resolve its original deformation field during
+  repair. That field needed the very support that had been retired. Repair
+  now uses the accepted path as its fixed starting shape and recaptures the
+  reviewed pins on the chosen instance. Ordinary live edits still resolve
+  their supports. The repair panel separates the checkbox from the label,
+  gives each axis a numeric editor and wraps the confirmation controls.
+- Previously only enclosures were transported. A [rigid displacement
+  update](../../src/anthroforge/application/guide_displacement_pose.py)
+  requires a transported parent, unchanged identity and membership,
+  matching authored inputs, identical indexed topology and a common rigid
+  transform of the support, tissue vertices and base samples. It carries the
+  existing shell and rotates cached motion vectors, then runs the usual
+  geometry audit. A failed correspondence check requires a fresh solve.
+  Comparing the output of a fresh solve to the old mesh would violate the
+  identity contract even if their coordinates were identical.
+- [Native regressions](../../tests/test_checkpoint_edits.py) cover moves both
+  ways across a skeletal checkpoint, detached polyline repair and a 1 mm
+  translation of two stacked tissue passes. The regression for a disappearing
+  destination is in [the move lifecycle tests](../../tests/test_guide_layer_lifecycle.py).
+  The production-copy exercise moved the Head test tissue to Arms and
+  shoulders and to Torso and spine. Both reached review and remained on
+  the approved instance after evaluation. The backward move correctly
+  detached a separate point and anchor left on the retired Head instance.
+
 ## Limits and next checks
 
 The probes use test tissues. They do not establish the anatomical quality of a

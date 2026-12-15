@@ -62,8 +62,10 @@ def surface_point(session, entity: str, x: float, y: float) -> np.ndarray:
 
 
 def attach_target(session, target: str) -> str:
-    """Curves attach to guide layers since 0.5.2: a bone stands for the root layer over it."""
-    return "root" if target in session.document.index.entities else target
+    """In these fixtures a bone denotes the first accepted skeletal checkpoint."""
+    if target in session.document.index.entities:
+        return session.document.guiding_surface.layers[0].id
+    return target
 
 
 def bend(session, entity: str, z: float = 0.08) -> None:

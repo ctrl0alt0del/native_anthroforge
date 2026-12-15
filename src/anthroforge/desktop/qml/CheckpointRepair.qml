@@ -28,6 +28,7 @@ ColumnLayout {
         adjustments = Object.assign({}, adjustments, {[key]: source})
     }
     Layout.fillWidth: true
+    Layout.minimumWidth: 0
     visible: groups.length > 0
     Label {
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.accent
@@ -43,10 +44,13 @@ ColumnLayout {
             CheckBox {
                 id: choice
                 enabled: !modelData.error
+                text: modelData.names.join(", ")
                 Layout.fillWidth: true
                 contentItem: Label {
-                    leftPadding: choice.indicator.width + 6; color: Theme.text
-                    text: modelData.names.join(", "); wrapMode: Text.Wrap
+                    leftPadding: choice.indicator.width + choice.spacing
+                    color: Theme.text
+                    text: choice.text
+                    wrapMode: Text.Wrap
                 }
                 onToggled: panel.checked = checked ? panel.checked.concat([modelData.id])
                                               : panel.checked.filter(k => k !== modelData.id)
@@ -63,20 +67,19 @@ ColumnLayout {
                     required property string modelData
                     readonly property var points: group.modelData.landmarks[modelData]
                     Layout.fillWidth: true
-                    Label {
-                        color: Theme.muted
-                        text: group.modelData.names[group.modelData.objects.indexOf(source.modelData)]
-                    }
+                    readonly property string name: group.modelData.names[group.modelData.objects.indexOf(modelData)]
                     Repeater {
                         model: source.points
-                        UiField {
+                        VectorSetting {
                             required property var modelData
                             required property int index
-                            Layout.fillWidth: true
-                            text: modelData.map(v => Number(v).toPrecision(7)).join(", ")
-                            Accessible.name: "World coordinates for landmark " + (index + 1)
-                            onTextEdited: panel.adjust(source.modelData, source.points, index,
-                                                       text.split(",").map(v => Number(v.trim())))
+                            label: source.name + (source.points.length > 1 ? " · " + (index + 1) : "") + " (m)"
+                            minimumAxisWidth: 116
+                            decimals: 7
+                            step: 0.001
+                            live: false
+                            values: panel.adjustments[source.modelData]?.[index] || modelData
+                            onEdited: values => panel.adjust(source.modelData, source.points, index, values)
                         }
                     }
                 }
@@ -91,7 +94,10 @@ ColumnLayout {
             checkpoint: panel.review.checkpoint, corrections: panel.corrections()
         })
     }
-    RowLayout {
+    Flow {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        spacing: Theme.gap
         UiButton {
             enabled: !!panel.destination?.assignable && panel.checked.length > 0 && !Object.keys(panel.adjustments).length
             text: panel.reviewing ? "Confirm selected" : "Preview projection"

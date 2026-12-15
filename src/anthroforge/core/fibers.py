@@ -16,6 +16,7 @@ class FiberEdit:
     rebind: tuple[str, ...] = ()
     shape: bool = True
     offsets: tuple[str, ...] = ()
+    frozen_baseline: bool = False
 
 
 @dataclass(frozen=True, slots=True)

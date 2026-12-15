@@ -123,7 +123,7 @@ def fiber(item, old, dest, hits, frame):
     points = tuple(replace(p, position=positions[p.id]) if p.id in positions else p
         for p in moved.points)
     refs = tuple(s.reference for s in moved.supports)
-    edit = FiberEdit(item.result.asset, refs, tuple(ids), True)
+    edit = FiberEdit(item.result.asset, refs, tuple(ids), frozen_baseline=True)
     return object_revisions.authored(item, replace(moved, points=points, edit=edit))
 
 

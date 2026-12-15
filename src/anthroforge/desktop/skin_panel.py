@@ -6,6 +6,7 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from anthroforge.application import (
     guide_batch_queries,
+    guide_layer_edits,
     guide_pass_operations,
     guiding_surface,
     skin_builder_configuration,
@@ -56,7 +57,7 @@ class SkinPanel(QObject):
         self.values = authored(skin, session.document.guiding_surface) | dict(
             display=display[0], move=session.guide_move.status(),
             showDrawingLayer=skin_scene.visible(session, "scp_guide"), tissueLayer=tissue_layer(session, display[1]),
-            guides=guide_status(session),
+            guides=guide_status(session), unavailableMoves=unavailable_moves(session, display[1]),
             contributor=skin_contributor.describe(session, display[1]),
             reports=skin_reports.describe(session),
             pipeline=skin_pipeline_status.describe(session),
@@ -127,6 +128,12 @@ def tissue_layer(session, selected):
 
     item = session.document.registry.records.get(selected)
     return guide_support.support(session.document, item) if isinstance(item, TissueVCP) else ""
+
+
+def unavailable_moves(session, selected):
+    if not tissue_layer(session, selected):
+        return []
+    return sorted(guide_layer_edits.disappearing(session.document, selected))
 
 
 def context(controller, session):

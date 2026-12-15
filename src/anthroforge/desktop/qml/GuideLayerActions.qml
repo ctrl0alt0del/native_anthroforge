@@ -8,7 +8,8 @@ ColumnLayout {
     required property var state
     required property var selectedLayer
     readonly property var move: state.move || ({})
-    readonly property var layers: (state.guides?.checkpoints || []).filter(r => r.assignable)
+    readonly property var layers: (state.guides?.checkpoints || []).filter(
+        r => r.assignable && !(state.unavailableMoves || []).includes(r.id))
     readonly property bool moving: !!move.phase && move.phase !== "idle"
     Layout.fillWidth: true
     RowLayout {

@@ -8,6 +8,8 @@ import pytest
 from anthroforge.application.issues import fiber_pins
 from tests.test_fiber_creation import bind, path, scene
 
+pytestmark = pytest.mark.usefixtures("dense_box_guide")
+
 
 def damaged(session, fiber=None):
     fiber = fiber or bind(session, *scene(session))

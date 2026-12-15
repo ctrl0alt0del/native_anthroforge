@@ -31,19 +31,19 @@ def model(session):
 
 
 def test_move_wait_place_commit_undo_and_saved_source(session, tmp_path):
-    low, high, dest = model(session)
-    session.command("guide.move.begin", target=low, checkpoint=dest)
+    _, high, original = model(session)
+    session.command("guide.move.begin", target=high, checkpoint="root")
     session.wait()
     assert session.command("guide.move.status")["phase"] == "awaiting_place"
     saved = tmp_path / "preplace.anthroforgex"
     session.command("save", path=str(saved), blocked_policy="wait")
     session.wait()
     doc, _ = storage.read_package(saved, session.engine)
-    assert support(doc, doc.object(low)) == "root"
-    confirm(session, low, dest)
+    assert support(doc, doc.object(high)) == original
+    confirm(session, high, "root")
     session.command("undo")
     session.wait()
-    assert support(session.document, session.document.object(low)) == "root"
+    assert support(session.document, session.document.object(high)) == original
 
 
 def confirm(session, low, dest):
@@ -54,6 +54,7 @@ def confirm(session, low, dest):
     session.command("guide.move.commit")
     session.wait()
     assert support(session.document, session.document.object(low)) == dest
+    assert not session.document.guiding_surface.orphans
 
 
 def test_last_member_removal_detaches_dependents_and_undo_recovers_them(session):
@@ -72,10 +73,19 @@ def test_last_member_removal_detaches_dependents_and_undo_recovers_them(session)
 
 
 def test_move_cancel_keeps_committed_project_and_fresh_lower_layer(session):
-    low, _, dest = model(session)
+    _, high, original = model(session)
     before = session.document.guiding_surface
-    session.command("guide.move.begin", target=low, checkpoint=dest)
+    session.command("guide.move.begin", target=high, checkpoint="root")
     session.wait()
     session.command("guide.move.cancel")
     assert session.document.guiding_surface == before
-    assert support(session.document, session.document.object(low)) == "root"
+    assert support(session.document, session.document.object(high)) == original
+
+
+def test_move_to_disappearing_output_is_refused_before_preview(session):
+    low, _, dest = model(session)
+    before = session.document.guiding_surface
+    with pytest.raises(ValueError, match="disappears"):
+        session.command("guide.move.begin", target=low, checkpoint=dest)
+    assert session.command("guide.move.status")["phase"] == "idle"
+    assert session.document.guiding_surface == before

@@ -1,0 +1,117 @@
+"""Native guide edits must preserve the exact approved drawing domain."""
+import numpy as np
+import pytest
+
+from anthroforge.core.guide_support import support
+from tests.graph_fixtures import add_graph
+from tests.test_guide_layer_lifecycle import point_tissue
+
+
+@pytest.fixture
+def pair(session, dense_box_guide):
+    first = add_graph(session, "box")
+    add_graph(session, "small_box", parent=first)
+    return session.document.guiding_surface.layers
+
+
+@pytest.mark.parametrize("origin", [0, 1])
+def test_move_across_skeletal_checkpoint(session, pair, origin):
+    key = point_tissue(session, "moving", pair[origin].id, -.25)
+    before = session.document.guiding_surface
+    destination = before.layers[0 if origin else -1].id
+    session.command("guide.move.begin", target=key, checkpoint=destination)
+    session.wait()
+    session.command("guide.move.place")
+    session.wait()
+    review = session.command("guide.move.status")
+    assert review["phase"] == "review", review
+    assert session.document.guiding_surface == before
+    verify_commit(session, key, review["destination"])
+    session.command("undo")
+    session.wait()
+    assert session.document.guiding_surface == before
+
+
+def verify_commit(session, key, destination):
+    session.command("guide.move.commit")
+    session.wait()
+    guide = session.document.guiding_surface
+    assert not guide.orphans
+    assert support(session.document, session.document.object(key)) == destination
+    assert guide.layers[guide.index(destination) + 1].predecessor == destination
+    assert len(guide.layers) == 3
+    assert all(r["current"] for r in session.command("guide.inspect")["checkpoints"])
+
+
+def test_repair_attached_polyline_without_retired_surface(session, dense_box_guide):
+    add_graph(session, "box")
+    base = session.document.guiding_surface.active
+    key = point_tissue(session, "lower", base, -.25)
+    top = session.document.guiding_surface.layers[-1].id
+    session.command("guide.checkpoint.select", checkpoint=top)
+    points = [[-.22, .13, .7], [0., .07, .8], [.20, .07, .8]]
+    curve = session.command("curve.create", engine="POLYLINE",
+                            points=[dict(position=p) for p in points])
+    session.wait()
+    session.command("construction.curve.attach", curve=curve)
+    session.wait()
+    session.command("object.delete", target=key)
+    session.wait()
+    repair_attached(session, base, curve)
+
+
+def repair_attached(session, base, curve):
+    result = session.command("guide.orphan.preview", targets=[curve], checkpoint=base)
+    group, = result["groups"]
+    assert not group["error"], group
+    session.command("guide.orphan.commit", token=result["token"], approved=[group["id"]])
+    session.wait()
+    item = session.document.object(curve)
+    assert not session.document.guiding_surface.orphans
+    assert item.result.status == "ready" and item.edit is None
+    assert [b.target for b in item.bindings] == [base, base]
+    assert all(b.guide.layer == base for b in item.bindings)
+
+
+def test_rigid_pose_transports_chain_and_keeps_selected_point(session, dense_box_guide):
+    root = add_graph(session, "box")
+    point_tissue(session, "lower", session.document.guiding_surface.active, -.25)
+    point_tissue(session, "upper", session.document.guiding_surface.layers[-1].id, .3)
+    top = session.document.guiding_surface.layers[-1].id
+    session.command("guide.checkpoint.select", checkpoint=top)
+    session.command("construction.point.create", guided=True, position=[-.21, -.07, 2.])
+    session.wait()
+    before = session.document.guiding_surface
+    values = list(session.engine.decompose(session.document.entity(root).matrix))
+    values[0] += .001
+    session.command("scp.transform", entity=root, values=values)
+    session.wait()
+    verify_transport(session, before)
+
+
+def verify_transport(session, before):
+    after = session.document.guiding_surface
+    assert not after.orphans and after.active == before.active
+    assert [r.id for r in after.layers] == [r.id for r in before.layers]
+    assert all(r["current"] for r in session.command("guide.inspect")["checkpoints"])
+    for old, new in zip(before.layers, after.layers, strict=True):
+        a = session.assets[old.stage.asset].mesh
+        b = session.assets[new.stage.asset].mesh
+        np.testing.assert_array_equal(a.array(3), b.array(3))
+        np.testing.assert_allclose(a.array(0) + [.001, 0., 0.], b.array(0), rtol=0, atol=1e-11)
+    verify_pose_history(session, before, after)
+
+
+def verify_pose_history(session, before, after):
+    session.command("undo")
+    session.wait()
+    assert session.document.guiding_surface == before
+    session.command("redo")
+    session.wait()
+    assert session.document.guiding_surface == after
+    lower = after.layers[1].sources[0].split("/")[0]
+    session.command("tissue.inflation", target=lower, changes=dict(amount=.023))
+    session.wait()
+    changed = session.document.guiding_surface
+    assert changed.layers[1].id != after.layers[1].id
+    assert not changed.active and len(changed.orphans) == 2

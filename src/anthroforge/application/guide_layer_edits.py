@@ -10,6 +10,8 @@ from anthroforge.core.tissues import TissueVCP
 
 from . import object_revisions
 
+LOST_DESTINATION = "This checkpoint disappears during the move. Choose another destination."
+
 
 def sources(doc: Any, target: str) -> tuple[Any, ...]:
     muscle = doc.object(target)
@@ -39,3 +41,19 @@ def with_hits(item: Any, hits: Any) -> Any:
     else:
         raise ValueError("Expected a guided construction.")
     return object_revisions.authored(item, value)
+
+
+def disappearing(doc, target):
+    """Outputs that lose their support entirely when this tissue leaves."""
+    from anthroforge.core import guide_support
+
+    from . import guide_layers
+
+    guide = doc.guiding_surface
+    source = guide_support.support(doc, doc.object(target))
+    if not source or any(target in group.objects for group in guide.orphans):
+        return set()
+    peers = any(row.owner != target for row in guide_layers.tissues(doc, source))
+    start = guide.index(source) + 1
+    return {row.id for i, row in enumerate(guide.layers[start:])
+            if not row.enclosure and not (peers and i == 0)}

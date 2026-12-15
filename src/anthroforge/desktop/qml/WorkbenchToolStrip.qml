@@ -108,7 +108,7 @@ Rectangle {
     function instruction() {
         if (mode === "INFLATION") return tissue.previewEditor.preview.error || DisplayNames.label(tissue.previewEditor.preview.state)
         if (mode === "FIELD") return "Select vertices to set their weight."
-        if (mode === "LAYER_MOVE") return move.error || ({rebuilding:"Building the destination layer.",awaiting_place:"Ready to place the tissue.",placing:"Evaluating placement.",review:"Review the placement in the viewport."})[move.phase] || move.phase
+        if (mode === "LAYER_MOVE") return moveInstruction()
         if (["PLACEMENT","TISSUE_POINT"].includes(mode)) return "Click the surface to inspect a point."
         if (mode === "WEIGHTS") return brushSummary()
         if (pending) return "Choose what to do before switching tools.";
@@ -116,6 +116,16 @@ Rectangle {
         if (placing && drawing.count) return "Click to place another point.";
         if (placing) return mode === "BRANCH" ? "Click a curve control point to start the branch." : "Click to place the first point.";
         return gestureInstruction()
+    }
+    function moveInstruction() {
+        if (move.error) return move.error
+        const name = (move.rebuilt ? "rebuilt " : "") + move.destinationLabel
+        if (move.phase === "review") {
+            const impact = move.detaching ? " · " + move.detaching + " objects will detach" : ""
+            return "Review placement on " + name + impact
+        }
+        if (move.phase === "awaiting_place") return "Ready to place on " + name
+        return move.phase === "placing" ? "Evaluating placement…" : "Preparing destination…"
     }
     function brushSummary() {
         const brush = App.tissuePainting.state

@@ -1,10 +1,13 @@
 """Current-shape edits retain dense deformation, canonical anchors and one-action history."""
 
 import numpy as np
+import pytest
 
 from anthroforge.application.curve_edit_state import current
 from tests.graph_fixtures import add_graph
 from tests.test_fiber_creation import bind, path, scene
+
+pytestmark = pytest.mark.usefixtures("dense_box_guide")
 
 
 def moved_fiber(session):

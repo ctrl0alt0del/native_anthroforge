@@ -10,11 +10,14 @@ from anthroforge.core.results import Port
 
 from . import (
     candidate_dependencies,
-    dependencies,
+    candidate_guides,
     guide_correspondence,
     guide_landmarks,
     guide_layer_edits,
+    guide_layers,
+    guide_retirement,
     object_revisions,
+    skin_builder_configuration,
 )
 from .candidate_evaluation import EvaluationContext
 
@@ -42,20 +45,44 @@ def prepare(engine: Any, preferences: Any, profiler: Any, target: str, dest: str
     stored = {s.id: positions(doc, resources, s, cancel.handle) for s in sources}
     working = replace(doc, _excluded_tissues=frozenset((target,)))
     context = EvaluationContext(engine, working, resources, preferences, cancel, profiler, doc)
-    guide = working.guiding_surface
-    index = guide.index(guide_support.support(doc, doc.object(target)))
-    if index < guide.index(dest):
-        seed = guide_support.port(working, guide.layers[index + 1].id)
-        evaluate(context, {seed}, {guide_support.port(working, dest)})
+    guide = doc.guiding_surface
+    source = guide_support.support(doc, doc.object(target))
+    if guide.index(source) < guide.index(dest):
+        retained = guide_retirement.without_empty(working, resources)
+        context.document = replace(working, guiding_surface=retained)
+        settle(context)
+        dest = reviewed_destination(context.document.guiding_surface, guide.layer(dest))
     return Candidate(context, target, dest, stored)
 
 
-def evaluate(context: Any, seeds: Any, outputs: Any) -> None:
-    graph = dependencies.graph(context.document)
-    context.options["limit_outputs"] = dependencies.closure(graph, outputs)
-    candidate_dependencies.evaluate(context, seeds)
-    if context.failed:
-        raise ValueError(context.findings[0].message)
+def reviewed_destination(guide, requested):
+    """Only propose the new output for explicit review. Never mutate the live assignment."""
+    for row in guide.layers:
+        if row.id == requested.id or (requested.action and row.action == requested.action):
+            return row.id
+    raise ValueError(guide_layer_edits.LOST_DESTINATION)
+
+
+def settle(context):
+    from .skin_pipeline import blocked_restart
+
+    progress = -1
+    while step := guide_layers.next_step(context.document, context.resources):
+        index = context.document.guiding_surface.index(step.id)
+        if index <= progress:
+            raise ValueError("Could not complete the checkpoint sequence for this placement.")
+        progress = index
+        context.check_cancelled()
+        if step.enclosure and blocked_restart(context.document):
+            raise ValueError("Pose retained. Rebuild to restart the later steps.")
+        build_step(context, step)
+
+
+def build_step(context, step):
+    config = skin_builder_configuration.automatic(context.document.guiding_surface)
+    doc = skin_builder_configuration.projected(context.document, config)
+    name = "scp_guide" if step.enclosure else step.output
+    candidate_guides.build(context, doc, name, config)
 
 
 def place(value: Candidate, corrections: Any, cancel: Any) -> Candidate:
@@ -63,15 +90,26 @@ def place(value: Candidate, corrections: Any, cancel: Any) -> Candidate:
     context = EvaluationContext(before.engine, before.document, before.resources.snapshot(), before.preferences,
                                 cancel, before.profiler, before.baseline)
     candidate = replace(value, context=context)
-    changed = [placed_source(candidate, key, points, corrections.get(key, {})) for key, points in value.positions.items()]
-    updates = {item.id: item for item in changed}
-    doc = context.document
-    guide = doc.guiding_surface.with_successor(value.destination)
-    context.document = replace(doc, guiding_surface=guide, _excluded_tissues=frozenset(),
-                               objects=tuple(updates.get(o.id, o) for o in doc.objects))
-    seeds = {Port(item.id, output(item)) for item in changed}
-    evaluate(context, seeds, {guide_support.port(context.document, guide.layers[-1].id)})
+    updates = {key: placed_source(candidate, key, points, corrections.get(key, {}))
+               for key, points in value.positions.items()}
+    apply_sources(candidate, updates)
+    settle(context)
+    guide_layers.require_assignable(context.document, context.resources, value.destination)
     return candidate
+
+
+def apply_sources(candidate, updates):
+    context = candidate.context
+    doc = context.document
+    guide = doc.guiding_surface.with_successor(candidate.destination)
+    working = replace(doc, guiding_surface=guide, _excluded_tissues=frozenset(),
+                      objects=tuple(updates.get(o.id, o) for o in doc.objects))
+    guide = guide_retirement.without_empty(working, context.resources)
+    context.document = replace(working, guiding_surface=guide)
+    seeds = {Port(item.id, output(item)) for item in updates.values()}
+    candidate_dependencies.evaluate(context, seeds, restrict={*updates, candidate.target})
+    if context.failed:
+        raise ValueError(context.findings[0].message)
 
 
 def placed_source(value: Candidate, key: str, points: Any, corrections: Any) -> Any:

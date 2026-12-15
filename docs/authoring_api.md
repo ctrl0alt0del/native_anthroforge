@@ -78,8 +78,13 @@ See the [two-muscle example](../examples/tissues.json).
 
 For an existing live assignment, use `guide.move.begin` with `target`
 and `checkpoint`. Wait for `guide.move.status` to reach `awaiting_place`,
-then call `guide.move.place`. Review the result and call `guide.move.commit`
-or `guide.move.cancel`.
+then call `guide.move.place`. Wait for `review` and check `destination`, the
+concrete instance being proposed. It can differ from the original request
+if excluding the moving tissue changed a later skeletal checkpoint.
+`destinationLabel` names the proposal, `rebuilt` indicates a new instance,
+and `detaching` counts other objects that would lose support. A disappearing
+output cannot be selected. Only `guide.move.commit` publishes the reviewed
+assignment. Use `guide.move.cancel` to discard the preview.
 
 For a detached assignment call `guide.orphan.preview` with a destination
 `checkpoint` and a list of object IDs in `targets`. Optional `corrections`

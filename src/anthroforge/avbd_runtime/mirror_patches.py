@@ -83,4 +83,5 @@ def provenance(stage, previous, origins, generated, last):
         np.uint64(1), generated.astype("uint64") % 64
     )
     guide_ancestry.inherit(previous, seed, triangles, origins, owners)
+    guide_ancestry.record_vertices(stage, previous, last)
     np.save(stage / guide_ancestry.FILE, owners, allow_pickle=False)

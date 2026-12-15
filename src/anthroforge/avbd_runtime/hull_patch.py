@@ -107,4 +107,5 @@ def provenance(stage, previous, pieces, slots):
     guide_ancestry.inherit(previous, seed, faces, origin, owners)
     if not owners.any(axis=1).all():
         raise ValueError("Guide faces without physical support.")
+    guide_ancestry.record_vertices(stage, previous, slots[-1])
     np.save(stage / guide_ancestry.FILE, owners, allow_pickle=False)

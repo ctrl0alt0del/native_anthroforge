@@ -16,6 +16,7 @@ from . import (
     hull_patch,
     joint_enclosure,
     mirror_patches,
+    mixed,
     root_seed,
     worker,
 )
@@ -30,7 +31,7 @@ WARM = (
     "checkpoint-contacts.bin",
     "acceptance.json",
 )
-REUSABLE = (*FILES[1:], *("validated/" + n for n in SURFACE),
+REUSABLE = (guide_ancestry.ORIGINS, *FILES[1:], *("validated/" + n for n in SURFACE),
             *("solve/relaxation/" + n for n in WARM))
 
 
@@ -38,16 +39,25 @@ def run(recipe: Any, output: Path, resume: Any, root_vertices: int = 402) -> Any
     settings = worker.read(output.parent / "recipe.json")
     tree = GuideBuildTree.read(settings)
     apply_material(recipe, settings)
+    run = initialize(recipe, output, settings, tree, root_vertices)
+    record = resume.get("ENCLOSURE")
+    cursor = verify_cursor(tree, record["state"], settings["bones"]) if record else 0
+    restore(run, record)
+    mixed.restore(run, settings, output)
+    if record and hasattr(run, "raw"):
+        run.stages.obstacles = list(batch_enclosure.colliders(run, range(len(run.rows))))
+        run.stages.obstacles.extend(mixed.inserted(run, len(run.rows)))
+    complete(run, output, settings, tree, cursor)
+    return run
+
+
+def initialize(recipe, output, settings, tree, root_vertices):
     root = output / "bones"
     root.mkdir()
     run = worker.module("skin_bone_run").BoneRun(root, recipe)
     configure_batch(run, output, settings, tree)
     run.coincident = coincident_sources.aliases(run)
     run.stages = root_seed.stages(root, run.meshes, recipe.frame, root_vertices)
-    record = resume.get("ENCLOSURE")
-    cursor = verify_cursor(tree, record["state"], settings["bones"]) if record else 0
-    restore(run, record)
-    complete(run, output, settings, tree, cursor)
     return run
 
 
@@ -99,6 +109,7 @@ def advance(run, node, process):
             add_single(run, node.slots[0], process, "", False)
         else:
             add_group(run, node.slots, process)
+        mixed.audit(run)
         cache_evidence(run)
     except Exception as error:
         worker.write(run.root.parent / "failed-node.json", node.key)
@@ -162,8 +173,6 @@ def restore(run: Any, record: Any) -> None:
     run.stages.obstacles = worker.module("capture_clavicle_l3").read_input(
         parent / "local-input/input.bin"
     )
-    if hasattr(run, "raw"):
-        run.stages.obstacles = list(batch_enclosure.colliders(run, range(len(run.rows))))
     restore_groups(run)
 
 

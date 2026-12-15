@@ -62,7 +62,7 @@ def reference(request: Any, definition: Any, info: Any) -> Any:
             {r["key"]: np.asarray(r["bounds"]) for r in rows},
             info,
         )
-    stage = request.document.guiding_surface.layers[0].stage
+    stage = request.support_stage
     payload = request.resources.skin[stage.data]
     if "source_vertices" not in payload.arrays:
         return None

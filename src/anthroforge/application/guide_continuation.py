@@ -1,0 +1,82 @@
+"""Compose restart identities with accepted displacement instances, never with UI selection."""
+import json
+
+import numpy as np
+
+from anthroforge.core.guide_clearance import Lengths
+
+from . import guide_queue
+from . import skin_avbd_identity as identity
+
+
+def continuation(guide, bases):
+    prefix, tissue, order = [], [], {}
+    for j, row in enumerate(getattr(guide, "layers", ())):
+        if row.enclosure:
+            i = len(prefix)
+            if row.transported or i >= len(bases) or row.prefix != signature(bases[i], tissue):
+                break
+            prefix.append(row)
+        elif not prefix or not row.stage.data or row.predecessor != guide.layers[j-1].id:
+            break
+        else:
+            tissue.append(row)
+            order.setdefault(prefix[-1].action, []).append(row)
+    return prefix, order
+
+
+def signature(base, tissues):
+    return identity.digest((base, [r.id for r in tissues])) if tissues else base
+
+
+def prepare(folder, request, recipe, bases):
+    from .skin_avbd_capture import write_meshes
+
+    _, order = continuation(request.document.guiding_surface, bases)
+    if not order:
+        return bases
+    insertions = {}
+    passes = []
+    for key, steps in order.items():
+        insertions[key] = [guide_queue.displacement(r.predecessor, r.sources) for r in steps]
+        for row in steps:
+            passes.append(dict(export(folder, request, row, write_meshes), after=key))
+    recipe["displacements"] = passes
+    (folder / "recipe.json").write_text(json.dumps(recipe, allow_nan=False), encoding="utf-8")
+    return mixed_prefixes(guide_queue.compile_plan(recipe, insertions), bases, order)
+
+
+def mixed_prefixes(plan, bases, order):
+    prior, result = [], []
+    for action in plan.actions:
+        if not action.support:
+            result.append(signature(bases[len(result)], prior))
+            prior.extend(order.get(action.key, ()))
+    return tuple(result)
+
+
+def export(folder, request, row, write):
+    path = folder / ("pass-" + row.id)
+    path.mkdir()
+    data = request.resources.skin[row.stage.data]
+    validate_members(data, row.sources)
+    xyz = request.resources.meshes[row.stage.asset].mesh.array(0)
+    np.asarray(xyz, dtype="<f8").tofile(path / "positions.bin")
+    for i in range(len(row.sources)):
+        write_peer(path, data.arrays, i, write)
+    frame = np.fromfile(folder / "frame.bin", "<f8")
+    return dict(instance=row.id, support=row.predecessor, physical=row.count,
+                members=row.sources, clearance=Lengths.from_extent(frame[-1]).clearance)
+
+
+def validate_members(asset, members):
+    fields = json.loads(asset.metadata)["fields"]
+    if tuple(f["key"] for f in fields) != members:
+        raise ValueError("Incomplete displacement checkpoint members.")
+
+
+def write_peer(path, arrays, i, write):
+    names = ("tissue", "base", "obstacle")
+    for key in names:
+        faces = "obstacle_faces" if key == "obstacle" else "tissue_faces"
+        write(path / f"{key}{i}.bin", [(arrays[key+str(i)], arrays[faces+str(i)], 0)])

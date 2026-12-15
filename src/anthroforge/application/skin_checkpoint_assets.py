@@ -17,6 +17,7 @@ from . import packed_project, skin_assets
 class Bundle:
     checkpoint: Checkpoint
     asset: skin_assets.SkinAsset
+    reused: bool = False
 
 
 def relative_name(name: str) -> str:

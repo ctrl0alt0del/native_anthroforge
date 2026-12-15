@@ -4,6 +4,7 @@ import numpy as np
 
 from . import guide_ancestry, hull_patch
 
+
 def run_ids(mesh):
     cuts = np.asarray(mesh.run_index, dtype=np.int64)
     if cuts[0] or cuts[-1] != 3 * len(mesh.tri_verts) or np.any(cuts % 3):
@@ -79,6 +80,7 @@ def record(stage, parent, unions, supports, last, report):
     if parent:
         guide_ancestry.inherit(parent, seed, faces, old, labels)
     validate(labels, last)
+    guide_ancestry.record_vertices(stage, parent, last)
     np.save(stage / guide_ancestry.FILE, labels, allow_pickle=False)
 
 

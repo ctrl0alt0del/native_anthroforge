@@ -1,7 +1,12 @@
 """Compile the skeletal schedule and exact, currently bound displacement passes."""
 from anthroforge.avbd_runtime.build_tree import GuideBuildTree
 from anthroforge.core.guide_construction import (
-    CheckpointInstanceId, Construction, GuideAction, GuideConstructionPlan, GuidePass,
+    CheckpointInstanceId,
+    Construction,
+    GuideAction,
+    GuideConstructionPlan,
+    GuideConstructionQueue,
+    GuidePass,
 )
 
 
@@ -31,3 +36,38 @@ def compile_plan(recipe, insertions):
     if insertions.keys() - {n.key for n in tree.nodes}:
         raise ValueError("A displacement lost its skeletal predecessor.")
     return GuideConstructionPlan(tuple(actions))
+
+
+def validate_completion(recipe, bundles, complete):
+    groups = {}
+    for record in recipe.get("displacements", ()):
+        action = displacement(record["support"], record["members"])
+        groups.setdefault(record["after"], []).append(action)
+    queue = GuideConstructionQueue(compile_plan(recipe, groups))
+    for bundle in bundles:
+        if bundle.checkpoint.kind != "ENCLOSURE":
+            continue
+        queue = accept_enclosure(queue, bundle)
+        queue = accept_displacements(queue, recipe, bundle.checkpoint.source)
+    if complete and queue.next_action:
+        raise ValueError("Missing guide construction result.")
+
+
+def accept_enclosure(queue, bundle):
+    import json
+
+    state = json.loads(bundle.asset.metadata)["state"]
+    members = tuple(row["entity"] for row in state["rows"][queue.physical:])
+    return queue.accepted(bundle.checkpoint.source, members)
+
+
+def accept_displacements(queue, recipe, action):
+    predecessor = ""
+    for row in recipe.get("displacements", ()):
+        if row["after"] != action:
+            continue
+        if row["physical"] != queue.physical or (predecessor and predecessor != row["support"]):
+            raise ValueError("Mismatched displacement predecessor.")
+        queue = queue.accepted("tissue/"+row["support"], sorted(row["members"]))
+        predecessor = row["instance"]
+    return queue

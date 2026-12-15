@@ -34,7 +34,10 @@ def closed_geometry(row: Any) -> tuple[Any, Any]:
 
 
 def solid(row: Any) -> Any:
-    xyz, faces = closed_geometry(row)
+    return closed_solid(*closed_geometry(row), row.key)
+
+
+def closed_solid(xyz, faces, key):
     xyz, indices = np.unique(xyz, axis=0, return_inverse=True)
     faces = indices[faces]
     faces = faces[np.all(faces != np.roll(faces, 1, axis=1), axis=1)]
@@ -44,7 +47,7 @@ def solid(row: Any) -> Any:
     mesh = manifold3d.Mesh64(xyz.copy(), np.ascontiguousarray(faces, dtype=np.uint64))
     result = manifold3d.Manifold(mesh)
     if result.status() != manifold3d.Error.NoError:
-        raise ValueError(f"Cannot establish a closed tissue volume for {row.key}: {result.status().name}.")
+        raise ValueError(f"Cannot establish a closed tissue volume for {key}: {result.status().name}.")
     return result
 
 
@@ -63,9 +66,13 @@ def candidates(current: Any, lower: Any, tolerance: float) -> Any:
 
 
 def overlap(a: Volume, b: Volume, tolerance: float) -> float:
-    intersection = a.geometry() ^ b.geometry()
+    return intersection_volume(a.geometry(), b.geometry(), tolerance, a.tissue.key, b.tissue.key)
+
+
+def intersection_volume(left, right, tolerance, a, b):
+    intersection = left ^ right
     if intersection.status() != manifold3d.Error.NoError:
-        raise ValueError(f"Volume intersection failed for {a.tissue.key} and {b.tissue.key}.")
+        raise ValueError(f"Volume intersection failed for {a} and {b}.")
     volume = intersection.volume()
     return volume if volume > tolerance * intersection.surface_area() / 2 else 0.
 

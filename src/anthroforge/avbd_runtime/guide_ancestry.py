@@ -5,6 +5,7 @@ from typing import Any
 
 import numpy as np
 
+ORIGINS = "guide-origins.npy"
 FILE = "guide-contributors.npy"
 
 
@@ -24,6 +25,7 @@ def record(folder: Path, previous: Path | None, index: int) -> None:
     owners[old < 0, index // 64] = np.uint64(1 << (index % 64))
     if previous is not None:
         inherit(previous, seed, triangles, old, owners)
+    record_vertices(folder, previous, index)
     np.save(folder / FILE, owners, allow_pickle=False)
 
 
@@ -40,3 +42,18 @@ def inherit(previous: Path, seed: Path, triangles: Any, old: Any, owners: Any) -
     for corner in vertices[triangles].T:
         seam = ~kept & (corner >= 0)
         owners[seam, :count] |= incident[corner[seam]]
+
+
+def record_vertices(folder, previous, source):
+    seed = folder / "seed"
+    xyz = np.fromfile(seed / "latest.bin", "<f8").reshape(-1, 3)
+    if not np.isfinite(xyz).all():
+        raise ValueError("Invalid material seed.")
+    origins = np.empty((len(xyz), 4), dtype="<u8")
+    origins[:, 0] = source + 1
+    origins[:, 1:] = (xyz + 0.).view("<u8")
+    if previous is not None:
+        parents = np.fromfile(seed / "old-vertices.bin", "<i4")
+        inherited = np.load(previous / ORIGINS, allow_pickle=False)
+        origins[parents >= 0] = inherited[parents[parents >= 0]]
+    np.save(folder / ORIGINS, origins, allow_pickle=False)

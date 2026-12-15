@@ -1,16 +1,14 @@
-"""Atomic layer rebinding and reviewed removal of an empty pass-through layer."""
+"""Project guided constructions and identify private tissue sources."""
 
 from dataclasses import replace
 from typing import Any
 
-from anthroforge.core import guide_support
 from anthroforge.core.construction import Curve
-from anthroforge.core.fibers import AttachedCurve
 from anthroforge.core.points import Anchor, Point
 from anthroforge.core.surfaces import Surface
 from anthroforge.core.tissues import TissueVCP
 
-from . import guide_bindings, guide_layers, object_revisions
+from . import object_revisions
 
 
 def sources(doc: Any, target: str) -> tuple[Any, ...]:
@@ -41,41 +39,3 @@ def with_hits(item: Any, hits: Any) -> Any:
     else:
         raise ValueError("Expected a guided construction.")
     return object_revisions.authored(item, value)
-
-
-def removal(session: Any, layer: str) -> dict[str, Any]:
-    doc = session.document
-    parent = guide_layers.parent(doc, layer)
-    stage = doc.guiding_surface.layer(layer).stage
-    if guide_layers.tissues(doc, parent.id):
-        raise ValueError("This layer still receives tissue contributions.")
-    if not guide_layers.current(doc, session.resources, layer) or parent.stage.data != stage.data:
-        raise ValueError("Wait for the empty layer to match its predecessor.")
-    affected = [o.id for o in doc.objects if getattr(o, "support_layer", "") == layer or
-                guide_support.on_layer(o, layer)]
-    return dict(layer=layer, predecessor=parent.id, constructions=affected)
-
-
-def delete(session: Any, layer: str, rebind: bool = False, active: str = "") -> None:
-    doc = session.document
-    review = removal(session, layer)
-    if review["constructions"] and not rebind:
-        raise ValueError("Review and approve rebinding the affected constructions.")
-    guide = doc.guiding_surface
-    destination = active if layer == guide.active else guide.active
-    rows = tuple(row for row in guide.layers if row.id != layer)
-    updated = replace(guide, layers=rows, active=destination)
-    objects = tuple(rebound(o, review, updated) if o.id in review["constructions"] else o for o in doc.objects)
-    session.replace_document(objects=objects, guiding_surface=updated)
-    session.skin_pipeline.evaluate()
-
-
-def rebound(item: Any, review: Any, guide: Any) -> Any:
-    layer = guide.layer(review["predecessor"])
-    if isinstance(item, AttachedCurve):
-        moved = guide_bindings.moved(item, review["layer"], layer.id)
-        return object_revisions.authored(item, moved)
-    hits = [replace(h, layer=layer.id) for h in guide_support.witnesses(item)]
-    if not hits and hasattr(item, "support_layer"):
-        return object_revisions.authored(item, replace(item, support_layer=layer.id))
-    return with_hits(item, hits)

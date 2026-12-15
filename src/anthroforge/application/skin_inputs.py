@@ -88,6 +88,8 @@ def layer_alias(document: Any, port: Port) -> ReadRevision:
 
 
 def skin_revision(document: Any, port: Port) -> ReadRevision:
+    if port.output == "guide_queue_inputs":
+        return queue_revision(document, port)
     if port.output in ("skin_reference", "skin_update_mode"):
         value = getattr(document.skin, port.output.removeprefix("skin_"))
         return ReadRevision(port.owner, port.output, 0, 0, (value,))
@@ -123,3 +125,11 @@ def settings_revision(document: Any, port: Port) -> ReadRevision:
         settings = getattr(document.skin, port.output.removeprefix("skin_"))
         signature = (repr(settings), repr(document.skin.contributors))
     return ReadRevision(port.owner, port.output, 0, 0, signature)
+
+
+def queue_revision(document, port):
+    guide = document.guiding_surface
+    steps = tuple((s.id, s.stage.data, s.predecessor) for s in guide.layers)
+    peers = tuple((s.owner, document.object(s.owner).final_result.asset)
+                  for s in skin_sources.contributors(document) if s.kind == "TISSUE")
+    return ReadRevision(port.owner, port.output, 0, 0, (repr(steps), repr(peers)))

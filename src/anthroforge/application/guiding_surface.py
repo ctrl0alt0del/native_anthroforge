@@ -4,6 +4,7 @@ from typing import Any
 
 from anthroforge.core import skin_sources
 from anthroforge.core.results import Port, ReadRevision
+
 from . import dependencies, skin_capture, skin_inputs
 
 
@@ -23,6 +24,7 @@ def seed_requirement(document: Any, sources: Any, resources: Any) -> str:
 
 def collapsed_source(document: Any, sources: Any, resources: Any) -> str:
     from anthroforge.core.results import geometry_asset
+
     from .skeletal_volumes import has_surface
 
     for owner in dict.fromkeys(source.owner for source in sources):
@@ -62,8 +64,9 @@ def capture(engine: Any, document: Any, resources: Any, cancel: int) -> Any:
 def current(document: Any, resources: Any) -> bool:
     from .skin_assessment import current as reads_current
 
-    stage = document.guiding_surface.layers[0].stage
-    return stage.asset in resources.meshes and reads_current(document, stage, inputs(document))
+    guide = document.guiding_surface
+    stage = next(r.stage for r in reversed(guide.layers) if r.enclosure)
+    return not guide.incomplete and stage.asset in resources.meshes and reads_current(document, stage, inputs(document))
 
 
 def prepare_consumers(session: Any, seeds: set[Port]) -> None:
@@ -84,6 +87,7 @@ def prepare_consumers(session: Any, seeds: set[Port]) -> None:
 
 def parameters(guide: Any) -> list[dict[str, Any]]:
     from anthroforge.core import enclosure_parameters
+
     from .skin_builder_configuration import decode
 
     return enclosure_parameters.inspect(decode(guide)) if guide.draft_settings.backend == "AVBD" else []
@@ -109,11 +113,14 @@ def states(session: Any) -> dict[str, Any]:
     from .skin_builder_configuration import automatic, projected
 
     document = projected(session.document, automatic(session.document.guiding_surface))
-    from . import guide_layers
-
-    return dict(active=document.guiding_surface.active, layers=[
-        guide_layers.describe(session, document, row, i) for i, row in enumerate(document.guiding_surface.layers)
-    ])
+    from . import guide_layers, guide_repair
+    guide = document.guiding_surface
+    rows, valid = [], True
+    for i, row in enumerate(guide.layers):
+        valid = valid and guide_layers.valid_step(document, session.resources, i, row)
+        rows.append(guide_layers.describe(session, document, row, i, valid))
+    return dict(active=guide.active, checkpoints=rows, orphans=guide_repair.describe(document),
+                review=guide_repair.status(session), incomplete=guide.incomplete, terminal=guide.layers[-1].id)
 
 
 def inspect(session: Any) -> dict[str, Any]:

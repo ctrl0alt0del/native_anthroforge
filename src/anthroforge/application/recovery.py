@@ -14,6 +14,7 @@ from uuid import uuid4
 from anthroforge.core.document import Document
 
 from .resources import Resources
+from .skin_checkpoint_storage import needs_extended
 from .storage import FileLock, atomic_save
 
 
@@ -73,7 +74,9 @@ class RecoveryStore:
 
     def scan(self) -> tuple[list[dict[str, Any]], int]:
         rows, unreadable = [], 0
-        for path in self.directory.glob("autosave-*.anthroforge"):
+        for path in self.directory.glob("autosave-*.anthroforge*"):
+            if path.suffix.lower() not in (".anthroforge", ".anthroforgex"):
+                continue
             try:
                 rows.append(inspect(path))
             except (OSError, ValueError, KeyError, zipfile.BadZipFile):
@@ -85,7 +88,8 @@ class RecoveryStore:
     ) -> dict[str, Any]:
         self.directory.mkdir(parents=True, exist_ok=True)
         info = metadata(document, origin)
-        path = self.directory / f"autosave-{info['group']}-{uuid4().hex}.anthroforge"
+        suffix = ".anthroforgex" if needs_extended(document) else ".anthroforge"
+        path = self.directory / f"autosave-{info['group']}-{uuid4().hex}{suffix}"
         atomic_save(path, document, resources, cancel, info)
         superseded = ("untitled", project_group(document, "")) if origin else None
         warning = self.prune(max_files, superseded)

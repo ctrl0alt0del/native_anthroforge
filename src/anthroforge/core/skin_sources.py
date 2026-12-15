@@ -41,7 +41,8 @@ def candidates(document: Any) -> tuple[Source, ...]:
 
 def contributors(document: Any) -> tuple[Source, ...]:
     """Physical draft/deformation sources never fall back to construction objects."""
-    return tuple(source for source in candidates(document) if source.kind in ("SCP", "TISSUE"))
+    detached = {key for row in document.guiding_surface.orphans for key in row.objects}
+    return tuple(s for s in candidates(document) if s.kind in ("SCP", "TISSUE") and s.owner not in detached)
 
 
 def guides(document: Any) -> tuple[Source, ...]:

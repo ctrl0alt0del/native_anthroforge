@@ -4,6 +4,7 @@ import json
 from dataclasses import replace
 from functools import partial
 from typing import Any
+from uuid import uuid4
 
 import numpy as np
 
@@ -21,15 +22,20 @@ from . import (
     guide_folds,
     guide_landmarks,
     guide_overlap,
+    guide_tissue_constraints,
     skin_assets,
     skin_capture,
 )
 from .skin_results import ComputedStage
 
 
-def skeleton(engine: Any, doc: Any, resources: Any, cancel: int) -> tuple[Any, Any]:
+def skeleton(engine: Any, doc: Any, resources: Any, cancel: int, sources=()) -> tuple[Any, Any]:
     rows = [skin_capture.surface(engine, doc, resources, s) for s in skin_sources.contributors(doc) if s.kind=="SCP"]
-    root = root_source(doc, rows)
+    if sources:
+        from .skin_avbd_capture import identity
+        table = {identity(r.identity): r for r in rows}
+        rows = [table[k] for k in sources]
+    root = rows[0] if sources else root_source(doc, rows)
     vertices = guide_contributions.transform(root.frame, root.mesh.array(0))
     low, high = vertices.min(0), vertices.max(0)
     cfg = skin_avbd_settings.decode(doc.guiding_surface.draft_settings.configuration("AVBD"))
@@ -149,28 +155,38 @@ def lower_tissues(engine: Any, doc: Any, resources: Any, support: str, cancel: i
     return lower
 
 
+def margin(base, lengths):
+    if not base.prefix:
+        return lengths
+    return Lengths(lengths.clearance + 60e-6, lengths.movement)
+
+
 def audited(engine, doc, resources, parent, rows, previous, retained, cancel) -> ComputedStage:
     guide = resources.meshes[parent.stage.asset].mesh
-    bones, frame = skeleton(engine, doc, resources, cancel)
+    prefix = doc.guiding_surface.layers[:doc.guiding_surface.index(parent.id)+1]
+    base = next(r for r in reversed(prefix) if r.enclosure)
+    bones, frame = skeleton(engine, doc, resources, cancel, base.sources)
     lower = lower_tissues(engine, doc, resources, parent.id, cancel)
     warnings = guide_overlap.assess(doc, rows, lower, frame[3])
     lengths = Lengths.from_extent(frame[3])
-    xyz, editable, arrays = displaced(guide, rows, previous, retained, lengths, cancel)
+    xyz, editable, arrays = displaced(guide, rows, previous, retained, margin(base, lengths), cancel)
     inspect = partial(guide_audit.run, engine, bones=bones, tissues=[*rows, *lower],
                       frame=frame, clearance=lengths.clearance, cancel=cancel)
     mesh, report = checked(guide, rows, xyz, editable, lengths, cancel, inspect)
     report["peer_overlaps"] = warnings
     result = layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
-    generation = parent.stage.construction_generation or parent.stage.asset
-    return replace(result, construction_generation=generation)
+    return replace(result, construction_generation=uuid4().hex)
 
 
 def layer_result(doc: Any, resources: Any, key: str, mesh: Any, arrays: Any, rows: Any, report: Any) -> ComputedStage:
-    root = resources.skin[doc.guiding_surface.layers[0].stage.data]
+    parent = next(r for r in doc.guiding_surface.layers if r.stage.asset == key)
+    root = resources.skin[parent.stage.data]
+    guide_tissue_constraints.capture(rows, arrays)
     metadata = json.loads(root.metadata)
     info = {k: metadata[k] for k in ("construction", "guide_frame") if k in metadata}
-    if "face_contributors" in root.arrays:
-        arrays["face_contributors"] = root.arrays["face_contributors"]
+    for key_name in ("face_contributors", "vertex_origins"):
+        if key_name in root.arrays:
+            arrays[key_name] = root.arrays[key_name]
     fields = support_records(rows, root)
     info.update(kind="raised_guide", guide=key, fields=fields, audit=report,
                 displacement_version=DISPLACEMENT_VERSION)

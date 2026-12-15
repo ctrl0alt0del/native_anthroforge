@@ -30,7 +30,11 @@ def evaluate(engine: Any, document: Any, resources: Any, cancel: int, skeletal: 
 def build(request: DraftRequest) -> ComputedStage:
     key = request.document.guiding_surface.draft_settings.backend
     builder = BUILDERS[key]
-    output = builder.build(request)
+    try:
+        output = builder.build(request)
+    except CheckpointFailure as error:
+        publish_prefix(request, error)
+        raise
     try:
         bindings = request.scene.bind(output.mesh, request.cancel)
         info = envelope_metadata(request, output, key, builder.version)
@@ -40,11 +44,28 @@ def build(request: DraftRequest) -> ComputedStage:
         raise CheckpointFailure(error, output.checkpoints) from error
 
 
+def publish_prefix(request, error):
+    from . import guide_instances
+    from .skin_results import IncompleteBuild
+
+    if not request.skeletal or not error.checkpoints:
+        return
+    steps = guide_instances.materialize(request, error.checkpoints)
+    if steps and steps[-1].mesh is not None:
+        last = steps[-1]
+        stage = ComputedStage(last.mesh, last.data, checkpoints=error.checkpoints,
+                              attachment=last.attachment, sequence=steps)
+        raise IncompleteBuild({"scp_guide": stage}, error) from error
+
+
 def constructed(request: Any, output: Any, asset: Any) -> ComputedStage:
     from .guide_attachment_capture import capture
+    from .guide_instances import materialize
 
     definition = capture(request, output.mesh, asset) if request.skeletal else None
-    return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints, attachment=definition,
+    triple = output.mesh, asset, definition
+    sequence = materialize(request, output.checkpoints, triple) if request.skeletal else ()
+    return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints, attachment=definition, sequence=sequence,
                          construction_generation=str(uuid4()) if request.skeletal else "")
 
 

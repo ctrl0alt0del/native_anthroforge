@@ -68,7 +68,7 @@ class MusclePaint:
             if p.id == painting or (membrane and p.membrane == membrane):
                 self.cancel()
                 if p.layer != self.session.document.guiding_surface.active:
-                    self.session.command("guide.layer.select", layer=p.layer)
+                    self.session.command("guide.checkpoint.select", checkpoint=p.layer)
                 self.active = p.id
                 return p.id
         raise ValueError("Choose an available painting in this document.")

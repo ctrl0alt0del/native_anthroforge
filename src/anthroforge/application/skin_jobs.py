@@ -47,7 +47,9 @@ def enqueue_requested(session: Any, stage: str, origin: int, intent: Any) -> str
     if stage in ("construction", "envelope", "topology", "reference"):
         for row in doc.guiding_surface.layers:
             if not guide_layers.current(doc, session.resources, row.id):
-                enqueue(session, row.output, origin, intent)
+                enqueue(session, "scp_guide" if row.enclosure else row.output, origin, intent)
+                if row.enclosure:
+                    break
     return enqueue(session, stage, origin, intent)
 
 
@@ -156,7 +158,7 @@ def accepted_stages(document: Any, outputs: Any, reads: Any) -> Any:
     }
     if "envelope" in stages:
         stages["envelope"] = document.skin_stage("envelope")
-    for parent, row in zip(document.guiding_surface.layers, document.guiding_surface.layers[1:]):
+    for parent, row in zip(document.guiding_surface.layers, document.guiding_surface.layers[1:], strict=False):
         stage = stages.get(row.output)
         if stage and stage.data == parent.stage.data:
             stages[row.output] = replace(stage, asset=parent.stage.asset)
@@ -207,10 +209,28 @@ def install(
     proof = publication_proof(session, request, reads)
     applied = applied_configuration(intent, outputs.get("scp_guide"))
     results = dict(stages=stages, final=outputs.get("final"), error=error, applied=applied)
-    merge_result = partial(merge, **results, checkpoints=checkpoints)
+    update = checkpoint_update(session, outputs, stages, reads, error)
+    merge_result = partial(merge, **results, checkpoints=checkpoints, update=update)
     previous = session.document.guiding_surface
     authored_jobs.publish(session, origin, merge_result, proof)
     notify_guide_dependents(session, previous)
+
+
+def checkpoint_update(session, outputs, stages, reads, error):
+    from . import guide_instances, guide_retirement
+
+    for name, result in outputs.items():
+        if result.sequence:
+            guide_instances.retain(session, result.sequence)
+            rows = guide_instances.installed(result.sequence, reads, session.document.skin.revision)
+            return partial(guide_retirement.change, resources=session.resources, rows=rows, incomplete=bool(error))
+        if name.startswith("layer_") and result.construction_generation and result.data:
+            fields = json.loads(result.data.metadata).get("fields", ())
+            if fields:
+                members = tuple(f["key"] for f in fields)
+                return partial(guide_retirement.publish_displacement, resources=session.resources,
+                               target=name[6:], stage=stages[name], members=members)
+    return None
 
 
 def notify_guide_dependents(session: Any, previous: Any) -> None:
@@ -220,7 +240,7 @@ def notify_guide_dependents(session: Any, previous: Any) -> None:
 
     guide = session.document.guiding_surface
     old = {row.id: row.stage for row in previous.layers}
-    changed = {Port(str(session.document.id), "skin_" + row.output) for row in guide.layers if row.stage != old.get(row.id)}
+    changed = {Port(str(session.document.id), "skin_" + row.output) for row in guide.layers if row.id not in old or row.stage.asset != old[row.id].asset}
     if changed:
         dependent_tasks.changed(session, changed)
 
@@ -279,9 +299,9 @@ def pending(document: Any, reads: Any) -> tuple[str, ...]:
 
 def merge(
     document: Any, stages: Any, final: Any = None, error: str = "",
-    applied: Any = None, checkpoints: Any = (),
+    applied: Any = None, checkpoints: Any = (), update: Any = None,
 ) -> Any:
-    guide = document.guiding_surface.published(stages)
+    guide = update(document) if update else document.guiding_surface.published(stages)
     skin = merge_stages(document.skin, stages, error)
     guide = skin_checkpoint_assets.retained(guide, checkpoints)
     if applied is not None:

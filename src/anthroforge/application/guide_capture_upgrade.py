@@ -58,7 +58,7 @@ def upgraded(request: Any, asset: Any, data: Any) -> Any:
     previous = skin_avbd_capture.capture_rows(request.engine, rows, request.cancel)
     geometry = replace(previous.geometry, vertices=data.arrays["source_vertices"],
                        triangles=data.arrays["source_triangles"])
-    mesh_id = request.document.guiding_surface.layers[0].stage.asset
+    mesh_id = request.support_stage.asset
     shell = request.resources.meshes[mesh_id].mesh
     minimum = json.loads(data.metadata).get("scp_minimum_thickness", request.minimum_thickness)
     capture = replace(previous, geometry=geometry)

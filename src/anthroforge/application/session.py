@@ -254,6 +254,10 @@ class Session:
 
     @measured("transaction", lambda session: session.profiler)
     def commit(self) -> None:
+        from .guide_retirement import remove_empty
+
+        if self.history.before is not None:
+            remove_empty(self)
         self.history.commit(self.document, self.replay_callback)
         self.replay_callback = None
         from .operations import released

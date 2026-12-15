@@ -38,9 +38,18 @@ def grouped(guide):
 
 
 def operation(document: Any, resources: Any) -> str:
-    stage = document.guiding_surface.layers[0].stage
+    guide = document.guiding_surface
+    if guide.incomplete or any(b.enclosure and b.predecessor != a.id for a, b in zip(guide.layers, guide.layers[1:], strict=False)):
+        return "build"
+    stage = guide.layers[0].stage
     if not stage.asset or (not stage.attachment and grouped(document.guiding_surface)):
         return "build"
+    if not stage.attachment:
+        return "transport"
+    return attached_operation(document, resources, stage)
+
+
+def attached_operation(document, resources, stage):
     if stage.attachment:
         info = json.loads(resources.skin[stage.attachment].metadata)
         if info["structure"] != guide_attachment_capture.structure(document):
@@ -129,7 +138,7 @@ def resolved(request: Any, asset: Any, cancel: Any, gathered: Any) -> Any:
 
 
 def result(request: Any, asset: Any, cancel: Any) -> ComputedStage:
-    previous = request.resources.skin[request.document.guiding_surface.layers[0].stage.data]
+    previous = request.resources.skin[request.support_stage.data]
     asset = guide_capture_upgrade.upgraded(request, asset, previous)
     if request.guide_update == "HARMONIC":
         from .harmonic_guide import HarmonicUpdate, captured
@@ -166,13 +175,16 @@ def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
     )
     # Older readers pair this collider snapshot with the accepted guide and contact_frame.
     arrays["contact_latest"] = facade.current
-    stage = request.document.guiding_surface.layers[0].stage
+    stage = request.support_stage
     return ComputedStage(mesh, skin_assets.create(arrays, metadata), attachment=asset,
                          construction_generation=stage.construction_generation or stage.attachment or stage.asset)
 
 
 def evaluate(engine: Any, document: Any, resources: Any, cancel: Any, minimum: float,
              guide_update: str = "KINETIC") -> Any:
+    if document.guiding_surface.layers[0].prefix:
+        from .guide_pose import transport_sequence
+        return transport_sequence(engine, document, resources, cancel, minimum, guide_update)
     asset = definition(document, resources)
     capture = guiding_surface.capture(engine, document, resources, cancel.handle)
     scene = skin_evaluation.prepare_scene(engine, capture.geometry, cancel.handle)

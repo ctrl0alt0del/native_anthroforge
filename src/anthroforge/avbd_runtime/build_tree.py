@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from math import isfinite
 
-PROTOCOL = 8
+PROTOCOL = 9
 
 
 @dataclass(frozen=True, slots=True)

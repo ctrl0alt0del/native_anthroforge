@@ -16,6 +16,7 @@ from . import (
     chain_bridges,
     hull_patch,
     joint_enclosure,
+    mixed,
     root_seed,
     worker,
 )
@@ -138,6 +139,7 @@ def matching_rows(parent, current):
 
 def colliders(run, slots):
     for i in slots:
+        yield from mixed.inserted(run, i)
         physical, raw = run.meshes[i], run.raw[i]
         yield physical
         if not all(np.array_equal(a, b) for a, b in zip(physical, raw, strict=True)):

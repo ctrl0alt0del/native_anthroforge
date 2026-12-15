@@ -6,7 +6,6 @@ from typing import Any
 
 from anthroforge.core import guide_support, skin_sources
 from anthroforge.core.guide_clearance import DISPLACEMENT_VERSION
-from anthroforge.core.guiding_surface import ROOT
 from anthroforge.core.results import Port, ReadRevision
 from anthroforge.core.skin_pipeline import Condition
 
@@ -42,6 +41,7 @@ def resume_previous_displacement(session: Any) -> None:
 
 def stale_material_cuts(session: Any) -> set[str]:
     from anthroforge.core.tissues import TissueVCP
+
     from .guide_contributions import empty_material_cut
 
     doc = session.document
@@ -61,8 +61,9 @@ def membership(doc: Any, port: Port) -> ReadRevision:
 
 
 def inputs(doc: Any, target: str) -> set[Port]:
-    if target == ROOT:
-        return guiding_surface.inputs(doc)
+    row = doc.guiding_surface.layer(target)
+    if row.enclosure:
+        return skeletal_inputs(doc, row)
     support = parent(doc, target).id
     ports = {guide_support.port(doc, support), Port(str(doc.id), "guide_members_" + target)}
     for source in tissues(doc, support):
@@ -70,24 +71,43 @@ def inputs(doc: Any, target: str) -> set[Port]:
     return dependencies.closure(dependencies.graph(doc), ports)
 
 
+def skeletal_inputs(doc, row):
+    from .skin_avbd_capture import identity
+
+    if not row.sources:
+        return guiding_surface.inputs(doc)
+    selected = set(row.sources)
+    sources = [s for s in guiding_surface.skeletal_sources(doc) if identity(s) in selected]
+    if len(sources) != len(selected):
+        return guiding_surface.inputs(doc)
+    ports = set().union(*(skin_inputs.source_ports(s) for s in sources))
+    return dependencies.closure(dependencies.graph(doc), ports)
+
+
 def current(doc: Any, resources: Any, layer: str) -> bool:
-    for row in doc.guiding_surface.layers[:doc.guiding_surface.index(layer) + 1]:
-        if row.stage.asset not in resources.meshes or row.stage.data not in resources.skin:
-            return False
-        if not skin_assessment.current(doc, row.stage, inputs(doc, row.id)):
-            return False
-    return True
+    if not layer or any(o.id == layer for o in doc.guiding_surface.orphans):
+        return False
+    rows = doc.guiding_surface.layers[:doc.guiding_surface.index(layer) + 1]
+    return all(valid_step(doc, resources, i, row) for i, row in enumerate(rows))
+
+
+def valid_step(doc, resources, i, row):
+    if i and row.action and row.predecessor != doc.guiding_surface.layers[i-1].id:
+        return False
+    if row.stage.asset not in resources.meshes or row.stage.data not in resources.skin:
+        return False
+    return skin_assessment.current(doc, row.stage, inputs(doc, row.id))
 
 
 def request_next(runtime: Any, doc: Any, config: Any) -> bool:
-    for row in doc.guiding_surface.layers[1:]:
-        if current(doc, runtime.session.resources, row.id):
+    for i, row in enumerate(doc.guiding_surface.layers[1:], 1):
+        if valid_step(doc, runtime.session.resources, i, row):
             continue
-        for source in tissues(doc, parent(doc, row.id).id):
-            state = skin_assessment.source(doc.object(source.owner), runtime.session.resources)
-            if state.condition != Condition.READY:
-                runtime.reason, runtime.desired = state.reason, state.condition == Condition.WAITING
-                return True
+        if row.enclosure:
+            runtime.request_scp(doc, config)
+            return True
+        if not ready_peers(runtime, doc, row):
+            return True
         if runtime.repair == row.output:
             runtime.repair = ""
         runtime.dispatch(row.output, config)
@@ -97,19 +117,44 @@ def request_next(runtime: Any, doc: Any, config: Any) -> bool:
 
 def pending_build(session: Any, layer: str) -> Any:
     guide = session.document.guiding_surface
+    if not layer:
+        return None
     parents = guide.layers[:guide.index(layer) + 1]
     keys = {"skin-" + row.output for row in parents}
+    if parents[-1].prefix and current(session.document, session.resources, layer):
+        keys.discard("skin-scp_guide")
     return next((job for job in session.skin_pipeline.active() if job.key in keys), None)
 
 
+def pending_removal(doc, layer):
+    from .skin_builder_configuration import decode
+
+    guide = doc.guiding_surface
+    batches = {"batch/" + b.id for b in decode(guide, "AVBD").batches if b.members}
+    for row in guide.layers[:guide.index(layer)+1]:
+        if row.action.startswith("batch/") and row.action not in batches:
+            return True
+        if row.action.startswith("pass/") and not any(row.action == "pass/"+p.id for p in guide.combined_passes):
+            return True
+    return False
+
+
+def require_assignable(document, resources, layer):
+    if not layer or not current(document, resources, layer):
+        raise ValueError("Select a current checkpoint before drawing.")
+    if pending_removal(document, layer):
+        raise ValueError("This checkpoint is pending removal. Choose an unaffected checkpoint.")
+
+
 def require_hit(session: Any, layer: str) -> None:
+    require_assignable(session.document, session.resources, layer)
     if pending_build(session, layer) is not None:
-        raise ValueError("Wait for the supporting guide layer to finish rebuilding.")
+        raise ValueError("Wait for the supporting checkpoint to finish rebuilding.")
 
 
 def select(session: Any, layer: str) -> None:
     guide = session.document.guiding_surface
-    guide.layer(layer)
+    guide.index(layer)
     if guide.active != layer:
         session.guide_paint.clear()
         session.replace_document(guiding_surface=replace(guide, active=layer))
@@ -123,32 +168,47 @@ def build(session: Any, layer: str, contact_cache_slots: int | None = None) -> s
     from . import skin_jobs
 
     doc = session.document
-    if layer != ROOT and not current(doc, session.resources, parent(doc, layer).id):
-        raise ValueError("Wait for the preceding guide layer to finish.")
-    if contact_cache_slots is not None and layer != ROOT:
+    row = doc.guiding_surface.layer(layer)
+    if row.enclosure:
+        return skin_jobs.build(session, "scp_guide", contact_cache_slots)
+    if not current(doc, session.resources, parent(doc, layer).id):
+        raise ValueError("Wait for the preceding checkpoint to finish.")
+    if contact_cache_slots is not None:
         raise ValueError("The contact cache applies to the skeletal guide.")
     return skin_jobs.build(session, doc.guiding_surface.layer(layer).output, contact_cache_slots)
 
 
-def describe(session: Any, doc: Any, row: Any, number: int) -> dict[str, Any]:
-    ready = current(doc, session.resources, row.id)
-    state = guiding_surface.stage_state(session, row.output, ready)
+def describe(session, doc, row, number, ready=None):
+    if ready is None:
+        ready = current(doc, session.resources, row.id)
+    state = checkpoint_state(session, row, ready)
     data = session.resources.skin.get(row.stage.data)
     shared = number > 0 and doc.guiding_surface.layers[number - 1].stage.data == row.stage.data
     warnings = layer_warnings(data.metadata) if data and not shared else ()
     ready = ready and state["state"] == "current"
-    removal = removal_info(doc, row, number, ready)
-    return dict(id=row.id, number=number, current=ready, warnings=warnings, asset=row.stage.asset, revision=row.stage.revision) | state | removal
+    pending = pending_removal(session.document, row.id)
+    kind = row.kind if row.id != 'root' else 'SKELETAL'
+    return dict(id=row.id, number=number, current=ready, warnings=warnings, asset=row.stage.asset,
+                revision=row.stage.revision, label=label(doc, row), kind=kind, action=row.action,
+                predecessor=row.predecessor, physical=row.count, members=row.sources,
+                assignable=ready and not pending, pending_removal=pending) | state
 
 
-def removal_info(doc: Any, row: Any, number: int, ready: bool) -> Any:
-    if not number or not ready:
-        return dict(removable=False)
-    previous = doc.guiding_surface.layers[number - 1]
-    if previous.stage.data != row.stage.data or tissues(doc, previous.id):
-        return dict(removable=False)
-    bound = [dict(id=o.id, name=o.name) for o in doc.objects if guide_support.on_layer(o, row.id)]
-    return dict(removable=True, predecessor=previous.id, bindings=bound)
+def label(doc, row):
+    from anthroforge.core.mirroring import source
+
+    from .skin_builder_configuration import decode
+
+    if not row.enclosure:
+        return f"Tissue displacement ({len(row.sources)})"
+    if row.action.startswith("batch/"):
+        batches = decode(doc.guiding_surface, "AVBD").batches
+        return next((b.label for b in batches if row.action == "batch/"+b.id), "Removed batch")
+    if row.action.startswith("pass/"):
+        passes = doc.guiding_surface.combined_passes
+        return next((p.label for p in passes if row.action == "pass/"+p.id), "Combined hull")
+    item = doc.registry.records.get(source(row.sources[-1])) if row.sources else None
+    return item.name if item else "Skeletal guide"
 
 
 @lru_cache(maxsize=16)
@@ -156,3 +216,31 @@ def layer_warnings(metadata: bytes) -> Any:
     import json
 
     return json.loads(metadata).get("audit", {}).get("peer_overlaps", ())
+
+
+def choose(session, checkpoint):
+    select(session, checkpoint)
+
+
+def rebuild(session, checkpoint, contact_cache_slots=None):
+    return build(session, checkpoint, contact_cache_slots)
+
+
+def ready_peers(runtime, doc, row):
+    for source in tissues(doc, parent(doc, row.id).id):
+        state = skin_assessment.source(doc.object(source.owner), runtime.session.resources)
+        if state.condition != Condition.READY:
+            runtime.reason, runtime.desired = state.reason, state.condition == Condition.WAITING
+            return False
+    return True
+
+
+def checkpoint_state(session, row, ready):
+    from .skin_pipeline import blocked_restart
+
+    if not ready and row.enclosure and blocked_restart(session.document):
+        return dict(state="paused", reason="Pose retained. Rebuild to restart the later steps.")
+    state = guiding_surface.stage_state(session, row.output, ready)
+    if not ready and row.enclosure and row.prefix:
+        return guiding_surface.stage_state(session, "scp_guide", False)
+    return state

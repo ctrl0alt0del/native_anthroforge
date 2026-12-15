@@ -5,9 +5,9 @@ from typing import Any
 
 from anthroforge.core import skin_sources
 from anthroforge.core.entities import SCP
-from anthroforge.core.tissues import TissueVCP
 from anthroforge.core.results import Port, geometry_asset
 from anthroforge.core.skin_pipeline import Assessment, Condition, Inputs
+from anthroforge.core.tissues import TissueVCP
 
 from . import skin_stages, skin_status, skin_update_tasks
 from .construction_policy import revisions
@@ -24,6 +24,10 @@ def assess(document: Any, resources: Any) -> Inputs:
 
 
 def final_current(document: Any, resources: Any) -> bool:
+    from .guide_retirement import incomplete_final
+
+    if incomplete_final(document):
+        return False
     skin = document.skin
     data = resources.skin.get(skin.final.data)
     if data is None or json.loads(data.metadata).get("reference") != skin.reference:
@@ -98,6 +102,10 @@ def reference(document: Any, resources: Any) -> Assessment:
 
 
 def sources(document: Any, resources: Any) -> Assessment:
+    from .guide_retirement import incomplete_final
+
+    if incomplete_final(document):
+        return Assessment(Condition.UNAVAILABLE, "Resolve missing checkpoints and detached Final inputs.")
     rows = skin_sources.contributors(document)
     if not rows:
         return Assessment(Condition.EMPTY, "No contributing anatomy.")

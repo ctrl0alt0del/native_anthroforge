@@ -8,7 +8,7 @@ from anthroforge.core import guide_support
 from anthroforge.core.jobs import Job, ObsoleteInputs
 from anthroforge.native.mesh import NativeCancellation
 
-from . import guide_layer_edits, guide_move_candidate
+from . import guide_layer_edits, guide_layers, guide_move_candidate
 
 
 class GuideMove:
@@ -21,14 +21,17 @@ class GuideMove:
     def active(self) -> bool:
         return self.baseline is not None
 
-    def begin(self, target: str, layer: str) -> str:
+    def begin(self, target: str, checkpoint: str) -> str:
+        layer = checkpoint
+        guide_layers.require_hit(self.session, layer)
         if self.active:
             raise ValueError("Finish or cancel the current move.")
         doc = self.session.document
-        doc.guiding_surface.layer(layer)
+        if any(target in o.objects for o in doc.guiding_surface.orphans):
+            raise ValueError("Use guide.orphan.preview to repair detached tissue.")
         guide_layer_edits.sources(doc, target)
         if guide_support.support(doc, doc.object(target)) == layer:
-            raise ValueError("Choose a different destination layer.")
+            raise ValueError("Choose a different destination checkpoint.")
         self.baseline = doc
         run = partial(guide_move_candidate.prepare, self.session.engine, self.session.preferences.value,
                       self.session.profiler, target, layer)

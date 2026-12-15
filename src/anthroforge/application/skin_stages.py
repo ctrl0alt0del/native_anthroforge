@@ -4,7 +4,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from . import guiding_surface, outer_guide, skin_evaluation, skin_inputs, skin_reference_evaluation, skin_topology_evaluation
+from . import (
+    guiding_surface,
+    outer_guide,
+    skin_evaluation,
+    skin_inputs,
+    skin_reference_evaluation,
+    skin_topology_evaluation,
+)
 from .skin_results import ComputedStage, IncompleteBuild
 
 
@@ -31,7 +38,9 @@ def envelope(
 ) -> dict[str, Any]:
     row = document.guiding_surface.layers[-1]
     from . import guide_layers
-
+    from .guide_retirement import incomplete_final
+    if incomplete_final(document):
+        raise ValueError("Resolve incomplete checkpoints and orphaned tissue before building Final Skin.")
     if not guide_layers.current(document, resources, row.id):
         raise ValueError("Wait for the terminal guide before building Final Skin.")
     return {"envelope": ComputedStage(resources.meshes[row.stage.asset].mesh, resources.skin[row.stage.data])}
@@ -45,6 +54,7 @@ def policy(name: str) -> Policy:
     if not name.startswith("layer_"):
         return POLICIES[name]
     from functools import partial
+
     from . import guide_layers
 
     target = name.removeprefix("layer_")

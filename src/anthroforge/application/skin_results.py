@@ -18,6 +18,7 @@ class ComputedStage:
     mirror_meshes: dict[str, Mesh] = field(default_factory=dict)
     attachment: SkinAsset | None = None
     construction_generation: str = ""
+    sequence: tuple = ()
 
 
 class IncompleteBuild(Exception):

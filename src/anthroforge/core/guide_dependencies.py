@@ -21,7 +21,7 @@ def extend(document: Any, graph: dependency_graph.DependencyGraph) -> dependency
     inputs = {key: set(value) for key, value in graph.items()}
     root = guide_support.port(document, document.guiding_surface.layers[0].id)
     bones = {Port(e.id, role) for e in document.entities for role in ("geometry", "pose")}
-    inputs[root] = bones
+    inputs[root] = physical_ports(document, document.guiding_surface.layers[0], bones)
     add_layer_edges(document, inputs)
     add_layer_aliases(document, inputs)
     add_construction_edges(document, inputs)
@@ -34,6 +34,15 @@ def extend(document: Any, graph: dependency_graph.DependencyGraph) -> dependency
     return result
 
 
+def physical_ports(document, row, default):
+    if not row.sources:
+        return default
+    from .mirroring import source
+
+    ids = {source(key) for key in row.sources}
+    return {Port(e.id, kind) for e in document.entities if e.id in ids for kind in ("geometry", "pose")}
+
+
 def add_layer_edges(document: Any, inputs: Any) -> None:
     layers = document.guiding_surface.layers
     records = {item.id: item for item in document.objects}
@@ -42,8 +51,9 @@ def add_layer_edges(document: Any, inputs: Any) -> None:
         if isinstance(item, TissueVCP) and item.source in records and item.id not in document._excluded_tissues:
             support = guide_support.identity(records[item.source])
             supports.setdefault(support, set()).add(Port(item.id, "final"))
-    for parent, child in zip(layers, layers[1:]):
-        inputs[guide_support.port(document, child.id)] = {guide_support.port(document, parent.id), *supports.get(parent.id, ())}
+    for parent, child in zip(layers, layers[1:], strict=False):
+        required = physical_ports(document, child, ()) if child.enclosure else supports.get(parent.id, ())
+        inputs[guide_support.port(document, child.id)] = {guide_support.port(document, parent.id), *required}
     inputs[Port(str(document.id), "skin_envelope")] = {guide_support.port(document, layers[-1].id)}
 
 
@@ -67,7 +77,8 @@ def referenced_layers(document: Any) -> set[str]:
 
 def add_construction_edges(document: Any, inputs: Any) -> None:
     for item in document.objects:
-        guide = guide_support.port(document, guide_support.identity(item))
+        key = guide_support.identity(item, document.guiding_surface.layers[0].id)
+        guide = guide_support.port(document, key)
         if isinstance(item, Curve) and item.engine == "GEODESIC":
             inputs[Port(item.id, "path")].update((guide, Port(item.id, "pose")))
         if isinstance(item, Surface) and item.guide_interior:

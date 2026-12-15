@@ -60,6 +60,8 @@ def prepare(session: Any, intent: Intent, stage: str, document: Any) -> tuple[An
 
 def inputs(intent: Intent, policy: Any, document: Any) -> Any:
     ports = policy.inputs(intent.project(document))
+    if "scp_guide" in policy.outputs and document.guiding_surface.layers[0].prefix:
+        ports.add(Port(str(document.id), "guide_queue_inputs"))
     if "envelope" in policy.outputs:
         ports.add(Port(str(document.id), "skin_" + document.guiding_surface.layers[-1].output))
     if "topology" in policy.outputs or "final" in policy.outputs:

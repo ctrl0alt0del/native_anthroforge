@@ -61,6 +61,21 @@ def guide_inputs(document: Any, intent: skin_job_intents.Intent) -> Any:
     return stage.data, stage.attachment, reads
 
 
+def structure(guide):
+    from .skin_builder_configuration import decode
+
+    config = decode(guide, "AVBD")
+    return tuple((b.id, b.members, b.passes, b.groups) for b in config.batches)
+
+
+def blocked_restart(doc):
+    rows = doc.guiding_surface.layers
+    for i, row in enumerate(rows[1:], 1):
+        if row.enclosure and row.predecessor != rows[i-1].id:
+            return any(r.transported for r in rows[:i])
+    return False
+
+
 class Pipeline:
     def __init__(self, session: Any) -> None:
         self.session, self.epoch = session, 0
@@ -103,7 +118,7 @@ class Pipeline:
         if self.session._editing.key:
             return
         current = self.session.document
-        self.changed_passes(current)
+        self.structural_edits(current)
         changed = anatomy_key(current) != anatomy_key(self.before)
         self.armed |= changed or self.new_source_work()
         self.desired |= changed
@@ -113,18 +128,20 @@ class Pipeline:
         self.manual = False
         self.synchronize()
 
-    def changed_passes(self, current):
+    def structural_edits(self, current):
+        guide = current.guiding_surface
+        previous = self.before.guiding_surface
         from anthroforge.core.guide_passes import signature
 
-        previous = self.before
-        changed = signature(current.guiding_surface, applied=True) != signature(
-            previous.guiding_surface, applied=True
-        )
-        if changed or lost_scp_mirrors(previous, current):
-            self.invalidate()
-            self.pending_config = None
-            self.clear_failure()
-            self.transition |= changed
+        lost = lost_scp_mirrors(self.before, current)
+        regrouped = signature(guide, applied=True) != signature(previous, applied=True)
+        batches = structure(guide) != structure(previous) and not lost
+        if not (batches or regrouped or lost):
+            return
+        self.invalidate()
+        self.pending_config = guide.draft_settings.configuration() if batches else None
+        self.armed = self.desired = self.dirty = True
+        self.clear_failure()
 
     def new_source_work(self) -> bool:
         return any(
@@ -163,7 +180,7 @@ class Pipeline:
 
     def allowed(self) -> bool:
         doc = self.session.document
-        return doc.skin.update_mode == "DRAFT" or self.transition or doc.update_mode != "MANUAL"
+        return self.transition or doc.update_mode != "MANUAL"
 
     def active(self) -> tuple[Any, ...]:
         return tuple(j for j in self.session.scheduler.active_jobs if j.active and j.kind in KINDS)
@@ -177,8 +194,17 @@ class Pipeline:
                 self.request_scp(doc, config)
             return
         from . import guide_layers
-        if not guide_layers.request_next(self, doc, config):
-            self.request_output(doc, config)
+        if guide_layers.request_next(self, doc, config):
+            return
+        self.dispatch_output(doc, config)
+
+    def dispatch_output(self, doc, config):
+        from .guide_retirement import orphaned_vcp
+        if orphaned_vcp(doc):
+            self.reason = "Reassign or remove orphaned tissue before updating Final Skin."
+            self.desired = False
+            return
+        self.request_output(doc, config)
 
     def request_output(self, doc: Any, config: Any) -> None:
         move = getattr(self.session, "guide_move", None)
@@ -197,6 +223,13 @@ class Pipeline:
         self.dispatch(stage, config)
 
     def request_scp(self, document: Any, config: Any) -> None:
+        if blocked_restart(document):
+            self.reason = "Pose preserved. Rebuild explicitly to replace the incompatible solver state."
+            self.desired = False
+            return
+        self.schedule_scp(document, config)
+
+    def schedule_scp(self, document, config):
         from . import guiding_surface
 
         sources = guiding_surface.skeletal_sources(document)

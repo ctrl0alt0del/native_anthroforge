@@ -9,9 +9,12 @@ from anthroforge.core.entities import IDENTITY
 from anthroforge.core.skin_pipeline import RepairRequired
 from anthroforge.native import point_attachments, topology
 
+from . import guide_material_transfer as transfer
+
 
 def capture(doc: Any, resources: Any, topology_mesh: Any, outer: Any, cancel: int) -> Any:
-    key = doc.guiding_surface.layers[0].stage.asset
+    rows = doc.guiding_surface.layers
+    key = rows[-1 if rows[0].prefix else 0].stage.asset
     base = resources.meshes[key].mesh
     if not np.array_equal(base.array(3), outer.array(3)):
         raise ValueError("The outer guide has no correspondence to the skeletal guide.")
@@ -19,6 +22,8 @@ def capture(doc: Any, resources: Any, topology_mesh: Any, outer: Any, cancel: in
     _, bindings = point_attachments.capture(outer.engine, [outer.handle], [IDENTITY], positions, cancel=cancel)
     arrays = dict(guide_corners=bindings[:, :3].astype(np.int32), guide_weights=bindings[:, 3:6],
                   guide_offsets=outer.array(0) - base.array(0))
+    if rows[0].prefix:
+        arrays.update(transfer.material(doc, resources))
     return arrays, key
 
 
@@ -26,13 +31,19 @@ def apply(doc: Any, resources: Any, reference: Any, proposed: Any, cancel: int) 
     key = json.loads(reference.metadata).get("skeletal_guide")
     if not key:
         return proposed
+    old = resources.meshes[key].mesh
+    if 'guide_origins' in reference.arrays:
+        return transfer.apply(doc, resources, reference.arrays, old, proposed, cancel)
+    return legacy(doc, resources, reference, old, proposed, cancel)
+
+
+def legacy(doc, resources, reference, old, proposed, cancel):
     guide = doc.guiding_surface
     base, outer = (resources.meshes[s.asset].mesh for s in (guide.layers[0].stage, guide.layers[-1].stage))
     current = outer.array(0) - base.array(0)
     arrays = reference.arrays
     if not np.any(current) and not np.any(arrays["guide_offsets"]):
         return proposed
-    old = resources.meshes[key].mesh
     if base is not old and not topology.same_topology(old, base, cancel):
         raise RepairRequired("reference", "The skeletal guide remeshed under the tissue support.")
     return displaced(proposed, old, base, arrays, current)

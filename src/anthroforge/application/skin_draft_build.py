@@ -25,6 +25,11 @@ class DraftRequest:
     minimum_thickness: float = DEFAULT_SCP_THICKNESS
     guide_update: str = "KINETIC"
     contact_cache_slots: int = 0
+    checkpoint_stage: Any = None
+
+    @property
+    def support_stage(self):
+        return self.checkpoint_stage or self.document.guiding_surface.layers[0].stage
 
 
 @dataclass(frozen=True)

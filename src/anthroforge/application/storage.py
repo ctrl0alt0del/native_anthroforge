@@ -13,7 +13,7 @@ from uuid import UUID
 from anthroforge import __version__
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP, Attachment, AttachmentReceipt, Workspace, attachment_from
-from anthroforge.core.guiding_surface import ROOT, GuideLayer, GuidingSurface
+from anthroforge.core.guiding_surface import ROOT, DetachedSupport, GuideCheckpoint, GuidingSurface
 from anthroforge.core.junctions import decode as decode_junction
 from anthroforge.core.skin_checkpoints import Checkpoint
 from anthroforge.native.mesh import GeometryEngine
@@ -46,10 +46,13 @@ BATCH_VERSION = 20
 BATCH_HISTORY_VERSION = 21
 CHAIN_VERSION = 22
 CHAIN_HISTORY_VERSION = 23
+QUEUE_VERSION = 24
+QUEUE_HISTORY_VERSION = 25
 HISTORY_VERSIONS = (
+    QUEUE_HISTORY_VERSION,
     FULL_HISTORY_VERSION, PASS_HISTORY_VERSION, BATCH_HISTORY_VERSION, CHAIN_HISTORY_VERSION
 )
-READ_VERSIONS = (VERSION, PASS_VERSION, BATCH_VERSION, CHAIN_VERSION, *HISTORY_VERSIONS)
+READ_VERSIONS = (QUEUE_VERSION, VERSION, PASS_VERSION, BATCH_VERSION, CHAIN_VERSION, *HISTORY_VERSIONS)
 LAST_READER = "0.5.1"  # The last build that opens projects saved before version 16.
 STATE_RECORDS = (
     "entities",
@@ -108,16 +111,7 @@ def manifest(document: Document, resources: Resources) -> dict[str, Any]:
 
 
 def project_version(document: Document) -> int:
-    guide = document.guiding_surface
-    records = [guide.draft_settings.configuration("AVBD"), guide.migration_draft]
-    if guide.applied_draft:
-        records.append(guide.applied_draft.configuration)
-    batches = [b for r in records if r for b in r.values().get("batches", ())]
-    base = PASS_VERSION if guide.combined_passes else VERSION
-    if batches or guide.prior_passes is not None:
-        base = BATCH_VERSION
-    versions = [CHAIN_VERSION if any(b.get("chains") for b in batches) else base]
-    return max(versions + [project_version(s.scene) for s in document.reconstruction.snapshots])
+    return QUEUE_VERSION
 
 
 def require_version(data: dict[str, Any]) -> None:
@@ -304,7 +298,9 @@ def decode_guiding_surface(data: dict[str, Any]) -> GuidingSurface:
     previous = data.get("skin", {})
     config = state if "draft_settings" in state else previous
     return GuidingSurface(
-        layers=decode_layers(state), active=state.get("active", ROOT),
+        layers=decode_checkpoints(state), active=state.get("active", ROOT),
+        orphans=tuple(decode_orphan(r) for r in state.get("orphans", ())),
+        incomplete=state.get("incomplete", False),
         combined_passes=decode_passes(state),
         prior_passes=None if state.get("prior_passes") is None else decode_passes(state, "prior_passes"),
         checkpoints=tuple(Checkpoint(**row) for row in config.get("checkpoints", ())),
@@ -323,10 +319,20 @@ def decode_passes(state, key="combined_passes"):
     return tuple(items)
 
 
-def decode_layers(state: dict[str, Any]) -> tuple[GuideLayer, ...]:
+def decode_orphan(row):
+    points = tuple((k, tuple(tuple(p) for p in values)) for k, values in row["positions"])
+    return DetachedSupport(row["id"], tuple(row["objects"]), points)
+
+
+def decode_checkpoints(state):
+    if "steps" in state:
+        return tuple(GuideCheckpoint(**dict(row, stage=skin_codec.result(row["stage"]),
+                                             sources=tuple(row["sources"]))) for row in state["steps"])
     if "layers" in state:
-        return tuple(GuideLayer(row["id"], skin_codec.result(row["stage"])) for row in state["layers"])
-    return (GuideLayer(ROOT, skin_codec.result(state.get("scp", {}))),)
+        if len(state["layers"]) > 1:
+            raise ValueError("This project uses guide layers. Rebuild it using the 0.6.0 source project.")
+        return tuple(GuideCheckpoint(row["id"], skin_codec.result(row["stage"])) for row in state["layers"])
+    return (GuideCheckpoint(ROOT, skin_codec.result(state.get("scp", {}))),)
 
 
 def read_package(path: Path, engine: GeometryEngine) -> tuple[Document, Resources]:

@@ -50,16 +50,19 @@ def mapped(p: Any, guide: Any, layers: Any, mapping: Any) -> LayerMapping:
     if not layers.issubset(mapping):
         raise ValueError("Choose one destination for every imported support layer.")
     mapping = {key: mapping[key] for key in layers}
+    from .guide_layers import require_assignable
     for dest in mapping.values():
-        guide_landmarks.mesh(p.destination, p.available, dest)
-    if any(isinstance(o, TissueVCP) and mapping[guide_support.support(p.source.document, o)] == guide.layers[-1].id
-           for o in p.selection.records.values()):
-        guide = guide.with_successor(guide.layers[-1].id)
+        require_assignable(p.destination, p.available, dest)
+    for obj in p.selection.records.values():
+        if isinstance(obj, TissueVCP):
+            guide = guide.with_successor(mapping[guide_support.support(p.source.document, obj)])
     return LayerMapping(guide, mapping, True)
 
 
 def matching_depths(p: Any, guide: Any, layers: Any) -> LayerMapping:
     source = p.source.document
+    if source.guiding_surface.layers[0].prefix:
+        raise ValueError("Map the imported constructions to concrete destination checkpoints.")
     highest = max(source.guiding_surface.index(key) for key in layers)
     for o in p.selection.records.values():
         if isinstance(o, TissueVCP):

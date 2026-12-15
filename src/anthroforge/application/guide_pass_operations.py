@@ -135,6 +135,6 @@ def list_passes(session, parent=None, *, layer=None):
     if not passes:
         return []
     physical = guiding_surface.skeletal_sources(doc)
-    layer = layer or guiding_surface.states(session)["layers"][0]
+    layer = layer or guiding_surface.states(session)["checkpoints"][0]
     return [describe(doc, p, physical, layer) for p in passes
             if parent is None or p.parent_id == parent]

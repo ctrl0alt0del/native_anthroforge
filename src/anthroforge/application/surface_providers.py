@@ -42,7 +42,7 @@ def normalize(document: Any, target: str | SurfaceReference) -> SurfaceReference
     if isinstance(target, SurfaceReference) and target.role == "GUIDE_LAYER":
         if target.instance:
             raise ValueError("A guide layer has no mirrored instance.")
-        document.guiding_surface.index(target.target)
+        document.guiding_surface.layer(target.target)
         return target
     return mirror_surfaces.normalize(document, target)
 
@@ -56,8 +56,12 @@ def exists(document: Any, ref: SurfaceReference) -> bool:
 def name(document: Any, ref: SurfaceReference) -> str:
     if ref.role != "GUIDE_LAYER":
         return str(document.object(ref.target).name)
-    index = document.guiding_surface.index(ref.target)
-    return "Skeleton guide" if index == 0 else f"Guide layer {index}"
+    from .guide_layers import label
+
+    guide = document.guiding_surface
+    if any(o.id == ref.target for o in guide.orphans):
+        return "Detached checkpoint"
+    return label(document, guide.layer(ref.target))
 
 
 def result(document: Any, ref: SurfaceReference) -> EvaluationResult:

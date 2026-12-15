@@ -5,7 +5,13 @@ from typing import Any
 from anthroforge.core.skin_pipeline import RepairRequired
 from anthroforge.native import construction, skin_contact, skin_deformation, topology
 
-from . import skin_assets, skin_final_diagnostics, skin_guide_deformation, skin_support_capture, worker_memory
+from . import (
+    skin_assets,
+    skin_final_diagnostics,
+    skin_guide_deformation,
+    skin_support_capture,
+    worker_memory,
+)
 from .skin_results import ComputedStage
 
 
@@ -17,6 +23,10 @@ def reference(document: Any, resources: Any) -> Any:
 
 
 def evaluate(engine: Any, document: Any, resources: Any, cancel: int) -> ComputedStage:
+    from .guide_retirement import incomplete_final
+
+    if incomplete_final(document):
+        raise ValueError("Resolve missing checkpoints and detached Final inputs.")
     retained = reference(document, resources)
     arrays = retained.arrays
     targets = skin_support_capture.targets(engine, document, resources, retained, cancel)

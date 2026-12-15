@@ -67,6 +67,7 @@ def upgrade(data: dict[str, Any]) -> dict[str, Any]:
 
 def encode(skin: Any) -> dict[str, Any]:
     data = asdict(skin)
+    data["steps"] = data.pop("layers")
     data["draft_settings"]["configurations"] = [
         encoded_record(r) for r in skin.draft_settings.configurations
     ]

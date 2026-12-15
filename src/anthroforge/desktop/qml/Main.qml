@@ -454,7 +454,7 @@ ApplicationWindow {
             onActivated:App.runtime.run("workspace.update",{skin_display:currentValue})
         }
     UiCheck {
-        text: "Show drawing layer"
+        text: "Show drawing checkpoint"
         checked: !!App.skinPanel.state.showDrawingLayer
         onClicked: App.runtime.run("workspace.update", {show_scp_guide:checked})
     }
@@ -512,6 +512,11 @@ ApplicationWindow {
     }
     Connections {
         target: App.project
+        function onExtendedSaveRequested(path) {
+            saveDialog.selectedNameFilter.index = 1
+            saveDialog.selectedFile = path
+            saveDialog.open()
+        }
         function onSaveChoiceRequested(path) { window.blockedSavePath = path; saveChoice.open(); }
         function onDiscardRequested(path) { window.replacementPath = path; discardDialog.open(); }
         function onCloseReady() { window.closingConfirmed = true; window.close(); }

@@ -16,11 +16,11 @@ Column {
         const width = Number((options.width / App.runtime.state.unit_factor).toPrecision(4))
         const brush = paint.labels[options.mode] + " · " + width + " " + App.runtime.state.display_units
         const count = paint.membrane ? " · " + paint.count + " Fibers" : ""
-        return active.name + " · Layer " + active.number + " · " + brush + count
+        return active.name + " · Checkpoint " + (active.number + 1) + " · " + brush + count
     }
     function feedback() {
         if (!visible) return ""
-        if (paint.pending) return "Working on the drawing layer…"
+        if (paint.pending) return "Working on the drawing checkpoint…"
         if (paint.error || paint.correction) return paint.error || paint.correction
         if (!active) return "Choose or start a painting."
         if (!paint.strokes.length) return "Drag on the guide to paint a direction."

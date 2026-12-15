@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 class ProjectView(QObject):
     changed = Signal()
     saveChoiceRequested = Signal(str)
+    extendedSaveRequested = Signal(str)
     discardRequested = Signal(str)
     closeReady = Signal()
 
@@ -25,6 +26,7 @@ class ProjectView(QObject):
         self.controller = controller
         controller.changed.connect(self.changed)
         controller.saveChoiceRequested.connect(self.saveChoiceRequested)
+        controller.extendedSaveRequested.connect(self.extendedSaveRequested)
         controller.discardRequested.connect(self.discardRequested)
         controller.closeReady.connect(self.closeReady)
 

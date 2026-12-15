@@ -48,13 +48,14 @@ UiScrollView {
         }
         GuideLayersSurface {
             id: drawingLayer; objectName: "drawingGuideLayer"
-            layers: pane.state.guides?.layers || []; activeLayer: pane.state.guides?.active || ""
+            layers: pane.state.guides?.checkpoints || []; activeLayer: pane.state.guides?.active || ""
             emptySkeleton: App.selection.treeRows.length === 0
             preview: !!pane.state.showDrawingLayer; tissueStage: pane.tissueStage
-            onChoose: layerId => App.runtime.run("guide.layer.select", {layer:layerId})
-            onRebuild: layerId => App.runtime.run("guide.layer.build", {layer:layerId})
+            onChoose: layerId => App.runtime.run("guide.checkpoint.select", {checkpoint:layerId})
+            onRebuild: layerId => App.runtime.run("guide.checkpoint.build", {checkpoint:layerId})
             onTogglePreview: App.runtime.run("workspace.update", {show_scp_guide:!preview})
         }
+        CheckpointRepair { guides: pane.state.guides || ({}) }
         ColumnLayout {
             id: authoringActions
             visible: !musclePanel.visible && (pane.tissueStage || pane.tool.guide_active)
@@ -63,7 +64,7 @@ UiScrollView {
             readonly property bool painting: pane.tool.mode === "GUIDE_PAINT"
             readonly property var preview: pane.tool.guide || ({})
             readonly property bool pending: pane.tool.guide_pending || false
-            readonly property bool guideReady: !!drawingLayer.selected.current
+            readonly property bool guideReady: !!drawingLayer.selected.assignable
 
             UiButton {
                 id: muscleAction
@@ -86,7 +87,7 @@ UiScrollView {
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
                 color: pane.paintEntry.error ? Theme.accent : Theme.muted
-                text: pane.paintEntry.pending ? "Preparing the drawing layer…"
+                text: pane.paintEntry.pending ? "Preparing the drawing checkpoint…"
                     : authoringActions.guideReady ? "" : pane.paintEntry.error
                     || App.skinPanel.readiness.scp_guide.reason || "Builds the layer, then opens the brush."
             }

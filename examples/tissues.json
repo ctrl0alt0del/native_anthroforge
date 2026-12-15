@@ -14,7 +14,7 @@
   {
     "operation": "curve.create",
     "arguments": {
-      "name": "Layer 1 first rail",
+      "name": "Lower first rail",
       "engine": "GEODESIC",
       "closed": false,
       "points": [
@@ -39,7 +39,7 @@
   {
     "operation": "curve.create",
     "arguments": {
-      "name": "Layer 1 second rail",
+      "name": "Lower second rail",
       "engine": "GEODESIC",
       "closed": false,
       "points": [
@@ -64,7 +64,7 @@
   {
     "operation": "curve.create",
     "arguments": {
-      "name": "Layer 1 boundary",
+      "name": "Lower boundary",
       "engine": "GEODESIC",
       "closed": true,
       "points": [
@@ -141,7 +141,7 @@
         0.03,
         0.66
       ],
-      "name": "Layer 1 footprint",
+      "name": "Lower footprint",
       "strips": 6
     }
   },
@@ -199,15 +199,15 @@
     "id": "lowerGuide"
   },
   {
-    "operation": "guide.layer.select",
+    "operation": "guide.checkpoint.select",
     "arguments": {
-      "layer": "$lowerGuide.layers.1.id"
+      "checkpoint": "$lowerGuide.checkpoints.1.id"
     }
   },
   {
     "operation": "curve.create",
     "arguments": {
-      "name": "Layer 2 first rail",
+      "name": "Upper first rail",
       "engine": "GEODESIC",
       "closed": false,
       "points": [
@@ -232,7 +232,7 @@
   {
     "operation": "curve.create",
     "arguments": {
-      "name": "Layer 2 second rail",
+      "name": "Upper second rail",
       "engine": "GEODESIC",
       "closed": false,
       "points": [
@@ -257,7 +257,7 @@
   {
     "operation": "curve.create",
     "arguments": {
-      "name": "Layer 2 boundary",
+      "name": "Upper boundary",
       "engine": "GEODESIC",
       "closed": true,
       "points": [
@@ -334,7 +334,7 @@
         0.03,
         0.66
       ],
-      "name": "Layer 2 footprint",
+      "name": "Upper footprint",
       "strips": 6
     }
   },
@@ -400,9 +400,9 @@
     "arguments": {}
   },
   {
-    "operation": "guide.layer.select",
+    "operation": "guide.checkpoint.select",
     "arguments": {
-      "layer": "root"
+      "checkpoint": "$lowerGuide.active"
     }
   },
   {

@@ -28,7 +28,7 @@ def test_two_sided_tissue_guide_finishes_at_numerical_clearance(session):
 
 def meshes(session):
     rows = session.document.guiding_surface.layers
-    assert all(row["current"] for row in session.command("guide.inspect")["layers"])
+    assert all(row["current"] for row in session.command("guide.inspect")["checkpoints"])
     return [session.assets[row.stage.asset].mesh.array(0).copy() for row in rows]
 
 
@@ -57,7 +57,7 @@ def test_batched_edits_equal_sequential_and_clean_at_each_depth(session):
     session.commit()
     session.wait()
     expected = meshes(session)
-    assert [r.stage.revision - old for r, old in zip(session.document.guiding_surface.layers, revisions)] == [0, 1, 1]
+    assert [r.stage.revision - old for r, old in zip(session.document.guiding_surface.layers, revisions, strict=False)] == [0, 1, 1]
     clean_equivalence(session, expected)
     replay_edits(session, original, expected, low, high)
 

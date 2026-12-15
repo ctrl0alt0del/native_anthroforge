@@ -4,10 +4,15 @@ from dataclasses import asdict
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from anthroforge.application import (
+    guide_batch_queries,
+    guide_pass_operations,
+    guiding_surface,
+    skin_builder_configuration,
+    skin_pipeline_status,
+    skin_reports,
+)
 from anthroforge.core import enclosure_parameters
-from anthroforge.application import guiding_surface, skin_builder_configuration, skin_pipeline_status, skin_reports
-
-from anthroforge.application import guide_pass_operations, guide_batch_queries
 
 from . import skin_contributor, skin_scene
 from .chain_editor import ChainEditor
@@ -111,7 +116,7 @@ def configuration_state(skin, envelope):
 
 def guide_status(session):
     state = guiding_surface.states(session)
-    passes = guide_pass_operations.list_passes(session, layer=state["layers"][0])
+    passes = guide_pass_operations.list_passes(session, layer=state["checkpoints"][0])
     return state | dict(passes=passes, parents=guide_pass_operations.parents(session),
                         **guide_batch_queries.summary(session))
 
@@ -131,7 +136,7 @@ def context(controller, session):
         session.workspace.skin_display,
         selected,
         id(item), session.workspace.show_scp_guide, session.workspace.show_vcp_guide,
-        session.document.guiding_surface,
+        session.document.guiding_surface, id(getattr(session.guide_move, "repair", None)),
         id(session.document.index.entities), session.guide_move.phase, session.guide_move.job,
         tuple(skin_pipeline_status.describe(session).items()),
     )

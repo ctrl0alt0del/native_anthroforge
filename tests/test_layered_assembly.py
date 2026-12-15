@@ -34,7 +34,7 @@ def test_import_with_lower_anatomy_names_dependencies_before_commit(session, tmp
     session.wait()
     doc = session.document
     assert guide_support.support(doc, doc.object(imported[upper])) == doc.guiding_surface.layers[1].id
-    rows = session.command("guide.inspect")["layers"]
+    rows = session.command("guide.inspect")["checkpoints"]
     assert all(r["current"] for r in rows), (rows, [(j.kind, j.error) for j in session.scheduler.jobs if j.error])
 
 
@@ -49,5 +49,5 @@ def test_explicit_mapping_previews_world_positions_and_omits_lower_muscle(sessio
     session.wait()
     doc = session.document
     assert guide_support.support(doc, doc.object(imported[upper])) == "root"
-    rows = session.command("guide.inspect")["layers"]
+    rows = session.command("guide.inspect")["checkpoints"]
     assert all(r["current"] for r in rows), (rows, [(j.kind, j.error) for j in session.scheduler.jobs if j.error])

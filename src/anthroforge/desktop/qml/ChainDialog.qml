@@ -212,7 +212,7 @@ UiDialog {
         RowLayout {
             Label {
                 visible: !!dialog.options.root
-                text: dialog.rows.length + " chains · " + dialog.links + " gaps to fill\nRebuild layer 0 to update the guide."
+                text: dialog.rows.length + " chains · " + dialog.links + " gaps to fill\nManual mode requires Rebuild."
                 color: Theme.muted
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true

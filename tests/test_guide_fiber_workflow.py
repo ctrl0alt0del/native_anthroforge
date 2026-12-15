@@ -28,7 +28,7 @@ def test_public_fiber_copy_and_storage(session, monkeypatch, tmp_path):
     vcp = session.command("tissue.create", source=fiber)
     session.wait()
     assert session.document.object(vcp).final_result.asset, session.document.object(vcp).base_result
-    file = tmp_path / "fiber.anthroforge"
+    file = tmp_path / "fiber.anthroforgex"
     session.command("save", path=str(file), blocked_policy="wait")
     doc, resources = storage.read_package(file, session.engine)
     assert resources.paths[doc.object(fiber).result.asset].capture is not None
@@ -132,7 +132,7 @@ def test_guide_rebuild_replaces_an_existing_fiber_capture(session, monkeypatch):
     fiber = session.command("fiber.create", curve=curve)
     original = session.resources.paths[session.document.object(fiber).result.asset].capture
     with patch.object(fiber_trace, "capture", wraps=fiber_trace.capture) as capture:
-        session.command("guide.layer.build", layer="root")
+        session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
         session.wait()
     current = session.document.object(fiber)
     assert current.result.status == "ready", current.result.error

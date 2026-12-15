@@ -3,7 +3,7 @@ from dataclasses import asdict
 import pytest
 
 from anthroforge.application.guide_queue import compile_plan, displacement
-from anthroforge.avbd_runtime.build_tree import BuildNode, Patch, PROTOCOL
+from anthroforge.avbd_runtime.build_tree import PROTOCOL, BuildNode, Patch
 from anthroforge.core.guide_construction import Construction, GuideConstructionQueue
 
 

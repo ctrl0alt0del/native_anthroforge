@@ -6,7 +6,8 @@ import pytest
 from anthroforge.application import guide_batch_operations as edits
 from anthroforge.application import skin_builder_configuration as builders
 from anthroforge.application import skin_job_intents, storage
-from anthroforge.core import guide_batch_copy, guide_batches as model
+from anthroforge.core import guide_batch_copy
+from anthroforge.core import guide_batches as model
 from anthroforge.core.skin_avbd_settings import decode
 from tests.graph_fixtures import add_graph
 from tests.test_scp_skin_policy import capture_recipe, change
@@ -66,12 +67,13 @@ def test_persistence(session, assembly, tmp_path):
     create(session, child)
     guide = session.document.guiding_surface
     assert not guide.combined_passes and guide.prior_passes[0].id == p
-    assert storage.project_version(session.document) == storage.BATCH_VERSION
+    assert storage.project_version(session.document) == storage.QUEUE_VERSION
     path = tmp_path / "batches.anthroforge"
     session.command("save", path=str(path), blocked_policy="wait")
     loaded, _ = storage.read_package(path, session.engine)
     assert loaded.guiding_surface.draft_settings == guide.draft_settings
-    assert loaded.guiding_surface.prior_passes == guide.prior_passes
+    assert loaded.guiding_surface.prior_passes == session.document.guiding_surface.prior_passes
+    assert not loaded.guiding_surface.layers[0].stage.asset
 
 
 def test_move_entire_pass_and_restore_compatible_standalone(session, assembly):

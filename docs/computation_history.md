@@ -98,6 +98,10 @@ evidence for those revisions, not current workflow instructions.
 
 ## Current computation inventory
 
+The [0.6.1 guide queue](tasks/guide-construction-061.md) owns ordered
+enclosures, combined tissue displacement, restart validation and terminal
+material transfer. The earlier layered workflow is historical.
+
 Additional active authoring/inspection work for T09, K01 and Q05 is recorded in CH-024/025.
 Nearest attachment queries (A01–A03) exclude numerically unusable triangles from their
 transient spatial index while preserving original material indices; see CH-032.
@@ -310,6 +314,15 @@ with explicit numerical and performance evidence.
 ```
 
 ## Recorded approach changes
+
+### 2026-12-15 · Checkpoints between skeletal operations
+
+Waiting for all skeletal work obscured the rib cage under the arm. The new
+queue accepts a displacement on the selected intermediate surface. Later
+enclosures consume the displaced coordinates and retain tissue constraints.
+The terminal transfer follows inherited material through remeshing and limits
+correction to tissue support. See the [implementation record](tasks/guide-construction-061.md)
+for alternatives, preserved contracts, fixture measurements and limitations.
 
 ### CH-001 — Incremental Activity presentation
 

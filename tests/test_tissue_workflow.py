@@ -67,7 +67,8 @@ def test_tissue_stages_use_guided_surface_and_settings_reuse_base(session):
 def test_source_motion_propagates_and_generated_transform_is_rejected(session):
     bone, _, key = assembly(session)
     before = mesh(session, key)
-    session.command("scp.transform", entity=bone, values=[0, 0, 0.3, 0, 0, 0, 1, 1, 1])
+    x, y, z = session.document.entity(bone).matrix[3:12:4]
+    session.command("scp.transform", entity=bone, values=[x, y, z + 0.3, 0, 0, 0, 1, 1, 1])
     session.wait()
     np.testing.assert_allclose(mesh(session, key), before + [0, 0, 0.3], atol=1e-8)
     with pytest.raises(ValueError, match="generated|derived|source"):
@@ -77,7 +78,7 @@ def test_source_motion_propagates_and_generated_transform_is_rejected(session):
 def test_tissue_preserves_source_on_delete_and_roundtrips_stages(session, tmp_path):
     _, source, key = assembly(session)
     before = session.document.object(key)
-    path = tmp_path / "tissue.anthroforge"
+    path = tmp_path / "tissue.anthroforgex"
     roundtrip(session, path)
     assert session.document.object(key) == before
     session.command("object.delete", target=key)

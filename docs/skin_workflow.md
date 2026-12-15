@@ -1,34 +1,46 @@
-# Author muscles on guide layers
+# Author muscles on guide checkpoints
 
-With **Follow Draft / Final mode**, a project with just layer 0 and no final
-skin opens on the skeleton. Click the eye in **Guide surface** or check
-**Show drawing layer** in the viewport to see the guide. Save the project
-to remember that choice in the workspace. When the drawing layer is also
-the outermost guide, the eye controls both views of that same surface.
-Drawing tools can temporarily show the guide without changing the saved choice.
+Open **Guiding Surface** and choose the checkpoint whose surface you need.
+The first completed build selects the terminal checkpoint. Choosing a stored
+checkpoint switches the drawing surface without running a solve. The viewport
+omits later contributors while drawing and restores the saved view on exit.
 
-Open **Guiding Surface** and choose **Draw and snap on**. Layer 0 encloses the skeleton, including mirrored bones. Each muscle follows one support layer. All muscles on that layer contribute to the next guide. Each guide has its own status, accepted revision, overlap findings and rebuild control.
+For a serratus footprint in the batched T-pose, choose **Head**. This includes
+the rib cage from **Torso and spine** and leaves the arms out. Create the
+guided source and its tissue there. All tissue on Head reads the same mesh.
+One accepted displacement feeds **Arms and shoulders**, then **Hands**,
+**Pelvis and legs** and **Feet**. Final Skin uses the terminal surface
+independently of the drawing choice.
 
-A raised guide follows the exposed muscle with a minimum separation of 0.001% of the skeletal normalization length, capped at 0.1 mm. The separation can be larger where a triangle bridges a change in curvature or covers another muscle. Local smoothing and correction can move the guide as far as the tissue shape requires. Every accepted layer passes whole-mesh checks for tissue clearance, skeletal enclosure and intersections.
+A standalone combined hull creates one checkpoint. Hulls grouped inside a
+batch share its checkpoint. [Batched Follow Geometry](guide_batches.md)
+explains those controls. Automatic mode queues structural edits on commit.
+Manual mode waits for **Rebuild**. A checkpoint pending removal can still
+be inspected. Use an unaffected current checkpoint for new work.
 
-To combine multiple additions in one solve, choose **Batched Follow Geometry** on an SCP or **Add to batch** in the tree.
-In **Guide settings → Batches**, choose a preset under **Surface**. Use **Passes** to combine SCPs into hulls and **Remesh** to assign hulls to groups.
-Choose **Rebuild** on layer 0 to apply pending changes. Existing projects keep their authored layout.
-See [Batched Follow Geometry](guide_batches.md) for the settings, limits and recovery steps.
+## When a support changes
 
-1. Import the skeleton and wait for layer 0. Set **Initial root vertices**, bending stiffness, rest length, stopping motion and remeshing settings here. The default initial count of 402 seeds the first triangulated enclosure. Later iterations can add vertices.
-2. On layer 0, author the underlying muscle using a guided point, a geodesic, or a guided surface. For a loft, select ordered rails and explicitly closed boundaries, then pick its interior. For a painted region, connect the segments, choose the interior and review the preview. A hole needs its own closed boundary.
-3. Wait for layer 1 and select it explicitly to draw the covering muscle. Its landmarks, paths and footprint now follow the raised surface of the underlying muscle. Adding this muscle creates layer 2. Selection persists per project, and changing it discards an unfinished stroke.
-4. Use **Move tissue** to change an existing muscle's support. Wait for the destination to rebuild with its old contribution removed. Choose **Place**, inspect the footprint, correct a landmark if needed and confirm. Cancelling preserves the committed anatomy. Saving before confirmation keeps the original layer assignment.
-5. **Final Skin** reads the highest layer. Set the document and subtree quad budgets there. Enable **Update final skin** to deform compatible existing topology as a muscle changes. While a higher layer rebuilds you can still draw on a current lower layer. Numeric and other edits that require no surface hit remain available.
+Compatible pose transport and exact reuse retain the instance. A fresh solve
+creates a different instance. When the active instance is retired, select a
+new one before drawing. If a pose update leaves no compatible solver restart,
+later work pauses until you choose an explicit rebuild.
 
-**Patch remesh density (×)** sets the project-wide starting vertex target multiplier for each new Follow Geometry patch or batch contour. The default is 1.00. A value of 2.00 requests twice the starting vertices. To change just one SCP, select it in the anatomy tree, open **Selected SCP** in the Guide tab and enable **Override project density**. Its mirrored patches share that value. Children use their own overrides or the project setting. Clear the checkbox to resume using the project value. Choose **Rebuild** on layer 0 to apply changes. An ordinary first enclosure uses **Initial root vertices**, and Fill Region uses its own surface construction. Enclosure validation can still retry a patch at higher density.
+Detached objects keep their last evaluated positions. Select a destination,
+choose the affected groups and select **Preview projection**. Review the
+landmarks, check complete groups and choose **Confirm selected**. Cancel
+leaves the project untouched. Removing the last member of a displacement
+retires its output. Undo restores the original support and dependents.
+Unresolved tissue keeps Final Skin stale.
 
-Peers with overlapping volumes receive a warning. A raised guide that fails the enclosure audit or crosses into an underlying muscle retains its accepted revision and reports the failure. Delete an empty pass-through layer through its reviewed rebind operation.
+Overlapping peers and a later bone penetrating earlier tissue produce warnings.
+The cumulative surface must still enclose all contributors. An invalid
+extension keeps earlier accepted checkpoints available.
 
-Under **Preferences → Computation**, **Minimum SCP enclosure thickness** controls how thin skeletal shapes contribute to the next guide build. The default is 0.01 metres (10 mm). Choose **Rebuild** on layer 0 to apply a change immediately. An open sheet gets a closed rim and half the thickness on each side for this calculation. The authored shape remains available for editing.
+**Patch remesh density (×)** sets the project-wide starting vertex target multiplier for each new Follow Geometry patch or batch contour. The default is 1.00. A value of 2.00 requests twice the starting vertices. To change just one SCP, select it in the anatomy tree, open **Selected SCP** in the Guide tab and enable **Override project density**. Its mirrored patches share that value. Children use their own overrides or the project setting. Clear the checkbox to resume using the project value. Choose **Rebuild** on a skeletal checkpoint to apply changes. An ordinary first enclosure uses **Initial root vertices**, and Fill Region uses its own surface construction. Enclosure validation can still retry a patch at higher density.
 
-If an SCP collapses to a line or point, layer 0 identifies the shape and waits. Its last complete guide stays visible if one exists. Editing the SCP back into a surface restarts the build automatically.
+Under **Preferences → Computation**, **Minimum SCP enclosure thickness** controls how thin skeletal shapes contribute to the next guide build. The default is 0.01 metres (10 mm). Choose **Rebuild** on a skeletal checkpoint to apply a change immediately. An open sheet gets a closed rim and half the thickness on each side for this calculation. The authored shape remains available for editing.
+
+If an SCP collapses to a line or point, the guide identifies the shape and waits. Its last complete guide stays visible if one exists. Editing the SCP back into a surface restarts the build automatically.
 
 For existing projects, opening a file containing older VCPs identifies the unsupported record and scope. To reuse its skeleton, choose **Import Anatomy from Project** and select the bones. When importing current-format muscles, choose the lower supporting anatomy or explicitly map source guides and review the proposed footprint.
 
@@ -136,21 +148,12 @@ region, alongside the whole-mesh error. This separates fit accuracy from unaffec
 
 ## Save and export
 
-Projects retain skin definitions, reference data, requested mode, pending/applied builder
-configuration and fitted results. Opening restores saved output without starting calculations.
-Schema 10 reads versions 4–10. Legacy Draft without applied provenance remains explicitly
-unknown until a successful build; migration does not invent a successful configuration.
-
-Ordinary **`.anthroforge`** files omit construction checkpoints. Extended **`.anthroforgex`**
-files additionally retain one eligible checkpoint per enclosure source and the complete
-combined displacement checkpoint. Save preserves the chosen format. AVBD reuses only a
-complete compatible prefix of the compiled source order. Changed geometry, ordering,
-configuration, normalization or runtime identity invalidates the affected suffix. Checkpoint
-resources belong to document/history and are checksummed; transient failed VCP prefixes
-are retained only in the current session.
-
-Automatic recovery copies use the ordinary format: accepted results remain recoverable,
-but construction checkpoints must be rebuilt. Use an extended project save to retain them.
+Ordinary **.anthroforge** files omit checkpoints. Rebuild after opening.
+Use **.anthroforgex** for live assignments, including guided constructions,
+bindings and embedded reconstruction snapshots. Ordinary saves remain
+available for detached work with no live dependencies. Recovery chooses
+the extended format automatically when live dependencies require it.
+Temporary Muscle Paint drafts stay in the session.
 
 The Windows portable app includes AVBD's interpreter, numerical dependencies and native
 solvers. Launch **AnthroForge.exe** from the complete app folder; no Python installation,
@@ -186,14 +189,11 @@ same operations used by the desktop.
 
 ### Full-history project storage
 
-Saving an extended project (`.anthroforgex`) without passes writes format 17. Each durable
-checkpoint keeps its original builder version, source, prefix, state and file
-checksums. Raw restart files are stored once per SHA-256 digest in independently
-compressed Zstandard frames. The embedded source member of each graph is shared
-by digest, with the original archive bytes reconstructed for graph editing and
-export. Ordinary projects without passes use format 16. A pass definition in the project
-or any reconstruction snapshot selects format 18 for ordinary saves or 19 for
-extended saves. This build reads all four. Use 0.5.3 or later to reopen pass-bearing files.
+The queue format uses version 24 for ordinary storage and 25 for extended
+storage. Extended projects retain drawing instances and durable restart bundles.
+Each bundle records its builder version, prefix and checksums. Raw restart
+files share independently compressed Zstandard frames by SHA-256 digest.
+Existing projects with multiple legacy guide layers need a separate rebuild.
 
 The reader checks checkpoint references at open, pins that archive generation
 while the document or its snapshots use it, and validates the restored bytes

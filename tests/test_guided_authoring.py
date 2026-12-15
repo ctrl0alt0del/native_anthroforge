@@ -14,7 +14,7 @@ def test_point_vcp_uses_an_anchor_defined_by_the_original_point(session, monkeyp
     item = session.document.object(tissue)
     assert item.source == anchor and item.final_result.asset, (item.base_result.error, item.rest_result.error, item.intrinsic_result.error)
     guide = check_material_point(session, point)
-    path = tmp_path / "guided.anthroforge"
+    path = tmp_path / "guided.anthroforgex"
     session.command("save", path=str(path), blocked_policy="wait")
     restored, _ = storage.read_package(path, session.engine)
     assert restored.object(point).guide == guide

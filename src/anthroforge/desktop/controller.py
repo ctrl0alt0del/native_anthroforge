@@ -54,6 +54,7 @@ class Controller(QObject):
     selectionChanged = Signal()
     treeChanged = Signal()
     saveChoiceRequested = Signal(str)
+    extendedSaveRequested = Signal(str)
     discardRequested = Signal(str)
     frameRequested = Signal(list)
     cameraRequested = Signal(list, bool)

@@ -28,7 +28,7 @@ The first query computes joint positions in the background.
    For a custom position, drag a handle in the diagram, move the slider or
    enter a percentage of the distance along the chain. A single bone starts
    at 50%. A chain has one position shared by both adjoining fills.
-5. **Apply** records a single undoable edit. **Rebuild** layer 0 to use it.
+5. **Apply** records a single undoable edit. Automatic mode schedules the affected checkpoints. In manual mode choose **Rebuild**.
    Reopen a member to edit the saved paths. **Auto-detect** restores suggestions
    in the editor. **Cancel** discards local edits. **Clear fill** removes the
    bridges and leaves the group as a regular batch.
@@ -59,9 +59,9 @@ existing format unless another saved configuration still contains bridges.
 3. Use **Passes** to combine SCPs into a Qhull pass. Use **Remesh** to assign
    a whole hull to a group. At narrow widths, switch views with the selector
    below the rebuild status.
-4. Choose **Rebuild** on layer 0. Until then, compatible motion uses the
-   applied guide. A rejected build keeps the last accepted guide. A successful
-   rebuild can change connectivity and require binding repair.
+4. Automatic mode applies structural edits on commit. Choose **Rebuild** for
+   pending numerical settings or in manual mode. A failed action keeps its
+   previous instance. A successful replacement detaches its dependent work.
 
 A batch includes each chosen owner and its generated mirrors. New children stay
 outside the batch until explicitly added. They can inherit ordinary Follow
@@ -79,7 +79,7 @@ to add or remove it. Expand the member count to see all names. If a batch or
 pass name is taken, correct it in the open dialog or press Escape to cancel.
 
 After deleting an applied batch, **Removal pending rebuild** lists its name
-until the next successful layer-zero rebuild. Undo restores the batch. The
+until the corresponding change is accepted. Undo restores the batch. The
 notice also appears when the last batch has been removed.
 
 ## Pick the unit of work

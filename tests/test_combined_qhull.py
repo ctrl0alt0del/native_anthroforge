@@ -79,7 +79,7 @@ def test_reparent_and_undo(session, assembly):
     assert current(session, member) == p
 
 
-@pytest.mark.parametrize("suffix,version", [("anthroforge", 18), ("anthroforgex", 19)])
+@pytest.mark.parametrize("suffix,version", [("anthroforge", 24), ("anthroforgex", 25)])
 def test_project_formats(session, assembly, tmp_path, suffix, version):
     root, member = assembly
     p = session.command("guide.pass.create", parent=root)
@@ -309,7 +309,7 @@ def test_snapshot_alone_requires_new_format(session, assembly, tmp_path):
     path = tmp_path / "snapshot.anthroforge"
     storage.atomic_save(path, doc, session.resources)
     saved, _ = storage.read_package(path, session.engine)
-    assert storage.project_version(saved) == 18
+    assert storage.project_version(saved) == storage.QUEUE_VERSION
     assert saved.reconstruction.snapshot(scene.id).guiding_surface.combined_passes[0].id == p
 
 

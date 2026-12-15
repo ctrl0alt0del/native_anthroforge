@@ -55,19 +55,38 @@ when available, remaining uses and a recovery action. The previous Membrane
 and its dependencies remain intact. A count reduction can release a shared
 rail from the Membrane while keeping it for other consumers.
 
-## Layered guides in 0.4.5
+## Guide checkpoints in 0.6.1
 
-`guide.inspect` returns an ordered `layers` list and the projectвЂ™s `active` drawing layer. Entries expose stable IDs, displayed numbers, accepted asset and revision, status and peer-overlap warnings. Use `guide.layer.select` or `guide.layer.build` with the stable `layer` ID. The skeletal root has ID `root`.
+`guide.inspect` returns `checkpoints`, `active`, `terminal`, `orphans`,
+`review` and `incomplete`. Each row reports its instance ID, construction
+kind, action, predecessor, physical count, members, readiness and warnings.
+Use `guide.checkpoint.select` or `guide.checkpoint.build` with a
+`checkpoint` ID obtained from inspection. Never infer an ID from an index.
+The retired `guide.layer.*` commands report the replacement operations.
 
-For a root build, `contact_cache_slots=0` chooses automatic sizing. If the
+For a skeletal build, `contact_cache_slots=0` chooses automatic sizing. If the
 skeletal worker reports an out-of-memory error for a specific guide extension,
 the job can resume once from validated checkpoints with 2,097,152 slots.
 Explicit nonzero slot counts remain fixed. The retry leaves preferences
 unchanged. Cancellation and geometry failures do not trigger this retry.
 
-`construction.point.create` with `guided=true`, `curve.create` with `engine="GEODESIC"`, and `guide.paint.preview` accept a support `layer`. A Membrane inherits the common layer of its boundary Fibers. Pass the Anchor, Fiber or Membrane ID to `tissue.create`. Begin and commit a transaction to batch peer edits. The scheduler publishes each affected layer in dependency order. See the [executable two-muscle recipe](../examples/tissues.json).
+`construction.point.create` with `guided=true`, `curve.create` with
+`engine="GEODESIC"`, `guide.paint.preview` and `tissue.create` accept
+`checkpoint`. A tissue inherits the concrete support of its source. Batch
+peer edits in one transaction for a common displacement.
+See the [two-muscle example](../examples/tissues.json).
 
-Use `guide.move.begin` with a tissue `target` and destination `layer`. Inspect `guide.move.status`, wait for `awaiting_place`, then issue `guide.move.place`. Optional `corrections` map a construction ID and landmark ID to a world position. A point or interior uses an empty landmark ID. After `review`, commit using `guide.move.commit`, or discard using `guide.move.cancel`. Use `guide.layer.deletion` to inspect an empty layerвЂ™s dependents before `guide.layer.delete`. Explicitly choose `active` when deleting the selected layer and pass `rebind=true` when approving dependent bindings.
+For an existing live assignment, use `guide.move.begin` with `target`
+and `checkpoint`. Wait for `guide.move.status` to reach `awaiting_place`,
+then call `guide.move.place`. Review the result and call `guide.move.commit`
+or `guide.move.cancel`.
+
+For a detached assignment call `guide.orphan.preview` with a destination
+`checkpoint` and a list of object IDs in `targets`. Optional `corrections`
+map a source ID to a complete ordered list of world positions. Review the
+returned groups. Pass the preview `token` and a list of valid group IDs in
+`approved` to `guide.orphan.commit`. Use `guide.orphan.cancel` to discard
+the preview. A document change invalidates the review.
 
 For selective assembly, choose `guide_strategy="include_supports"` or `guide_strategy="map"` with `guide_layer_map` from source IDs to destination IDs. `destination_layer` is a shortcut when the selection uses one support. Review `assembly.status` evidence before committing. A bones-only extraction can read older files containing unsupported VCPs.
 
@@ -299,7 +318,7 @@ Generated tissue transforms remain unavailable. Generic object deletion preserve
 
 Fiber creation binding rows accept an explicit `role`: `GUIDE_LAYER`, `TISSUE_BASE`,
 or `TISSUE_FINAL`. `construction.curve.binding.set(curve, point, target, scope?, role?)` uses the same
-provider policy. A guide layer is named by its id (`"root"` for the skeleton guide). Omitted
+provider policy. A guide checkpoint uses its concrete instance ID. Omitted
 roles choose the provider's ordinary surface (the layer, or tissue final); an explicitly
 unavailable role is rejected, and SCP surfaces are refused since 0.5.2. Captured material geometry
 is retained through deformation and untouched endpoints are not recaptured during edits.
@@ -364,7 +383,7 @@ Attached-point operations added in 0.2.2:
 | `surface.create` | Curve or Fiber `curves`, surface settings | Creates a Membrane when defined exclusively by Fibers on one layer. |
 | `membrane.create` | `fibers`, optional `name` | Returns object and job IDs for a Membrane with the selected Fibers as rails. |
 
-For a Curve attachment, a per-control `target` identifies the provider: a guide layer (`GUIDE_LAYER`) or a tissue (`TISSUE_BASE`, `TISSUE_FINAL`). Automatic capture selects the nearest built guide layer. SCP surfaces are read-only for attachment since 0.5.2; routing, collisions, snapping and measurements still read them.
+For a Curve attachment, a per-control `target` identifies the provider: a guide layer (`GUIDE_LAYER`) or a tissue (`TISSUE_BASE`, `TISSUE_FINAL`). Automatic capture selects the selected current checkpoint. SCP surfaces are read-only for attachment since 0.5.2; routing, collisions, snapping and measurements still read them.
 Generic inspection, naming, deletion and Make Independent retain their existing meanings.
 Primitive `curve.point.*` operations are unrelated to construction-point lifecycle.
 See the [tissue walkthrough](tissues_022.md) and [executable example](../examples/tissues.json).
@@ -733,7 +752,7 @@ and its limits are in [release validation](development_status.md#construction-ob
 
 `fiber.create(curve, name="Fiber")` creates an independent Fiber from a geodesic Curve on its selected guide layer. A current accepted Curve returns the new Fiber ID immediately. A pending Curve returns object and job IDs. Each generated path sample retains its own triangle and material frame. Guide publications move those samples, while authored shape edits and guide rebuilds recalculate the geodesic and renew the capture. Edit `clearance` with `curve.point.update` to republish the cosmetic offset. [Capture, branching and persistence](tasks/fiber-guide-attachments.md)
 
-`construction.curve.attach(curve, bindings?)` attaches an ordinary BГ©zier, polyline or routed Curve in place. With no explicit bindings, both open endpoints or the first closed control bind to the nearest built guide layer. Each binding can specify a control point, target and surface role. A point bound to a layer also stores a guide landmark; when a rebuild remeshes the layer, the curve is recaptured with its bound points at their landmarks, keeping each binding's offset. The command returns a capture job ID. Existing Hook and surface consumers continue to reference the same Curve and authored control IDs.
+`construction.curve.attach(curve, bindings?)` attaches an ordinary BГ©zier, polyline or routed Curve in place. With no explicit bindings, both open endpoints or the first closed control bind to the selected current checkpoint. Each binding can specify a control point, target and surface role. A point bound to a layer also stores a guide landmark; when a rebuild remeshes the layer, the curve is recaptured with its bound points at their landmarks, keeping each binding's offset. The command returns a capture job ID. Existing Hook and surface consumers continue to reference the same Curve and authored control IDs.
 
 Use `construction.curve.binding.set`, `construction.curve.binding.remove`, `construction.curve.binding.offset` and `construction.curve.binding.scope` to edit an anatomical capture. Scope can be `CURRENT_PARENT` or `ANY_PARENT`. Both open endpoints or at least one closed control must retain a binding. `construction.curve.rebind` explicitly renews the captures. Ordinarily, motion of the provider resolves the retained binding.
 

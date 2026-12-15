@@ -6,6 +6,12 @@ from anthroforge.application import vcp_format
 from anthroforge.core.guide_support import identity
 from tests.graph_fixtures import add_graph
 from tests.test_guide_layer_lifecycle import model, point_tissue
+from tests.test_skin_jobs import mock_builder
+
+
+@pytest.fixture(autouse=True)
+def bounded_guide(monkeypatch):
+    mock_builder(monkeypatch)
 
 
 def test_old_guided_muscle_in_retained_snapshot_reports_name_and_scope():
@@ -31,11 +37,11 @@ def test_upper_penetration_blocks_publication_while_root_remains_current(session
     session.wait()
     point_tissue(session, "lower", "root", -.25)
     root, lower = session.document.guiding_surface.layers
-    point = session.command("construction.point.create", guided=True, layer=lower.id, position=[.3, .1, 2])
+    point = session.command("construction.point.create", guided=True, layer=lower.id, position=[-.25, .1, 2])
     anchor = session.command("anchor.create", source=point)["object_id"]
     session.command("tissue.create", source=anchor, name="upper", preset="CLOSED_BULK", layer=lower.id)
     session.wait()
-    states = session.command("guide.inspect")["layers"]
+    states = session.command("guide.inspect")["checkpoints"]
     assert states[0]["current"] and states[1]["current"]
     assert session.document.guiding_surface.layers[:2] == (root, lower)
     assert states[2]["state"] == "failed" and "penetration" in states[2]["reason"]

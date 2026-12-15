@@ -22,15 +22,17 @@ class PaintEntry:
     def prepare(self):
         session = self.tool.controller.session
         layer = session.document.guiding_surface.active
+        if not layer:
+            raise ValueError("Select a drawing checkpoint first.")
         job = guide_layers.pending_build(session, layer)
         if job:
             return self.await_build(job.id)
-        layers = guiding_surface.states(session)["layers"]
+        layers = guiding_surface.states(session)["checkpoints"]
         index = session.document.guiding_surface.index(layer)
         missing = next((row for row in layers[:index + 1] if not row["current"]), None)
         if not missing:
             return True
-        job_id = self.tool.controller.run("guide.layer.build", dict(layer=missing["id"]))
+        job_id = self.tool.controller.run("guide.checkpoint.build", dict(checkpoint=missing["id"]))
         return self.await_build(job_id)
 
     def await_build(self, job_id):

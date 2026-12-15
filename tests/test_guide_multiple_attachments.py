@@ -83,7 +83,7 @@ def test_two_source_guide_follows_selected_owner_then_reverses(session, monkeypa
 def test_single_frames_roundtrip_with_contact_reference(session, tmp_path):
     request, shell, payload = two_bones(session)
     definition = retain(session, request, shell, payload)
-    path = tmp_path / "multiple.anthroforge"
+    path = tmp_path / "multiple.anthroforgex"
     storage.atomic_save(path, session.document, session.resources)
     document, resources = storage.read_package(path, session.engine)
     loaded = guide_attachment_transport.definition(document, resources)

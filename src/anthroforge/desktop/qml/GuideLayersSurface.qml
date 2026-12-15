@@ -37,13 +37,17 @@ Pane {
                 onClicked: surface.togglePreview()
             }
         }
+        Label {
+            visible: !surface.activeLayer; wrapMode: Text.Wrap; Layout.fillWidth: true
+            text: "Choose a checkpoint to resume drawing."; color: Theme.accent
+        }
         Repeater {
             model: surface.layers
             RowLayout {
                 id: row
                 required property var modelData
                 readonly property bool selected: modelData.id === surface.activeLayer
-                readonly property string name: modelData.number === 0 ? "Skeleton" : "Layer " + modelData.number
+                readonly property string name: (modelData.number + 1) + " · " + modelData.label
                 readonly property string status: modelData.state.charAt(0).toUpperCase() + modelData.state.slice(1)
                 readonly property string details: [modelData.reason || ""].concat((modelData.warnings || []).map(w => "Volume overlap: " + w.names.join(", "))).filter(Boolean).join("\n")
                 visible: !surface.abbreviated || surface.showAllLayers || row.selected
@@ -66,14 +70,14 @@ Pane {
                     contentItem: ColumnLayout {
                         spacing: 2
                         Label {
-                            text: row.name; font.pixelSize: row.selected ? 17 : 14; font.weight: Font.DemiBold
+                            Layout.fillWidth: true; wrapMode: Text.Wrap; text: row.name; font.pixelSize: row.selected ? 17 : 14; font.weight: Font.DemiBold
                             color: row.selected ? Theme.text : Theme.muted
                         }
                         Label {
                             Layout.fillWidth: true; wrapMode: Text.Wrap
                             text: surface.emptySkeleton && row.modelData.number === 0 && !row.modelData.asset && row.modelData.state === "waiting" && !row.modelData.reason
-                                ? "Create a skeleton primitive to build this layer."
-                                : (row.modelData.number === 0 ? "Layer 0 · " : "") + row.status + (row.modelData.revision ? " · r" + row.modelData.revision : "")
+                                ? "Create a skeleton primitive to build this checkpoint."
+                                : (row.modelData.pending_removal ? "Pending removal" : row.status) + (row.modelData.revision ? " · r" + row.modelData.revision : "")
                             color: row.modelData.current ? "#acd8ca" : Theme.accent
                         }
                         Label { Layout.fillWidth: true; wrapMode: Text.Wrap; visible: !!text; text: row.details; color: Theme.text }
@@ -88,10 +92,10 @@ Pane {
         UiButton {
             objectName: "otherGuideLayers"; visible: surface.abbreviated; flatStyle: true; alignLeft: true; Layout.fillWidth: true
             glyph: surface.showAllLayers ? "chevron-down" : "chevron-right"
-            text: (surface.showAllLayers ? "Hide other layers" : "Other layers (" + (surface.layers.length-1) + ")")
+            text: (surface.showAllLayers ? "Hide other checkpoints" : "Other checkpoints (" + (surface.layers.length-1) + ")")
                 + (surface.otherIssues && !surface.showAllLayers ? " · review" : "")
             onClicked: surface.showAllLayers = !surface.showAllLayers
         }
-        Label { visible: !surface.layers.length; text: "No guide layers"; color: Theme.text; Layout.fillWidth: true }
+        Label { visible: !surface.layers.length; text: "No checkpoints"; color: Theme.text; Layout.fillWidth: true }
     }
 }

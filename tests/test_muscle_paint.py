@@ -485,7 +485,7 @@ def test_raised_layer_and_undo_tissue(guide):
     tissue = session.command("tissue.create", source=state["membrane"])
     session.wait()
     assert session.document.object(tissue).final_result.asset
-    layers = session.command("guide.inspect")["layers"]
+    layers = session.command("guide.inspect")["checkpoints"]
     assert layers[1]["current"], [(j.label, j.error) for j in session.scheduler.jobs if j.error]
     session.command("undo")
     assert not session.muscle_paint.active
@@ -534,7 +534,7 @@ def test_paint_on_raised_tissue(guide):
     session.command("tissue.create", source=base["membrane"])
     session.wait()
     layer = session.document.guiding_surface.layers[1]
-    session.command("guide.layer.select", layer=layer.id)
+    session.command("guide.checkpoint.select", checkpoint=layer.id)
     session.command("muscle.paint.new", name="Cover")
     mesh = session.assets[layer.stage.asset].mesh
     path = [session.engine.pick(mesh, IDENTITY, (x, 0, 3), (0, 0, -1))[4:7] for x in (-0.2, 0, 0.2)]

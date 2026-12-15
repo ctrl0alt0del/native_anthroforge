@@ -32,6 +32,10 @@ def start_save(controller, path, policy):
     session = controller.session
     target = Path(local_path(path)).resolve()
     snapshot = context_saves.project(session, checkpoints=policy == "checkpoint")
+    from anthroforge.application.skin_checkpoint_storage import extended, needs_extended
+    if not extended(target) and needs_extended(snapshot):
+        controller.extendedSaveRequested.emit(target.with_suffix(".anthroforgex").as_uri())
+        return
     lock = projects.lock_target(session, target)
     controller.project_view.temporary_locks.append(lock)
     session.scheduler.submit(save_job(controller, target, snapshot, lock))

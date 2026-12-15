@@ -25,8 +25,8 @@ Item {
     readonly property string guidePrompt: App.drawingTools.state.guide_active ? guideInstruction() : ""
     function guideInstruction() {
         const drawing = App.drawingTools.state, guide = App.skinPanel.state.guides;
-        const layer = guide?.layers.find(row => row.id === guide.active);
-        const name = layer ? "Layer " + layer.number + (layer.number === 0 ? " · skeleton" : "") : "Drawing layer";
+        const layer = guide?.checkpoints?.find(row => row.id === guide.active);
+        const name = layer ? layer.label : "Choose a drawing checkpoint";
         if (drawing.guide_message || drawing.guide?.error) return name + " · " + (drawing.guide_message || drawing.guide.error);
         if (drawing.mode === "GUIDE_INTERIOR" || drawing.choosing_interior) return name + " · Click inside the boundary.";
         if (drawing.guide_pending) return name + " · Preparing patch preview…";

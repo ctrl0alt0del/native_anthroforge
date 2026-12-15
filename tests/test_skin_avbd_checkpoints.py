@@ -122,7 +122,7 @@ def test_partial_checkpoint_publishes_without_promoting_builder_or_replacing_dra
     before = session.document.guiding_surface
     accepted = bundle("ENCLOSURE", owner, "a" * 64)
     install_builder(monkeypatch, failed_stage(accepted))
-    session.command("guide.layer.build", layer="root")
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     skin = session.document.guiding_surface
     assert skin.layers == before.layers and skin.applied_draft == before.applied_draft
@@ -140,7 +140,7 @@ def successful_stage(request):
 def test_successful_checkpoint_is_retained_by_undo_redo_and_owned_resources(session, monkeypatch):
     imported(session, monkeypatch)
     install_builder(monkeypatch, successful_stage)
-    session.command("guide.layer.build", layer="root")
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     accepted = session.document.guiding_surface
     session.command("undo")
@@ -219,7 +219,7 @@ def test_guide_build_cache_override(session, monkeypatch, override, expected):
         return successful_stage(request)
 
     install_builder(monkeypatch, builder)
-    session.command("guide.layer.build", layer="root", **override)
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id, **override)
     session.wait()
     assert captured == [expected]
     assert session.preferences.value.contact_cache_slots == 4096
@@ -246,7 +246,7 @@ def failed_extension_job(session, monkeypatch, reason, slots):
     monkeypatch.setattr(identity, "runtime", lambda _: "test")
     monkeypatch.setattr(skin_avbd.process, "run",
                         lambda _, job, __: fail_extension(job, attempts, reason))
-    key = session.command("guide.layer.build", layer="root", contact_cache_slots=slots)
+    key = session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id, contact_cache_slots=slots)
     session.wait()
     job = session.scheduler.registry.by_id[key]
     assert job.state == "failed" and session.document.guiding_surface.layers == before

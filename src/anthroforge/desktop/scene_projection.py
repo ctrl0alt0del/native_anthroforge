@@ -267,10 +267,9 @@ def refresh(controller):
 
 def publish(controller):
     from .inspection_visibility import records
-    from .mirror_scene import rows as mirror_rows
-
     originals = [*controller.rows, *surface_scene.records(controller)]
-    rows = [render_record(row) for row in mirror_rows(controller, originals)]
+    rows = [render_record(row) for row in mirror_scene.rows(controller, originals)]
+    rows = drawing_context(controller, rows)
     rows.extend(auxiliary_rows(controller))
     rows = records(controller, rows)
     if rows != controller._render_rows:
@@ -303,3 +302,20 @@ def render_record(row):
         geometry_revision=row.get("geometry_revision", 0),
         context_dimmed=row.get("context_dimmed", row["readonly"]),
     )
+
+
+def drawing_context(controller, rows):
+    from anthroforge.core import guide_support
+    from anthroforge.core.mirroring import source
+    from anthroforge.core.tissues import TissueVCP
+
+    doc = controller.session.document
+    guide = doc.guiding_surface
+    if not controller.drawing_tools.uses_guide or not guide.active:
+        return rows
+    prefix = guide.layers[:guide.index(guide.active)+1]
+    bones = next(r for r in reversed(prefix) if r.enclosure)
+    earlier = {r.id for r in prefix[:-1]}
+    hidden = {o.id for o in doc.objects if isinstance(o, TissueVCP) and guide_support.support(doc, o) not in earlier}
+    return [r for r in rows if source(r["id"]) not in hidden
+            and (not bones.prefix or source(r["id"]) not in doc.index.entities or r["id"] in bones.sources)]

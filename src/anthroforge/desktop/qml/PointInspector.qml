@@ -26,21 +26,21 @@ ColumnLayout {
         id: guidePlacement
         visible: !panel.anchor && !panel.item.guide
         readonly property var guides: App.skinPanel.state.guides || ({})
-        readonly property var layers: (guides.layers || []).filter(layer => layer.current)
-        readonly property var labels: layers.map(layer => layer.number === 0 ? "Skeleton" : "Layer " + layer.number)
+        readonly property var layers: (guides.checkpoints || []).filter(layer => layer.assignable)
+        readonly property var labels: layers.map(layer => layer.label)
         title: "Place on guide"
-        Label { text: "Moves the Point to the nearest position on a guide layer; it then follows that layer."; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+        Label { text: "Project the Point onto a checkpoint to follow its surface."; color: Theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         UiCombo {
             id: guideLayer; objectName: "pointGuideLayer"; hint: "Guide layer"
             visible: guidePlacement.layers.length > 1; Layout.fillWidth: true
             model: guidePlacement.labels
-            currentIndex: Math.max(0, guidePlacement.layers.findIndex(layer => layer.id === guidePlacement.guides.active))
+            currentIndex: guidePlacement.layers.findIndex(layer => layer.id === guidePlacement.guides.active)
         }
         UiButton {
             objectName: "placePointOnGuide"; text: "Place on guide"
-            enabled: guidePlacement.layers.length > 0
-            ToolTip.visible: hovered && !enabled; ToolTip.text: "Build a guide layer first."
-            onClicked: App.runtime.run("construction.point.guide", {target:panel.item.id, layer:guidePlacement.layers[guideLayer.currentIndex].id})
+            enabled: guideLayer.currentIndex >= 0
+            ToolTip.visible: hovered && !enabled; ToolTip.text: "Select a current checkpoint first."
+            onClicked: App.runtime.run("construction.point.guide", {target:panel.item.id, checkpoint:guidePlacement.layers[guideLayer.currentIndex].id})
         }
     }
 }

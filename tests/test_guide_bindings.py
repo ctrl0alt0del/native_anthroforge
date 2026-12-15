@@ -54,7 +54,7 @@ def test_remeshed_layer_relocates_bound_points_with_their_offset(session, monkey
     session.wait()
     before, old = path(session, source), session.document.guiding_surface.layers[0].stage
     mock_builder(monkeypatch, coarse)
-    session.command("guide.layer.build", layer="root")
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     new = session.document.guiding_surface.layers[0].stage
     assert session.assets[new.asset].mesh.counts != session.assets[old.asset].mesh.counts
@@ -69,7 +69,7 @@ def test_binding_landmarks_are_saved(session, monkeypatch, tmp_path):
     _, source = curve(session, monkeypatch)
     session.command("construction.curve.attach", curve=source)
     session.wait()
-    file = tmp_path / "bound.anthroforge"
+    file = tmp_path / "bound.anthroforgex"
     session.command("save", path=str(file), blocked_policy="wait")
     document, resources = storage.read_package(file, session.engine)
     saved = document.object(source).bindings

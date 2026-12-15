@@ -55,7 +55,7 @@ def test_mesh_review_survives_publication_of_a_downstream_guide(session, monkeyp
     target = source(session)
     token, _ = assessment(session, target, SAME)
     before = session.document.skin_stage("scp_guide").revision
-    session.command("guide.layer.build", layer="root")
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     assert session.document.skin_stage("scp_guide").revision > before
     assert session.command("scp.mesh.replace.status")["state"] == "ready"

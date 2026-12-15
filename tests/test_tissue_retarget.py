@@ -84,7 +84,7 @@ def test_guided_retarget_expires_when_its_support_republishes(session, monkeypat
     mock_builder(monkeypatch)
     bone, _, target = assembly(session)
     token, state = assess(session, target, anchor(session, bone))
-    session.command("guide.layer.build", layer="root")
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     assert session.command("tissue.source.replace.status")["state"] == "stale"
     with pytest.raises(ValueError, match="current successful|definitions changed"):

@@ -11,7 +11,7 @@ from tests.graph_fixtures import add_graph, mesh_scp
 
 
 def root(session):
-    return session.command("guide.inspect")["layers"][0]
+    return session.command("guide.inspect")["checkpoints"][0]
 
 
 def test_preferences_control_sheet_thickness_across_rebuilds(session, tmp_path):
@@ -21,7 +21,7 @@ def test_preferences_control_sheet_thickness_across_rebuilds(session, tmp_path):
     authored = session.document.entity(owner).result.asset
     before = session.assets[root(session)["asset"]].mesh.bounds
     session.command("preferences.set", scp_minimum_thickness=0.08)
-    session.command("guide.layer.build", layer="root")
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
     session.wait()
     after = session.assets[root(session)["asset"]].mesh.bounds
     assert after[5] - after[2] > before[5] - before[2] + 0.04

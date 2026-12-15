@@ -176,7 +176,7 @@ StageEditor {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             hint: "Choose a painting"
-            model: panel.paintings.map(p => p.name + " · Layer " + p.number)
+            model: panel.paintings.map(p => p.name + " · Checkpoint " + (p.number + 1))
             currentIndex: panel.paintings.findIndex(p => p.id === panel.state.active)
             displayText: currentIndex < 0 ? "Choose a painting" : currentText
             onActivated: i => {

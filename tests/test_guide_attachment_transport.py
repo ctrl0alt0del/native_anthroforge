@@ -90,9 +90,9 @@ def test_transport_keeps_indices_and_returns_without_drift(session, retained, mo
         assert result.attachment is definition
 
 
-def test_schema13_roundtrip_keeps_definition_outside_checkpoints(session, retained, tmp_path):
+def test_extended_roundtrip_keeps_checkpoint_definition(session, retained, tmp_path):
     _, definition = retained
-    path = tmp_path / "bindings.anthroforge"
+    path = tmp_path / "bindings.anthroforgex"
     storage.atomic_save(path, session.document, session.resources)
     document, resources = storage.read_package(path, session.engine)
     assert document.guiding_surface.layers[0].stage.attachment == definition.digest
@@ -171,7 +171,7 @@ def test_reload_refreshes_both_contact_surfaces_and_thickness(session, retained,
     changed = session.engine.create_mesh(points, mesh.array(1), mesh.array(2))
     doc = replaced_source(session, replace(asset, mesh=changed))
     check_contact_snapshot(updated_source(session, doc, 0.75), 0.75)
-    path = tmp_path / "contacts.anthroforge"
+    path = tmp_path / "contacts.anthroforgex"
     storage.atomic_save(path, session.document, session.resources)
     session.document, session.resources = storage.read_package(path, session.engine)
     check_contact_snapshot(updated_source(session, session.document, 0.01), 0.01)

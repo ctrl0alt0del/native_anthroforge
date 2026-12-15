@@ -33,7 +33,7 @@ def test_crop_only_runs_inspection_and_keeps_guide_current(session, envelope):
     assert session.document is before and session.history.cursor == history
     jobs = session.scheduler.jobs[start:]
     assert all(job.kind == "tissue_inspection" and not job.writes for job in jobs)
-    assert all(row["state"] == "current" for row in session.command("guide.inspect")["layers"])
+    assert all(row["state"] == "current" for row in session.command("guide.inspect")["checkpoints"])
 
 
 def test_crop_is_transient_and_roundtrip_keeps_anatomy(session, tmp_path):
@@ -43,7 +43,7 @@ def test_crop_is_transient_and_roundtrip_keeps_anatomy(session, tmp_path):
     roundtrip(session, tmp_path / "inspection.anthroforge")
     assert session.tissue_inspection.crop is None
     assert session.document.object(target) == item
-    assert all(row["state"] == "current" for row in session.command("guide.inspect")["layers"])
+    assert all(row["state"] == "current" for row in session.command("guide.inspect")["checkpoints"])
 
 
 def test_invalid_plane_leaves_previous_view_usable(session):
@@ -74,7 +74,7 @@ def test_legacy_empty_cut_keeps_other_contributions(session, sibling):
         point_tissue(session, "Retained muscle", "root", 0.3)
     install(session, target, enabled=True, origin=(100, 0, 0))
     guide = session.document.guiding_surface
-    assert all(row["state"] == "current" for row in session.command("guide.inspect")["layers"])
+    assert all(row["state"] == "current" for row in session.command("guide.inspect")["checkpoints"])
     vertices = session.assets[guide.layers[1].stage.asset].mesh.array(0).copy()
     root = session.assets[guide.layers[0].stage.asset].mesh.array(0)
     assert (np.max(np.abs(vertices - root)) > 0) == sibling

@@ -35,9 +35,9 @@ UiDialog {
             UiCombo {
                 required property var modelData
                 Layout.fillWidth: true
-                readonly property var targets: App.skinPanel.state.guides?.layers || []
+                readonly property var targets: App.skinPanel.state.guides?.checkpoints?.filter(r => r.assignable) || []
                 readonly property var mapping: dialog.service.state.options?.guide_layer_map || ({})
-                model: ["Source layer " + modelData.number + " · choose destination"].concat(
+                model: ["Source checkpoint " + modelData.number + " · choose destination"].concat(
                     targets.map(row => "Source " + modelData.number + " → destination " + row.number))
                 currentIndex: targets.findIndex(row => row.id === mapping[modelData.id]) + 1
                 onActivated: index => dialog.service.option("guide_layer_map",

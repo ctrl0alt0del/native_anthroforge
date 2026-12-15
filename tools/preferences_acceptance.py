@@ -47,9 +47,7 @@ def exercise(controller, window):
     controller.selection_view.select(objects["fibers"][0])
     settle(controller)
     before, history = controller.session.document, controller.session.history.cursor
-    assert QMetaObject.invokeMethod(find(window, "preferencesMenu"), "triggered")
-    QTest.qWait(100)
-    assert window.property("modalOpen")
+    exercise_autosave(controller, window)
     click(window, "preferencesCategory2")
     choose(window, 1)
     execution_choices(controller, window)
@@ -57,6 +55,19 @@ def exercise(controller, window):
     assert backend(controller, objects["fibers"][0]) == "CUSTOM"
     assert window.grabWindow().save(str(OUTPUT / "preferences.png"))
     verify_dispatch(controller, window, objects)
+
+
+def exercise_autosave(controller, window):
+    assert QMetaObject.invokeMethod(find(window, "preferencesMenu"), "triggered")
+    QTest.qWait(100)
+    assert window.property("modalOpen")
+    field = click(window, "autosaveMaxFilesValue")
+    assert field.property("value") == 10
+    QTest.keyClick(window, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(window, Qt.Key.Key_2)
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    path = controller.session.preferences.path
+    assert field.property("value") == PreferenceStore(path).value.autosave_max_files == 2
 
 
 def conversion_choice(controller, window):
@@ -99,15 +110,15 @@ def verify_dispatch(controller, window, objects):
     (OUTPUT / "ui.json").write_text(json.dumps(report, indent=2))
 
 
-def run():
+def run(exercise_preferences):
     controller, warnings = Controller(), []
     controller.session.preferences = PreferenceStore(OUTPUT / "preferences.json")
-    controller.session.preferences.update(routing_backend="CUSTOM")
+    controller.session.preferences.update(routing_backend="CUSTOM", autosave_max_files=10)
     engine = create_engine(controller, warnings)
     try:
         window = engine.rootObjects()[0]
         QTest.qWait(350)
-        exercise(controller, window)
+        exercise_preferences(controller, window)
         assert not warnings, warnings
     finally:
         controller.close()
@@ -116,14 +127,15 @@ def run():
 
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    os.environ["ANTHROFORGE_PREFERENCES_PATH"] = str(OUTPUT / "desktop" / "preferences.json")
     QQuickStyle.setStyle("Basic")
     with native_runtime():
         app = profiler_application()
         QFontDatabase.addApplicationFont("C:/Windows/Fonts/segoeui.ttf")
         app.setFont(QFont("Segoe UI"))
         try:
-            run()
-            print("Preferences UI and routed fiber dispatch passed offscreen.")
+            run(exercise_autosave if "--autosave-only" in sys.argv[1:] else exercise)
+            print("Preferences UI acceptance passed offscreen.")
         finally:
             delete(app)
 

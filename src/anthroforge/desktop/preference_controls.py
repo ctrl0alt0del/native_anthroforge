@@ -47,6 +47,10 @@ class PreferenceControls(QObject):
     def setAutosaveMinutes(self, value):
         self.set_preference(autosave_minutes=value)
 
+    @Slot(int)
+    def setAutosaveMaxFiles(self, value):
+        self.set_preference(autosave_max_files=value)
+
     def set_preference(self, **values):
         try:
             self.controller.session.command("preferences.set", **values)

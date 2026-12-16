@@ -12,7 +12,10 @@ from tests.test_skin_reference import build, fail_proxy, topology
 
 
 def stages(session, monkeypatch):
+    # The smooth box needs the denser guide seed before a Final Skin retry can run.
+    session.command("skin.configure", section="draft_settings", values=dict(root_vertices=802))
     topology(session)
+    assert session.command("guide.inspect")["checkpoints"][-1]["current"]
     skin = session.document.skin
     result = ComputedStage(
         session.assets[skin.topology.asset].mesh, session.resources.skin[skin.topology.data]

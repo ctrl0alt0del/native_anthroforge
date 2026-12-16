@@ -12,6 +12,14 @@ from anthroforge.native import process
 from . import skin_avbd_capture, skin_avbd_checkpoints, skin_avbd_memory, skin_avbd_runtime
 from .skin_draft_build import CheckpointFailure, DraftOutput, DraftRequest
 
+WORKER_FAILURE = "AVBD draft worker failed"
+
+
+def worker_failure(message: str) -> bool:
+    """Saved projects store only the error text, optionally prefixed by the action label."""
+    prefix = WORKER_FAILURE + " ("
+    return message.startswith(prefix) or ": " + prefix in message
+
 
 def runtime() -> tuple[Path, Path]:
     return skin_avbd_runtime.installed()
@@ -25,7 +33,7 @@ def execute(engine: Any, folder: Path, cancel: int, installed: tuple[Path, Path]
     log = folder / "worker.log"
     code = process.run(engine, process.Request(args, root, log), cancel)
     if code:
-        raise ValueError(f"AVBD draft worker failed ({code}). {failure(output, log)}")
+        raise ValueError(f"{WORKER_FAILURE} ({code}). {failure(output, log)}")
     return accepted_path(output)
 
 

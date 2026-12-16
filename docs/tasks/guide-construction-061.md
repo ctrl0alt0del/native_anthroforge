@@ -126,6 +126,48 @@ was left unchanged. These measurements describe that fixture only.
   the approved instance after evaluation. The backward move correctly
   detached a separate point and anchor left on the retired Head instance.
 
+## 0.6.2 follow-up — continuing past a welded Membrane
+
+The first skeletal batch after a valid displacement could fail the native
+geometry check. Welding a zero-thickness rim can give an edge between two
+rim vertices four incident faces. Padding those shared vertices kept the
+invalid connectivity. In the reported T-pose, the original and two mirrored
+constraints had 21, 18 and 18 such edges. The bone inputs passed in isolation.
+Removing the coincident triangles lost tissue coverage. Three vertices of
+the original tissue were outside the resulting arm enclosure.
+
+During [continuation export](../../src/anthroforge/application/guide_continuation.py),
+the [collision constraint](../../src/anthroforge/application/guide_tissue_constraints.py)
+now checks for overused edges. It verifies matching material samples, reversed
+face correspondence and a shared boundary before padding the two sheets
+separately and closing their rim. Ordinary obstacles keep their saved geometry.
+The solver still audits the original tissue and Base. The drawing checkpoint,
+its physical identity, overlap checks and the saved format stay unchanged.
+This also covers displacement checkpoints saved before the fix.
+
+The saved skin carries a single error string. A successful skeletal publication
+clears a recorded AVBD worker failure, including a batch-labelled failure.
+Publishing tissue alone leaves the error in place. Unrelated Final Skin failures
+remain available for retry. See the [regression tests](../../tests/test_guide_tissue_constraints.py).
+
+The recovered project reopened in the 0.6.2 executable with all seven
+checkpoints current. The first three retained their original records.
+The four later batches passed the enclosure audits, and switching between the
+displacement and Feet preserved the checkpoint IDs. Existing peer overlap
+warnings remained. Arbitrary nonmanifold inputs without matching sheet
+connectivity remain unsupported.
+
+On a separate copy, changing inflation from 20 to 21 mm preserved the two
+preceding instances and automatically replaced the displacement and all
+four later checkpoints. The same edit once reported a memory allocation
+failure at Feet while the test suite also ran. It passed in isolation.
+The cause of that allocation failure is unconfirmed.
+
+All 126 selected tests passed. The Final Skin retry fixture now starts its
+smooth box at 802 vertices because the 402-vertex seed failed feature
+detection on the 0.6.2 runtime before reaching the retry. The application
+default and the native geometry checks remain unchanged.
+
 ## Limits and next checks
 
 The probes use test tissues. They do not establish the anatomical quality of a

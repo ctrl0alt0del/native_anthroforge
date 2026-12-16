@@ -6,6 +6,8 @@ from typing import Any
 import manifold3d
 import numpy as np
 
+from . import guide_tissue_boundary
+
 
 @dataclass
 class Volume:
@@ -22,14 +24,12 @@ class Volume:
 
 def closed_geometry(row: Any) -> tuple[Any, Any]:
     xyz, faces = row.mesh.array(0), row.mesh.array(3)
-    edges = np.column_stack((faces.ravel(), np.roll(faces, -1, axis=1).ravel()))
-    _, first, count = np.unique(np.sort(edges, axis=1), axis=0, return_index=True, return_counts=True)
-    rim = edges[first[count == 1]]
+    edges, count = guide_tissue_boundary.edge_uses(faces)
+    rim = edges[count == 1]
     if not len(rim):
         return xyz, faces
-    a, b = rim.T
     offset = len(xyz)
-    walls = np.vstack((np.column_stack((b, a, a + offset)), np.column_stack((b, a + offset, b + offset))))
+    walls = guide_tissue_boundary.walls(rim, offset)
     return np.vstack((xyz, row.base)), np.vstack((faces, faces[:, ::-1] + offset, walls))
 
 

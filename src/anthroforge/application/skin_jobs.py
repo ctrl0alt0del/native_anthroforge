@@ -317,8 +317,16 @@ def merge(
 
 
 def merge_stages(skin: Any, stages: Any, error: str) -> Any:
-    stages = {name: value for name, value in stages.items() if name not in ("envelope", "scp_guide") and not name.startswith("layer_")}
+    from . import skin_avbd
+
+    skeletal = "scp_guide" in stages
+    stages = {
+        name: value for name, value in stages.items()
+        if name not in ("envelope", "scp_guide") and not name.startswith("layer_")
+    }
     if not stages and not error:
+        if skeletal and skin_avbd.worker_failure(skin.build_error):
+            return replace(skin, build_error="")
         return skin
     stale = bool(skin.reference if "topology" in stages else skin.topology.asset)
     return replace(skin, **stages, construction_stale=stale, build_error=error)

@@ -1,7 +1,7 @@
 """Bounded padding for collateral tissue constraints on subsequent skeletal solves."""
 import numpy as np
 
-from . import guide_overlap
+from . import guide_overlap, guide_tissue_boundary
 
 PADDING = 25e-6
 
@@ -19,6 +19,22 @@ def padded(vertices, faces):
         np.add.at(rhs, corners, normals)
     offsets = np.linalg.solve(lhs, rhs[:, :, None])[:, :, 0]
     return vertices + offsets*PADDING
+
+
+def obstacle(arrays, i):
+    """A rim chord can belong to four triangles after welding. Pad each side first."""
+    faces = arrays[f"obstacle_faces{i}"]
+    _, counts = guide_tissue_boundary.edge_uses(faces)
+    if not np.any(counts > 2):
+        return arrays[f"obstacle{i}"], faces
+    if not np.array_equal(faces, arrays[f"tissue_faces{i}"]):
+        raise ValueError("Nonmanifold tissue constraint has no matching material faces.")
+    upper, lower, panel = guide_tissue_boundary.paired_panels(arrays[f"base{i}"], faces)
+    rim = guide_tissue_boundary.welded_rim(upper, lower, panel)
+    xyz = arrays[f"closed{i}"]
+    points = np.vstack((padded(xyz[upper], panel), padded(xyz[lower], panel[:, ::-1])))
+    walls = guide_tissue_boundary.walls(rim, len(upper))
+    return points, np.vstack((panel, panel[:, ::-1] + len(upper), walls))
 
 
 def capture(rows, arrays):

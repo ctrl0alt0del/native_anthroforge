@@ -5,7 +5,7 @@ import numpy as np
 
 from anthroforge.core.guide_clearance import Lengths
 
-from . import guide_layers, guide_queue
+from . import guide_layers, guide_queue, guide_tissue_constraints
 from . import skin_avbd_identity as identity
 
 
@@ -77,7 +77,7 @@ def validate_members(asset, members):
 
 
 def write_peer(path, arrays, i, write):
-    names = ("tissue", "base", "obstacle")
-    for key in names:
-        faces = "obstacle_faces" if key == "obstacle" else "tissue_faces"
-        write(path / f"{key}{i}.bin", [(arrays[key+str(i)], arrays[faces+str(i)], 0)])
+    points, faces = guide_tissue_constraints.obstacle(arrays, i)
+    write(path / f"obstacle{i}.bin", [(points, faces, 0)])
+    for key in ("tissue", "base"):
+        write(path / f"{key}{i}.bin", [(arrays[f"{key}{i}"], arrays[f"tissue_faces{i}"], 0)])

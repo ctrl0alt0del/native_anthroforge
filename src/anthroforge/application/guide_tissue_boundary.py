@@ -5,6 +5,48 @@ from typing import Any
 import numpy as np
 
 
+def edge_uses(faces):
+    edges = np.column_stack((faces.ravel(), np.roll(faces, -1, axis=1).ravel()))
+    _, first, count = np.unique(
+        np.sort(edges, axis=1), axis=0, return_index=True, return_counts=True
+    )
+    return edges[first], count
+
+
+def walls(rim, offset):
+    a, b = rim.T
+    return np.vstack((
+        np.column_stack((b, a, a + offset)),
+        np.column_stack((b, a + offset, b + offset)),
+    ))
+
+
+def paired_panels(base, faces):
+    """Recover the matching front and reversed back of a rim-welded material sheet."""
+    if len(faces) % 2:
+        raise ValueError("Nonmanifold tissue has no paired material faces.")
+    front, back = np.split(faces, 2)
+    upper, first, indices = np.unique(front.ravel(), return_index=True, return_inverse=True)
+    lower = back[:, ::-1].ravel()[first]
+    triangles = indices.reshape(front.shape)
+    if len(np.unique(lower)) != len(upper) or not np.array_equal(lower[triangles], back[:, ::-1]):
+        raise ValueError("Nonmanifold tissue has inconsistent material connectivity.")
+    if not np.array_equal(base[upper], base[lower]):
+        raise ValueError("Nonmanifold tissue has mismatched material samples.")
+    return upper, lower, triangles
+
+
+def welded_rim(upper, lower, triangles):
+    edges, counts = edge_uses(triangles)
+    rim = edges[counts == 1]
+    shared = np.intersect1d(upper, lower)
+    if not len(rim) or np.any(counts > 2) or not np.array_equal(upper[rim], lower[rim]):
+        raise ValueError("Expected two material sheets welded at the tissue rim.")
+    if not np.array_equal(shared, np.unique(upper[rim])):
+        raise ValueError("Tissue sheets also share vertices inside the rim.")
+    return rim
+
+
 def physical(mesh: Any, base: Any) -> tuple[Any, Any]:
     xyz, faces = mesh.array(0), mesh.array(3)
     pairs = coincident_rim_edges(xyz, base, faces)

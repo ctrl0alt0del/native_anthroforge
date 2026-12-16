@@ -70,7 +70,10 @@ class ProjectView(QObject):
 
     @Slot(str)
     def requestDocument(self, path: Any) -> Any:
-        if self.controller.session.document.revision != self.controller.session.saved_revision:
+        from anthroforge.application.mesh_fit.service import unfinished
+
+        session = self.controller.session
+        if session.document.revision != session.saved_revision or unfinished(session):
             self.controller.discardRequested.emit(path)
         else:
             self.replaceDocument(path)

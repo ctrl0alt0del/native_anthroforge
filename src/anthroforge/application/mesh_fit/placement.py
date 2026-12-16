@@ -11,6 +11,13 @@ from .model import Pose, Surface, frozen
 TOLERANCE = 1.e-6
 
 
+def intersections(tree, surface, origins, directions):
+    """Keep tiny triangles above the ray determinant tolerance. Return distances in metres."""
+    factor = 1.e6
+    rays = tree.intersect_ray(surface.v, surface.f, origins, directions * factor)
+    return [[(face, t * factor, u, v) for face, t, u, v in row] for row in rays]
+
+
 def unit(rows):
     length = np.linalg.norm(rows, axis=-1, keepdims=True)
     if np.any(length < 1e-12) or not np.isfinite(length).all():
@@ -55,7 +62,7 @@ class Guide:
         raise ValueError("Clearance blocked by a fold. Move the mesh or choose another side.")
 
     def require_outside(self, base, nodes, ids, hits, normal, travel):
-        rays = self.tree.intersect_ray(self.v, self.f, base, normal)
+        rays = intersections(self.tree, self, base, normal)
         inward = np.sum((nodes - hits) * self.faces[ids], axis=1) < -TOLERANCE
         for i, row in enumerate(rays):
             if inward[i] or any(TOLERANCE < hit[1] < travel[i] for hit in row):

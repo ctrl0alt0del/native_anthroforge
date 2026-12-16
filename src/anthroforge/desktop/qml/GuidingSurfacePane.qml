@@ -57,6 +57,13 @@ UiScrollView {
             enabled: !App.runtime.state.waiting && !!drawingLayer.selected.assignable
             onClicked: App.drawingTools.begin("GUIDE_PAINT")
         }
+        UiButton {
+            objectName: "meshFitEntry"; Layout.fillWidth: true
+            text: "Membrane from mesh…"; glyph: "import"
+            visible: paintAction.visible
+            enabled: paintAction.enabled && !App.meshFit.state.busy
+            onClicked: App.meshFit.request()
+        }
         GuideLayerActions { visible: pane.tissueStage && !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.selected }
 
         StageEditor {

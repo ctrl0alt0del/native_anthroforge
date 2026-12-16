@@ -23,12 +23,25 @@ def import_file(engine, key, path, units, y_up, data, cancel):
 
 
 def prepare(engine, draft, key, parts, repair, data, cancel):
-    rig = controls.build(engine, draft.source, parts, repair, cancel.handle)
+    if type(repair) is not bool:
+        raise ValueError("Choose whether to allow repair.")
+    source = intake.separate(engine, draft.source, parts) if repair else draft.source
+    if len(source.counts) != len(draft.source.counts):
+        return separated(draft, source, parts, key)
+    rig = controls.build(engine, source, parts, repair, cancel.handle)
     guide = checkpoint.surface(data[1], key)
     pose = placement.initial(guide, rig)
-    reset = replace(draft, target=key, rig=rig, pose=pose, parts=parts, selected=(), result=(),
+    reset = replace(draft, source=source, target=key, rig=rig, pose=pose, parts=parts,
+                    selected=(), result=(),
                     review="", marks=(), disabled=())
     return checkpoint.remember(*data, reset)
+
+
+def separated(draft, source, parts, key):
+    count = len(source.counts) - len(draft.source.counts)
+    message = f"Repair separated {count} extra part(s). Review the parts before fitting."
+    return Draft(draft.id, draft.name, key, source, parts, visible=draft.visible,
+                 level=draft.level, mirror=draft.mirror, review=message)
 
 
 def recover(draft, key, data, cancel):
@@ -45,7 +58,8 @@ def submit(service, label, key, draft, worker):
     context = s._editing
     owned = s.document, s.resources.snapshot()
     job = Job(label, frozenset(), lambda _: owned, worker,
-              lambda value: publish(service, context, job.id, draft, value), kind="guide_paint", writes=False)
+              lambda value: publish(service, context, job.id, draft, value),
+              kind="guide_paint", writes=False)
     job.cancel = NativeCancellation(s.engine)
     job.inputs_key = lambda doc: revision(doc, key.checkpoint)
     job.accepted_inputs_key = revision(s.document, key.checkpoint)

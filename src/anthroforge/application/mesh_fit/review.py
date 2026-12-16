@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import igl
 
-from .. import guide_paint, mirror_operations
+from .. import guide_paint, membrane_input, mirror_operations
 from . import checkpoint, footprint
 from .model import Surface
 
@@ -23,7 +23,8 @@ def evaluate(doc, resources, draft, region, cancel):
         ready = guide_paint.prepare(doc, resources, region.rows, region.interior, cancel,
                                     draft.target.checkpoint, region.protected)
         mesh = Surface.read(ready.mesh)
-        if igl.facet_components(mesh.f)[0] != 1 or len(igl.boundary_loop_all(mesh.f)) != len(region.rows):
+        loops = igl.boundary_loop_all(mesh.f)
+        if igl.facet_components(mesh.f)[0] != 1 or len(loops) != len(region.rows):
             raise ValueError("An opening or connection was lost. Adjust the boundary.")
         area = float(igl.doublearea(mesh.v, mesh.f).sum() * 5000)
         if abs(area - region.area) > .05 * region.area:
@@ -44,7 +45,8 @@ def preview(doc, resources, draft, cancel):
     for region in rows:
         check()
         result.append(evaluate(doc, resources, draft, region, cancel.handle))
-    selected = tuple(i for i, item in enumerate(result) if item.preview and (i == 0 or item.region.area >= 1))
+    selected = tuple(i for i, item in enumerate(result)
+                     if item.preview and (i == 0 or item.region.area >= 1))
     return replace(draft, result=tuple(result), selected=selected, review="")
 
 
@@ -71,8 +73,10 @@ def approved(session, draft):
     values = [draft.result[i].preview for i in draft.selected]
     if any(p is None or p.guide != draft.target.asset for p in values):
         raise ValueError("Calculate an outline on the current checkpoint.")
+    if len(values) > 1:
+        membrane_input.disjoint(values)
     if draft.mirror and not all(planes(session.document, p) for p in values):
-        raise ValueError("This checkpoint supplies no mirror rule. Turn off Mirror to create one side.")
+        raise ValueError("No mirror rule here. Turn off Mirror to create one side.")
     return values
 
 

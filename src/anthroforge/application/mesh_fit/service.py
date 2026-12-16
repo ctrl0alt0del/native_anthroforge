@@ -53,7 +53,8 @@ class MeshFit:
         job = self.session.scheduler.registry.by_id.get(self.job)
         return dict(token=self.job, busy=bool(job and job.active), label=job.label if job else "",
                     error=job.error if job else "", state=job.state if job else "idle",
-                    published=self.published, meshes=[describe(self.session, d) for d in self.drafts])
+                    published=self.published,
+                    meshes=[describe(self.session, d) for d in self.drafts])
 
     def load(self, path, units=.001, y_up=False, checkpoint=""):
         return jobs.request(self, path, units, y_up, checkpoint)
@@ -95,7 +96,8 @@ class MeshFit:
 
 def candidate(item):
     r = item.region
-    return dict(area=r.area, loops=len(r.rows), points=sum(map(len, r.rows)), warnings=list(r.warnings),
+    return dict(area=r.area, loops=len(r.rows), points=sum(map(len, r.rows)),
+                warnings=list(r.warnings),
                 faces=item.preview.mesh.counts[3] if item.preview else 0, error=item.error)
 
 
@@ -103,9 +105,10 @@ def describe(session, draft):
     pose, rig = draft.pose, draft.rig
     return dict(id=draft.id, name=draft.name, visible=draft.visible, target=draft.target.checkpoint,
                 current=checkpoint.current(session, draft), counts=list(draft.source.counts),
-                removed=draft.source.removed, parts=list(draft.parts), filled=rig.filled if rig else 0,
+                removed=draft.source.removed, parts=list(draft.parts),
+                filled=rig.filled if rig else 0, mirror=draft.mirror,
                 ready=bool(rig), docked=pose is not None and pose.docked is not None,
-                scale=pose.scale if pose else 1., level=draft.level, review=draft.review, mirror=draft.mirror,
+                scale=pose.scale if pose else 1., level=draft.level, review=draft.review,
                 controls=len(rig.nodes) if rig else 0, disabled=list(draft.disabled),
                 branches=len(rig.lines) if rig else 0, corrections=len(draft.marks),
                 regions=[candidate(p) for p in draft.result], selected=list(draft.selected))

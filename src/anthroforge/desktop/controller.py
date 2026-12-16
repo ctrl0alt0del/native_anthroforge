@@ -26,6 +26,7 @@ from .inspection_export import InspectionExport
 from .inspection_panel import InspectionPanel
 from .inspection_tools import InspectionTools
 from .issue_panel import IssuePanel
+from .mesh_fit_panel import MeshFitPanel
 from .mesh_replacement_panel import MeshReplacementPanel
 from .models import RenderModel
 from .neighborhood_tools import NeighborhoodTools
@@ -93,6 +94,7 @@ class Controller(QObject):
         self.profiler.resources.views[self] = WeakMethod(self.memory_owners)
 
     def initialize_tools(self):
+        self.mesh_fit = MeshFitPanel(self)
         self.numeric_edits = NumericEdits(self)
         self.issue_panel = IssuePanel(self)
         self.inspection_panel = InspectionPanel(self)
@@ -273,13 +275,17 @@ class Controller(QObject):
         self.tissue_painting.synchronize()
         self.tissue_inspection.synchronize()
         self.refresh_if_needed()
-        self.drawing_tools.muscle.pump()
+        self.pump_drawing()
         self.section_tools.synchronize()
         self.route_inspection.synchronize()
         self.refresh_runtime_panels()
         self.tick_count += 1
         if self.tick_count % 15 == 0:
             self.notify()
+
+    def pump_drawing(self):
+        self.drawing_tools.muscle.pump()
+        self.mesh_fit.pump()
 
     def refresh_runtime_panels(self):
         self.refresh_reconstruction_panels()
@@ -366,6 +372,7 @@ class Controller(QObject):
 
     def close(self):
         self.timer.stop()
+        self.mesh_fit.scene.close()
         self.graph_editor.close()
         self.skin_panel.chain_editor.jobs.close()
         self.numeric_edits.cancel()

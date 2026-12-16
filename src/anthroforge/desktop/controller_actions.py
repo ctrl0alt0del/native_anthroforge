@@ -168,6 +168,10 @@ def frame(controller):
 
 
 def selected_bounds(session, selected):
+    if selected.get("kind") == "IMPORTED_MESH":
+        from .mesh_fit_scene import bounds
+
+        return bounds(session.mesh_fit.get(selected["id"]))
     identity = selected.get("mirror_source", selected["id"])
     center, radius = frame_bounds(session, session.document.object(identity), selected["trs"][6:])
     if selected.get("mirror_source"):

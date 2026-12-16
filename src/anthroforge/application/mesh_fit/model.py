@@ -52,6 +52,14 @@ class Pose:
 
 
 @dataclass(frozen=True)
+class Mark:
+    kind: str
+    point: tuple
+    radius: float
+    axis: tuple = ()
+
+
+@dataclass(frozen=True)
 class Target:
     checkpoint: str
     asset: str

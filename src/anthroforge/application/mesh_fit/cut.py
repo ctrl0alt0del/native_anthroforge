@@ -6,8 +6,9 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import breadth_first_order, maximum_flow
 from scipy.spatial import cKDTree
 
+from . import corrections
 from .model import Surface
-from .placement import unit
+from .placement import intersections, unit
 
 REACH = .09
 LOCK = 100_000_000
@@ -35,7 +36,7 @@ def shadow(patch, normals, mesh):
     inside = (patch.v + extent >= mesh.v.min(0)) & (patch.v - extent <= mesh.v.max(0))
     ids = np.flatnonzero(inside.all(1))
     axes = normals[ids]
-    rays = tree.intersect_ray(mesh.v, mesh.f, patch.v[ids] - axes * REACH, axes)
+    rays = intersections(tree, mesh, patch.v[ids] - axes * REACH, axes)
     gap = np.full(len(patch.v), np.inf)
     gap[ids] = [distance(row) for row in rays]
     return gap
@@ -73,21 +74,6 @@ def evidence(patch, gaps, draft):
     return reward
 
 
-def constraints(patch, marks):
-    pins = np.zeros(len(patch.v), np.int8)
-    pins[np.unique(igl.boundary_facets(patch.f)[0])] = -1
-    tree = cKDTree(patch.v)
-    for mode, point, radius in marks:
-        ids = tree.query_ball_point(point, radius)
-        if not ids:
-            raise ValueError("Place the correction closer to the mesh.")
-        sign = -1 if mode == "remove" else 1
-        if np.any(pins[ids] == -sign):
-            raise ValueError("These corrections conflict. Undo a mark or move it.")
-        pins[ids] = sign
-    return pins
-
-
 def capacities(patch, reward, pins, penalty):
     n = len(patch.v)
     a, b = patch.f, np.roll(patch.f, -1, axis=1)
@@ -104,9 +90,10 @@ def capacities(patch, reward, pins, penalty):
     return coo_matrix((costs, (start, end)), shape=(n + 2, n + 2)).tocsr()
 
 
-def minimize(patch, gaps, draft):
-    pins = constraints(patch, draft.marks)
-    graph = capacities(patch, evidence(patch, gaps, draft), pins, .9)
+def minimize(guide, patch, mesh, gaps, draft):
+    scores = evidence(patch, gaps, draft)
+    pins = corrections.apply(guide, patch, mesh, draft.marks, scores, gaps, REACH)
+    graph = capacities(patch, scores, pins, .9)
     graph.eliminate_zeros()
     n = len(patch.v)
     residual = graph - maximum_flow(graph, n, n + 1).flow

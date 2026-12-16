@@ -81,6 +81,7 @@ class SceneProjection:
         self.records, self.keys, self.order = {}, {}, []
         self.view, self.selected = PropertyProjection(controller), PropertyProjection(controller)
         self.browser_objects = []
+        self.imports = ()
         self.view.synchronize(dict(rows=[], parents=[], browserObjects=self.browser_objects))
         self.selection = ()
         self._parent_key, self._parents = None, []
@@ -147,7 +148,9 @@ class SceneProjection:
             document = self.controller.session.document
             records = self.controller.construction.records
             self.browser_objects = browser_tree.references(document, records)
-        fields = dict(rows=anatomy, parents=self.parents(), browserObjects=self.browser_objects)
+        self.imports = self.controller.session.mesh_fit.drafts
+        objects = [*self.browser_objects, *self.controller.mesh_fit.records().values()]
+        fields = dict(rows=anatomy, parents=self.parents(), browserObjects=objects)
         self.view.synchronize(fields)
         self.controller.rows = rows
 
@@ -206,6 +209,7 @@ class SceneProjection:
     def synchronize_selection(self):
         controller = self.controller
         records = self.records | controller.construction.records | controller.mirror_records
+        records.update(controller.mesh_fit.records())
         controller.selection_view.objects.retain(records)
         self.selected.synchronize(selection_record(controller, records))
         if self.selection != tuple(controller.selection_view.objects.items):
@@ -233,6 +237,8 @@ def selection_record(controller, records):
     row = records.get(controller.selection, {})
     if not row:
         return {}
+    if row.get("kind") == "IMPORTED_MESH":
+        return row
     if row.get("mirror_source"):
         return dict(row, transformable=False, transform_reason="Mirrored instances are read-only.")
     session = controller.session
@@ -289,6 +295,7 @@ def auxiliary_rows(controller):
         *surface_scene.tissue_preview_rows(controller),
         *skin_scene.rows(controller),
         *controller.drawing_tools.muscle.scene.rows(controller),
+        *controller.mesh_fit.scene.rows(),
     ]
 
 
@@ -305,14 +312,22 @@ def render_record(row):
 
 
 def drawing_context(controller, rows):
+    doc = controller.session.document
+    guide = doc.guiding_surface
+    fit = controller.mesh_fit.active
+    key = fit.target.checkpoint if fit else guide.active
+    visible = fit or controller.drawing_tools.uses_guide
+    if not visible or not any(r.id == key for r in guide.layers):
+        return rows
+    return checkpoint_rows(doc, rows, key)
+
+
+def checkpoint_rows(doc, rows, key):
     from anthroforge.core import guide_support
     from anthroforge.core.tissues import TissueVCP
 
-    doc = controller.session.document
     guide = doc.guiding_surface
-    if not controller.drawing_tools.uses_guide or not guide.active:
-        return rows
-    prefix = guide.layers[:guide.index(guide.active)+1]
+    prefix = guide.layers[:guide.index(key)+1]
     bones = next(r for r in reversed(prefix) if r.enclosure)
     earlier = {r.id for r in prefix[:-1]}
     tissues = (o for o in doc.objects if isinstance(o, TissueVCP))

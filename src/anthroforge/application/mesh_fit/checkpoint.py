@@ -35,7 +35,7 @@ def remember(doc, resources, draft):
     points = [pose.origin]
     if pose.docked is not None:
         points.extend(pose.docked)
-    points.extend(point for _, point, _ in draft.marks)
+    points.extend(m.point for m in draft.marks)
     contacts = guide_landmarks.snap(doc, resources, points, layer=draft.target.checkpoint)
     return replace(draft, contacts=contacts)
 
@@ -51,6 +51,7 @@ def recover(doc, resources, draft, key):
     if draft.pose.docked is not None:
         nodes = guide.solve(positions[1:1 + len(draft.rig.nodes)], draft.rig.gaps)
         pose = replace(pose, docked=nodes)
-    marks = tuple((kind, positions[i], r) for i, (kind, _, r) in enumerate(draft.marks, -len(draft.marks)))
+    numbered = enumerate(draft.marks, -len(draft.marks))
+    marks = tuple(replace(m, point=positions[i]) for i, m in numbered)
     return replace(draft, pose=pose, target=key, contacts=tuple(matches), marks=marks,
                    result=(), selected=(), review="Checkpoint changed. Review the recovered fit.")

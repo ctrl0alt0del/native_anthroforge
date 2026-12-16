@@ -143,8 +143,15 @@ ColumnLayout {
             enabled: visible && !App.runtime.state.waiting
             onTriggered: App.runtime.run("guide.pass.remove", {member: actions.item.id, pass_id: actions.passes.current})
         }
-        UiMenuItem { text: App.runtime.state.hidden.includes(actions.item.id) ? "Show object" : "Hide object"; onTriggered: browser.changeFlag("hidden", actions.item.id) }
-        UiMenuItem { text: App.runtime.state.unpickable.includes(actions.item.id) ? "Enable viewport picking" : "Disable viewport picking"; onTriggered: browser.changeFlag("unpickable", actions.item.id) }
+        readonly property bool imported: item.kind === "IMPORTED_MESH"
+        UiMenuItem {
+            visible: actions.imported
+            readonly property bool shown: !!App.selection.objectRecord(actions.item.id || "").visible
+            text: shown ? "Hide mesh" : "Show mesh"
+            onTriggered: App.runtime.run("mesh_fit.edit", {mesh:actions.item.id, action:"visible", value:!shown})
+        }
+        UiMenuItem { visible: !actions.imported; text: App.runtime.state.hidden.includes(actions.item.id) ? "Show object" : "Hide object"; onTriggered: browser.changeFlag("hidden", actions.item.id) }
+        UiMenuItem { visible: !actions.imported; text: App.runtime.state.unpickable.includes(actions.item.id) ? "Enable viewport picking" : "Disable viewport picking"; onTriggered: browser.changeFlag("unpickable", actions.item.id) }
         UiMenuItem { text: "Delete object…"; enabled: !actions.item.readonly && !App.runtime.state.waiting; onTriggered: browser.deleteRequested(actions.item.id) }
     }
 }

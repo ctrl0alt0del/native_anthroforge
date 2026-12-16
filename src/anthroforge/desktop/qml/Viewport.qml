@@ -272,7 +272,7 @@ Item {
             PerspectiveCamera {
                 id: perspectiveCamera
                 z: viewport.distance
-                clipNear: Math.max(0.00001, viewport.distance / (App.drawingTools.state.guide_active ? 100 : 10000))
+                clipNear: Math.max(0.00001, viewport.distance / (App.drawingTools.state.guide_active || App.meshFit.state.active ? 100 : 10000))
                 clipFar: Math.max(1000, viewport.distance*100)
             }
             OrthographicCamera {
@@ -337,17 +337,20 @@ Item {
                         position: {
                             const p = item.geometry_offset
                             const offset = Qt.vector3d(p[0], p[1], p[2])
-                            if (!item.id.startsWith("drawing-guide:")) return offset
+                            if (!item.id.startsWith("drawing-guide:") && !item.id.startsWith("fit-outline:")) return offset
                             const camera = viewport.cameraTransform
                             const ray = viewport.worldRay(viewport.width/2, viewport.height/2).direction
-                            return offset.plus(Qt.vector3d(ray[0],ray[1],ray[2]).times(viewport.distance*.0003))
+                            const sign = item.id.startsWith("fit-outline:") ? -1 : 1
+                            return offset.plus(Qt.vector3d(ray[0],ray[1],ray[2]).times(sign * viewport.distance*.0003))
                         }
                         geometry: MeshGeometry { assetId: item.handle; chunk: item.chunk; reflected: item.trs[6]*item.trs[7]*item.trs[8] < 0 }
-                        readonly property bool ribbon: item.id.startsWith("muscle-paint:")
+                        readonly property bool ribbon: item.id.startsWith("muscle-paint:") || item.id.startsWith("fit-outline:")
+                        readonly property bool fitMesh: item.id.startsWith("fit-source:")
                         opacity: ribbon ? item.opacity : item.context_dimmed ? .08 : App.shortcutComparison.state.mode === "Overlay" ? .65 : App.authoring.state.editing && item.id === App.selection.selectedId && ["LOFT","BODY"].indexOf(App.authoring.state.primitive?.kind) >= 0 ? .35 : !viewport.xray ? 1 : item.id === App.selection.selectedId ? .65 : item.id === App.selection.hoveredId ? .5 : .3
                         property Material normalMaterial: PrincipledMaterial {
                             baseColor: item.color
-                            alphaMode: PrincipledMaterial.Opaque
+                            alphaMode: meshNode.fitMesh && item.opacity < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+                            opacity: meshNode.fitMesh ? item.opacity : 1
                             roughness: .65
                             specularAmount: .25
                             cullMode: Material.NoCulling
@@ -465,6 +468,7 @@ Item {
     }
     TransformGizmo { id: gizmo; objectName: "transformGizmo"; anchors.fill: parent; viewport: viewport; enabled: !viewport.measuring && !viewport.comparisonBefore }
     GuideInk { anchors.fill: parent; viewport: viewport; editingCurve: curveEditor.visible }
+    MeshFitOverlay { anchors.fill: parent; viewport: viewport; visible: !viewport.drawing && !viewport.comparisonBefore }
     CurveEditOverlay { id: curveHandles; anchors.fill: parent; viewport: viewport; visible: curveEditor.visible }
     CurveEditor { id: curveEditor; objectName: "curveEditor"; anchors.fill: parent; viewport: viewport; handleOverlay: curveHandles; keyboard: viewport.keyboard; enabled: !viewport.measuring && !viewport.comparisonBefore }
     CurveFeedback { anchors.fill: parent; viewport: viewport }

@@ -72,7 +72,7 @@ def resample(row, sigma):
 def smooth(guide, row, draft):
     sigma, tolerance = LEVELS[draft.level]
     original, adjusted = resample(row, sigma)
-    tips = [point for kind, point, _ in draft.marks if kind == "tip"]
+    tips = [m.point for m in draft.marks if m.kind == "tip"]
     ids = []
     for point in tips:
         delta = np.linalg.norm(original - point, axis=1)
@@ -125,9 +125,15 @@ def solve(guide, draft, check=lambda: None):
     check()
     gaps = cut.shadow(patch, normals, mesh)
     check()
-    mask = cut.minimize(patch, gaps, draft)
+    mask = cut.minimize(guide, patch, mesh, gaps, draft)
     check()
     regions = sorted(split(guide, patch, mask, draft), key=lambda r: -r.area)
+    return checked(regions, draft)
+
+
+def checked(regions, draft):
     if not regions:
         raise ValueError("The mesh does not define a bounded region.")
+    if sum(len(r.protected) for r in regions) != sum(m.kind == "tip" for m in draft.marks):
+        raise ValueError("A tip missed the outline or touches two rims. Move it nearer one edge.")
     return tuple(regions)

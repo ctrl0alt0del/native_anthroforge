@@ -40,7 +40,8 @@ def prepare(mesh, filled, full, cancel):
     squared, _, _ = igl.point_mesh_squared_distance(nodes, full.v, full.f)
     if not np.isfinite(squared).all():
         raise ValueError("Could not measure original surface distances.")
-    return Rig(surface, frozen(nodes), lines, frozen(np.sqrt(squared)), frozen(weights(v, f, nodes)), filled)
+    support = frozen(weights(v, f, nodes))
+    return Rig(surface, frozen(nodes), lines, frozen(np.sqrt(squared)), support, filled)
 
 
 def handles(data):
@@ -87,4 +88,5 @@ def combine(parts):
     weights = block_diag(*(p.weights for p in parts))
     gaps = np.concatenate([p.gaps for p in parts])
     nodes = np.vstack([p.nodes for p in parts])
-    return Rig(surface, frozen(nodes), tuple(lines), frozen(gaps), frozen(weights), sum(p.filled for p in parts))
+    filled = sum(p.filled for p in parts)
+    return Rig(surface, frozen(nodes), tuple(lines), frozen(gaps), frozen(weights), filled)

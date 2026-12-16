@@ -5,16 +5,17 @@ from dataclasses import replace
 import numpy as np
 
 from . import checkpoint, footprint, placement, review
+from .model import Mark
 
 
 def edit(session, draft, action, **args):
     if action in ("name", "visible", "mirror"):
         return properties(draft, action, args["value"])
     checkpoint.require(session, draft)
-    if draft.rig is None:
-        raise ValueError("Prepare a closed part first.")
     if action == "regions":
         return review.select(draft, args["indices"])
+    if draft.rig is None:
+        raise ValueError("Prepare a closed part first.")
     changed = replace(draft, result=(), selected=(), review="")
     if action in ("mark", "level", "branch", "clear"):
         changed = outline(changed, action, **args)
@@ -64,11 +65,13 @@ def outline(draft, action, **args):
     raise ValueError("Choose a valid outline correction after docking.")
 
 
-def mark(draft, kind, point, radius_mm=5):
-    if kind not in ("keep", "remove", "tip"):
-        raise ValueError("Choose Keep, Remove or Tip.")
+def mark(draft, kind, point, radius_mm=5, axis=()):
+    if kind not in ("keep", "remove", "tip", "project"):
+        raise ValueError("Choose Keep, Remove, Project or Tip.")
+    if len(axis) or kind == "project":
+        axis = tuple(placement.unit(np.asarray(axis, float).reshape(3)))
     point = np.asarray(point, float).reshape(3)
     if not np.isfinite(point).all() or not 0 < radius_mm <= 100:
         raise ValueError("Choose a checkpoint position and radius up to 100 mm.")
     radius = .0015 if kind == "tip" else radius_mm / 1000
-    return replace(draft, marks=(*draft.marks, (kind, tuple(point), radius)))
+    return replace(draft, marks=(*draft.marks, Mark(kind, tuple(point), radius, axis)))

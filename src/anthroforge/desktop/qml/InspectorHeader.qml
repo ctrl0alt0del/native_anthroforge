@@ -12,6 +12,7 @@ ColumnLayout {
     readonly property string category: selected.is_tissue ? "TISSUE" : selected.kind || "SCP"
     readonly property var guide: App.authoring.state.standalone ? App.authoring.state.curves?.[0] : null
     function subtitle() {
+        if (selected.kind === "IMPORTED_MESH") return "Imported mesh · Session only"
         const kind = DisplayNames.label(selected.primitive?.kind || category)
         const geometry = guide ? DisplayNames.label(guide.engine) + " " + kind.toLowerCase() + " · " + (guide.points?.length || 0) + " points" : kind
         return geometry + (selected.readonly ? " · Read-only" : "")
@@ -37,7 +38,11 @@ ColumnLayout {
                 id: actions
                 UiMenuItem { text: "Rename"; enabled: header.writable; onTriggered: { nameEditor.forceActiveFocus(); nameEditor.selectAll() } }
                 UiMenuItem { text: "Duplicate"; visible: header.scp; enabled: header.writable; onTriggered: App.runtime.run("scp.duplicate", {entity:header.selected.id}) }
-                UiMenuItem { objectName: "addObjectImage"; text: "Add reference image…"; visible: header.selected.kind !== "IMAGE"; enabled: header.writable && !App.runtime.state.editing; onTriggered: header.imageRequested(header.selected.id) }
+                UiMenuItem {
+                    visible: header.selected.kind === "IMPORTED_MESH"; text: "Duplicate mesh"
+                    onTriggered: App.meshFit.run("mesh_fit.edit", {action:"duplicate"})
+                }
+                UiMenuItem { objectName: "addObjectImage"; text: "Add reference image…"; visible: !["IMPORTED_MESH", "IMAGE"].includes(header.selected.kind); enabled: header.writable && !App.runtime.state.editing; onTriggered: header.imageRequested(header.selected.id) }
                 UiMenuItem { text: "Hide instance"; visible: !!header.selected.mirror_source; onTriggered: App.runtime.run("view.hide", {targets:[header.selected.id]}) }
                 UiMenuItem { text: "Isolate"; visible: !!header.selected.mirror_source; onTriggered: App.runtime.run("view.isolate", {targets:[header.selected.id]}) }
                 UiMenuItem { text: "Delete " + (header.selected.name || "object"); enabled: header.writable; onTriggered: header.deleteRequested(header.selected.id) }

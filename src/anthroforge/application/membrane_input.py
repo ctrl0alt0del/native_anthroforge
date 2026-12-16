@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from itertools import combinations
+from itertools import batched, combinations
 
 import numpy as np
 
@@ -37,11 +37,13 @@ def normalize(checkpoint, rows, interior, protected, clearance):
 def validate(mesh, guide):
     parents, weights = triangle_material.arrays(mesh)
     weights = weights.reshape(-1, 3, 3)
-    if len(parents) != len(weights) + 1 or len(weights) != mesh.counts[3] or parents[0] != guide.counts[3]:
+    count = mesh.counts[3]
+    if len(parents) != count + 1 or len(weights) != count or parents[0] != guide.counts[3]:
         raise ValueError("The Membrane lost its checkpoint correspondence.")
     if np.any(parents[1:] < 0) or np.any(parents[1:] >= parents[0]):
         raise ValueError("Invalid checkpoint face.")
-    if not np.isfinite(weights).all() or np.min(weights) < -1e-7 or np.any(np.linalg.det(weights) <= 0):
+    valid = np.isfinite(weights).all() and np.min(weights) >= -1e-7
+    if not valid or np.any(np.linalg.det(weights) <= 0):
         raise ValueError("The Membrane folds over its checkpoint. Adjust the boundary.")
     mapped = weights @ guide.array(0)[guide.array(3)[parents[1:]]]
     if not np.allclose(mapped, mesh.array(0)[mesh.array(3)], rtol=0, atol=1e-7):
@@ -49,13 +51,20 @@ def validate(mesh, guide):
     require_unique(parents[1:], weights)
 
 
+def disjoint(previews):
+    records = [triangle_material.arrays(p.mesh) for p in previews]
+    parents = np.concatenate([ids[1:] for ids, _ in records])
+    weights = np.concatenate([w.reshape(-1, 3, 3) for _, w in records])
+    require_unique(parents, weights)
+
+
 def require_unique(parents, weights):
     by_face = defaultdict(list)
     for i, face in enumerate(parents):
         by_face[face].append(i)
-    pairs = [pair for ids in by_face.values() for pair in combinations(ids, 2)]
-    for start in range(0, len(pairs), 4096):
-        a, b = weights[np.array(pairs[start:start + 4096]).T, :, :2]
+    pairs = (pair for ids in by_face.values() for pair in combinations(ids, 2))
+    for group in batched(pairs, 4096):
+        a, b = weights[np.array(group).T, :, :2]
         sides = np.concatenate([a - np.roll(a, 1, axis=1), b - np.roll(b, 1, axis=1)], axis=1)
         axes = sides[:, :, [1, 0]] * [-1, 1]
         axes /= np.maximum(np.linalg.norm(axes, axis=2, keepdims=True), 1e-30)

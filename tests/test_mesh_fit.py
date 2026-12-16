@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from anthroforge.application import guide_paint, storage
-from anthroforge.application.mesh_fit import cut, footprint, intake, placement, review
-from anthroforge.application.mesh_fit.model import Draft, Surface, Target
+from anthroforge.application.mesh_fit import corrections, footprint, intake, placement, review
+from anthroforge.application.mesh_fit.model import Draft, Mark, Surface, Target
 from tests.test_direct_membrane import guide
 
 
@@ -40,7 +40,8 @@ def test_gap_obstruction_and_marks():
         guide.solve([[0, 0, 0]], np.array([.002]))
     np.testing.assert_allclose(guide.solve([[0, 0, 0]], np.array([.001])), [[0, 0, .001]])
     with pytest.raises(ValueError, match="conflict"):
-        cut.constraints(lower, [(kind, [0, 0, 0], .003) for kind in ("keep", "remove")])
+        marks = [Mark(kind, (0, 0, 0), .003) for kind in ("keep", "remove")]
+        corrections.apply(guide, lower, lower, marks, None, None, .09)
 
 
 @pytest.mark.parametrize("suffix", [".obj", ".ply", ".stl"])
@@ -127,3 +128,55 @@ def test_rollback(session, imported, monkeypatch):
     with pytest.raises(ValueError, match="second region"):
         session.command("mesh_footprint.approve", mesh=draft.id)
     assert not session.document.objects and session.mesh_fit.get(draft.id) is draft
+
+
+def test_stale_and_unselected_regions(session, imported):
+    draft = staged(session, imported)
+    duplicate = replace(draft, result=(draft.result[0],) * 2)
+    with pytest.raises(ValueError, match="Overlapping"):
+        review.approved(session, duplicate)
+    stale = replace(draft.target, revision=draft.target.revision + 1)
+    with pytest.raises(ValueError, match="checkpoint changed"):
+        review.approved(session, replace(draft, target=stale))
+    with pytest.raises(ValueError, match="select a valid region"):
+        review.approved(session, review.select(draft, []))
+    session.command("mesh_fit.edit", mesh=draft.id, action="regions", indices=[1])
+    key, = session.command("mesh_footprint.approve", mesh=draft.id)
+    assert session.document.object(key).loops == draft.result[1].preview.surface.loops
+
+
+def test_cancel_import_without_publication(session, tmp_path):
+    guide(session)
+    path = tmp_path / "sheet.obj"
+    patch = grid()
+    igl.write_triangle_mesh(str(path), patch.v, patch.f)
+    before = session.history.cursor
+    session.command("mesh_import.open", path=str(path), units=1)
+    session.command("mesh_fit.cancel")
+    session.wait()
+    assert session.history.cursor == before
+    assert not session.mesh_fit.drafts
+
+
+def test_view_projection_is_local():
+    patch = grid()
+    mesh = Surface(patch.v + [0, 0, .002], patch.f)
+    marks = [Mark("project", (0, 0, 0), .01, (0, 0, 1))]
+    scores = np.zeros(len(patch.v))
+    gaps = np.full(len(patch.v), .002)
+    corrections.apply(placement.Guide(patch), patch, mesh, marks, scores, gaps, .09)
+    assert scores.max() == 1
+    assert not scores[np.linalg.norm(patch.v, axis=1) > .011].any()
+
+
+def test_repair_separates_touching_shells_without_losing_faces(session, tmp_path):
+    v = np.array([[0., 0., 0.], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, -1, 0], [0, 0, -1]])
+    tetra = np.array([[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]], np.int64)
+    f = np.vstack((tetra, np.array([0, 1, 4, 5])[tetra]))
+    path = tmp_path / "touching.obj"
+    igl.write_triangle_mesh(str(path), v, f)
+    src = intake.intake(session.engine, path, 1, False)
+    assert src.counts == (8,)
+    repaired = intake.separate(session.engine, src, (0,))
+    assert repaired.counts == (4, 4)
+    np.testing.assert_array_equal(src.full.v[src.full.f], repaired.full.v[repaired.full.f])

@@ -43,10 +43,13 @@ class History:
         if self.before is None:
             raise ValueError("No editing transaction is active.")
         current = self.entries[self.cursor]
-        if document != self.before or self.paintings != current.paintings or self.imports != current.imports:
+        changed = self.paintings != current.paintings or self.imports != current.imports
+        if document != self.before or changed:
             self.entries = self.entries[: self.cursor + 1]
             versions = self.versions | {document.revision}
-            self.entries.append(Entry(document, versions, replay, paintings=self.paintings, imports=self.imports))
+            entry = Entry(document, versions, replay,
+                          paintings=self.paintings, imports=self.imports)
+            self.entries.append(entry)
             self.cursor += 1
         self.before, self.versions = None, set()
 

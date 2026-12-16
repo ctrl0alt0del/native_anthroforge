@@ -126,7 +126,8 @@ def build(doc, resources, values, cancel):
     layer, clearance = values.checkpoint, values.clearance
     key, guide = guide_landmarks.mesh(doc, resources, layer)
     hit, = guide_landmarks.snap(doc, resources, [values.interior], cancel, layer)
-    boundary = tuple(points(doc, resources, row, layer, cancel, values.protected) for row in values.rows)
+    boundary = tuple(points(doc, resources, row, layer, cancel, values.protected)
+                     for row in values.rows)
     item = DirectMembrane(name="Membrane", support_layer=layer, guide_interior=hit,
                           loops=boundary, clearance_mm=clearance)
     generation = guide_correspondence.generation(doc.guiding_surface.layer(layer).stage)

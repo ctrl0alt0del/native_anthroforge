@@ -68,6 +68,8 @@ def displayed(session):
 
 def rows(controller):
     session = controller.session
+    if draft := controller.mesh_fit.active:
+        return fit_support(session, draft)
     drawing_guide = controller.drawing_tools.uses_guide
     preview = None if drawing_guide else fitted_preview(session)
     result = [preview_row(session, preview)] if preview is not None else []
@@ -77,6 +79,15 @@ def rows(controller):
         row = guide_record(session, stage, name, drawing_guide, bool(result))
         result.append(row)
     return result + paint_preview(session) + move_preview(session)
+
+
+def fit_support(session, draft):
+    for step in session.document.guiding_surface.layers:
+        if step.id == draft.target.checkpoint and step.stage.asset in session.assets:
+            mesh = session.assets[step.stage.asset].mesh
+            base = record(session.document, step.stage, mesh)
+            return [base | dict(id="drawing-guide:" + step.id, color="#86a5ab")]
+    return []
 
 
 def guide_record(session, stage, name, drawing_guide, secondary):

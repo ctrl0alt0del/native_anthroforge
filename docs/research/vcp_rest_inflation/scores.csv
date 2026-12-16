@@ -1,0 +1,131 @@
+muscle,block_mm,model,mae_mm,p95_mm,proxy_bias_pct
+Sartorius,6,global-1,2.462,5.289,-31.055
+Sartorius,6,global-4,2.469,5.388,-30.578
+Sartorius,6,quarter-4,1.389,3.216,-4.536
+Sartorius,6,fit-4,1.295,3.191,-1.959
+Sartorius,6,fit-8,1.107,3.000,-1.873
+Sartorius,6,flat-4,1.497,3.751,-0.001
+Sartorius,6,torsion,1.395,3.147,-5.029
+Sartorius,6,screen-1,1.305,3.388,-1.202
+Sartorius,6,screen-3,1.274,3.168,-2.222
+Sartorius,6,screen-6,1.328,3.107,-3.529
+Sartorius,6,global-4+field,1.466,3.273,-1.027
+Sartorius,6,fit-4+field,0.663,1.845,0.309
+Sartorius,6,screen-3+field,0.637,1.725,0.301
+Sartorius,12,global-1,2.479,5.282,-30.851
+Sartorius,12,global-4,2.493,5.370,-30.140
+Sartorius,12,quarter-4,1.424,3.250,-4.103
+Sartorius,12,fit-4,1.332,3.252,-1.344
+Sartorius,12,fit-8,1.137,3.007,-1.288
+Sartorius,12,flat-4,1.538,3.823,0.608
+Sartorius,12,torsion,1.436,3.220,-4.577
+Sartorius,12,screen-1,1.345,3.490,-0.674
+Sartorius,12,screen-3,1.312,3.228,-1.811
+Sartorius,12,screen-6,1.367,3.176,-3.110
+Sartorius,12,global-4+field,1.756,3.909,-1.354
+Sartorius,12,fit-4+field,0.756,2.071,0.563
+Sartorius,12,screen-3+field,0.730,2.000,0.632
+Serratus anterior,6,global-1,4.869,12.485,-64.348
+Serratus anterior,6,global-4,4.132,11.554,-49.275
+Serratus anterior,6,quarter-4,2.714,8.368,-10.926
+Serratus anterior,6,fit-4,2.533,7.470,-3.507
+Serratus anterior,6,fit-8,2.401,7.062,-3.725
+Serratus anterior,6,flat-4,2.523,7.034,-0.070
+Serratus anterior,6,torsion,2.868,8.883,-15.209
+Serratus anterior,6,screen-1,2.459,7.152,-1.823
+Serratus anterior,6,screen-3,2.468,7.255,-3.040
+Serratus anterior,6,screen-6,2.542,7.623,-5.596
+Serratus anterior,6,global-4+field,1.194,3.991,-0.284
+Serratus anterior,6,fit-4+field,0.951,2.979,0.691
+Serratus anterior,6,screen-3+field,0.957,3.000,0.576
+Serratus anterior,12,global-1,4.877,12.480,-64.191
+Serratus anterior,12,global-4,4.187,11.608,-48.636
+Serratus anterior,12,quarter-4,2.777,8.409,-10.559
+Serratus anterior,12,fit-4,2.589,7.475,-3.176
+Serratus anterior,12,fit-8,2.470,7.159,-3.074
+Serratus anterior,12,flat-4,2.575,7.099,0.297
+Serratus anterior,12,torsion,2.927,8.917,-15.004
+Serratus anterior,12,screen-1,2.511,7.145,-1.433
+Serratus anterior,12,screen-3,2.519,7.277,-2.696
+Serratus anterior,12,screen-6,2.594,7.650,-5.319
+Serratus anterior,12,global-4+field,1.548,5.191,-0.650
+Serratus anterior,12,fit-4+field,1.148,3.532,0.652
+Serratus anterior,12,screen-3+field,1.151,3.539,0.635
+Extensor digitorum longus,6,global-1,1.947,5.815,-19.367
+Extensor digitorum longus,6,global-4,1.915,5.264,-21.420
+Extensor digitorum longus,6,quarter-4,1.257,3.889,1.623
+Extensor digitorum longus,6,fit-4,1.206,3.730,-0.010
+Extensor digitorum longus,6,fit-8,1.025,2.914,-0.657
+Extensor digitorum longus,6,flat-4,2.200,6.798,0.191
+Extensor digitorum longus,6,torsion,1.235,3.605,0.935
+Extensor digitorum longus,6,screen-1,1.615,5.282,1.657
+Extensor digitorum longus,6,screen-3,1.367,4.195,2.044
+Extensor digitorum longus,6,screen-6,1.283,3.821,1.515
+Extensor digitorum longus,6,global-4+field,1.417,3.900,-0.837
+Extensor digitorum longus,6,fit-4+field,0.773,2.253,1.083
+Extensor digitorum longus,6,screen-3+field,0.911,2.652,2.040
+Extensor digitorum longus,12,global-1,1.962,5.951,-20.139
+Extensor digitorum longus,12,global-4,1.905,5.220,-22.103
+Extensor digitorum longus,12,quarter-4,1.298,4.155,0.323
+Extensor digitorum longus,12,fit-4,1.236,3.990,-1.220
+Extensor digitorum longus,12,fit-8,1.023,2.931,-1.658
+Extensor digitorum longus,12,flat-4,2.271,7.126,-1.323
+Extensor digitorum longus,12,torsion,1.263,3.685,-0.511
+Extensor digitorum longus,12,screen-1,1.675,5.628,0.178
+Extensor digitorum longus,12,screen-3,1.414,4.396,0.571
+Extensor digitorum longus,12,screen-6,1.321,3.974,0.042
+Extensor digitorum longus,12,global-4+field,1.503,4.298,-2.587
+Extensor digitorum longus,12,fit-4+field,0.918,2.986,-1.584
+Extensor digitorum longus,12,screen-3+field,1.088,3.368,-0.913
+Flexor digitorum profundus,6,global-1,2.934,7.555,-20.910
+Flexor digitorum profundus,6,global-4,2.768,7.641,-21.297
+Flexor digitorum profundus,6,quarter-4,1.469,4.089,0.608
+Flexor digitorum profundus,6,fit-4,1.337,3.559,-1.405
+Flexor digitorum profundus,6,fit-8,1.176,3.480,-1.135
+Flexor digitorum profundus,6,flat-4,3.175,8.797,0.400
+Flexor digitorum profundus,6,torsion,1.521,4.657,-0.050
+Flexor digitorum profundus,6,screen-1,2.653,7.399,1.084
+Flexor digitorum profundus,6,screen-3,2.018,5.774,1.841
+Flexor digitorum profundus,6,screen-6,1.611,4.849,0.834
+Flexor digitorum profundus,6,global-4+field,1.687,5.152,0.340
+Flexor digitorum profundus,6,fit-4+field,0.850,2.340,0.403
+Flexor digitorum profundus,6,screen-3+field,1.118,3.172,0.847
+Flexor digitorum profundus,12,global-1,2.967,7.738,-20.641
+Flexor digitorum profundus,12,global-4,2.852,7.880,-20.124
+Flexor digitorum profundus,12,quarter-4,1.493,4.168,0.923
+Flexor digitorum profundus,12,fit-4,1.387,3.742,-1.082
+Flexor digitorum profundus,12,fit-8,1.226,3.677,-0.758
+Flexor digitorum profundus,12,flat-4,3.189,8.932,0.521
+Flexor digitorum profundus,12,torsion,1.562,4.720,0.162
+Flexor digitorum profundus,12,screen-1,2.668,7.468,1.077
+Flexor digitorum profundus,12,screen-3,2.033,5.805,1.724
+Flexor digitorum profundus,12,screen-6,1.623,4.845,0.903
+Flexor digitorum profundus,12,global-4+field,1.945,6.116,1.557
+Flexor digitorum profundus,12,fit-4+field,0.950,2.669,1.350
+Flexor digitorum profundus,12,screen-3+field,1.281,3.659,1.687
+Extensor digitorum,6,global-1,2.255,5.889,-30.723
+Extensor digitorum,6,global-4,2.068,5.500,-30.332
+Extensor digitorum,6,quarter-4,0.829,2.255,-4.636
+Extensor digitorum,6,fit-4,0.821,2.308,-3.568
+Extensor digitorum,6,fit-8,0.748,2.041,-3.743
+Extensor digitorum,6,flat-4,1.282,4.143,-0.084
+Extensor digitorum,6,torsion,0.796,2.263,-5.614
+Extensor digitorum,6,screen-1,0.988,3.162,-2.777
+Extensor digitorum,6,screen-3,0.823,2.410,-3.456
+Extensor digitorum,6,screen-6,0.772,2.040,-4.387
+Extensor digitorum,6,global-4+field,1.421,4.035,-0.350
+Extensor digitorum,6,fit-4+field,0.614,1.676,0.563
+Extensor digitorum,6,screen-3+field,0.608,1.699,0.605
+Extensor digitorum,12,global-1,2.275,5.966,-31.071
+Extensor digitorum,12,global-4,2.082,5.562,-30.871
+Extensor digitorum,12,quarter-4,0.845,2.289,-4.169
+Extensor digitorum,12,fit-4,0.839,2.330,-3.016
+Extensor digitorum,12,fit-8,0.759,2.064,-3.760
+Extensor digitorum,12,flat-4,1.287,4.246,0.556
+Extensor digitorum,12,torsion,0.808,2.325,-5.948
+Extensor digitorum,12,screen-1,1.009,3.194,-2.010
+Extensor digitorum,12,screen-3,0.841,2.395,-2.855
+Extensor digitorum,12,screen-6,0.779,2.044,-4.211
+Extensor digitorum,12,global-4+field,1.525,4.457,-0.906
+Extensor digitorum,12,fit-4+field,0.700,1.927,0.594
+Extensor digitorum,12,screen-3+field,0.699,1.970,0.805

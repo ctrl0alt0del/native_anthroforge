@@ -15,6 +15,11 @@ historical evidence. No reference geometry belongs in this branch.
 ## Verification and next action
 
 Reviewed the source capability policy, direct Membrane path, native weights and older
-computational history. Next, check the geometric limits using existing local measurements,
-review published anatomy and geometry, and document testable alternatives and limits.
-Review links and calculations before delivery. No app build planned.
+computational history. [Five-footprint analysis](../research/vcp_rest_inflation/experiment.md)
+covers 13 model variants and two spatial block sizes. The existing power is a useful control.
+The experiment measures conditional thickness, leaving placement and closed-shell validation
+open. Reproduction, dependencies, local inputs and hashes are in the analysis.
+
+The Windows run completed. Square-grid area, stiffness, distance, coverage masks, constant
+field recovery and held-out value perturbation passed. Finish literature synthesis,
+recommendations, links and independent numerical review. No app build planned.

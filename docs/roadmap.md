@@ -1,5 +1,11 @@
 # AnthroForge release roadmap
 
+- **0.6.2 — Direct Membranes.** Draw a sheet on a guide checkpoint with clicks
+  and freehand strokes. Refine its boundary with handles or brushes. Draw
+  branching arrows or review directions generated from the sheet. Curve and
+  Fiber inputs can no longer create Surfaces or Membranes. See the
+  [Membrane workflow and project compatibility notes](direct_membranes.md).
+
 - **0.6.1 — Guide checkpoints.** Choose an intermediate surface to draw tissue
   before later bones are added. Tissues on the same checkpoint contribute to
   a single displacement. Review moves and repair detached work explicitly.

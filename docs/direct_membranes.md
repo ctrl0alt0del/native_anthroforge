@@ -1,7 +1,7 @@
 # Draw a Membrane on a guide
 
-This workflow targets 0.6.2. The installed development build uses the published
-main version until a release is tagged.
+In AnthroForge 0.6.2, draw the boundary directly on a guide checkpoint.
+You can add or change direction arrows independently of the outline.
 
 ## Draw and refine the shape
 

@@ -32,6 +32,14 @@ def tissue(engine: Any, document: Any, resources: Any, source: Any, cancel: int)
     base, current = resources.meshes[state.base].mesh, resources.meshes[state.rest].mesh
     frame = Frames(engine, document).world(item.id)
     frame = mirror_surfaces.frame(engine, document, skin_inputs.reference(source), frame)
+    if hasattr(document.object(item.source), "loops"):
+        from . import membrane_flow
+        data = membrane_flow.capture(document, resources, item, base, current, frame, cancel)
+        return GuideSource(source, data, (state.base, state.rest))
+    return chart_source(source, state, base, current, resources, frame, cancel)
+
+
+def chart_source(source, state, base, current, resources, frame, cancel):
     if key := state.base_state.chart:
         data = skin_guides.footprint(resources.meshes[key].mesh, base, current, frame, state.reverse, cancel)
         return GuideSource(source, data, (state.base, state.rest, key))

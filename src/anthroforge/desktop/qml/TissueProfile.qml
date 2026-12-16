@@ -8,6 +8,7 @@ ColumnLayout {
     property var propertyBase: ({})
     function propertyRef(name,component) { return propertyBase.target ? {target:propertyBase.target,path:propertyBase.path.concat([name]),component:component===undefined?null:component} : ({}); }
     required property var profile
+    property bool longitudinal: false
     property bool previewing: false
     property var scaleBasis: null
     readonly property real depth: Math.max(0,...(profile.depths || []))
@@ -42,16 +43,16 @@ ColumnLayout {
             samples: points; knots: points; Accessible.name: "Depth at the four profile stations"
         }
         GridLayout {
-            columns: 3; Layout.fillWidth: true
+            columns: panel.longitudinal ? 2 : 3; Layout.fillWidth: true
             Label { text: "Station"; color: Theme.muted }
             Label { text: "Depth · " + App.runtime.state.display_units; color: Theme.muted; Layout.fillWidth: true }
-            Label { text: "Peak"; color: Theme.muted; Layout.fillWidth: true }
+            Label { visible: !panel.longitudinal; text: "Peak"; color: Theme.muted; Layout.fillWidth: true }
             Repeater {
                 model: 4
                 RowLayout {
                     id: row
                     required property int index
-                    Layout.columnSpan: 3; Layout.fillWidth: true
+                    Layout.columnSpan: panel.longitudinal ? 2 : 3; Layout.fillWidth: true
                     Label { text: row.index + 1; Layout.preferredWidth: 40; color: Theme.text }
                     UiNumberField {
                         readonly property real unitFactor: App.runtime.state.unit_factor
@@ -64,6 +65,7 @@ ColumnLayout {
                         onEdited: value => panel.station("depths",row.index,value * unitFactor)
                     }
                     UiNumberField {
+                        visible: !panel.longitudinal
                         propertyReference: panel.propertyRef("peaks",row.index)
                         Accessible.name: "Station " + (row.index+1) + " peak"
                         objectName: "numericStation " + (row.index+1) + " · peak"
@@ -75,7 +77,7 @@ ColumnLayout {
             }
         }
     }
-    UiCombo { enumLabels:true; objectName: "tissueProfileDirection"; Layout.fillWidth: true; model: ["LOCAL","SMOOTH","SECTION"]; currentIndex: Math.max(0,model.indexOf(panel.profile.direction)); onActivated: panel.change("direction",currentText) }
-    NumericSetting { propertyReference: panel.propertyRef("roundness"); label: "Roundness"; value: panel.profile.roundness ?? 1; onEdited: value=>panel.change("roundness",value) }
-    UiButton { objectName: "tissueProfileReset"; text: "Reset profile from amount"; Layout.fillWidth: true; onClicked: panel.resetRequested() }
+    UiCombo { visible: !panel.longitudinal; enumLabels:true; objectName: "tissueProfileDirection"; Layout.fillWidth: true; model: ["LOCAL","SMOOTH","SECTION"]; currentIndex: Math.max(0,model.indexOf(panel.profile.direction)); onActivated: panel.change("direction",currentText) }
+    NumericSetting { visible: !panel.longitudinal; propertyReference: panel.propertyRef("roundness"); label: "Roundness"; value: panel.profile.roundness ?? 1; onEdited: value=>panel.change("roundness",value) }
+    UiButton { objectName: "tissueProfileReset"; text: panel.longitudinal ? "Reset profile" : "Reset profile from amount"; Layout.fillWidth: true; onClicked: panel.resetRequested() }
 }

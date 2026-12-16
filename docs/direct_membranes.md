@@ -1,0 +1,105 @@
+# Draw a Membrane on a guide
+
+This workflow targets 0.6.2. The installed development build uses the published
+main version until a release is tagged.
+
+## Draw and refine the shape
+
+1. In **Tissue · VCP**, open **Guide** and choose the current drawing surface.
+   Use **Draw Membrane**. Click to place corners and drag to trace bends. Return to
+   the starting point to close the outline. A second closed loop can cut a hole.
+2. Use **Pick interior** and click inside the material. Check the preview and choose
+   **Create Membrane**. One continuous sheet can have many tips. Draw separate
+   sheets for disconnected regions.
+3. Select the sheet and choose **Edit Membrane**. The tool selectors below the
+   viewport switch between outline, brush and direction operations. The inspector
+   holds clearance and **Show all boundary points**. Changing handle visibility
+   leaves the shape unchanged.
+4. Drag with **Grab**. Falloff follows the perimeter in both directions. The sliders
+   button opens the radius and single-point settings. **Redraw** replaces the span
+   in point order between the chosen ends. **Add** and **Erase** push a nearby
+   boundary out or in. Start near the edge. **Smooth** softens a corner.
+5. Finish editing and save as `.anthroforgex`. The Membrane can exist on its own.
+   A change to a shared sheet updates every linked Tissue. Undo reverses a completed
+   gesture. A failed outline edit leaves the last accepted outline in place.
+
+## Add direction when needed
+
+Choose **Draw arrow** and drag from the start to a tip. Draw from a shaft to fork
+an arrow. Starting away from a shaft adds an independent path. Use **Move node**
+for junctions or tips. **Reverse** changes the whole tree, including all its tips.
+
+**Generate from MCS** proposes directions from the current sheet. Review the
+highlighted starting point, restore pruned edges or cut unwanted edges, including
+cycles. Select a starting terminal on the part to keep. **Accept directions**
+replaces all arrows on this sheet. Cancel or discard to keep manual work. The
+[command API](authoring_api.md#direct-membranes-for-062) also accepts a graph
+already aligned to the sheet. OpenSim import and outline extraction are outside
+this version.
+
+An arrow interrupted by a new boundary is marked in red. Move its nodes or edit
+the outline to repair it. Its previous longitudinal result stays out of date until
+the directions are valid. Normal inflation is available without arrows.
+
+## Build Tissue
+
+Select the sheet and use **Create Tissue**. Choose normal or longitudinal inflation
+and, if needed, enable the second side. Each side has its own settings and one
+profile shared by the tips. Select the Tissue to access **Thickness**. Paint a
+signed correction in millimetres. A +5 mm correction on a 20 mm baseline gives
+25 mm. Changing the baseline to 40 mm gives 45 mm. **Thickness → Erase** restores
+the procedural baseline. A minimum clamps the output while retaining the correction.
+
+Try the [forked sheet](../examples/muscle_paint.json) or the
+[stacked Tissue example](../examples/tissues.json) from the repository root.
+
+## Computation history and constraints
+
+In 0.6.1 a sheet depended on Curve or Fiber rails. The previous paint and loft
+routes could manufacture those inputs. Branch geometry, direction and inflation
+then depended on the rail layout. Those creation paths have been retired,
+including initial Surface previews and the multi-Fiber Tissue shortcut.
+Existing ordinary Surfaces retain their source editing and realignment operations.
+Existing standalone construction and projects without Tissue VCPs can still open.
+The VCP reader checks `layered_vcp_3` in active and retained scenes before adoption.
+Unsupported Tissue data stops loading without conversion.
+
+- A direct sheet owns its checkpoint, interior witness, identified loops, signed
+  clearance and optional arrows. Native guide geodesics join successive points
+  and close each loop. Their triangle crossings carry barycentric weights.
+  Ordinary motion reuses a route on the same indexed domain. Changed domains
+  require resolved witnesses and a new trace. Retired checkpoints require review.
+- The drawing tool simplifies freehand spans at 0.25 mm and checks proposed
+  geodesics against intermediate samples. Deliberate corners are protected.
+  Brush editing samples the affected arc, estimates the tangent across the brush
+  footprint and simplifies the result. A nearest-neighbor tangent could produce
+  a crossing during repeated Add and Erase. The final clip rejects crossings.
+- Clipping uses the chosen interior on the guide. The coarse T probe originally
+  had no interior samples for inflation. Refining the clipped sheet before Tissue
+  creation provides interior vertices without increasing the number of handles.
+  Base triangle provenance recovers unoffset contacts even with clearance.
+- The skeleton extractor needs a closed input. It runs on a temporary centered
+  shell of the unoffset footprint with thickness 2.5% of its bounding diagonal.
+  This value only controls extraction. The proposal prunes short terminal arms
+  and can lose small features. A count of three tips alone missed one arm in an
+  earlier experiment. Tests check left, right and stem positions at two guide
+  densities. Restore or edit the graph when its branches miss the intended paths.
+- Direction progress follows the longest remaining route at each fork. A 40 mm
+  stem with arms of 60 and 20 mm reaches 40% at the fork and 70% halfway down
+  each arm. Reversal maps progress to one minus its previous value. Mesh-edge
+  distances propagate samples through connected material, followed by smoothing
+  with the samples held fixed. These are discrete approximations.
+- Side corrections retain guide contacts and apply after procedural height
+  smoothing. Initializing the brush leaves the baseline intact. Automatic
+  QuadWild guidance lifts direction paths onto the shell. Explicit FLOW inputs
+  remain independent. Missing automatic paths produce a warning.
+
+## Verification scope
+
+[Geometry and command tests](../tests/test_direct_membrane.py) and
+[desktop input tests](../tests/test_direct_editor.py) use the bundled box graph.
+Windows desktop inspection covered the T outline, manual arrows, the proposed
+skeleton and accepted directions in a 1050 × 680 window. Coverage on a production
+muscle, closely folded surfaces and a full QuadWild skin run remains unverified.
+See [build and qualification](release_candidate.md) for the distinction between
+a development build and release qualification.

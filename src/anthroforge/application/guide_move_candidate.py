@@ -7,6 +7,7 @@ from anthroforge.core import guide_support
 from anthroforge.core.construction import Curve
 from anthroforge.core.object_outputs import output
 from anthroforge.core.results import Port
+from anthroforge.core.tissues import TissueVCP
 
 from . import (
     candidate_dependencies,
@@ -35,6 +36,10 @@ def positions(doc: Any, resources: Any, source: Any, cancel: int) -> dict[str, A
     if not hits:
         return {}
     keys = [point.id for point in source.points] if isinstance(source, Curve) else [""]
+    if isinstance(source, TissueVCP):
+        keys = [f"thickness/{i}" for i in range(len(hits))]
+    elif hasattr(source, "loops"):
+        keys = source.keys()
     return {key: guide_correspondence.resolve(doc.guiding_surface.layer(h.layer).stage, resources, h, cancel).position
             for key, h in zip(keys, hits, strict=True)}
 
@@ -106,7 +111,7 @@ def apply_sources(candidate, updates):
                       objects=tuple(updates.get(o.id, o) for o in doc.objects))
     guide = guide_retirement.without_empty(working, context.resources)
     context.document = replace(working, guiding_surface=guide)
-    seeds = {Port(item.id, output(item)) for item in updates.values()}
+    seeds = {Port(key, output(item)) for key, item in updates.items() if key != candidate.target}
     candidate_dependencies.evaluate(context, seeds, restrict={*updates, candidate.target})
     if context.failed:
         raise ValueError(context.findings[0].message)

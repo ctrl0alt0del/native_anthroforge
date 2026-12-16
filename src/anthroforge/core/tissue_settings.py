@@ -3,8 +3,10 @@
 from dataclasses import dataclass, field
 from math import isfinite
 
+from .guide_landmarks import GuideLandmark
+
 INFLATION_MODES = frozenset(
-    ("CTRL_POINT", "DISTRIBUTED", "SECTION_PROFILE", "RADIAL", "PROFILE", "NORMAL")
+    ("CTRL_POINT", "DISTRIBUTED", "SECTION_PROFILE", "RADIAL", "PROFILE", "NORMAL", "LONGITUDINAL")
 )
 
 
@@ -110,9 +112,21 @@ def validate_inflation_values(item: TissueInflation) -> None:
 
 
 @dataclass(frozen=True, slots=True)
+class Correction:
+    hit: GuideLandmark
+    amount_mm: float
+    radius_mm: float
+
+    def __post_init__(self):
+        finite_range(self.amount_mm, -10000, 10000, "Thickness correction")
+        finite_range(self.radius_mm, 0, 10000, "Brush radius")
+
+
+@dataclass(frozen=True, slots=True)
 class TissueSide:
     inflation: TissueInflation = field(default_factory=TissueInflation)
     smoothing: HeightSmoothing = field(default_factory=HeightSmoothing)
+    corrections: tuple[Correction, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

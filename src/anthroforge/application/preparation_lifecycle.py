@@ -5,6 +5,7 @@ from typing import Any
 from .assembly_runtime import Assembly
 from .guide_move import GuideMove
 from .guide_paint_service import GuidePaint
+from .membrane_mcs import Review
 from .reconstruction_comparison import Comparison
 from .service_lifecycle import Event, Service
 from .skeleton_runtime import SkeletonUpdate
@@ -12,6 +13,7 @@ from .variant_review import VariantReview
 
 
 def attach(session: Any) -> Service:
+    session.membrane_review = Review()
     session.guide_move = GuideMove(session)
     session.guide_paint = GuidePaint(session)
     session.assembly = Assembly(session)

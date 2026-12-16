@@ -47,10 +47,19 @@ def surface_source(doc: Any, resources: Any, source: Any, item: Any, guide: Any)
     if not source.guide_interior:
         # The loft interior is mapped after Final material samples have been resolved.
         return base.array(0), None
-    origins, _ = triangle_material.arrays(base)
+    origins, weights = triangle_material.arrays(base)
     if len(origins) < 2 or origins[0] != guide.counts[3]:
         raise ValueError(f"{item.name}: missing guide face correspondence on tissue Base.")
+    if hasattr(source, "loops"):
+        return contacts(base, guide, origins[1:], weights), np.unique(origins[1:])
     return base.array(0), np.unique(origins[1:])
+
+
+def contacts(base, guide, parents, weights):
+    corners = guide.array(0)[guide.array(3)[parents]]
+    xyz = np.empty_like(base.array(0))
+    xyz[base.array(3)] = weights.reshape(-1, 3, 3) @ corners
+    return xyz
 
 
 ADAPTERS = dict(POINT=point_source, CURVE=curve_source, SURFACE=surface_source)

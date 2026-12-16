@@ -157,7 +157,10 @@ def binding_meshes(objects: Iterable[Authored]) -> set[str]:
     pins.update(b.guide.asset for o in curves for b in o.bindings if b.guide)
     regions = {r.material_asset for o in rows if isinstance(o, TissueVCP) for r in o.constraints}
     guides = {o.guide.asset for o in rows if isinstance(o, Point) and o.guide}
+    guides.update(h.asset for item in rows if hasattr(item, "loops") for h in item.hits())
     guides.update(o.guide_interior.asset for o in rows if isinstance(o, Surface) and o.guide_interior)
+    guides.update(c.hit.asset for o in rows if isinstance(o, TissueVCP) for p in o.parts
+                  for s in (p.a, p.b) for c in s.corrections)
     guides.update(p.guide.asset for obj in rows if isinstance(obj, Curve) for p in obj.points if p.guide)
     return fields | pins | regions | guides
 

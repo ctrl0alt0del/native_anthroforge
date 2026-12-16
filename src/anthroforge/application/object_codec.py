@@ -10,7 +10,7 @@ from anthroforge.core.entities import attachment_from
 from anthroforge.core.fiber_support_policy import FiberSupportPolicy
 from anthroforge.core.fibers import AttachedCurve, Fiber, FiberBinding, FiberEdit
 from anthroforge.core.guide_landmarks import GuideLandmark
-from anthroforge.core.membranes import Membrane
+from anthroforge.core.membranes import Arrow, BoundaryPoint, DirectMembrane, Membrane, Route
 from anthroforge.core.mirroring import SymmetricHalf
 from anthroforge.core.object_registry import Authored
 from anthroforge.core.points import Anchor, Point
@@ -33,6 +33,7 @@ KINDS = {
     Point: "point",
     Anchor: "guide_anchor",
     Membrane: "guide_membrane",
+    DirectMembrane: "direct_membrane_1",
     TissueVCP: vcp_format.GUIDED,
 }
 
@@ -48,7 +49,7 @@ def decode(data: dict[str, Any]) -> Authored:
     state["result"] = EvaluationResult(**result_fields(state.get("result", {})))
     if kind in ("curve", "attached_curve", "guide_fiber"):
         return decode_curve(kind, state)
-    if kind in ("surface", "guide_membrane"):
+    if kind in ("surface", "guide_membrane", "direct_membrane_1"):
         return decode_surface(kind, state)
     if kind in ("point", "guide_anchor"):
         return tissue_codec.point(kind, state)
@@ -71,7 +72,22 @@ def decode_surface(kind: str, state: dict[str, Any]) -> Surface:
         SurfaceAlignment(**tuples(row)) for row in state.get("alignment", ())
     )
     state["branches"] = tuple(SurfaceBranch(**tuples(row)) for row in state.get("branches", ()))
+    if kind == "direct_membrane_1":
+        return decode_membrane(state)
     return (Membrane if kind == "guide_membrane" else Surface)(**state)
+
+
+def decode_membrane(state):
+    def point(value):
+        return BoundaryPoint(**(value | dict(hit=GuideLandmark(**tuples(value["hit"])))))
+
+    def arrow(value):
+        return Arrow(**(tuples(value) | dict(hits=tuple(GuideLandmark(**tuples(hit)) for hit in value["hits"]))))
+
+    state["loops"] = tuple(tuple(point(p) for p in row) for row in state["loops"])
+    state["routes"] = tuple(Route(**tuples(route)) for route in state["routes"])
+    state["arrows"] = tuple(arrow(a) for a in state["arrows"])
+    return DirectMembrane(**state)
 
 
 def decode_image(state: dict[str, Any]) -> ReferenceImage:

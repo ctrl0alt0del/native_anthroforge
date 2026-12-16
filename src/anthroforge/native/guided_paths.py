@@ -7,7 +7,7 @@ import numpy as np
 
 from . import paths
 from .construction import curve_records
-from .mesh import D, U, GeometryEngine, Mesh, doubles, pointer
+from .mesh import D, GeometryEngine, Mesh, U, doubles, pointer
 
 
 def configure(engine: GeometryEngine) -> None:
@@ -23,12 +23,16 @@ def configure(engine: GeometryEngine) -> None:
 
 
 def evaluate(mesh: Mesh, frame: Any, curve: Any, cancel: int = 0, previous: Any = None) -> tuple[paths.Path, Any]:
+    return trace(mesh, frame, curve_records(curve), curve.path_closed, cancel, previous)
+
+
+def trace(mesh, frame, records, closed, cancel=0, previous=None):
     engine = mesh.engine
-    transform, records = doubles(frame), curve_records(curve)
+    transform = doubles(frame)
     if transform.size != 16:
         raise ValueError("A guided path needs a 4 by 4 placement matrix.")
     handle = engine.library.af_guided_path_previous(
-        mesh.handle, pointer(transform), pointer(records), len(records), curve.path_closed, previous.handle if previous else 0, cancel
+        mesh.handle, pointer(transform), pointer(records), len(records), closed, previous.handle if previous else 0, cancel
     )
     path = paths.Path(engine, handle)
     count = engine.library.af_guided_faces(handle, None, 0)

@@ -16,6 +16,7 @@ class GuidePaintTool:
 
     def clear(self):
         self.segments, self.active, self.interior = [], None, []
+        self.pending_point = None
         self.select_interior, self.last_pixel = False, None
         stage = self.tool.controller.session.document.guiding_surface.drawing.stage
         self.revision, self.asset = stage.revision, stage.asset
@@ -46,19 +47,35 @@ class GuidePaintTool:
         hit = session.engine.pick(mesh, IDENTITY, ray[:3], ray[3:6])
         if not hit:
             return []
+        return [] if self.blocked(ray, hit[0]) else hit[4:7]
+
+    def blocked(self, ray, depth):
+        controller = self.tool.controller
         occluders = section_queries.pick_scene(controller, ray[:3], ray[3:6], controller.snap_ids,
                                                 controller.snap_handles, controller.snap_matrices)
-        if len(occluders) and min(r[1] for r in occluders) < hit[0] - 1e-7:
-            return []
-        return hit[4:7]
+        target = self.tool.membrane.state.get("target") if self.tool.mode == "MEMBRANE_EDIT" else None
+        objects = controller.session.document.registry.authored
+        for index, distance, *_ in occluders:
+            owner = objects.get(controller.snap_ids[int(index)])
+            if target and getattr(owner, "source", "") == target:
+                continue
+            if distance < depth - 1e-7:
+                return True
+        return False
 
-    def surface_interior(self, ray, press):
-        from .construction_creation import guided_surface
+    def place(self):
+        point = self.active[0]
+        self.segments.pop()
+        last = self.pending_point
+        if last is None and self.segments and not self.closed():
+            last = self.segments[-1][-1]
+        if last is not None and not np.array_equal(last, point):
+            self.segments.append([last, point])
+        self.pending_point = None if self.closed() else point
 
-        hit = self.hit(ray)
-        self.tool.hover = hit
-        if press and hit and guided_surface(self.tool.controller, hit):
-            self.tool.cancel()
+    def closed(self):
+        self.check_boundary()
+        return self.boundary_ready
 
     def pointer(self, ray, press):
         hit = self.hit(ray)
@@ -101,7 +118,11 @@ class GuidePaintTool:
 
     def release(self):
         if self.active is not None and self.tool.hover:
-            self.finish_segment()
+            if len(self.active) == 1:
+                self.place()
+            else:
+                self.finish_segment()
+                self.pending_point = None
         self.segments = [stroke for stroke in self.segments if len(stroke) > 1]
         self.active, self.tool.painting = None, False
         self.check_boundary()
@@ -114,6 +135,8 @@ class GuidePaintTool:
         if stroke and np.linalg.norm(np.subtract(stroke[0], end)) < self.radius():
             end = stroke[0]
         stroke.append(end if stroke else previous)
+        if self.pending_point is not None and np.linalg.norm(np.subtract(stroke[0], self.pending_point)) < self.radius():
+            stroke[0] = self.pending_point
         self.segments.append(stroke)
 
     def check_boundary(self):
@@ -131,6 +154,8 @@ class GuidePaintTool:
 
     def redraw(self):
         self.tool.resetPreview.emit()
+        if self.pending_point is not None:
+            self.tool.pointsAdded.emit([[], self.pending_point])
         for stroke in self.segments:
             self.tool.pointsAdded.emit([[], *stroke])
         self.tool.changed.emit()
@@ -159,7 +184,7 @@ class GuidePaintTool:
     def commit(self):
         if not self.receipt.get("ready"):
             return False
-        args = dict(token=self.receipt.get("token", ""))
+        args = dict(token=self.receipt.get("token", ""), membrane_only=True, name="Membrane")
         result = self.tool.controller.run("guide.paint.commit", args)
         if result:
             self.tool.cancel()

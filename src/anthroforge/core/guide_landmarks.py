@@ -6,9 +6,9 @@ from typing import Any
 
 
 def physical_contributors(item: Any) -> frozenset[str]:
-    witnesses = [getattr(item, "guide", None), getattr(item, "guide_interior", None)]
-    if getattr(item, "engine", "") == "GEODESIC":
-        witnesses.extend(point.guide for point in item.points)
+    from .guide_support import witnesses as guide_hits
+
+    witnesses = list(guide_hits(item))
     witnesses.extend(getattr(binding, "guide", None) for binding in getattr(item, "bindings", ()))
     return frozenset(owner for hit in witnesses if hit for owner in hit.contributors)
 

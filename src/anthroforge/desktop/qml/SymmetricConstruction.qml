@@ -23,9 +23,4 @@ UiSection {
         hint: "Use this authored half-path; both endpoints must lie on the chosen plane"
         onClicked: App.runtime.run("mirror.loop.create",Object.assign({curve:panel.curveId},panel.plane))
     }
-    UiButton {
-        objectName: "createMirroredRowSurface"; text: "Create mirrored-row surface"
-        visible: !panel.curve.closed; Layout.fillWidth: true
-        onClicked: App.construction.createConstruction("surface.create",{curves:[panel.curveId],kind:"LOFT",mirrored_rows:true,mirror_plane:panel.plane})
-    }
 }

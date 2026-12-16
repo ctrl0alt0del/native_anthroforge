@@ -128,11 +128,10 @@ of the curve engine and does not guarantee obstacle clearance. See
 
 [0.2.2 unified tissues](docs/specification_022.md) adds attached Point/Anchor and Membrane
 construction, muscle/soft-tissue inflation, relaxation, constraints, cropping and stacking.
-Start with the [tissue walkthrough](docs/tissues_022.md) or [headless example](examples/tissues.json).
-**Create Tissue** is on the viewport tool rail and Create menu. Select a Point, Curve or Surface
-(including Anchor, Fiber or Membrane) to create directly. Generic construction obtains
-independent attached copies automatically; source objects remain unchanged. **Create Fiber** is
-available from an ordinary curve's inspector and binds to nearest SCP surfaces by default.
+For the current workflow, start with [drawing a Membrane](docs/direct_membranes.md)
+or the [headless example](examples/muscle_paint.json). Select an Anchor, Fiber or
+Membrane to create Tissue. Draw a sheet directly on a guide checkpoint. Curves and
+Fibers can no longer create Surfaces or Membranes.
 See [validation and limitations](docs/development_status.md#unified-tissues-022).
 
 Tissue self-intersections are intentionally permitted without changing inflation or
@@ -140,7 +139,7 @@ height smoothing. This policy may be revisited for demonstrated downstream defec
 see [the intersection contract](docs/specification_022.md#release-contract) and
 [downstream integration status](docs/tasks/tissue-intersection-policy.md).
 
-Standalone curves, reference images, fibers and curve-based surfaces follow the
+The earlier design for standalone curves, reference images, fibers and existing curve-based surfaces is in the
 [confirmed specification](docs/specification_020.md) and
 [implementation plan](docs/implementation_020.md). See the
 [release validation](docs/development_status.md#curve-workflows-021) for source,

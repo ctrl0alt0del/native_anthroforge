@@ -1,85 +1,63 @@
-"""Author one named Membrane from shared guide Fibers, optionally with a VCP."""
+"""Direct guide-bound creation for scripting and the desktop."""
 
 from dataclasses import replace
-from functools import partial
-from uuid import uuid4
 
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.membranes import Membrane
-from anthroforge.native.mesh import NativeCancellation
+from anthroforge.core.membranes import DirectMembrane
 
 from . import (
-    authored_jobs,
-    construction_policy,
-    path_tasks,
-    surface_jobs,
-    surface_operations,
-    surface_results,
-    tissue_operations,
-    tissue_tasks,
+    guide_landmarks,
+    guide_layers,
+    guide_paint,
+    membrane_boundary,
+    membrane_geometry,
+    object_operations,
 )
-from .evaluation_results import accepted_result
 
 
-def definition(session, fibers, name):
-    if not fibers or len(set(fibers)) != len(fibers):
-        raise ValueError("Choose distinct Fibers for the Membrane.")
-    if any(not isinstance(session.document.object(key), Fiber) for key in fibers):
-        raise ValueError("Membrane rails and boundaries must be Fibers.")
-    item = surface_operations.definition(session, fibers, "AUTO", name, "", "", {})
-    if not isinstance(item, Membrane):
-        raise ValueError("The selected Fibers do not define a Membrane.")
-    return item
+def create(session, loops=(), interior=None, name="Membrane", layer="", clearance_mm=0, fibers=None, curves=None):
+    if fibers is not None or curves is not None:
+        raise ValueError("Membranes cannot be created from Fibers or Curves. Place boundary points.")
+    if interior is None or not loops:
+        raise ValueError("Place points around the outline and choose its interior.")
+    layer = layer or session.document.guiding_surface.active
+    guide_layers.require_hit(session, layer)
+    preview = guide_paint.prepare(session.document, session.resources, loops, interior, 0, layer, clearance=clearance_mm)
+    return guide_paint.install(session, preview, name, "", True)
 
 
-def create(session, fibers, name="Membrane"):
-    item = definition(session, fibers, name)
-    job = authored_jobs.begin(session, partial(surface_jobs.enqueue, session, item, False))
-    return dict(object_id=item.id, job_id=job)
+def current(session, target, generation=None):
+    item = object_operations.editable(session, target)
+    if not isinstance(item, DirectMembrane):
+        raise ValueError("Select a directly authored Membrane.")
+    if generation is not None and generation != item.generation:
+        raise ValueError("The Membrane changed. Start a new edit.")
+    return membrane_geometry.current(session.document, session.resources, item)
 
 
-def tissue(session, fibers, name, preset, layer):
-    item = definition(session, fibers, name + " Membrane")
-    if layer and layer != item.support_layer:
-        raise ValueError("The selected Fibers belong to a different layer.")
-    value = tissue_operations.definition(item, name, preset)
-    job = authored_jobs.begin(session, partial(enqueue, session, item, value))
-    return dict(object_id=value.id, membrane=item.id, job_id=job)
+def inspect(session, target, spacing_mm=40):
+    item = current(session, target)
+    _, guide = guide_landmarks.mesh(session.document, session.resources, item.support_layer)
+    rows = [membrane_boundary.describe(row, route, guide, spacing_mm)
+            for row, route in zip(item.loops, item.routes, strict=True)]
+    return dict(generation=item.generation, loops=rows, clearance_mm=item.clearance_mm,
+                layer=item.support_layer, arrows=[describe(a) for a in item.arrows])
 
 
-def enqueue(session, item, value, origin):
-    ports = frozenset(surface_jobs.inputs(session.document, item, False))
-    path_tasks.require_inputs(session, ports)
-    job = surface_jobs.make_job(session, item, False, origin)
-    job.outputs = frozenset({item.id, value.id})
-    job.cancel = NativeCancellation(session.engine)
-    job.publish = partial(publish, session, item, value, origin)
-    job.retry = partial(enqueue, session, item, value, origin)
-    job.restart_on_input_change = True
-    job.observes = job.prerequisites = ports
-    job.reads = frozenset(p.owner for p in ports)
-    from anthroforge.core.results import Port
-    job.provides = frozenset({Port(item.id, "geometry")})
-    return session.scheduler.submit(job)
+def describe(arrow):
+    return dict(id=arrow.id, provider=arrow.provider, parents=arrow.parents, broken=arrow.broken,
+                positions=[h.position for h in arrow.hits], reversed=arrow.reversed)
 
 
-def publish(session, item, value, origin, payload):
-    doc, placed, geometry = payload
-    ports = surface_jobs.inputs(doc, item, False)
-    reads = construction_policy.revisions(doc, ports)
-    if reads != construction_policy.revisions(session.document, ports):
-        raise ValueError("Membrane inputs changed before publication.")
-    key = str(uuid4())
-    placed = surface_results.register(session.assets, placed, geometry, key, "generated")
-    ready = surface_results.accepted(placed, accepted_result(doc, placed, ports, key))
-    merge = partial(install, ready=ready, value=value)
-    proof = authored_jobs.Capture(reads, partial(enqueue, session, item, value, origin))
-    authored_jobs.publish(session, origin, merge, proof)
-    tissue_tasks.schedule(session, {value.id}, explicit=True)
-
-
-def install(doc, ready, value):
-    if any(use.curve not in doc.registry.authored for use in ready.inputs):
-        return doc
-    guide = doc.guiding_surface.with_successor(ready.support_layer)
-    return replace(doc, objects=(*doc.objects, ready, value), guiding_surface=guide)
+def edit(session, target, action, generation=None, **args):
+    item = current(session, target, generation)
+    guide_layers.require_hit(session, item.support_layer)
+    _, guide = guide_landmarks.mesh(session.document, session.resources, item.support_layer)
+    if action == "clearance":
+        changed = replace(item, clearance_mm=args["clearance_mm"])
+    else:
+        changed = membrane_boundary.modify(session, guide, item, action, **args)
+    mesh = membrane_geometry.clip(guide, changed, 0)
+    if changed.arrows:
+        from . import membrane_directions
+        changed = membrane_directions.checked(changed, guide, mesh, repair=True)
+    object_operations.install(session, changed)

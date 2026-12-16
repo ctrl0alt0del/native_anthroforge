@@ -9,7 +9,7 @@ from anthroforge.core.surfaces import Surface
 def choices(controller, target, boundary):
     session = controller.session
     item = session.document.registry.records.get(target)
-    if not isinstance(item, Surface):
+    if not isinstance(item, Surface) or not item.curves:
         return dict(boundaries=[], candidates=[])
     main = item.main or tuple(u.curve for u in item.curves)
     available = available_sources(session, item)

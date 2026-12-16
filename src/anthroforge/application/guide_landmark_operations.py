@@ -16,6 +16,8 @@ from .object_frames import Frames
 def witness(item: Any, landmark: str) -> Any:
     if isinstance(item, Point) and item.guide:
         return item.guide
+    if hasattr(item, "loops") and landmark:
+        return item.hits()[item.keys().index(landmark)]
     if isinstance(item, Surface) and item.guide_interior:
         return item.guide_interior
     if isinstance(item, Curve):
@@ -51,6 +53,10 @@ def repair(session: Any, target: str, revision: int, position: Any, landmark: st
 
 
 def rebound(session: Any, item: Any, landmark: str, hit: Any) -> Any:
+    if hasattr(item, "loops"):
+        hits = list(item.hits())
+        hits[item.keys().index(landmark)] = hit
+        return item.rebound(hits)
     if isinstance(item, Surface):
         return replace(item, guide_interior=hit)
     world = Frames(session.engine, session.document).world(item.id)

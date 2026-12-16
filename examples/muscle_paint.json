@@ -5,15 +5,17 @@
   {"operation":"guide.inspect","id":"guide","arguments":{}},
   {"operation":"guide.checkpoint.build", "arguments":{"checkpoint":"$guide.active"}},
   {"operation":"wait"},
-  {"operation":"muscle.paint.new", "arguments":{"name":"Example strip"}},
-  {"operation":"muscle.paint.stroke", "arguments":{"width":0.28,"points":[[-0.46,0,0.54],[0.46,0,0.54]]}},
+  {"operation":"membrane.create","id":"sheet","arguments":{
+    "name":"Forked footprint",
+    "loops":[[[-0.35,0,0.5],[-0.18,0,0.5],[-0.18,-0.15,0.5],[-0.145,-0.32,0.5],
+      [0.185,-0.32,0.5],[0.15,-0.15,0.5],[0.15,0,0.5],[0.35,0,0.5],[0.35,0.25,0.5],[-0.35,0.25,0.5]]],
+    "interior":[0.01,0.1,0.5]}},
+  {"operation":"membrane.direction","arguments":{
+    "target":"$sheet","action":"draw","parents":[-1,0,1,1],
+    "positions":[[0,-0.26,0.55],[0,0.11,0.55],[-0.29,0.12,0.55],[0.29,0.12,0.55]]}},
   {"operation":"wait"},
-  {"operation":"muscle.paint.generate", "arguments":{"count":4,"tolerance":0.002,"angle":10}},
+  {"operation":"tissue.create","id":"muscle","arguments":{"name":"Example Tissue","source":"$sheet"}},
   {"operation":"wait"},
-  {"operation":"muscle.paint.status", "id":"fit"},
-  {"operation":"muscle.paint.update", "arguments":{"count":3,"tolerance":0.002,"angle":10}},
-  {"operation":"wait"},
-  {"operation":"muscle.paint.status", "id":"updated"},
-  {"operation":"tissue.create", "arguments":{"name":"Example Tissue","source":"$updated.membrane"}},
+  {"operation":"tissue.inflation","arguments":{"target":"$muscle","changes":{"mode":"LONGITUDINAL"}}},
   {"operation":"wait"}
 ]

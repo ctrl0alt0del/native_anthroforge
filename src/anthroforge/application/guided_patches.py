@@ -1,6 +1,5 @@
 """Guided surfaces bind each boundary in its consumer placement and preserve the chosen side."""
 
-from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -11,24 +10,11 @@ from anthroforge.native import construction, guided_patches, guided_paths, tissu
 
 from . import (
     consumed_paths,
-    curve_consumers,
     curve_sources,
     guide_correspondence,
     guide_landmarks,
-    surface_operations,
 )
 from .object_frames import Frames
-
-
-def definition(session: Any, curves: Any, name: str, parent: str, owner: str, interior: Any) -> Any:
-    if not curves:
-        raise ValueError("Select the closed geodesic boundary of the surface.")
-    layer = guide_support.identity(session.document.object(curves[0]))
-    guide_support.require_boundaries(session.document, curves, layer)
-    hit, = guide_landmarks.author_snap(session, [interior], layer)
-    item = surface_operations.new_surface(session, curves[:1], "PATCH", name, parent, owner)
-    uses = tuple(curve_consumers.bind(session, item, key) for key in curves)
-    return replace(item, curves=uses, guide_interior=hit)
 
 
 def trace(engine: Any, doc: Any, resources: Any, guide: Any, world: Any, use: Any, cancel: int) -> Any:
@@ -48,6 +34,16 @@ def trace(engine: Any, doc: Any, resources: Any, guide: Any, world: Any, use: An
 
 
 def evaluate(engine: Any, doc: Any, resources: Any, item: Any, cancel: int) -> Any:
+    from anthroforge.core.membranes import DirectMembrane
+
+    from . import membrane_geometry
+
+    if isinstance(item, DirectMembrane):
+        return membrane_geometry.evaluate(doc, resources, item, cancel)
+    return legacy_patch(engine, doc, resources, item, cancel)
+
+
+def legacy_patch(engine, doc, resources, item, cancel):
     key, guide = guide_landmarks.mesh(doc, resources, item.guide_interior.layer)
     hit = guide_correspondence.resolve(doc.guiding_surface.layer(item.guide_interior.layer).stage, resources, item.guide_interior, cancel)
     faces = np.flatnonzero(np.all(np.sort(guide.array(3), axis=1) == sorted(hit.corners), axis=1))

@@ -56,7 +56,7 @@ ApplicationWindow {
     property string activeTool: "Move"
     readonly property var keyboardManager: keyboard
     readonly property bool typing: keyboard.typing
-    readonly property bool modalOpen: skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || surfaceGrouping.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
+    readonly property bool modalOpen: skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
     readonly property int activeJobCount: App.activityModel.activeCount
     readonly property bool jobFailed: App.activityModel.hasFailures
     readonly property bool guideToolActive: App.drawingTools.state.guide_active || false
@@ -227,11 +227,10 @@ ApplicationWindow {
                     UiMenu {
                         id: createChoices; title: "Create"; y: parent.height
                         UiMenuItem { objectName: "createTissueToolbar"; visible: window.stage === "VCP"; action:tissueAction; detail:App.selection.tissueAction.reason || "" }
-                        UiMenuItem { objectName: "createPatchSurface"; visible: window.stage === "VCP"; text:"Surface from selection"; enabled:App.construction.surfaceAction.enabled; hint:App.construction.surfaceAction.hint; onTriggered:window.runTool(() => App.construction.createSurface("AUTO")) }
                         UiMenuItem {
-                            text: "Create sheet VCP from selected Fibers"; visible: window.stage === "VCP"
-                            enabled: App.selection.selectedData.kind === "FIBER" && App.selection.selectedObjects.length > 1
-                            onTriggered: window.runTool(() => App.construction.createSheetVcp())
+                            text: "Draw Membrane"
+                            visible: window.stage === "VCP"
+                            onTriggered: window.runTool(() => App.drawingTools.begin("GUIDE_PAINT"))
                         }
                         UiMenuItem { text: "Fiber from selected geodesic"; visible: window.stage === "VCP" && App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"; onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})) }
                         UiMenuItem { text: "Anchor from selected point"; visible: App.selection.selectedData.kind === "POINT" && !!App.selection.selectedData.guide; onTriggered: window.runTool(() => App.construction.createConstruction("anchor.create",{source:App.selection.selectedId})) }
@@ -525,7 +524,6 @@ ApplicationWindow {
     PreferencesDialog { id: preferencesDialog }
     RecoveryDialog { id: recoveryDialog }
     Connections { target:App.projectLibrary; function onRecoveryRequested() { recoveryDialog.open(); } }
-    SurfaceGroupingDialog { id: surfaceGrouping }
     FileDialog { id:replacementFile; objectName:"replacementFile"; title:"Replace graph SCP source"; nameFilters:["Graph SCP (*.afgraph)"]; onAccepted:App.meshReplacement.assess(selectedFile.toString()); onRejected:App.meshReplacement.cancel() }
     TissueSourcePicker { id:tissueSourcePicker }
     ReplacementReview { id:tissueRetargetReview; objectName:"tissueRetargetReview"; service:App.tissueRetarget }

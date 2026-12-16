@@ -9,6 +9,7 @@ from anthroforge.core.tissue_base import TissueBaseState
 from anthroforge.core.tissue_constraints import TissueConstraint, TissueField
 from anthroforge.core.tissue_diagnostics import TissueDiagnostic
 from anthroforge.core.tissue_settings import (
+    Correction,
     HeightSmoothing,
     SectionProfile,
     TissueCrop,
@@ -38,10 +39,17 @@ def inflation(data: dict[str, Any]) -> TissueInflation:
     return TissueInflation(**state)
 
 
+def correction(row):
+    from anthroforge.core.guide_landmarks import GuideLandmark
+
+    return Correction(**(row | dict(hit=GuideLandmark(**tuples(row["hit"])))))
+
+
 def side(data: dict[str, Any]) -> TissueSide:
     return TissueSide(
         inflation(data.get("inflation", {})),
         HeightSmoothing(**data.get("smoothing", {})),
+        tuple(correction(row) for row in data.get("corrections", ())),
     )
 
 

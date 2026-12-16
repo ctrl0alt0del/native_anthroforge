@@ -1,59 +1,40 @@
 # Local authoring API
 
-## Muscle Paint in 0.6.0
+## Direct Membranes for 0.6.2
 
-Run the [headless example](../examples/muscle_paint.json) from the repository
-root. It builds a guide over the bundled graph fixture. The example uses
-1,602 root vertices for that particular shape. Use a current drawing checkpoint
-when working on an existing project.
+See [drawing and editing Membranes](direct_membranes.md) and the
+[headless example](../examples/muscle_paint.json). Coordinates are world XYZ in metres.
+An author can keep a Membrane without Tissue or directions.
 
 | Operation | Arguments and result |
 | --- | --- |
-| `muscle.paint.new` | Supply `name` and optionally the selected `checkpoint`. Returns the session painting ID. |
-| `muscle.paint.select` | Pass `painting` or its associated `membrane`. Selection restores the painting's checkpoint. |
-| `muscle.paint.stroke` | Use world XYZ `points` or a list of disconnected `segments`, positive `width` in metres and a `mode`. Optional `layer` and guide `revision` reject stale input. |
-| `muscle.paint.inspect` | Read the current stroke records, resolved edges and flow, correction and generated IDs. |
-| `muscle.paint.root` | Pass zero-based stroke `index` and `choice` from `muscle.paint.status` when a branch crosses the main sheet. |
-| `muscle.paint.generate`, `muscle.paint.update` | Optionally supply `tolerance` in metres, `angle` in degrees and integer `count` for the entire Membrane. Omit count for Auto. |
-| `muscle.paint.status` | Lists paintings, active ID, pending job, error, root choices, Membrane ID, count and sampled findings. |
-| `muscle.paint.cancel`, `muscle.paint.discard` | Cancel outstanding work or explicitly end the selected painting. Both preserve accepted construction. |
+| `membrane.create` | Supply `loops` as a list of point lists with the closing point omitted. Supply an `interior` point in the material. Optional `name`, `checkpoint` and signed `clearance_mm`. Returns the Membrane ID. |
+| `guide.paint.preview` | Supply explicitly connected `segments`, an `interior` and current guide `revision`. Wait for `guide.paint.status` to report ready. Use `guide.paint.commit(token, membrane_only=True, name="Membrane")` to keep just the sheet. The combined commit creates the sheet and its Tissue. |
+| `membrane.inspect` | Pass `target` and optional `spacing_mm` (zero shows every handle). Returns generation, layer, loops of identified points, clearance and arrows. |
+| `membrane.boundary` | Supply `target`, `action` and optional `generation` from inspection. Use a zero-based `loop` and stable `point` ID for point operations. See below for each action. |
+| `membrane.direction` | Pass `target`, `action`, optional `generation` and the `arrow` ID for edits. Use `draw` with `positions` and an optional parent index per node. `[-1,0,1,1]` forks at the second point. |
+| `membrane.mcs.preview` | Pass `target` and optionally a graph with aligned `positions` and index pairs in `edges`. Returns a token. Without a graph, extracts from the sheet. |
+| `membrane.mcs.status` | After `wait`, read `ready`, `graph`, `terminals` within the graph and any error. |
+| `membrane.mcs.review` | Pass `token` and `action`. Use `cut` with edge `index` and a `root` to keep, `restore` for the original graph or `reset` for the initial proposal. Read the new indices after each change. |
+| `membrane.mcs.accept` | Pass `token` and starting terminal index `root` to replace the arrows. `membrane.mcs.cancel` discards a proposal. |
+| `tissue.thickness` | Pass Tissue `target`, `side` (a or b), signed `amount_mm` or `erase=True`, and `indices` on Base or world `positions` with `radius_mm`. |
 
-Stroke, Generate and Update return job IDs. Issue `wait`, then check status for
-`succeeded` before consuming an output. A failed Update retains the earlier
-Membrane ID. To create Tissue, pass the accepted `membrane` as `source` to
-`tissue.create`. The painting ends on successful authoring.
+For `move` or `grab` pass `position`. Local falloff uses `radius_mm` (default 40).
+Use `single=True` for precise movement. `smooth` acts on the selected point and its
+neighborhood. `insert` adds `position` after the point. `delete` removes it.
+`redraw` replaces the forward span to the `end` point ID using intermediate `positions`.
+`add` and `erase` use stroke `positions` and a radius. `hole` takes a closed outline as
+`positions` without the repeated first point. `remove_hole` takes the hole loop index.
+`clearance` sets `clearance_mm`. A changed outline may include a new `interior`.
 
-The default mode is `directional`. Set `separate` to prevent a merge. Use
-`add` and `erase` for perimeter changes, `clearance` with a signed distance
-in `clearance`, or `redraw`, `start` and `end` with a directional stroke
-`index`. A miss starts a new segment. A headless caller can supply visible
-guide hits and an optional `view` containing `eye`, `perspective`,
-`direction` for orthographic views and an `occluders` list of anatomical
-surface IDs. With a view, the worker samples the visible guide between
-consecutive hits in each segment. A missed ray or unresolved surface jump
-splits that segment. Use separate segments for known gaps, even when the
-same guide continues around them. Without a view, the caller supplies the
-visibility decision and should sample curved paths closely.
+For arrows, `move` takes a `node` index and a single point in `positions`.
+`branch` adds a chain from `node`. For a junction on the incoming segment use
+`shaft=True` and put the junction first in `positions`. `remove_branch` removes a node
+and its descendants. `reverse` and `delete` apply to a whole arrow tree.
 
-After a directional stroke, an `add`, `erase` or `clearance` gesture that
-misses the ribbon succeeds without changing the draft, findings or history.
-An interior Erase that would cut a hole remains an error. In a focused
-workspace, validate each continuous run after splitting. If any run has
-known contributors and none belongs to the workspace, the whole stroke
-fails. Mixed gestures cannot partially commit.
-
-A closed directional stroke remains in `muscle.paint.inspect` under
-`strokes`. The `parts` list still describes the open strokes using their
-original indices. Check `correction` before fitting. Use `start` or `end`
-with the affected zero-based index to reopen a loop. A stroke that encloses
-a hole in the covered surface also needs correction before fitting.
-
-A connecting directional stroke must touch the same guide sheet and align
-over the shared length. Turns beyond either end do not force a branch.
-An Update blocked by sharing reports the affected Fiber, a consumer name
-when available, remaining uses and a recovery action. The previous Membrane
-and its dependencies remain intact. A count reduction can release a shared
-rail from the Membrane while keeping it for other consumers.
+Direct sheet Tissue supports `NORMAL` and `LONGITUDINAL` inflation. Longitudinal
+requires complete directions. Each enabled side shares its profile across all tips.
+Wait for dependent geometry before consuming the updated results.
 
 ## Guide checkpoints in 0.6.1
 
@@ -71,7 +52,7 @@ Explicit nonzero slot counts remain fixed. The retry leaves preferences
 unchanged. Cancellation and geometry failures do not trigger this retry.
 
 `construction.point.create` with `guided=true`, `curve.create` with
-`engine="GEODESIC"`, `guide.paint.preview` and `tissue.create` accept
+`engine="GEODESIC"`, `guide.paint.preview`, `membrane.create` and `tissue.create` accept
 `checkpoint`. A tissue inherits the concrete support of its source. Batch
 peer edits in one transaction for a common displacement.
 See the [two-muscle example](../examples/tissues.json).
@@ -280,7 +261,7 @@ construction operations. Ownership and acceptance are in the
 
 ## Tissue operations
 
-Pass an existing Anchor, Fiber or Membrane to `tissue.create(source, name?, preset?)` to create a VCP and receive its ID. To build a sheet from multiple selected Fibers, pass `fibers=[...]` to the same command. It returns `object_id`, `membrane` and `job_id`. Waiting for the job completes both objects in one undo action.
+Pass an existing Anchor, Fiber or Membrane to `tissue.create(source, name?, preset?)` to create a VCP and receive its ID. Multiple Fibers cannot define a sheet.
 
 `tissue.configure(target, changes)` edits general settings,
 and `tissue.inflation(target, changes, part="main", side="a")` retains mode-specific data.
@@ -384,8 +365,7 @@ Attached-point operations added in 0.2.2:
 | `anchor.create` | Guided Point `source`, optional `name` | Returns the new Anchor ID in `object_id`. The Point continues to define its guide position. |
 | `anchor.rebind` | Anchor `target` | Refreshes its capture on the checkpoint of its defining Point. |
 | `construction.point.guide` | Free Point `target`, optional `checkpoint` (the active choice by default) | Moves the Point to its nearest position on the checkpoint and gives it a guide landmark. Points attached to SCP or tissue surfaces were removed in 0.5.2. |
-| `surface.create` | Curve or Fiber `curves`, surface settings | Creates a Membrane when defined exclusively by Fibers on one checkpoint. |
-| `membrane.create` | `fibers`, optional `name` | Returns object and job IDs for a Membrane with the selected Fibers as rails. |
+| `membrane.create` | `loops`, `interior`, optional `name`, `checkpoint` and `clearance_mm` | Returns a direct Membrane ID. |
 
 For a Curve attachment, a per-control `target` identifies the provider: a guide checkpoint (`GUIDE_LAYER`) or a tissue (`TISSUE_BASE`, `TISSUE_FINAL`). Automatic capture uses the selected current checkpoint. SCP surfaces are read-only for attachment since 0.5.2; routing, collisions, snapping and measurements still read them.
 Generic inspection, naming, deletion and Make Independent retain their existing meanings.
@@ -794,20 +774,15 @@ are remapped together; external anatomical targets and ordinary parents remain e
 Accepted geometry stays available, including Manual sources with pending authored edits.
 The same command still accepts `entity` and `curve` for primitive/surface consumers.
 
-## Curve surfaces
+## Existing curve surfaces
 
-- `surface.preview(curves, **creation_settings)` evaluates initial correspondence without
-  creating a document object. `surface.preview(target=existing_surface)` previews Realign.
-  `surface.preview.status()` reports token/state/alignment; `surface.preview.accept(token)`
-  installs the complete result in one undo step. `surface.preview.cancel()` releases it.
-  Source edits or parent-frame changes invalidate acceptance. Candidates are excluded from
-  saves and picking. This is optional API functionality, not a required desktop step.
-- `surface.create(curves, kind="LOFT", name="Surface", parent="", owner="", **settings)`
-  consumes an ordered list of generic curves/fibers and returns an asynchronous job ID.
-  `PATCH` requires exactly one closed source; loft sources must agree on closure.
-  The desktop Patch / Surface icon chooses PATCH for one selected curve and LOFT for
-  two or more, using these same operations and validation. Closed lofts create directly
-  in one undo action; Realign is available afterward.
+Creation from Curves or Fibers is retired. `surface.create`, creation previews,
+`tissue.create(fibers=...)` and Muscle Paint generation reject these requests.
+Existing ordinary Surfaces can still be edited.
+
+- `surface.preview(target=existing_surface)` previews Realign.
+  Read `surface.preview.status()`, then call `surface.preview.accept(token)` or
+  `surface.preview.cancel()`. Source and frame changes invalidate the proposal.
 - `surface.update(target, **settings)` edits `exact`, `strips`, `patch_resolution`,
   `close_across`, `flip` or `name`. Exact sampling retains evaluated corners. `strips=0`
   retains density fitted at creation/Realign; a positive count selects fixed subdivisions.
@@ -847,12 +822,7 @@ submission is presentation-only. Regular `curve.create` behavior is unchanged.
 
 `surface.grouping(curves=[...])` inspects two or more ordered curves without mutation,
 returning `ambiguous`, named `curves`, and a suggested `plan` with `main` and `branches`.
-Each branch is `{boundary: curve_id, curves: [...]}`. `surface.create(kind="AUTO", curves=[...])`
-creates a patch for one closed curve, an ordinary loft for unconnected compatible curves,
-or an inferred branched loft. Ambiguous connections require the explicit `grouping=plan`
-argument; no provisional surface is published. A caller may edit the suggested grouping;
-the complete selected source set and existing branch restrictions are revalidated.
-All-Fiber source sets produce a Membrane through the same operation and evaluator.
+Each branch describes a boundary curve and its connected curves. Grouping is read-only.
 
 ### Tissue part and side operations
 

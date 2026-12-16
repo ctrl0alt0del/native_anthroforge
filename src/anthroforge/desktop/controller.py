@@ -41,7 +41,6 @@ from .shortcut_panel import ShortcutPanel
 from .skeleton_panel import SkeletonPanel
 from .skin_panel import SkinPanel
 from .spatial_evidence_tools import SpatialEvidenceTools
-from .surface_creation import SurfaceCreation
 from .surface_measurement_tools import SurfaceMeasurementTools
 from .tissue_inspection_tools import TissueInspectionTools
 from .tissue_retarget_panel import TissueRetargetPanel
@@ -104,7 +103,6 @@ class Controller(QObject):
         self.creation_selection = CreationSelection(self)
         self.routing_choices = RoutingChoices()
         self.initialize_tissue_tools()
-        self.surface_creation = SurfaceCreation(self)
         self.initialize_project_tools()
 
     def initialize_project_tools(self):

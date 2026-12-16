@@ -25,7 +25,12 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true; visible: panel.page === "Geometry"
         ImageInspector { id: imageInspector; visible: panel.selected.kind === "IMAGE" }
-        SurfaceInspector { visible: ["SURFACE","MEMBRANE"].includes(panel.selected.kind) }
+        SurfaceInspector { visible: ["SURFACE","MEMBRANE"].includes(panel.selected.kind) && !panel.selected.direct_membrane }
+        Loader {
+            Layout.fillWidth: true
+            active: !!panel.selected.direct_membrane
+            sourceComponent: Component { MembranePanel {} }
+        }
         PointInspector { item: panel.selected; visible: ["POINT","ANCHOR"].includes(panel.selected.kind) }
     }
     ColumnLayout { Layout.fillWidth: true; visible: panel.page === "Create tissue"

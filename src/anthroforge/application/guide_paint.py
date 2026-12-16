@@ -7,27 +7,24 @@ from uuid import uuid4
 
 import numpy as np
 
-from anthroforge.core.construction import CurvePoint
-from anthroforge.core.curve_engines import GeodesicSettings
-from anthroforge.core.curve_uses import CurveUse
-from anthroforge.core.entities import IDENTITY
-from anthroforge.core.fibers import Fiber
-from anthroforge.core.membranes import Membrane
-from anthroforge.core.results import Port
-from anthroforge.core.surfaces import Surface
-from anthroforge.native import guided_patches, guided_paths, topology
+from anthroforge.core.membranes import BoundaryPoint, DirectMembrane
+from anthroforge.native import topology
 
-from . import dependencies, guide_correspondence, guide_landmarks, surface_jobs, surface_results
+from . import (
+    guide_correspondence,
+    guide_landmarks,
+    membrane_geometry,
+    surface_jobs,
+    surface_results,
+)
 from .assets import Asset
 from .evaluation_results import accepted_result
-from .path_assets import PathAsset
 
 
 @dataclass(frozen=True)
 class Preview:
     guide: str
-    paths: tuple[PathAsset, ...]
-    surface: Surface
+    surface: DirectMembrane
     mesh: Any
 
 
@@ -70,39 +67,72 @@ def loop(strokes: Any, endpoints: Any, unused: set[int]) -> list[Any]:
     return chain[:-1]
 
 
-def boundary(doc: Any, resources: Any, mesh: Any, xyz: Any, index: int, cancel: int, layer: str) -> PathAsset:
-    hits = guide_landmarks.snap(doc, resources, xyz, cancel, layer)
-    knots = tuple(CurvePoint(position=h.position, guide=h) for h in hits)
-    curve = Fiber(name=f"Painted boundary {index+1}", points=knots, closed=True, paint_boundary=True, engine_settings=GeodesicSettings())
-    path, faces = guided_paths.evaluate(mesh, IDENTITY, curve, cancel)
-    from . import guide_fibers
-    key = doc.guiding_surface.layer(layer).stage.asset
-    asset = PathAsset(path, curve, guide_asset=key, guide_faces=faces)
-    return guide_fibers.capture(doc, mesh, key, curve, asset, IDENTITY, cancel)
+def evaluate(doc, resources, segments, interior, cancel, layer="", manual=()):
+    outlines = loops(segments)
+    protected = {tuple(p) for p in manual}
+    protected.update(tuple(p) for row in segments for p in (row[0], row[-1]))
+    layer = layer or doc.guiding_surface.active
+    rows = [faithful(doc, resources, row, protected, layer, cancel) for row in outlines]
+    return prepare(doc, resources, rows, interior, cancel, layer, protected)
 
 
-def evaluate(doc: Any, resources: Any, segments: Any, interior: Any, cancel: int, layer: str = "") -> Preview:
+def faithful(doc, resources, row, protected, layer, cancel, closed=True):
+    from .membrane_boundary import simplify
+
+    _, guide = guide_landmarks.mesh(doc, resources, layer)
+    hits = guide_landmarks.snap(doc, resources, row, cancel, layer)
+    bound = {p: h.position for p, h in zip(row, hits, strict=True)}
+    retained = set(protected)
+    while True:
+        chosen = simplify([*row, row[0]], retained, .00025)[:-1] if closed else simplify(row, retained, .00025)
+        if closed and len(chosen) < 3:
+            return row
+        extra = set(conflicts(guide, row, bound, chosen, cancel, closed))
+        if not extra:
+            return chosen
+        retained.update(extra)
+
+
+def conflicts(guide, row, bound, chosen, cancel, closed):
+    if len(set(row)) != len(row):
+        raise ValueError("A boundary cannot revisit a point.")
+    keep = set(chosen)
+    stops = [i for i, p in enumerate(row) if p in keep] + ([len(row)] if closed else [])
+    for start, end in zip(stops[:-1], stops[1:], strict=True):
+        if end-start < 2:
+            continue
+        points = np.asarray([bound[row[i % len(row)]] for i in range(start, end+1)])
+        path, _ = membrane_geometry.geodesic(guide, points[[0,-1]], False, cancel)
+        delta = route_error(points, path.array()[:, :3])
+        if delta.max() > .00025:
+            yield row[start+1+int(delta.argmax())]
+
+
+def route_error(stroke, path):
+    arc = np.r_[0., np.linalg.norm(np.diff(stroke, axis=0), axis=1).cumsum()]
+    traced = np.r_[0., np.linalg.norm(np.diff(path, axis=0), axis=1).cumsum()]
+    samples = np.column_stack([np.interp(arc[1:-1]/arc[-1], traced/traced[-1], axis) for axis in path.T])
+    return np.linalg.norm(stroke[1:-1]-samples, axis=1)
+
+
+def prepare(doc, resources, rows, interior, cancel, layer="", protected=None, clearance=0):
     layer = layer or doc.guiding_surface.active
     key, guide = guide_landmarks.mesh(doc, resources, layer)
     hit, = guide_landmarks.snap(doc, resources, [interior], cancel, layer)
-    paths = tuple(boundary(doc, resources, guide, p, i, cancel, layer) for i, p in enumerate(loops(segments)))
-    traces = [(p.path.array()[:, :3], p.guide_faces) for p in paths]
-    face = guide_correspondence.face_id(guide, hit.corners)
-    mesh = guided_patches.clip(guide, traces, face, hit.position, cancel)
-    uses = tuple(CurveUse(p.authored.id) for p in paths)
-    patch = Membrane(name="Painted Membrane", support_layer=layer, kind="PATCH", curves=uses, guide_interior=hit)
-    return Preview(key, paths, patch, topology.finalize(mesh, None, cancel))
+    boundary = tuple(points(doc, resources, row, layer, cancel, protected) for row in rows)
+    item = DirectMembrane(name="Membrane", support_layer=layer, guide_interior=hit,
+                          loops=boundary, clearance_mm=clearance)
+    generation = guide_correspondence.generation(doc.guiding_surface.layer(layer).stage)
+    item = membrane_geometry.routed(guide, item, generation, cancel)
+    patch = membrane_geometry.clip(guide, item, cancel)
+    mesh = membrane_geometry.offset(patch, clearance, cancel)
+    return Preview(key, item, topology.finalize(mesh, None, cancel))
 
 
-def accepted_paths(session: Any, preview: Preview) -> tuple[Any, ...]:
-    curves = tuple(path.authored for path in preview.paths)
-    doc = replace(session.document, objects=(*session.document.objects, *curves))
-    result = []
-    for path in preview.paths:
-        curve, key = path.authored, str(uuid4())
-        ports = dependencies.ports(doc, Port(curve.id, "path"))
-        result.append(replace(curve, result=accepted_result(doc, curve, ports, key)))
-    return tuple(result)
+def points(doc, resources, row, layer, cancel, protected=None):
+    hits = guide_landmarks.snap(doc, resources, row, cancel, layer)
+    return tuple(BoundaryPoint(h, protected is None or tuple(p) in protected)
+                 for p, h in zip(row, hits, strict=True))
 
 
 def accepted_surface(doc: Any, item: Any, key: str) -> Any:
@@ -110,18 +140,15 @@ def accepted_surface(doc: Any, item: Any, key: str) -> Any:
     return surface_results.accepted(item, accepted_result(doc, item, ports, key))
 
 
-def install(session: Any, preview: Preview, name: str, preset: str) -> str:
-    from . import tissue_operations, tissue_tasks
+def install(session, preview, name, preset, membrane_only=False):
+    from . import tissue_operations
+    from .operations import require_name
 
-    curves = accepted_paths(session, preview)
-    doc = replace(session.document, objects=(*session.document.objects, *curves))
-    item, key = preview.surface, str(uuid4())
-    surface = accepted_surface(doc, item, key)
-    tissue = tissue_operations.definition(surface, name, preset)
-    validated = replace(doc, objects=(*doc.objects, surface, tissue))
-    session.resources.paths.update({c.result.asset: p for c, p in zip(curves, preview.paths, strict=True)})
+    doc, key = session.document, str(uuid4())
+    label = require_name(name) if membrane_only else name + " Membrane"
+    surface = accepted_surface(doc, replace(preview.surface, name=label), key)
     session.assets[key] = Asset(preview.mesh, "generated", "", 1.0, False)
-    guide = doc.guiding_surface.with_successor(surface.guide_interior.layer)
-    session.replace_document(objects=validated.objects, guiding_surface=guide)
-    tissue_tasks.schedule(session, {tissue.id}, explicit=True)
-    return tissue.id
+    session.replace_document(objects=(*doc.objects, surface))
+    if membrane_only:
+        return surface.id
+    return tissue_operations.create_from_source(session, surface.id, name, preset, surface.support_layer)

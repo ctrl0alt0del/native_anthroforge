@@ -3,6 +3,7 @@
 from dataclasses import replace
 from typing import Any
 
+from anthroforge.core import guide_support
 from anthroforge.core.construction import Curve
 from anthroforge.core.points import Anchor, Point
 from anthroforge.core.surfaces import Surface
@@ -27,12 +28,29 @@ def sources(doc: Any, target: str) -> tuple[Any, ...]:
         if others:
             names = ", ".join(doc.object(other).name for other in sorted(others))
             raise ValueError(f"{doc.object(key).name} is shared with {names}.")
-    return tuple(item for item in doc.objects if item.id in ids)
+    return tuple(item for item in doc.objects if item.id in ids or (item.id == target and guide_support.witnesses(item)))
+
+
+def remap_corrections(item, hits):
+    values = iter(hits)
+    parts = []
+    for part in item.parts:
+        sides = {}
+        for key in ("a", "b"):
+            side = getattr(part, key)
+            strokes = tuple(replace(c, hit=next(values)) for c in side.corrections)
+            sides[key] = replace(side, corrections=strokes)
+        parts.append(replace(part, **sides))
+    return replace(item, parts=tuple(parts))
 
 
 def with_hits(item: Any, hits: Any) -> Any:
-    if isinstance(item, Curve):
+    if isinstance(item, TissueVCP):
+        value = remap_corrections(item, hits)
+    elif isinstance(item, Curve):
         value = replace(item, points=tuple(replace(p, guide=h) for p, h in zip(item.points, hits, strict=True)))
+    elif hasattr(item, "rebound"):
+        value = item.rebound(hits)
     elif isinstance(item, Surface):
         extra = {"support_layer": hits[0].layer} if hasattr(item, "support_layer") else {}
         value = replace(item, guide_interior=hits[0], **extra)

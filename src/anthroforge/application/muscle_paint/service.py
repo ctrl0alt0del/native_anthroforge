@@ -4,10 +4,8 @@ from dataclasses import replace
 
 from anthroforge.core.jobs import TERMINAL
 
-from ..operations import require_name
 from ..service_lifecycle import Event, Service
 from . import jobs, lifetime, ribbon
-from .model import Draft, Options
 from .preview import Preview
 
 
@@ -55,13 +53,7 @@ class MusclePaint:
         self.store(tuple(draft if p.id == draft.id else p for p in self.drafts))
 
     def new(self, name="Muscle", layer=""):
-        guide = self.session.document.guiding_surface
-        draft = Draft(require_name(name), layer or guide.active, guide.drawing.stage.asset)
-        jobs.require(self.session, draft)
-        self.cancel()
-        self.store((*self.drafts, draft))
-        self.active = draft.id
-        return self.active
+        raise ValueError("Draw a Membrane directly on the guide.")
 
     def select(self, painting="", membrane=""):
         for p in self.drafts:
@@ -165,14 +157,10 @@ class MusclePaint:
             self.put(ribbon.attach(self.session.assets[edit.asset].mesh, edit))
 
     def generate(self, **options):
-        if self.current().membrane:
-            raise ValueError("Use Update Membrane for this painting.")
-        return jobs.generate(self, Options(**options))
+        raise ValueError("Draw a Membrane directly on the guide.")
 
     def update(self, **options):
-        if not self.current().membrane:
-            raise ValueError("Generate the Membrane first.")
-        return jobs.generate(self, Options(**options))
+        raise ValueError("Edit the Membrane boundary directly.")
 
     def inspect(self):
         draft = self.current()

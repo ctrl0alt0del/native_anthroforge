@@ -44,19 +44,6 @@ class ConstructionView(QObject):
 
         return parent_choices(self.controller)
 
-    @Slot()
-    def createSheetVcp(self):
-        from ..construction_creation import selected_curves
-
-        keys = selected_curves(self.controller)
-        self.createConstruction("tissue.create", {"fibers": keys, "name": "Sheet VCP"})
-
-    @Slot(str)
-    def createSurface(self, kind: Any) -> Any:
-        from ..construction_creation import surface
-
-        surface(self.controller, kind)
-
     @Slot(str)
     def editConstruction(self, target: Any) -> Any:
         from ..construction_navigation import edit
@@ -84,12 +71,6 @@ class ConstructionView(QObject):
         from ..surface_choices import rows
 
         return rows(self.controller)
-
-    @Property("QVariantMap", notify=changed)
-    def surfaceAction(self) -> Any:
-        from ..construction_creation import surface_action
-
-        return surface_action(self.controller)
 
     @Slot(str, str, result="QVariantMap")
     def surfaceOptions(self, target: Any, boundary: Any) -> Any:

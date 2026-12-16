@@ -11,7 +11,7 @@ from anthroforge.core.results import Port
 from anthroforge.core.surfaces import Surface
 from anthroforge.native.mesh import Mesh, NativeCancellation
 
-from . import construction_tasks, object_creation, previews, surface_jobs
+from . import construction_tasks, previews, surface_jobs
 from . import surface_operations as operations
 from .assets import Asset
 from .construction_policy import require_topology_edit, revisions
@@ -28,9 +28,16 @@ class Candidate:
 def preview(session: Any, target: str = "", curves: list[str] | None = None, **options: Any) -> Any:
     if session.history.before is not None or session.waiting_save:
         raise ValueError("Finish the current edit before previewing surface alignment.")
-    item = operations.editable(session, target) if target else new_surface(session, curves, options)
+    if not target or curves is not None:
+        return operations.create(session)
+    item = operations.editable(session, target)
     require_topology_edit(session.document, item.id)
     validate_sources(item, session.document.registry.records)
+    return schedule(session, item)
+
+
+def schedule(session, item):
+    target = item.id
     previews.cancel(session, "surface_preview")
     value = previews.Preview[Candidate](
         str(uuid4()), target, str(session.document.id), state="queued"
@@ -40,14 +47,6 @@ def preview(session: Any, target: str = "", curves: list[str] | None = None, **o
     value.job = job.id
     session.scheduler.submit(job)
     return status(session)
-
-
-def new_surface(session: Any, curves: list[str] | None, options: dict[str, Any]) -> Surface:
-    common = {
-        key: options.pop(key, default)
-        for key, default in dict(kind="LOFT", name="Surface", parent="", owner="").items()
-    }
-    return operations.configured(operations.new_surface(session, curves or [], **common), options)
 
 
 def make_job(session: Any, value: previews.Preview[Candidate], item: Surface) -> Job:
@@ -143,24 +142,20 @@ def accept(session: Any, token: str) -> str:
     ports = {p for p in value.ports if p.owner != item.id}
     key = str(uuid4())
     item = accepted(item, accepted_result(session.document, item, ports, key))
-    install(session, item, candidate.mesh, key, bool(value.target))
+    install(session, item, candidate.mesh, key)
     previews.cancel(session, "surface_preview")
     return item.id
 
 
 def accepted_definition(session: Any, item: Surface, target: str) -> Surface:
-    if target:
-        before = operations.editable(session, target)
-        return authored(before, replace(before, alignment=item.alignment, across=item.across))
-    object_creation.placement(session, item.parent, next(iter(item.owners), ""), None)
-    validate_sources(item, session.document.registry.records)
-    return item
+    if not target:
+        raise ValueError("Creating a Surface from a preview is retired.")
+    before = operations.editable(session, target)
+    return authored(before, replace(before, alignment=item.alignment, across=item.across))
 
 
-def install(session: Any, item: Surface, mesh: Mesh, key: str, existing: bool) -> None:
+def install(session: Any, item: Surface, mesh: Mesh, key: str) -> None:
     objects = tuple(item if o.id == item.id else o for o in session.document.objects)
-    if not existing:
-        objects = (*objects, item)
     session.scheduler.invalidate_ports({Port(item.id, "geometry")})
     session.replace_document(objects=objects)
     session.assets[key] = Asset(mesh, "generated", "", 1.0, False)

@@ -19,10 +19,7 @@ def create(
     session: Any, source: str = "", name: str = "Tissue", preset: str = "MUSCLE", layer: str = "", fibers: list[str] | None = None
 ) -> str | dict[str, str]:
     if fibers is not None:
-        from . import guide_membranes
-        if source:
-            raise ValueError("Choose an existing source or selected Fibers.")
-        return guide_membranes.tissue(session, fibers, name, preset, layer)
+        raise ValueError("Draw a Membrane before creating Tissue. Fiber lists are retired.")
     return create_from_source(session, source, name, preset, layer)
 
 
@@ -89,6 +86,9 @@ def edited_parts(session: Any, item: TissueVCP, part: str, side: str, changes: A
     active = tissue_parts.active(item)
     if side not in ("a", "b") or part not in {p.id for p in active}:
         raise ValueError("Choose an existing tissue part and side.")
+    if changes.get("mode") == "LONGITUDINAL":
+        from .membrane_inflation import require_arrows
+        require_arrows(session.document.object(item.source))
     changes = initialize(session, item, changes, part, side)
     edited = tuple(update_part(p, side, changes) if p.id == part else p for p in active)
     parts = tissue_parts.installed(item, edited)

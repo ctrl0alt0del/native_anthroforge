@@ -74,13 +74,20 @@ def rows(controller):
     for name, stage in stages(session, drawing_guide):
         if preview is not None and name not in GUIDES:
             continue
-        row = record(session.document, stage, session.assets[stage.asset].mesh)
-        if result or name in GUIDES and name != primary(session):
-            row["id"] = name + ":" + str(session.document.id)
-        if name in GUIDES:
-            row["color"] = GUIDES[name][1]
+        row = guide_record(session, stage, name, drawing_guide, bool(result))
         result.append(row)
     return result + paint_preview(session) + move_preview(session)
+
+
+def guide_record(session, stage, name, drawing_guide, secondary):
+    row = record(session.document, stage, session.assets[stage.asset].mesh)
+    if drawing_guide and name == "scp_guide":
+        row["id"] = "drawing-guide:" + str(session.document.id)
+    elif secondary or name in GUIDES and name != primary(session):
+        row["id"] = name + ":" + str(session.document.id)
+    if name in GUIDES:
+        row["color"] = GUIDES[name][1]
+    return row
 
 
 def move_preview(session):

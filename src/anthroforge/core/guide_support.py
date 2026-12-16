@@ -9,6 +9,12 @@ from .tissues import TissueVCP
 
 
 def witnesses(item: Any) -> tuple[Any, ...]:
+    from .membranes import DirectMembrane
+
+    if isinstance(item, TissueVCP):
+        return tuple(c.hit for p in item.parts for side in (p.a, p.b) for c in side.corrections)
+    if isinstance(item, DirectMembrane):
+        return item.hits()
     hits = [getattr(item, "guide", None), getattr(item, "guide_interior", None)]
     if getattr(item, "engine", "") == "GEODESIC":
         hits.extend(point.guide for point in item.points)

@@ -2,6 +2,8 @@
 
 from .. import (
     guide_membranes,
+    membrane_arrows,
+    membrane_mcs,
     snap_tasks,
     surface_branch_operations,
     surface_correspondence,
@@ -19,6 +21,14 @@ COMMANDS = (
     edit("surface.create", surface_operations.create),
     edit("surface.correspondence", surface_correspondence.configure),
     edit("membrane.create", guide_membranes.create),
+    direct("membrane.mcs.preview", membrane_mcs.start, journal=False),
+    direct("membrane.mcs.review", membrane_mcs.revise, journal=False),
+    direct("membrane.mcs.status", membrane_mcs.status, journal=False),
+    direct("membrane.mcs.cancel", membrane_mcs.cancel, journal=False),
+    edit("membrane.mcs.accept", membrane_mcs.accept),
+    edit("membrane.direction", membrane_arrows.edit),
+    edit("membrane.boundary", guide_membranes.edit),
+    direct("membrane.inspect", guide_membranes.inspect),
     edit("surface.update", surface_operations.update),
     edit("surface.source", surface_operations.source),
     edit("surface.sources", surface_sources.assign),

@@ -27,6 +27,9 @@ from .object_revisions import authored
 
 def inputs(document: Any, item: Surface, existing: bool) -> set[Port]:
     seeds = set().union(*(curve_inputs(use, document.objects) for use in item.inputs))
+    if item.guide_interior:
+        from anthroforge.core import guide_support
+        seeds.add(guide_support.port(document, item.guide_interior.layer))
     seeds |= mirror_inputs(item)
     if existing:
         seeds.add(Port(item.id, "geometry"))

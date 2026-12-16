@@ -37,7 +37,6 @@ from .shortcut_panel import ShortcutPanel
 from .skeleton_panel import SkeletonPanel
 from .skin_panel import SkinPanel
 from .spatial_evidence_tools import SpatialEvidenceTools
-from .surface_creation import SurfaceCreation
 from .surface_measurement_tools import SurfaceMeasurementTools
 from .system_integration import SystemIntegration
 from .tissue_inspection_tools import TissueInspectionTools
@@ -80,7 +79,6 @@ TYPES = (
     WeightPaintingTools,
     SectionTools,
     RouteInspectionTools,
-    SurfaceCreation,
     Authoring,
     NumericEdits,
     PreferenceControls,
@@ -244,10 +242,6 @@ class App(QObject):
     @Property(RouteInspectionTools, constant=True)
     def routeInspection(self):
         return self.controller.route_inspection
-
-    @Property(SurfaceCreation, constant=True)
-    def surfaceCreation(self):
-        return self.controller.surface_creation
 
     @Property(Authoring, constant=True)
     def authoring(self):

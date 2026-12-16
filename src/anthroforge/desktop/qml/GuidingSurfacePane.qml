@@ -26,8 +26,7 @@ UiScrollView {
     }
     onToolChanged: {
         if (lastGuideMode && !tool.guide_active && visible) {
-            const entry = lastGuideMode === "MUSCLE_PAINT" ? muscleAction : lastGuideMode === "GUIDE_PAINT" ? paintAction : surfaceAction
-            entry.forceActiveFocus()
+            paintAction.forceActiveFocus()
         }
         lastGuideMode = tool.guide_active ? tool.mode : ""
     }
@@ -39,13 +38,6 @@ UiScrollView {
     ColumnLayout {
         width: pane.availableWidth
         spacing: Theme.gap * 2
-        MusclePaintPanel {
-            id: musclePanel
-            visible: pane.tool.mode === "MUSCLE_PAINT"
-            state: pane.tool.muscle || ({})
-            onVisibleChanged: if (visible) Qt.callLater(() => pane.revealSection(musclePanel))
-            onCurrentChanged: if (visible) Qt.callLater(() => pane.revealSection(musclePanel))
-        }
         GuideLayersSurface {
             id: drawingLayer; objectName: "drawingGuideLayer"
             layers: pane.state.guides?.checkpoints || []; activeLayer: pane.state.guides?.active || ""
@@ -58,7 +50,7 @@ UiScrollView {
         CheckpointRepair { guides: pane.state.guides || ({}) }
         ColumnLayout {
             id: authoringActions
-            visible: !musclePanel.visible && (pane.tissueStage || pane.tool.guide_active)
+            visible: pane.tissueStage || pane.tool.guide_active
             Layout.fillWidth: true
             spacing: Theme.gap
             readonly property bool painting: pane.tool.mode === "GUIDE_PAINT"
@@ -66,40 +58,15 @@ UiScrollView {
             readonly property bool pending: pane.tool.guide_pending || false
             readonly property bool guideReady: !!drawingLayer.selected.assignable
 
-            UiButton {
-                id: muscleAction
-                objectName: "musclePaintAction"
-                visible: !pane.tool.guide_active
-                text: pane.paintEntry.pending ? "Cancel opening Muscle Paint" : "Muscle Paint"
-                Layout.fillWidth: true
-                primary: !pane.paintEntry.pending
-                enabled: pane.paintEntry.pending || !App.runtime.state.waiting
-                hint: pane.paintEntry.pending ? "The guide will keep building." : ""
-                onClicked: {
-                    if (pane.paintEntry.pending) App.drawingTools.dismissPaintEntry()
-                    else App.drawingTools.begin("MUSCLE_PAINT")
-                }
-            }
-            Label {
-                objectName: "muscleEntryFeedback"
-                Layout.fillWidth: true
-                visible: muscleAction.visible && !!text
-                wrapMode: Text.Wrap
-                textFormat: Text.PlainText
-                color: pane.paintEntry.error ? Theme.accent : Theme.muted
-                text: pane.paintEntry.pending ? "Preparing the drawing checkpoint…"
-                    : authoringActions.guideReady ? "" : pane.paintEntry.error
-                    || App.skinPanel.readiness.scp_guide.reason || "Builds the layer, then opens the brush."
-            }
             RowLayout {
                 Layout.fillWidth: true
                 UiButton {
                     id: paintAction
                     objectName: "guidePaintAction"
-                    visible: pane.tool.mode !== "GUIDE_INTERIOR"
+                    visible: !pane.tool.editing_membrane
                     Layout.fillWidth: true; primary: authoringActions.painting
-                    text: !authoringActions.painting ? "Paint muscle boundary"
-                        : (authoringActions.preview.ready || authoringActions.pending) ? "Create tissue" : "Pick interior"
+                    text: !authoringActions.painting ? "Draw Membrane"
+                        : (authoringActions.preview.ready || authoringActions.pending) ? "Create Membrane" : "Pick interior"
                     enabled: !App.runtime.state.waiting && (authoringActions.painting
                         ? !!authoringActions.preview.ready || (!authoringActions.pending && !pane.tool.choosing_interior && pane.tool.boundary_ready)
                         : authoringActions.guideReady)
@@ -111,7 +78,7 @@ UiScrollView {
                 }
                 UiButton {
                     objectName: "cancelGuideTool"
-                    text: "Cancel"; visible: pane.tool.guide_active
+                    text: "Cancel"; visible: authoringActions.painting
                     onClicked: App.drawingTools.cancel()
                 }
             }
@@ -119,22 +86,14 @@ UiScrollView {
                 objectName: "guideToolFeedback"
                 Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
                 visible: !!text
-                text: pane.tool.guide_message || authoringActions.preview.error
-                    || (pane.tool.mode === "GUIDE_INTERIOR" ? "Click inside the selected boundary."
-                    : !authoringActions.painting ? ""
-                    : pane.tool.choosing_interior ? "Click inside the painted boundary."
-                    : authoringActions.pending ? "Preparing patch preview…"
-                    : authoringActions.preview.ready ? "Preview ready."
-                    : pane.tool.boundary_ready ? "Choose Pick interior." : "Paint a closed boundary on the highlighted layer.")
+                text: authoringActions.painting ? (pane.tool.guide_message || authoringActions.preview.error || "") : ""
             }
-            UiButton {
-                id: surfaceAction
-                objectName: "guideSurfaceAction"
+            Label {
+                visible: authoringActions.painting && !pane.tool.editing_membrane
                 Layout.fillWidth: true
-                text: "Create surface from selected geodesics"
-                visible: !pane.tool.guide_active
-                enabled: authoringActions.guideReady && !App.runtime.state.waiting
-                onClicked: App.drawingTools.begin("GUIDE_INTERIOR")
+                wrapMode: Text.Wrap
+                color: Theme.muted
+                text: pane.tool.boundary_ready ? "Choose a point inside the outline." : "Click or drag on the guide. Return to the first point to close."
             }
         }
         GuideLayerActions { visible: pane.tissueStage && !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.selected }

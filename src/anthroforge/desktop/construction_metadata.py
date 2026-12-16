@@ -20,6 +20,8 @@ def describe(session, item):
     result = dict(users=users(session.document, item.id), **metadata(session, item))
     if isinstance(item, (Point, Curve, Surface)):
         result["tissue_presets"] = tissue_presets.available(item)
+    if isinstance(item, Surface):
+        result["direct_membrane"] = hasattr(item, "loops")
     if isinstance(item, Curve):
         result["engine"] = item.engine
     if isinstance(item, Fiber):

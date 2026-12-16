@@ -45,7 +45,7 @@ def execute(session: Any, operation: str, arguments: dict[str, Any]) -> Any:
 
 def checkpoint_arguments(operation, arguments):
     supported = ("construction.point.create", "curve.create", "tissue.create",
-        "guide.paint.preview",
+                 "guide.paint.preview", "membrane.create",
                  "construction.point.guide", "muscle.paint.new")
     if operation not in supported or "checkpoint" not in arguments:
         return arguments

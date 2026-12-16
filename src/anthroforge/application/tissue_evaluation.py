@@ -27,7 +27,14 @@ def accepted(resources: Any, result: Any, label: str) -> Mesh:
 def rest(engine: Any, document: Any, resources: Any, item: TissueVCP, cancel: int) -> TissueOutput:
     tissue_sources.require_result(item.base_result)
     tissue_fields.validate(resources, item, "BASE")
-    output = tissue_construction.construct(engine, resources, item, cancel)
+    from anthroforge.core.membranes import DirectMembrane
+
+    from . import membrane_inflation
+
+    if isinstance(document.object(item.source), DirectMembrane):
+        output = membrane_inflation.evaluate(document, resources, item, cancel)
+    else:
+        output = tissue_construction.construct(engine, resources, item, cancel)
     return finalize_surface(resources, item, output, cancel, "rest")
 
 

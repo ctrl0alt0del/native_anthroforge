@@ -4,7 +4,7 @@ from collections.abc import Mapping
 
 from .construction import Curve
 from .fibers import Fiber
-from .membranes import Membrane
+from .membranes import DirectMembrane, Membrane
 from .points import Anchor
 from .surfaces import Surface
 from .tissues import TissueVCP
@@ -32,6 +32,8 @@ def inflation_modes(source: object) -> frozenset[str]:
     kind = domain(source)
     if kind != "SURFACE":
         return frozenset(("RADIAL" if kind == "POINT" else "PROFILE",))
+    if isinstance(source, DirectMembrane):
+        return frozenset(("NORMAL", "LONGITUDINAL"))
     modes = {"NORMAL"}
     if isinstance(source, Surface) and source.kind != "PATCH":
         modes.update(("CTRL_POINT", "DISTRIBUTED"))
@@ -48,7 +50,8 @@ def validate(tissue: TissueVCP, records: Mapping[str, object]) -> None:
         for side in (part.a, part.b) if tissue.both_sides else (part.a,):
             if side.inflation.mode not in modes:
                 raise ValueError(f"{side.inflation.mode} is unsupported for this tissue source.")
-            validate_smoothing(side)
+            if not isinstance(source, DirectMembrane):
+                validate_smoothing(side)
     validate_surface(tissue, source, records)
     validate_targets(tissue, records)
 
@@ -92,6 +95,8 @@ def validate_surface_modes(tissue: TissueVCP, source: Surface, closed: bool) -> 
         for p in tissue.parts
         for s in ((p.a, p.b) if tissue.both_sides else (p.a,))
     }
+    if isinstance(source, DirectMembrane):
+        return
     if tissue.both_sides and modes & {"NORMAL", "RADIAL", "PROFILE"}:
         raise ValueError(
             "Two-sided composition requires muscle grid inflation; normal shells own their backing."
@@ -122,7 +127,7 @@ def validate_strategies(tissue: TissueVCP, source: object) -> None:
     modes = {p.a.inflation.mode for p in tissue.parts}
     if tissue.crop.enabled and modes - {"CTRL_POINT", "DISTRIBUTED", "SECTION_PROFILE"}:
         raise ValueError("Material cropping requires muscle grid inflation.")
-    if tissue.relaxation.mode != "NONE" and modes - {"RADIAL", "PROFILE", "NORMAL"}:
+    if tissue.relaxation.mode != "NONE" and modes - {"RADIAL", "PROFILE", "NORMAL", "LONGITUDINAL"}:
         raise ValueError(
             "Relaxation requires radial, profile or normal inflation; "
             "muscle grid modes retain height smoothing."

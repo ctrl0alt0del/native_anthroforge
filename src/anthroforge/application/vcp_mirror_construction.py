@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import numpy as np
 
+from anthroforge.core import guide_support
 from anthroforge.core.construction import Curve
 from anthroforge.core.points import Point
 from anthroforge.core.results import Port
@@ -15,6 +16,7 @@ from . import (
     candidate_outputs,
     guide_correspondence,
     guide_landmarks,
+    guide_layer_edits,
     guided_knots,
     surface_evaluation,
     surface_results,
@@ -59,14 +61,16 @@ class Construction:
         self.resources.paths[key] = path
         self.install(replace(item, result=replace(item.result, asset=key)))
 
-    def surface(self, source):
-        for key in dict.fromkeys(use.curve for use in (*source.curves, *source.guide_boundaries)):
+    def reflected(self, source):
+        if hasattr(source, "rebound"):
+            return source.rebound(tuple(map(self.mapped, source.hits())))
+        for key in dict.fromkeys(use.curve for use in source.inputs):
             self.curve(self.document.object(key))
         interior = self.mapped(source.guide_interior) if source.guide_interior else None
-        # Reflection reverses the winding of charts rebuilt from the ordered rails.
-        item = replace(
-            source, guide_interior=interior, flip=source.flip ^ bool(source.guide_boundaries)
-        )
+        return replace(source, guide_interior=interior, flip=source.flip ^ bool(source.guide_boundaries))
+
+    def surface(self, source):
+        item = self.reflected(source)
         result = surface_evaluation.product(
             self.engine, self.document, self.resources, item, self.cancel.handle
         )
@@ -74,8 +78,7 @@ class Construction:
         item = surface_results.register(self.assets, item, result, key, "mirrored guided footprint")
         self.install(surface_results.accepted(item, replace(item.result, asset=key)))
 
-    def build(self, item):
-        source = self.document.object(item.source)
+    def reflect_source(self, source):
         if isinstance(source, Point):
             hit = self.mapped(source.guide)
             from .point_evaluation import guide_anchor
@@ -85,6 +88,11 @@ class Construction:
             self.curve(source)
         elif isinstance(source, Surface):
             self.surface(source)
+
+    def build(self, item):
+        self.reflect_source(self.document.object(item.source))
+        if hits := guide_support.witnesses(item):
+            self.install(guide_layer_edits.remap_corrections(item, map(self.mapped, hits)))
         for phase in ("base", "rest", "intrinsic", "final"):
             candidate_outputs.tissue(self, Port(item.id, phase))
         return self.document.object(item.id)

@@ -24,6 +24,7 @@ Popup {
                 visible: options.mode === "LAYER_MOVE"
                 onMoveChanged: if (!move.phase || move.phase === "idle") corrections = ({})
             }
+            MembraneBrushOptions { visible: options.mode === "MEMBRANE_EDIT" }
             TissueBrushOptions { visible: options.mode === "WEIGHTS" }
         }
     }

@@ -81,7 +81,7 @@ def project(session, group, updates, destination, corrections):
     try:
         for key in group["objects"]:
             item = session.document.object(key)
-            if isinstance(item, TissueVCP):
+            if isinstance(item, TissueVCP) and key not in group["landmarks"]:
                 continue
             local[key], hits = projected(session, item, destination, corrections.get(key))
             group["landmarks"][key] = [h.position for h in hits]
@@ -183,7 +183,7 @@ def validate_group(session, destination, group, local):
     cancel = NativeCancellation(session.engine)
     context = EvaluationContext(session.engine, working, resources, session.preferences.value,
                                 cancel, session.profiler, doc)
-    seeds = {Port(key, output(item)) for key, item in local.items()}
+    seeds = {Port(key, output(item)) for key, item in local.items() if not isinstance(item, TissueVCP)}
     candidate_dependencies.evaluate(context, seeds, restrict=set(group))
     if context.failed:
         raise ValueError(context.findings[0].message)

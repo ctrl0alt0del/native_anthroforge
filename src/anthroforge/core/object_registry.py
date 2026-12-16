@@ -13,7 +13,7 @@ from .fibers import AttachedCurve, Fiber
 from .hooks import bound_targets
 from .junctions import Junction
 from .junctions import validate as validate_junctions
-from .membranes import Membrane
+from .membranes import DirectMembrane, Membrane
 from .points import Anchor, Point
 from .reference_images import ReferenceImage
 from .surfaces import Surface
@@ -36,6 +36,7 @@ def kind(item: SceneObject) -> str:
         AttachedCurve: "CURVE", Fiber: "FIBER",
         Surface: "SURFACE",
         Membrane: "MEMBRANE",
+        DirectMembrane: "MEMBRANE",
         Point: "POINT",
         Anchor: "ANCHOR",
         TissueVCP: "TISSUE",
@@ -183,6 +184,13 @@ def validate_bindings(item: Curve, records: Mapping[str, SceneObject]) -> None:
 
 def validate_sources(item: Surface, records: Mapping[str, SceneObject]) -> None:
     from .surface_branches import validate_sources as validate_branches
+    if isinstance(item, DirectMembrane):
+        return
+    validate_rail_sources(item, records)
+    validate_branches(item, records)
+
+
+def validate_rail_sources(item, records):
     sources = [records.get(use.curve) for use in item.curves]
     validate_guided_sources(item, records)
     if isinstance(item, Membrane):
@@ -194,7 +202,6 @@ def validate_sources(item: Surface, records: Mapping[str, SceneObject]) -> None:
         raise ValueError("Surface sources have incompatible closure.")
     if item.kind == "BRANCHED" and closed != {False}:
         raise ValueError("Branched surfaces require open curves.")
-    validate_branches(item, records)
 
 
 def validate_membrane(item: Membrane, records: Mapping[str, SceneObject]) -> None:

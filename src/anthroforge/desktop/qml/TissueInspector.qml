@@ -14,7 +14,8 @@ ColumnLayout {
     property string side: "a"
     readonly property var part: item.parts?.find(p=>p.id===partId) || item.parts?.[0] || ({})
     readonly property var inflation: inflationDraft.values
-    readonly property bool muscleMode: ["DISTRIBUTED","CTRL_POINT","SECTION_PROFILE"].includes(inflation.mode)
+    readonly property bool directSheet: !!selected.tissue_modes?.includes("LONGITUDINAL")
+    readonly property bool muscleMode: directSheet || ["DISTRIBUTED","CTRL_POINT","SECTION_PROFILE"].includes(inflation.mode)
     Layout.fillWidth: true; spacing: Theme.gap
     function configure(key,value) { const changes={}; changes[key]=value; App.runtime.run("tissue.configure",{target:selected.id,changes:changes}); }
     function inflate(key,value) { inflationDraft.edit(key,value); }
@@ -32,12 +33,26 @@ ColumnLayout {
         }
         ColumnLayout {
             visible: shapeMode.current === "Inflation"; Layout.fillWidth: true
+            UiButton {
+                Layout.fillWidth: true
+                visible: panel.directSheet && !App.drawingTools.state.editing_membrane
+                text: "Paint thickness"
+                glyph: "brush"
+                onClicked: App.drawingTools.membraneAction("Thickness", {side:panel.side})
+            }
+            UiButton {
+                Layout.fillWidth: true
+                visible: panel.directSheet && !App.drawingTools.state.editing_membrane
+                text: "Edit shared Membrane"
+                glyph: "curve-points"
+                onClicked: App.drawingTools.membraneAction("Grab", {})
+            }
             UiCheck { text: "Enabled"; checked: panel.inflation.enabled ?? true; onClicked: panel.inflate("enabled",checked) }
             UiEnumCombo { objectName: "tissueInflationMode"; Layout.fillWidth: true; codes: panel.selected.tissue_modes || []; value:panel.inflation.mode || ""; hint:"Choose how the tissue gains volume"; onChosen:code=>panel.inflate("mode",code) }
-            TissueProfile { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","profile"]}); visible: panel.inflation.mode === "SECTION_PROFILE"; profile: panel.inflation.profile || ({}); previewing: inflationDraft.editing; onEdited: value=>panel.inflate("profile",value); onResetRequested: inflationDraft.reset("PROFILE") }
+            TissueProfile { longitudinal: panel.directSheet; propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","profile"]}); visible: ["SECTION_PROFILE", "LONGITUDINAL"].includes(panel.inflation.mode); profile: panel.inflation.profile || ({}); previewing: inflationDraft.editing; onEdited: value=>panel.inflate("profile",value); onResetRequested: inflationDraft.reset("PROFILE") }
             TissueControl { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation"]}); visible: panel.inflation.mode === "CTRL_POINT"; inflation: panel.inflation; canManipulate: !inflationDraft.editing; onEdited: (key,value)=>panel.inflate(key,value); onResetRequested: inflationDraft.reset("CONTROL"); onEditRequested: App.authoring.editTissueControl(panel.part.id,panel.side) }
-            NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","minimum"]}); visible: panel.inflation.mode === "NORMAL"; label: "Minimum thickness"; length: true; value: panel.inflation.minimum || 0; onEdited: value => panel.inflate("minimum",value) }
-            NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","power"]}); visible: ["NORMAL","PROFILE"].includes(panel.inflation.mode); label: "Profile power"; value: panel.inflation.power ?? 1; onEdited: value => panel.inflate("power",value) }
+            NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","minimum"]}); visible: ["NORMAL", "LONGITUDINAL"].includes(panel.inflation.mode); label: "Minimum thickness"; length: true; value: panel.inflation.minimum || 0; onEdited: value => panel.inflate("minimum",value) }
+            NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","power"]}); visible: ["NORMAL","PROFILE","LONGITUDINAL"].includes(panel.inflation.mode); label: "Profile power"; value: panel.inflation.power ?? 1; onEdited: value => panel.inflate("power",value) }
             NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","width"]}); visible: panel.inflation.mode === "PROFILE"; label: "Half-width"; length: true; value: panel.inflation.width || 0; onEdited: value => panel.inflate("width",value) }
             NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","segments"]}); visible: panel.inflation.mode === "PROFILE"; label: "Profile segments"; decimals: 0; value: panel.inflation.segments || 11; onEdited: value => panel.inflate("segments",Math.round(value)) }
             NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","endpoint_taper"]}); visible: panel.inflation.mode === "PROFILE"; label: "Endpoint taper"; value: panel.inflation.endpoint_taper || 0; onEdited: value => panel.inflate("endpoint_taper",value) }
@@ -48,7 +63,7 @@ ColumnLayout {
         }
         ColumnLayout {
             visible: shapeMode.current === "Envelope"; Layout.fillWidth: true
-            UiSection { title:"Boundary & taper"; stateKey:"tissue/boundary"; visible:panel.muscleMode; expanded:false
+            UiSection { title:"Boundary & taper"; stateKey:"tissue/boundary"; visible:panel.muscleMode && !panel.directSheet; expanded:false
                 NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_band"]}); visible: panel.muscleMode; label: "Boundary band · samples"; value: panel.inflation.boundary_band || 0; onEdited: value => panel.inflate("boundary_band",value) }
                 NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_strength"]}); visible: panel.muscleMode; label: "Boundary attenuation"; value: panel.inflation.boundary_strength || 0; onEdited: value => panel.inflate("boundary_strength",value) }
                 NumericSetting { propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","boundary_power"]}); objectName: "tissueBoundaryPower"; visible: panel.muscleMode; label: "Boundary power"; minimum: 0.0001; maximum: 1000; value: panel.inflation.boundary_power ?? 1; hint: "Shape the inflation transition away from the boundary"; onEdited: value => panel.inflate("boundary_power",value) }

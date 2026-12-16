@@ -6,8 +6,6 @@
   {"id":"left","operation":"curve.branch.create","arguments":{"name":"Branch left","engine":"POLYLINE","source":{"curve":"$main","point":"root1"},"points":[{"position":[0.2,0,0]},{"position":[0.2,-0.15,0.1]},{"position":[0.2,-0.35,0.1]}]}},
   {"id":"right","operation":"curve.branch.create","arguments":{"name":"Branch right","engine":"POLYLINE","source":{"curve":"$main","point":"root2"},"points":[{"position":[0.7,0,0]},{"position":[0.7,-0.15,0.1]},{"position":[0.7,-0.35,0.1]}]}},
   {"operation":"wait"},
-  {"operation":"surface.create","arguments":{"name":"Automatic branch","kind":"AUTO","curves":["$main","$opposite","$left","$right"]}},
-  {"operation":"wait"},
   {"operation":"save","arguments":{"path":"branched.anthroforge","blocked_policy":"wait"}},
   {"operation":"wait"}
 ]

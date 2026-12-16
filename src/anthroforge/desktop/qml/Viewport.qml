@@ -28,10 +28,22 @@ Item {
         const layer = guide?.checkpoints?.find(row => row.id === guide.active);
         const name = layer ? layer.label : "Choose a drawing checkpoint";
         if (drawing.guide_message || drawing.guide?.error) return name + " · " + (drawing.guide_message || drawing.guide.error);
-        if (drawing.mode === "GUIDE_INTERIOR" || drawing.choosing_interior) return name + " · Click inside the boundary.";
+        if (drawing.membrane?.review?.ready) return "Review the proposed directions in the Membrane inspector."
+        if (drawing.editing_membrane) return membranePrompt(drawing.membrane.action)
+        if (drawing.choosing_interior) return name + " · Click inside the boundary.";
         if (drawing.guide_pending) return name + " · Preparing patch preview…";
-        if (drawing.guide?.ready) return name + " · Preview ready. Create tissue or cancel.";
-        return name + (drawing.boundary_ready ? " · Choose Pick interior to continue." : " · Paint a closed boundary on the highlighted layer.");
+        if (drawing.guide?.ready) return name + " · Preview ready. Create Membrane or cancel.";
+        return name + (drawing.boundary_ready ? " · Choose Pick interior to continue." : " · Click to place corners or drag to draw a closed boundary.");
+    }
+    function membranePrompt(action) {
+        const prompts = {Arrow:"Drag from a shaft to branch or start a new arrow.",
+            Redraw:"Drag between two handles in loop order.", Hole:"Draw around the opening.",
+            "Remove hole":"Pick the edge of an opening.", Reverse:"Pick the arrow to reverse.",
+            Grab:"Drag a handle. Adjust falloff in settings.", "Move node":"Drag a direction point.",
+            Thickness:"Paint a correction on this Tissue.", "Erase thickness":"Brush to restore the profile.",
+            "Delete arrow":"Pick the arrow to remove.", "Remove branch":"Pick the branch to remove.",
+            Insert:"Click on the outline to insert a point.", Delete:"Pick a handle to remove."}
+        return prompts[action] || "Brush along the outline."
     }
     function openInspection(page) { inspectionTools.show(page); }
     property var keyboard: inactiveInput
@@ -259,7 +271,7 @@ Item {
             PerspectiveCamera {
                 id: perspectiveCamera
                 z: viewport.distance
-                clipNear: Math.max(0.00001, viewport.distance / (App.drawingTools.state.mode === "MUSCLE_PAINT" ? 100 : 10000))
+                clipNear: Math.max(0.00001, viewport.distance / (App.drawingTools.state.guide_active ? 100 : 10000))
                 clipFar: Math.max(1000, viewport.distance*100)
             }
             OrthographicCamera {
@@ -288,6 +300,7 @@ Item {
             id: worldScene
             eulerRotation.x: -90
             ShortcutComparisonScene {}
+            MembraneScene { state: App.drawingTools.state.membrane || ({}) }
             Repeater3D {
                 model: App.shortcutComparison.state.points || []
                 Model {
@@ -320,7 +333,14 @@ Item {
                         id: meshNode
                         objectName: "surface_" + item.id + "_" + item.chunk
                         visible: !viewport.comparisonBefore && item.active && !(App.tissueInspection.state.hiddenOwners || []).includes(item.id) && App.tissuePainting.state.hiddenOwner !== item.id
-                        position: Qt.vector3d(item.geometry_offset[0], item.geometry_offset[1], item.geometry_offset[2])
+                        position: {
+                            const p = item.geometry_offset
+                            const offset = Qt.vector3d(p[0], p[1], p[2])
+                            if (!item.id.startsWith("drawing-guide:")) return offset
+                            const camera = viewport.cameraTransform
+                            const ray = viewport.worldRay(viewport.width/2, viewport.height/2).direction
+                            return offset.plus(Qt.vector3d(ray[0],ray[1],ray[2]).times(viewport.distance*.0003))
+                        }
                         geometry: MeshGeometry { assetId: item.handle; chunk: item.chunk; reflected: item.trs[6]*item.trs[7]*item.trs[8] < 0 }
                         readonly property bool ribbon: item.id.startsWith("muscle-paint:")
                         opacity: ribbon ? item.opacity : item.context_dimmed ? .08 : App.shortcutComparison.state.mode === "Overlay" ? .65 : App.authoring.state.editing && item.id === App.selection.selectedId && ["LOFT","BODY"].indexOf(App.authoring.state.primitive?.kind) >= 0 ? .35 : !viewport.xray ? 1 : item.id === App.selection.selectedId ? .65 : item.id === App.selection.hoveredId ? .5 : .3

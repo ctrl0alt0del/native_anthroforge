@@ -6,13 +6,14 @@ from . import (
     branch_placement,
     drawing_context,
     guide_paint_tool,
+    membrane_editor,
     muscle_paint_entry,
     muscle_paint_tool,
     scene_projection,
 )
 from .image_tools import context_owner
 
-GUIDE_MODES = ("MUSCLE_PAINT", "GUIDE_PAINT", "GUIDE_INTERIOR")
+GUIDE_MODES = ("GUIDE_PAINT", "MEMBRANE_EDIT")
 DRAWING_MODES = ("DRAW", "POINTS", "BRANCH", "CURSOR", *GUIDE_MODES)
 
 DEFAULTS = dict(
@@ -49,6 +50,7 @@ class DrawingTools(QObject):
         self.branch = branch_placement.BranchPlacement(controller)
         self.placement_mode = "POINTS"
         self.guide = guide_paint_tool.GuidePaintTool(self)
+        self.membrane = membrane_editor.Editor(self)
         self.paint_entry = muscle_paint_entry.PaintEntry(self)
         self.muscle = muscle_paint_tool.MuscleTool(self)
 
@@ -69,7 +71,8 @@ class DrawingTools(QObject):
 
     def guide_state(self):
         return dict(
-            muscle_entry=self.paint_entry.state(),
+            muscle_entry=self.paint_entry.state(), membrane=self.membrane.state,
+            editing_membrane=self.mode == "MEMBRANE_EDIT",
             guide=self.guide.receipt, choosing_interior=self.guide.select_interior,
             guide_active=self.uses_guide, boundary_ready=self.guide.boundary_ready,
             guide_message=self.guide.message, guide_pending=self.guide.preview_pending,
@@ -80,7 +83,7 @@ class DrawingTools(QObject):
         session = self.controller.session
         if session.history.before is not None or session.waiting_save:
             return
-        if mode == "MUSCLE_PAINT" and not self.paint_entry.prepare():
+        if mode not in DRAWING_MODES:
             return
         if mode in GUIDE_MODES and not self.current_guide():
             return
@@ -90,6 +93,16 @@ class DrawingTools(QObject):
             self.placement_mode = self.mode
         self.context = self.signature()
         self.activate_mode()
+
+    @Slot(int, int)
+    def highlightDirection(self, root, edge):
+        self.membrane.highlight(root, edge)
+
+    @Slot(str, "QVariantMap")
+    def membraneAction(self, action, options):
+        from .controller_actions import command_values
+
+        self.membrane.configure(action, command_values(options))
 
     @Slot(str, "QVariantMap")
     def muscleAction(self, operation, arguments):
@@ -152,6 +165,7 @@ class DrawingTools(QObject):
             self.muscle.service.preview.clear()
         self.stroke, self.leases, self.hover, self.painting = None, (), [], False
         self.guide.clear()
+        self.membrane.clear()
         self.branch.reset()
         self.resetPreview.emit()
         self.changed.emit()
@@ -193,6 +207,7 @@ class DrawingTools(QObject):
             self.guide.synchronize()
         elif self.mode == "MUSCLE_PAINT":
             self.muscle.synchronize()
+        self.membrane.refresh()
         self.select_created()
         self.paint_entry.synchronize()
 
@@ -244,8 +259,8 @@ class DrawingTools(QObject):
         self.changed.emit()
 
     def dispatch_pointer(self, ray, normal, press):
-        if self.mode == "GUIDE_INTERIOR":
-            self.guide.surface_interior(ray, press)
+        if self.mode == "MEMBRANE_EDIT":
+            self.membrane.pointer(ray, press)
         elif self.mode == "MUSCLE_PAINT":
             self.muscle.pointer(ray, press)
         elif self.mode == "GUIDE_PAINT":
@@ -283,6 +298,8 @@ class DrawingTools(QObject):
 
     @Slot()
     def release(self):
+        if self.mode == "MEMBRANE_EDIT":
+            return self.membrane.release()
         if self.mode == "MUSCLE_PAINT":
             return self.muscle.release()
         if self.mode == "GUIDE_PAINT":
@@ -299,7 +316,7 @@ class DrawingTools(QObject):
     def finish(self):
         if self.mode == "MUSCLE_PAINT":
             return self.muscle.finish()
-        if self.mode == "GUIDE_INTERIOR":
+        if self.mode == "MEMBRANE_EDIT":
             return
         if self.mode == "GUIDE_PAINT":
             return self.guide.commit()

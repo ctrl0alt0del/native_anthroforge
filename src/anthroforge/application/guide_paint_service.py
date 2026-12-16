@@ -37,7 +37,8 @@ class GuidePaint:
     def schedule(self, segments: Any, interior: Any, revision: int) -> str:
         session = self.session
         task = Job("Preview painted guide patch", frozenset(), self.capture,
-                   partial(compute, segments, interior, self.layer, revision), self.publish, kind="guide_paint", writes=False)
+                   partial(compute, segments, interior, self.layer, revision),
+                   lambda data: self.publish(task.id, revision, data), kind="guide_paint", writes=False)
         task.cancel = NativeCancellation(session.engine)
         task.workload = lambda _: Workload(candidates=sum(map(len, segments)))
         self.job = task.id
@@ -47,9 +48,11 @@ class GuidePaint:
     def capture(self, document: Any) -> Any:
         return document, self.session.resources.snapshot()
 
-    def publish(self, value: guide_paint.Preview) -> None:
+    def publish(self, token, revision, value):
+        if token != self.job:
+            raise ObsoleteInputs("A later stroke replaced this preview.")
         row = self.session.document.guiding_surface.layer(value.surface.guide_interior.layer)
-        if row.stage.asset != value.guide or row.id != self.layer:
+        if row.stage.asset != value.guide or row.id != self.layer or row.stage.revision != revision:
             raise ObsoleteInputs("The guide changed during paint preview.")
         self.preview = value
 
@@ -60,12 +63,12 @@ class GuidePaint:
         return dict(token=self.job, ready=ready, state=job.state if job else "idle",
                     faces=self.preview.mesh.counts[3] if ready else 0, error=job.error if job else "")
 
-    def commit(self, token: str, name: str = "Tissue", preset: str = "MUSCLE") -> str:
+    def commit(self, token: str, name: str = "Tissue", preset: str = "MUSCLE", membrane_only: bool = False) -> str:
         if self.preview is None or token != self.job or not self.status()["ready"]:
-            raise ValueError("Preview a connected boundary on the current guide before creating tissue.")
+            raise ValueError("Preview a connected boundary on the current guide before committing the Membrane.")
         guide_layers.require_hit(self.session, self.layer)
         guide_landmarks.mesh(self.session.document, self.session.resources, self.layer)
-        tissue = guide_paint.install(self.session, self.preview, name, preset)
+        tissue = guide_paint.install(self.session, self.preview, name, preset, membrane_only)
         self.job, self.preview = "", None
         return tissue
 

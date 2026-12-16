@@ -20,152 +20,45 @@
     "arguments": {}
   },
   {
-    "operation": "curve.create",
+    "id": "sheet1",
+    "operation": "membrane.create",
     "arguments": {
-      "name": "Lower first rail",
-      "engine": "GEODESIC",
-      "closed": false,
-      "points": [
-        {
-          "position": [
-            -0.23,
-            -0.1,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            0.23,
-            -0.1,
-            0.66
-          ]
-        }
-      ]
-    },
-    "id": "rail1a"
-  },
-  {
-    "operation": "curve.create",
-    "arguments": {
-      "name": "Lower second rail",
-      "engine": "GEODESIC",
-      "closed": false,
-      "points": [
-        {
-          "position": [
-            -0.23,
-            0.1,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            0.23,
-            0.1,
-            0.66
-          ]
-        }
-      ]
-    },
-    "id": "rail1b"
-  },
-  {
-    "operation": "curve.create",
-    "arguments": {
-      "name": "Lower boundary",
-      "engine": "GEODESIC",
-      "closed": true,
-      "points": [
-        {
-          "position": [
-            -0.23,
-            -0.1,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            0.23,
-            -0.1,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            0.23,
-            0.1,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            -0.23,
-            0.1,
-            0.66
-          ]
-        }
-      ]
-    },
-    "id": "edge1"
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$rail1a"
-    },
-    "id": "rail1aFiber"
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$rail1b"
-    },
-    "id": "rail1bFiber"
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$edge1"
-    },
-    "id": "edge1Fiber"
-  },
-  {
-    "operation": "surface.create",
-    "arguments": {
-      "kind": "LOFT",
-      "curves": [
-        "$rail1aFiber",
-        "$rail1bFiber"
-      ],
-      "boundaries": [
-        "$edge1Fiber"
-      ],
+      "name": "Lower footprint",
       "interior": [
         0.02,
         0.03,
         0.66
       ],
-      "name": "Lower footprint",
-      "strips": 6
+      "loops": [
+        [
+          [
+            -0.23,
+            -0.1,
+            0.66
+          ],
+          [
+            0.23,
+            -0.1,
+            0.66
+          ],
+          [
+            0.23,
+            0.1,
+            0.66
+          ],
+          [
+            -0.23,
+            0.1,
+            0.66
+          ]
+        ]
+      ]
     }
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "inspect",
-    "arguments": {},
-    "id": "base1"
   },
   {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$base1.objects.6.state.id",
+      "source": "$sheet1",
       "name": "Layer 1",
       "preset": "MUSCLE"
     },
@@ -186,15 +79,8 @@
     "arguments": {
       "target": "$tissue1",
       "changes": {
-        "mode": "SECTION_PROFILE"
+        "mode": "NORMAL"
       }
-    }
-  },
-  {
-    "operation": "tissue.profile.scale",
-    "arguments": {
-      "target": "$tissue1",
-      "factor": 0.4
     }
   },
   {
@@ -213,147 +99,40 @@
     }
   },
   {
-    "operation": "curve.create",
+    "id": "sheet2",
+    "operation": "membrane.create",
     "arguments": {
-      "name": "Upper first rail",
-      "engine": "GEODESIC",
-      "closed": false,
-      "points": [
-        {
-          "position": [
-            -0.39,
-            -0.24,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            0.39,
-            -0.24,
-            0.66
-          ]
-        }
-      ]
-    },
-    "id": "rail2a"
-  },
-  {
-    "operation": "curve.create",
-    "arguments": {
-      "name": "Upper second rail",
-      "engine": "GEODESIC",
-      "closed": false,
-      "points": [
-        {
-          "position": [
-            -0.39,
-            0.24,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            0.39,
-            0.24,
-            0.66
-          ]
-        }
-      ]
-    },
-    "id": "rail2b"
-  },
-  {
-    "operation": "curve.create",
-    "arguments": {
-      "name": "Upper boundary",
-      "engine": "GEODESIC",
-      "closed": true,
-      "points": [
-        {
-          "position": [
-            -0.39,
-            -0.24,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            0.39,
-            -0.24,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            0.39,
-            0.24,
-            0.66
-          ]
-        },
-        {
-          "position": [
-            -0.39,
-            0.24,
-            0.66
-          ]
-        }
-      ]
-    },
-    "id": "edge2"
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$rail2a"
-    },
-    "id": "rail2aFiber"
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$rail2b"
-    },
-    "id": "rail2bFiber"
-  },
-  {
-    "operation": "fiber.create",
-    "arguments": {
-      "curve": "$edge2"
-    },
-    "id": "edge2Fiber"
-  },
-  {
-    "operation": "surface.create",
-    "arguments": {
-      "kind": "LOFT",
-      "curves": [
-        "$rail2aFiber",
-        "$rail2bFiber"
-      ],
-      "boundaries": [
-        "$edge2Fiber"
-      ],
+      "name": "Upper footprint",
       "interior": [
         0.02,
         0.03,
         0.66
       ],
-      "name": "Upper footprint",
-      "strips": 6
+      "loops": [
+        [
+          [
+            -0.39,
+            -0.24,
+            0.66
+          ],
+          [
+            0.39,
+            -0.24,
+            0.66
+          ],
+          [
+            0.39,
+            0.24,
+            0.66
+          ],
+          [
+            -0.39,
+            0.24,
+            0.66
+          ]
+        ]
+      ]
     }
-  },
-  {
-    "operation": "wait",
-    "arguments": {}
-  },
-  {
-    "operation": "inspect",
-    "arguments": {},
-    "id": "base2"
   },
   {
     "operation": "begin",
@@ -362,7 +141,7 @@
   {
     "operation": "tissue.create",
     "arguments": {
-      "source": "$base2.objects.14.state.id",
+      "source": "$sheet2",
       "name": "Layer 2",
       "preset": "MUSCLE"
     },
@@ -383,7 +162,7 @@
     "arguments": {
       "target": "$tissue2",
       "changes": {
-        "mode": "SECTION_PROFILE"
+        "mode": "NORMAL"
       }
     }
   },

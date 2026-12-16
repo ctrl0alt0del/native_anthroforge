@@ -102,7 +102,7 @@ Rectangle {
         if (mode === "EDIT") return "Edit guide points";
         if (mode === "TRANSFORM") return viewport.transformGesture;
         return ({POINTS:"Place curve points", BRANCH:"Branch from curve", DRAW:"Draw freehand curve",
-                 CURSOR:"Place 3D cursor", GUIDE_PAINT:"Paint muscle boundary", GUIDE_INTERIOR:"Pick surface interior",
+                 CURSOR:"Place 3D cursor", GUIDE_PAINT:"Draw Membrane", MEMBRANE_EDIT:"Edit Membrane",
                  RULER:"Ruler"})[mode] || "Curve created";
     }
     function instruction() {
@@ -140,7 +140,7 @@ Rectangle {
         if (mode === "RULER") return ruler.start.entity ? "Pick the second surface point." : "Pick the first surface point or choose Done.";
         if (mode === "TRANSFORM") return viewport.transformPrompt;
         if (mode === "EDIT") return App.authoring.selectedComponent.point ? "Drag the selected point to move it." : "Select or drag a control point.";
-        if (mode === "GUIDE_PAINT" || mode === "GUIDE_INTERIOR") return viewport.guidePrompt;
+        if (mode === "GUIDE_PAINT" || mode === "MEMBRANE_EDIT") return viewport.guidePrompt;
         return "";
     }
     onModeChanged: if (!drawing.active) pending = null
@@ -226,6 +226,11 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
             spacing: Theme.compactGap
             visible: !strip.musclePainting && (!!strip.mode || strip.hasTools)
+            MembraneTools {
+                visible: strip.mode === "MEMBRANE_EDIT" && !strip.pending
+                width: Math.min(implicitWidth, parent.width)
+                onOptionsRequested: { options.open(); options.forceActiveFocus() }
+            }
             NumericSetting {
                 visible: strip.mode === "CALIBRATE" && App.imageTools.state.points.length === 2
                 width: 185; label: "Distance"; length: true; live: false; value: strip.calibrationDistance
@@ -259,11 +264,11 @@ Rectangle {
             ToolIcon { visible: !!strip.pending; glyph: "delete"; objectName: "discardAndSwitch"; text: "Discard and switch"; onClicked: strip.resolveSwitch(false) }
             ToolIcon { visible: !!strip.pending; glyph: "curve-points"; objectName: "keepEditingDraft"; text: "Keep editing"; primary: true; onClicked: strip.keepEditing() }
             ToolIcon { visible: !strip.pending && strip.placing && strip.drawing.count > 0; objectName: "removeLastDraftPoint"; text: "Remove last point"; flatStyle: true; glyph: "point-remove"; onClicked: strip.tool.removeLast() }
-            ToolIcon { visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","GUIDE_INTERIOR","TRANSFORM"].includes(strip.mode); text: "Cancel"; flatStyle: true; glyph: "close"; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
+            ToolIcon { visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","TRANSFORM"].includes(strip.mode); text: "Cancel"; flatStyle: true; glyph: "close"; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
             ToolIcon { visible: !strip.pending && strip.placing; objectName: "finishCurveDraft"; text: "Finish curve"; enabled: strip.canFinish; glyph: "done"; onClicked: strip.tool.finish() }
             ToolIcon {
                 visible: !strip.pending && strip.painting && !strip.drawing.choosing_interior
-                text: strip.canFinish || strip.drawing.guide_pending ? "Create tissue" : "Pick interior"; primary: true
+                text: strip.canFinish || strip.drawing.guide_pending ? "Create Membrane" : "Pick interior"; primary: true
                 enabled: !App.runtime.state.waiting && (strip.canFinish || (strip.drawing.boundary_ready && !strip.drawing.guide_pending))
                 glyph: "patch"; onClicked: strip.canFinish ? strip.tool.finish() : strip.tool.pickGuideInterior()
             }

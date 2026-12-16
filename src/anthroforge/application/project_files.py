@@ -32,12 +32,14 @@ def rename_record(target: Path):
     import ctypes
 
     name = str(target.resolve()).encode("utf-16-le")
+    # FileName is a terminated WCHAR string. FileNameLength excludes that terminator.
+    terminated = name + b"\0\0"
 
     class RenameInfo(ctypes.Structure):
         _fields_ = [("flags", ctypes.c_uint32), ("root", ctypes.c_void_p),
-                    ("length", ctypes.c_uint32), ("name", ctypes.c_ubyte * len(name))]
+                    ("length", ctypes.c_uint32), ("name", ctypes.c_ubyte * len(terminated))]
 
     record = RenameInfo(3, None, len(name))  # REPLACE_IF_EXISTS | POSIX_SEMANTICS
-    record.name[:] = name
+    record.name[:] = terminated
     return record
 

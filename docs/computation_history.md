@@ -5204,3 +5204,14 @@ adds no correction. The minimum remains a final clamp on each side.
 [Pointer tests](../tests/test_membrane_picking.py) exercise misses, edge splits,
 crossing feedback, raised direction markers and review continuity. The simple
 guide cannot establish visibility in every self-occluding camera view.
+
+### Windows save with open snapshots
+
+The same QA session exposed a pre-existing Windows save defect. The fallback used
+when a reader holds the previous archive had no explicit UTF-16 terminator. At a
+300-byte path length the Windows rename structure had no trailing padding. The
+requested file remained at revision 57 while a sibling with extra characters held
+revision 85. The fallback now includes a terminating wide character while keeping
+the path length in bytes exclusive of it. The primary atomic replacement and the
+snapshot sharing policy are unchanged. [Windows tests](../tests/test_project_files.py)
+cover four filename alignments, Unicode and a live reader.

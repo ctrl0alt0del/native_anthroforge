@@ -1,0 +1,129 @@
+"""User-supplied geometry through ordinary checkpoint and Membrane commands."""
+
+from dataclasses import replace
+
+import igl
+import numpy as np
+import pytest
+
+from anthroforge.application import guide_paint, storage
+from anthroforge.application.mesh_fit import cut, footprint, intake, placement, review
+from anthroforge.application.mesh_fit.model import Draft, Surface, Target
+from tests.test_direct_membrane import guide
+
+
+def grid():
+    xy = np.mgrid[-30:31, -30:31].reshape(2, -1).T
+    v = np.column_stack((xy * .001, np.zeros(len(xy))))
+    i = np.arange(len(xy)).reshape(61, 61)[:-1, :-1].ravel()
+    f = np.vstack([i[:, None] + [0, 61, 62], i[:, None] + [0, 62, 1]])
+    return Surface(v, f.astype(np.int64))
+
+
+def test_multiple_regions_and_opening():
+    patch = grid()
+    x, y, _ = patch.v.T * 1000
+    d = np.hypot(x + 12, y)
+    mask = ((d < 14) & (d > 5)) | (np.hypot(x - 16, y) < 8)
+    draft = Draft("test", "test", Target("test", "", 0), None)
+    regions = list(footprint.split(placement.Guide(patch), patch, mask, draft))
+    assert sorted(len(r.rows) for r in regions) == [1, 2]
+    assert all(len(row) >= 3 for region in regions for row in region.rows)
+
+
+def test_gap_obstruction_and_marks():
+    lower = grid()
+    upper = lower.v + [0, 0, .003]
+    faces = np.vstack([lower.f, lower.f[:, ::-1] + len(upper)])
+    guide = placement.Guide(Surface(np.vstack([lower.v, upper]), faces))
+    with pytest.raises(ValueError, match="fold|crosses"):
+        guide.solve([[0, 0, 0]], np.array([.002]))
+    np.testing.assert_allclose(guide.solve([[0, 0, 0]], np.array([.001])), [[0, 0, .001]])
+    with pytest.raises(ValueError, match="conflict"):
+        cut.constraints(lower, [(kind, [0, 0, 0], .003) for kind in ("keep", "remove")])
+
+
+@pytest.mark.parametrize("suffix", [".obj", ".ply", ".stl"])
+def test_file_units_and_cleanup(session, tmp_path, suffix):
+    mesh = grid()
+    path = tmp_path / ("sheet" + suffix)
+    igl.write_triangle_mesh(str(path), mesh.v * 1000, mesh.f)
+    src = intake.intake(session.engine, path, .001, True)
+    assert src.counts == (len(mesh.f),)
+    np.testing.assert_allclose(np.ptp(src.full.v, axis=0), [.06, 0, .06], atol=1e-7)
+    assert not src.full.v.flags.writeable
+    with pytest.raises(ValueError, match="Allow repair"):
+        intake.component(session.engine, src, 0, False)
+
+
+def prepared(session, x):
+    loop = [[x + a, b, .5] for a, b in ((-.08, -.1), (.08, -.1), (.08, .1), (-.08, .1))]
+    point = [x, 0, .5]
+    region = footprint.Region((loop,), point, frozenset(), 320, ())
+    p = guide_paint.prepare(session.document, session.resources, [loop], point, 0)
+    return review.Candidate(region, p)
+
+
+@pytest.fixture
+def imported(session, tmp_path):
+    guide(session)
+    path = tmp_path / "sheet.obj"
+    patch = grid()
+    igl.write_triangle_mesh(str(path), patch.v, patch.f)
+    session.command("mesh_import.open", path=str(path), units=1)
+    session.wait()
+    path.unlink()
+    draft, = session.mesh_fit.drafts
+    assert "Allow repair" in draft.review
+    return draft
+
+
+def test_transient(session, imported, tmp_path):
+    key = session.command("mesh_fit.edit", mesh=imported.id, action="duplicate")
+    clone = session.mesh_fit.get(key)
+    assert clone.source is imported.source
+    session.command("mesh_fit.edit", mesh=key, action="visible", value=False)
+    assert imported.visible and not session.mesh_fit.get(key).visible
+    path = tmp_path / "draft.anthroforgex"
+    session.command("save", path=str(path), blocked_policy="wait")
+    doc, _ = storage.read_package(path, session.engine)
+    assert not doc.objects and key not in doc.registry.records
+    session.command("undo")
+    assert session.mesh_fit.get(key) is clone
+
+
+def staged(session, draft):
+    values = tuple(prepared(session, x) for x in [-.2, .2])
+    changed = replace(draft, result=values, selected=(0, 1), review="")
+    session.begin()
+    session.mesh_fit.replace(draft, changed)
+    session.commit()
+    return changed
+
+
+def test_atomic_approval(session, imported):
+    draft = staged(session, imported)
+    before = session.history.cursor
+    keys = session.command("mesh_footprint.approve", mesh=draft.id)
+    assert len(keys) == 2 and session.history.cursor == before + 1
+    assert not session.mesh_fit.drafts
+    assert all(not session.document.object(k).inputs for k in keys)
+    session.command("undo")
+    assert session.mesh_fit.get(draft.id) is draft and not session.document.objects
+    session.command("redo")
+    assert not session.mesh_fit.drafts and len(session.document.objects) == 2
+
+
+def test_rollback(session, imported, monkeypatch):
+    draft = staged(session, imported)
+    original = guide_paint.install
+
+    def broken(*args):
+        if session.document.objects:
+            raise ValueError("second region failed")
+        return original(*args)
+
+    monkeypatch.setattr(guide_paint, "install", broken)
+    with pytest.raises(ValueError, match="second region"):
+        session.command("mesh_footprint.approve", mesh=draft.id)
+    assert not session.document.objects and session.mesh_fit.get(draft.id) is draft

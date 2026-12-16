@@ -14,6 +14,7 @@ from . import (
     guide_correspondence,
     guide_landmarks,
     membrane_geometry,
+    membrane_input,
     surface_jobs,
     surface_results,
 )
@@ -117,14 +118,21 @@ def route_error(stroke, path):
 
 def prepare(doc, resources, rows, interior, cancel, layer="", protected=None, clearance=0):
     layer = layer or doc.guiding_surface.active
+    values = membrane_input.normalize(layer, rows, interior, protected, clearance)
+    return build(doc, resources, values, cancel)
+
+
+def build(doc, resources, values, cancel):
+    layer, clearance = values.checkpoint, values.clearance
     key, guide = guide_landmarks.mesh(doc, resources, layer)
-    hit, = guide_landmarks.snap(doc, resources, [interior], cancel, layer)
-    boundary = tuple(points(doc, resources, row, layer, cancel, protected) for row in rows)
+    hit, = guide_landmarks.snap(doc, resources, [values.interior], cancel, layer)
+    boundary = tuple(points(doc, resources, row, layer, cancel, values.protected) for row in values.rows)
     item = DirectMembrane(name="Membrane", support_layer=layer, guide_interior=hit,
                           loops=boundary, clearance_mm=clearance)
     generation = guide_correspondence.generation(doc.guiding_surface.layer(layer).stage)
     item = membrane_geometry.routed(guide, item, generation, cancel)
     patch = membrane_geometry.clip(guide, item, cancel)
+    membrane_input.validate(patch, guide)
     mesh = membrane_geometry.offset(patch, clearance, cancel)
     return Preview(key, item, topology.finalize(mesh, None, cancel))
 

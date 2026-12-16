@@ -1,0 +1,14 @@
+"""The desktop and scripting clients share session-only import commands."""
+
+from ..command_contracts import direct, edit, method, query
+
+COMMANDS = (
+    direct("mesh_import.open", method("mesh_fit.load"), journal=False),
+    direct("mesh_import.prepare", method("mesh_fit.prepare"), journal=False),
+    direct("mesh_fit.recover", method("mesh_fit.recover"), journal=False),
+    direct("mesh_fit.cancel", method("mesh_fit.cancel"), journal=False),
+    query("mesh_fit.status", method("mesh_fit.status")),
+    edit("mesh_fit.edit", method("mesh_fit.edit"), isolated=True),
+    direct("mesh_footprint.preview", method("mesh_fit.preview"), journal=False),
+    edit("mesh_footprint.approve", method("mesh_fit.approve"), isolated=True),
+)

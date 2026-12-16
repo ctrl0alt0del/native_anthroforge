@@ -34,6 +34,26 @@ of the [examples](../research/vcp_rest_inflation/explorer.html) and a local comb
 No AnthroForge GUI, application suite or packaging run. The combined reader is a local
 convenience export in the main project's build/vcp-rest-inflation folder, outside Git.
 
+## 17 December continuation
+
+The [model and processing chapter](../research/vcp_rest_inflation/pipeline.md) records the
+current path reviewed against local main `7a65ea9f`, six worked strip examples, the proposed
+modifiers and the distinction between inflated rest, finished tissue and final skin.
+The [style study](../research/vcp_rest_inflation/stylization.md) records two matched
+lineups, ten additional references, regional recipes, a torso relief comparison and
+the paired section. Keep amount, shape and visibility independent. No new default or
+production mode was approved. The [interactive appendix](../research/vcp_rest_inflation/style-study.html)
+uses remote public render previews and local section math. No reference assets are committed.
+
+Recomputed the 24 tabulated strip outputs independently with a sparse five-point operator
+and Simpson integration of the linear interpolants. All matched at the displayed precision.
+Verified the five section presets and 162 clearance and protection cases. The earlier
+Chrome checks of the local visual study covered all 14 images, selectors, sliders, keyboard
+input and viewport widths of 320–1360 px. The tracked copy adapts footer links. Checked
+Markdown tables, internal files, anchors and the locally refreshed combined reader.
+These are documentation and synthetic geometry checks. No application tests, build
+or release packaging were needed.
+
 ## Next action
 
 Review the research for integration. The first proposed implementation experiment would

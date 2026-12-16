@@ -1,6 +1,6 @@
 # Redesigning VCP inflation for resting tissue
 
-**Research and prototype recommendation · 16 December 2026 · AnthroForge 0.6.2**
+**Research and prototype recommendation · 16–17 December 2026 · AnthroForge 0.6.2**
 
 **Start with a supported thickness field.** Establish where the deep surface belongs, then
 control how much space the tissue occupies and where it is fullest. For a Direct Membrane, keep
@@ -20,8 +20,18 @@ brought mean absolute thickness error from **2.85 to 1.39 mm**. An additional lo
 field reached **0.95 mm**. This test withheld 12 mm blocks on the stored footprint. Application
 accuracy on complete 3D shells remains unmeasured.
 
+**Treat mass and visible definition as independent choices.** On a 160 × 52 mm strip
+the six example shapes used about 80–156 cm³ at the same 24 mm peak. At the same
+82 cm³ their peaks varied from 12.6 to 24.7 mm. In a separate paired section, changing
+only the enclosing surface reduced a 13.0 mm groove to 1.2 mm while preserving the
+1711 mm² muscle area. These are synthetic controls. The footprint errors above answer
+a different question about fitting supplied geometry.
+
 | Read or try | What it answers |
 |---|---|
+| [Base models and complete processing order](pipeline.md) | Current evaluator, six strip equations and results, edge laws, protected planes, feature curves, paint, smoothing, volume, crop, stack and guide transfer. |
+| [Stylized anatomy and skin](stylization.md) | Male and female studies, measured silhouette changes, regional recipes, surface fitting, closing, line protection and diagnosis. |
+| [Illustrated comparison and section test](style-study.html) | Compare front and back lineups and ten character studies. Vary tissue and visible skin separately. Publisher-hosted previews need internet access. The test works locally. |
 | [Interactive examples](explorer.html) | Open the local HTML file in a browser. Move an area peak without changing volume, widen a section, change a gap, or widen another lobe. |
 | [Anatomy and measurement evidence](anatomy.md) | What varies at rest, what the MRI and dissection numbers mean, which tissues need distinct geometry and which biological quantities should stay out of the solver. |
 | [Mathematical models and alternatives](geometry.md) | Derivations for area, sections, fields, branches, curvature and a target-volume edit. Includes limits of sweeps, medial models, implicit volumes, statistical fitting and constrained equilibrium. |
@@ -171,11 +181,11 @@ establish an acceptance threshold.
 
 ## Scope and evidence limits
 
-This is a directed literature and engineering review through 16 December 2026. Searches covered
+This is a directed literature and engineering review through 17 December 2026. Searches covered
 human resting morphology, MRI volume and area profiles, posture, 3D ultrasound, dissection,
 connective and adipose layers, geometric reconstruction, offset geometry, PDEs, shape statistics,
-implicit tissue partitioning, numerical tools and validation. Peer-reviewed measurements and
-primary methods were preferred. Some study details were available only in indexed abstracts
+implicit tissue partitioning, numerical tools, stylized character modelling and validation.
+Peer-reviewed measurements and primary methods were preferred. Some study details were available only in indexed abstracts
 or article excerpts. References are linked at the claims they support. No systematic screening,
 pooled meta-analysis or universal coverage claim is made. No outside anatomical geometry entered
 the experiment.

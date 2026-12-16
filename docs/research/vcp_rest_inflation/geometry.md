@@ -2,6 +2,10 @@
 
 [Overview](README.md) · [Anatomy](anatomy.md) · [Experiments](experiment.md)
 
+For the six worked strip models, operating order, correction curves and stage checks,
+see [Inflation and finishing](pipeline.md). For surface grouping and controlled
+comparisons after inflation, see [Stylized anatomy and skin](stylization.md).
+
 The equations below are design proposals and derivations unless explicitly identified as current
 behaviour. They describe a single occupied shape. No time variable, activation, changing muscle
 length, contraction model or pressure simulation is required.

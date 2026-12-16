@@ -228,7 +228,7 @@ Rectangle {
             visible: !strip.musclePainting && (!!strip.mode || strip.hasTools)
             MembraneTools {
                 visible: strip.mode === "MEMBRANE_EDIT" && !strip.pending
-                width: Math.min(implicitWidth, parent.width)
+                width: parent.width
                 onOptionsRequested: { options.open(); options.forceActiveFocus() }
             }
             NumericSetting {
@@ -264,13 +264,15 @@ Rectangle {
             ToolIcon { visible: !!strip.pending; glyph: "delete"; objectName: "discardAndSwitch"; text: "Discard and switch"; onClicked: strip.resolveSwitch(false) }
             ToolIcon { visible: !!strip.pending; glyph: "curve-points"; objectName: "keepEditingDraft"; text: "Keep editing"; primary: true; onClicked: strip.keepEditing() }
             ToolIcon { visible: !strip.pending && strip.placing && strip.drawing.count > 0; objectName: "removeLastDraftPoint"; text: "Remove last point"; flatStyle: true; glyph: "point-remove"; onClicked: strip.tool.removeLast() }
-            ToolIcon { visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","TRANSFORM"].includes(strip.mode); text: "Cancel"; flatStyle: true; glyph: "close"; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
+            ToolIcon { objectName: strip.painting ? "cancelGuideTool" : "cancelPlacement"; visible: !strip.pending && ["POINTS","BRANCH","CURSOR","GUIDE_PAINT","TRANSFORM"].includes(strip.mode); text: "Cancel"; flatStyle: true; glyph: "close"; onClicked: strip.mode === "TRANSFORM" ? strip.viewport.cancelTransform() : strip.tool.cancel() }
             ToolIcon { visible: !strip.pending && strip.placing; objectName: "finishCurveDraft"; text: "Finish curve"; enabled: strip.canFinish; glyph: "done"; onClicked: strip.tool.finish() }
             ToolIcon {
+                objectName: "guidePaintStep"
                 visible: !strip.pending && strip.painting && !strip.drawing.choosing_interior
                 text: strip.canFinish || strip.drawing.guide_pending ? "Create Membrane" : "Pick interior"; primary: true
                 enabled: !App.runtime.state.waiting && (strip.canFinish || (strip.drawing.boundary_ready && !strip.drawing.guide_pending))
-                glyph: "patch"; onClicked: strip.canFinish ? strip.tool.finish() : strip.tool.pickGuideInterior()
+                glyph: strip.canFinish ? "done" : "target"
+                onClicked: strip.canFinish ? strip.tool.finish() : strip.tool.pickGuideInterior()
             }
             ToolIcon { visible: !strip.pending && strip.mode === "DRAW"; text: "Done"; glyph: "done"; onClicked: strip.tool.cancel() }
             ToolIcon { visible: strip.mode === "RULER"; text: "Done"; glyph: "done"; onClicked: App.inspectionTools.cancel() }

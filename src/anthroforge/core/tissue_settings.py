@@ -116,6 +116,7 @@ class Correction:
     hit: GuideLandmark
     amount_mm: float
     radius_mm: float
+    continuation: bool = False
 
     def __post_init__(self):
         finite_range(self.amount_mm, -10000, 10000, "Thickness correction")

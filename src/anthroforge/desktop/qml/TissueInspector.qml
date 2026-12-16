@@ -35,14 +35,14 @@ ColumnLayout {
             visible: shapeMode.current === "Inflation"; Layout.fillWidth: true
             UiButton {
                 Layout.fillWidth: true
-                visible: panel.directSheet && !App.drawingTools.state.editing_membrane
+                visible: panel.directSheet && !App.drawingTools.state.guide_active
                 text: "Paint thickness"
                 glyph: "brush"
                 onClicked: App.drawingTools.membraneAction("Thickness", {side:panel.side})
             }
             UiButton {
                 Layout.fillWidth: true
-                visible: panel.directSheet && !App.drawingTools.state.editing_membrane
+                visible: panel.directSheet && !App.drawingTools.state.guide_active
                 text: "Edit shared Membrane"
                 glyph: "curve-points"
                 onClicked: App.drawingTools.membraneAction("Grab", {})
@@ -71,7 +71,7 @@ ColumnLayout {
             }
             UiCheck { visible: panel.selected.tissue_domain !== "POINT"; text: "Reverse side"; checked: panel.item.reverse || false; onClicked: panel.configure("reverse",checked) }
             UiCheck { objectName: "tissueBothSides"; visible: panel.muscleMode; text: "Two-sided envelope"; checked: panel.item.both_sides || false; onClicked: panel.configure("both_sides",checked) }
-            TissueSideCopy { visible: panel.muscleMode && panel.item.both_sides; enabled: !inflationDraft.editing; target: panel.selected.id || ""; part: panel.part.id || "main"; multipleParts: (panel.item.parts || []).length>1 }
+            TissueSideCopy { visible: panel.muscleMode && !!panel.item.both_sides; enabled: !inflationDraft.editing; target: panel.selected.id || ""; part: panel.part.id || "main"; multipleParts: (panel.item.parts || []).length>1 }
         }
         TissueInflationDraft { id: inflationDraft; target: panel.selected.id || ""; part: panel.part.id || "main"; side: panel.side; inflation: panel.part[panel.side]?.inflation || ({}) }
         UiSection {

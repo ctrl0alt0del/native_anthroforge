@@ -1,9 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T18:34:25",
+  "generatedAt": "2026-12-16T16:04:52+00:00",
   "title": "Design System: AnthroForge",
   "extensions": {
-    "note": "Normative runtime tokens live in src/anthroforge/desktop/qml/Theme.qml (Qt Quick, not CSS). Snippets below approximate the shared Ui*.qml controls for preview only."
+    "note": "Normative runtime tokens live in src/anthroforge/desktop/qml/Theme.qml (Qt Quick, not CSS). Snippets below approximate the shared Ui*.qml controls for preview only.",
+    "contextualBar": "src/anthroforge/desktop/qml/MembraneTools.qml"
   },
   "components": [
     {
@@ -26,9 +27,9 @@
       "name": "Checked Tool",
       "kind": "button",
       "refersTo": "button-checked",
-      "description": "Active tool or toggled mode.",
-      "html": "<button class=\"ds-btn ds-btn-checked\">Graph</button>",
-      "css": ".ds-btn{height:30px;padding:0 12px;border-radius:5px;font:12px 'Segoe UI',sans-serif;cursor:pointer;transition:background .12s}.ds-btn-checked{background:#44372f;color:#edb17e;border:1px solid #856247;font-weight:600}"
+      "description": "Selected action in a contextual bottom bar. ToolIcon uses a 20 px glyph and a 36 by 34 px hit area.",
+      "html": "<button class=\"ds-tool\" title=\"Insert\" aria-label=\"Insert\" aria-pressed=\"true\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#d8dde7\" stroke-width=\"1.7\" stroke-linecap=\"round\"><circle cx=\"9\" cy=\"14\" r=\"4\"/><path d=\"M17 3v8M13 7h8\"/></svg></button>",
+      "css": ".ds-tool{width:36px;height:34px;border-radius:5px;display:grid;place-items:center;background:#44372f;border:1px solid #856247}.ds-tool svg{width:20px;height:20px}.ds-tool:focus-visible{outline:2px solid #ffe1b9}"
     },
     {
       "name": "Field",
@@ -73,6 +74,11 @@
         "name": "The Flat Bench Rule",
         "body": "No shadows, glows or blur in chrome. If something needs to stand\nforward, give it the next tonal plane and a border.",
         "section": "elevation"
+      },
+      {
+        "name": "Contextual tool bars",
+        "section": "layout",
+        "body": "Allow one group dropdown. Use a row of named icon buttons for individual actions. Keep the active tool selected and wrap at narrow widths."
       }
     ],
     "dos": [

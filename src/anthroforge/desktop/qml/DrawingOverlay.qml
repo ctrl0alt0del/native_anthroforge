@@ -52,7 +52,7 @@ Item {
         objectName: "placementPreview"
         readonly property var point: overlay.tool.state.hover
         readonly property point projected: { const camera=viewport.cameraState, distance=viewport.distance; return point.length ? viewport.projectPoint(point[0],point[1],point[2]) : Qt.point(-100,-100); }
-        visible: overlay.active && !overlay.muscle && point.length===3
+        visible: overlay.active && !overlay.muscle && !overlay.tool.state.membrane?.review?.ready && point.length===3
         x: projected.x-width/2; y: projected.y-height/2
         width: overlay.tool.state.branched && overlay.tool.state.count===0 ? 14 : 8; height: width; radius: width/2
         color: Theme.curveColor; border.color: Theme.text; border.width: 2
@@ -77,6 +77,29 @@ Item {
         ink: !hit.length || paint.pending ? Theme.muted
             : paint.options?.mode === "erase" ? Theme.danger : Theme.text
     }
+    Repeater {
+        model: overlay.tool.state.membrane?.tags || []
+        delegate: Label {
+            required property var modelData
+            readonly property var p: modelData.point
+            readonly property point location: {
+                const camera = viewport.cameraState, distance = viewport.distance
+                return viewport.projectPoint(p[0], p[1], p[2])
+            }
+            visible: viewport.pointInFront(p)
+            x: Math.max(0, Math.min(overlay.width - width, location.x - width / 2))
+            y: location.y < height + 12 ? location.y + 12 : location.y - height - 12
+            text: (modelData.root ? "Start " : "") + modelData.number
+            padding: Theme.compactGap
+            leftPadding: Theme.gap
+            rightPadding: Theme.gap
+            color: modelData.root ? Theme.accentInk : Theme.text
+            background: Rectangle {
+                color: modelData.root ? Theme.accent : Theme.header
+                radius: Theme.compactGap
+            }
+        }
+    }
     MouseArea {
         id: pointer
         objectName: "drawingPointer"
@@ -91,6 +114,8 @@ Item {
             viewport.pointerPosition=Qt.point(mouse.x,mouse.y);
             const ray=viewport.worldRay(mouse.x,mouse.y), normal=viewport.worldRay(width/2,height/2).direction;
             const values=ray.origin.concat(ray.direction,[mouse.x,mouse.y,overlay.tool.state.options.radius]);
+            if (overlay.tool.state.editing_membrane)
+                values.push(1 / viewport.brushPixels(1, overlay.tool.state.hover))
             overlay.tool.setProjection(viewport.cameraPosition(),!viewport.orthographic);
             overlay.tool.setSnapping(viewport.keyboard.matches("snapSurface",mouse.modifiers));
             overlay.tool.pointer(values,normal,press);

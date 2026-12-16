@@ -28,7 +28,8 @@ ColumnLayout {
         SurfaceInspector { visible: ["SURFACE","MEMBRANE"].includes(panel.selected.kind) && !panel.selected.direct_membrane }
         Loader {
             Layout.fillWidth: true
-            active: !!panel.selected.direct_membrane
+            active: !!panel.selected.direct_membrane && App.drawingTools.state.mode !== "GUIDE_PAINT"
+                && !App.drawingTools.state.membrane?.review?.away
             sourceComponent: Component { MembranePanel {} }
         }
         PointInspector { item: panel.selected; visible: ["POINT","ANCHOR"].includes(panel.selected.kind) }

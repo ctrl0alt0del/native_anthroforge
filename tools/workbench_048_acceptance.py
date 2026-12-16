@@ -135,7 +135,8 @@ def drag_visible_handle(controller, window, at):
 
 
 def begin_paint(controller, window):
-    action = click(window, "guidePaintAction")
+    click(window, "guidePaintAction")
+    action = find(window, "guidePaintStep")
     assert controller.drawing_tools.uses_guide
     assert action.property("text") == "Pick interior" and not action.isEnabled()
     return action
@@ -169,7 +170,7 @@ def outline(x):
 
 
 def pick_interior(controller, window, viewport, x):
-    click(window, "guidePaintAction")
+    click(window, "guidePaintStep")
     invalid = in_view(viewport, x, -180)
     QTest.mouseClick(window, Qt.LeftButton, pos=invalid)
     assert controller.drawing_tools.state["choosing_interior"]
@@ -193,7 +194,7 @@ def create_tissue(controller, window, viewport, x, name):
     assert action.isEnabled(), controller.drawing_tools.state
     pick_interior(controller, window, viewport, x)
     snapshot(window, name + "-preview")
-    click(window, "guidePaintAction")
+    click(window, "guidePaintStep")
     settle(controller)
     assert controller.selection_view.selectedData.get("is_tissue")
     QTest.qWait(120)

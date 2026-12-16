@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+exec "${CODEX_HOME:-$HOME/.codex}/skills/impeccable/scripts/impeccable" "$@"

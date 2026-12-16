@@ -86,20 +86,35 @@ def height(ctx, side, shell=None):
     return np.maximum(settings.minimum, smoothed + corrections(ctx, side.corrections))
 
 
+def footprint(ctx, xyz):
+    closest, corners, weights = membrane_directions.projected(ctx.sheet, np.asarray(xyz), ctx.cancel)
+    starts = corners[np.arange(len(xyz)), weights.argmax(axis=1)]
+    return starts, np.linalg.norm(closest - xyz, axis=1)
+
+
+def brush_groups(strokes):
+    first = 0
+    for index, stroke in enumerate(strokes):
+        if index and not stroke.continuation:
+            yield slice(first, index)
+            first = index
+    yield slice(first, len(strokes))
+
+
 def corrections(ctx, strokes):
     values = np.zeros(ctx.links.shape[0])
     if not strokes:
         return values
     xyz = [guide_correspondence.resolve(ctx.stage, ctx.resources, s.hit, ctx.cancel).position for s in strokes]
-    closest, corners, weights = membrane_directions.projected(ctx.sheet, np.asarray(xyz), ctx.cancel)
-    starts = corners[np.arange(len(strokes)), weights.argmax(axis=1)]
-    for stroke, start, gap in zip(strokes, starts, np.linalg.norm(closest-xyz, axis=1), strict=True):
+    starts, gaps = footprint(ctx, xyz)
+    for group in brush_groups(strokes):
+        stroke = strokes[group.start]
         radius = stroke.radius_mm / 1000
-        if gap > max(1e-7, radius):
-            continue
-        distance = dijkstra(ctx.links, indices=start, limit=radius)
-        weight = np.clip(1 - distance/max(1e-12, radius), 0., 1.)
-        values = np.where(weight > 0, stroke.amount_mm/1000*weight, values)
+        centers = starts[group][gaps[group] <= max(1e-7, radius)]
+        if len(centers):
+            distance = dijkstra(ctx.links, indices=np.unique(centers), min_only=True, limit=radius)
+            weight = np.maximum(1 - distance / max(1e-12, radius), 0.)
+            values = np.where(weight > 0, stroke.amount_mm / 1000 * weight, values)
     return values
 
 
@@ -108,19 +123,24 @@ def paint(session, target, side="a", amount_mm=0, radius_mm=0, indices=(), posit
     source = session.document.object(item.source)
     if not isinstance(source, DirectMembrane) or side not in ("a", "b") or (side == "b" and not item.both_sides):
         raise ValueError("Choose an enabled side of a direct Membrane Tissue.")
-    xyz = targets(session, item, indices, positions)
-    if not xyz:
+    strokes = samples(session, item, source, indices, positions, 0 if erase else amount_mm, radius_mm)
+    if not strokes:
         return
-    hits = guide_landmarks.author_snap(session, xyz, source.support_layer)
-    strokes = tuple(Correction(h, 0 if erase else amount_mm, radius_mm) for h in hits)
     original = getattr(item.parts[0], side)
     changed = replace(original, corrections=original.corrections+strokes)
     part = replace(item.parts[0], **{side: changed})
     tissue_operations.install_inflation(session, item, replace(item, parts=(part,)))
 
 
-def targets(session, item, indices, positions):
+def samples(session, item, source, indices, positions, amount, radius):
     ctx = context(session.document, session.resources, item, 0)
     if any(i < 0 or i >= ctx.links.shape[0] for i in indices):
         raise ValueError("Choose current Base vertices.")
-    return [*ctx.sheet.array(0)[list(indices)], *positions]
+    xyz = [*ctx.sheet.array(0)[list(indices)], *positions]
+    if not xyz:
+        return ()
+    hits = guide_landmarks.author_snap(session, xyz, source.support_layer)
+    candidates = [Correction(h, amount, radius) for h in hits]
+    _, gaps = footprint(ctx, [h.position for h in hits])
+    kept = [c for c, gap in zip(candidates, gaps, strict=True) if gap <= max(1e-7, radius / 1000)]
+    return tuple(replace(c, continuation=i > 0) for i, c in enumerate(kept))

@@ -48,53 +48,14 @@ UiScrollView {
             onTogglePreview: App.runtime.run("workspace.update", {show_scp_guide:!preview})
         }
         CheckpointRepair { guides: pane.state.guides || ({}) }
-        ColumnLayout {
-            id: authoringActions
-            visible: pane.tissueStage || pane.tool.guide_active
+        UiButton {
+            id: paintAction
+            objectName: "guidePaintAction"
+            visible: pane.tissueStage && !pane.tool.guide_active
             Layout.fillWidth: true
-            spacing: Theme.gap
-            readonly property bool painting: pane.tool.mode === "GUIDE_PAINT"
-            readonly property var preview: pane.tool.guide || ({})
-            readonly property bool pending: pane.tool.guide_pending || false
-            readonly property bool guideReady: !!drawingLayer.selected.assignable
-
-            RowLayout {
-                Layout.fillWidth: true
-                UiButton {
-                    id: paintAction
-                    objectName: "guidePaintAction"
-                    visible: !pane.tool.editing_membrane
-                    Layout.fillWidth: true; primary: authoringActions.painting
-                    text: !authoringActions.painting ? "Draw Membrane"
-                        : (authoringActions.preview.ready || authoringActions.pending) ? "Create Membrane" : "Pick interior"
-                    enabled: !App.runtime.state.waiting && (authoringActions.painting
-                        ? !!authoringActions.preview.ready || (!authoringActions.pending && !pane.tool.choosing_interior && pane.tool.boundary_ready)
-                        : authoringActions.guideReady)
-                    onClicked: {
-                        if (!authoringActions.painting) App.drawingTools.begin("GUIDE_PAINT")
-                        else if (authoringActions.preview.ready) App.drawingTools.finish()
-                        else App.drawingTools.pickGuideInterior()
-                    }
-                }
-                UiButton {
-                    objectName: "cancelGuideTool"
-                    text: "Cancel"; visible: authoringActions.painting
-                    onClicked: App.drawingTools.cancel()
-                }
-            }
-            Label {
-                objectName: "guideToolFeedback"
-                Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
-                visible: !!text
-                text: authoringActions.painting ? (pane.tool.guide_message || authoringActions.preview.error || "") : ""
-            }
-            Label {
-                visible: authoringActions.painting && !pane.tool.editing_membrane
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                color: Theme.muted
-                text: pane.tool.boundary_ready ? "Choose a point inside the outline." : "Click or drag on the guide. Return to the first point to close."
-            }
+            text: "Draw Membrane"
+            enabled: !App.runtime.state.waiting && !!drawingLayer.selected.assignable
+            onClicked: App.drawingTools.begin("GUIDE_PAINT")
         }
         GuideLayerActions { visible: pane.tissueStage && !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.selected }
 

@@ -16,6 +16,7 @@ class Editor:
         self.options = dict(radius_mm=40, single=False, spacing_mm=40, amount_mm=5, side="a")
         self.state, self.key = {}, None
         self.action = "Grab"
+        self.proposal_key = None
         self.focus = dict(root=-1, edge=-1)
         self.clear()
 
@@ -23,34 +24,42 @@ class Editor:
         self.stroke = []
         self.captured = None
         self.key = None
+        self.conflict = ()
 
     @property
     def controller(self):
         return self.tool.controller
 
-    def selection(self):
+    def selection(self, status):
         objects = self.controller.session.document.registry.authored
         selected = objects.get(self.controller.selection)
+        if self.tool.mode == "MEMBRANE_EDIT" and status["token"]:
+            return objects.get(status["target"]), ""
         if isinstance(selected, TissueVCP):
             return objects.get(selected.source), selected.id
         return selected, ""
 
     def view_key(self, item, tissue, status):
         stage = self.controller.session.document.guiding_surface.drawing.stage
-        review = status["token"], status["ready"], status["revision"], status["state"]
-        return item, tissue, self.tool.mode, stage.asset, review, self.action, self.options.copy()
+        revision = status["token"], status["revision"], status["ready"]
+        if self.proposal_key != revision:
+            self.proposal_key = revision
+            self.focus = dict(root=-1, edge=-1)
+        return (item, tissue, self.tool.mode, stage.asset, revision, status["state"], self.action,
+                self.options.copy(), self.controller.selection)
 
     def refresh(self):
-        item, tissue = self.selection()
+        status = membrane_mcs.status(self.controller.session)
+        item, tissue = self.selection(status)
         if not tissue and self.action in ("Thickness", "Erase thickness"):
             self.action = "Grab"
-        status = membrane_mcs.status(self.controller.session)
         key = self.view_key(item, tissue, status)
         if self.key == key:
             return
+        if self.key is not None and self.key[0] != item:
+            self.conflict = ()
         self.key = key
         self.state = {}
-        self.focus = dict(root=-1, edge=-1)
         if isinstance(item, DirectMembrane) and self.tool.mode in ("", "MEMBRANE_EDIT"):
             self.display(item, tissue, status if status["target"] == item.id else dict(graph=None))
         self.tool.changed.emit()
@@ -61,35 +70,61 @@ class Editor:
             sheet = guide_membranes.current(session, item.id)
             info = guide_membranes.inspect(session, item.id, self.options["spacing_mm"])
             guide = session.assets[sheet.guide_interior.asset].mesh
-            marks = self.marks(guide, sheet, info, review["graph"])
-            if not self.tool.mode:
-                marks["handles"] = []
+            review = self.proposal(review, item)
+            marks = self.markings(guide, sheet, info, review["graph"])
             self.state = qml(dict(info, **marks, **self.options, target=item.id, tissue=tissue,
                                   action=self.action, review=review, broken=any(a.broken for a in sheet.arrows)))
         except (ValueError, KeyError) as error:
             self.state = dict(error=str(error))
 
-    def marks(self, guide, sheet, info, graph):
-        nodes = self.action in ("Move node", "Remove branch")
-        graph = graph | self.focus if graph else None
-        return membrane_marks.markers(guide, sheet, info["loops"], graph, nodes)
+    def markings(self, guide, sheet, info, graph):
+        self.targets, marks = membrane_marks.markers(guide, sheet, info["loops"], graph, self.action)
+        if self.conflict and self.tool.mode:
+            marks["tiles"].extend(membrane_marks.warning(guide, self.conflict, self.targets))
+        if not self.tool.mode:
+            marks["handles"] = []
+        return marks
+
+    def proposal(self, review, item):
+        if not review.get("token"):
+            return review
+        result = dict(review, name=item.name, away=self.controller.selection != item.id)
+        if review["graph"]:
+            tips = review["graph"]["terminals"]
+            if self.focus["root"] not in tips:
+                self.focus["root"] = next(iter(tips), -1)
+            result["graph"] = review["graph"] | self.focus
+        return result
 
     def highlight(self, root, edge):
-        self.focus = dict(root=root, edge=edge)
-        status = self.state.get("review", {})
-        if status.get("ready"):
-            item, tissue = self.selection()
-            self.display(item, tissue, status)
+        status = membrane_mcs.status(self.controller.session)
+        if status["ready"]:
+            self.focus = dict(root=root, edge=edge)
+            self.display(*self.selection(status), status)
             self.tool.changed.emit()
 
+    def review_pick(self, ray):
+        hit = self.tool.guide.hit(ray)
+        if not hit:
+            return
+        pick = self.targets.pointer(hit, ray)
+        if tip := pick.pick("tip"):
+            self.highlight(tip[0], -1)
+        elif edge := pick.pick("edge"):
+            self.highlight(self.focus["root"], edge[0])
+
     def pointer(self, ray, press):
-        if self.state.get("review", {}).get("ready"):
+        if self.state.get("review", {}).get("token"):
+            if press and self.state["review"]["ready"]:
+                self.review_pick(ray)
             return
         self.track(ray, press)
 
     def configure(self, action, values):
         if not self.state.get("target"):
             return
+        self.tool.guide.message = ""
+        self.conflict = ()
         if action:
             self.action = action
         self.options.update(values)
@@ -99,18 +134,24 @@ class Editor:
             self.tool.begin("MEMBRANE_EDIT")
         self.refresh()
 
+    def capture(self, hit, ray):
+        self.tool.guide.message = ""
+        self.start = self.targets.pointer(hit, ray)
+        self.captured = self.state
+        self.tool.painting = True
+        self.stroke = []
+
     def track(self, ray, press):
         hit = self.tool.guide.hit(ray)
         self.tool.hover = hit
         if press and hit and "target" in self.state:
-            self.captured = self.state
-            self.tool.painting = True
-            self.stroke = []
+            self.capture(hit, ray)
         if not self.tool.painting:
             return
         if not hit:
             self.cancel("Stroke left the visible guide. Try again.")
         elif not self.stroke or np.linalg.norm(np.subtract(hit, self.stroke[-1])) > .0001:
+            self.end = self.targets.pointer(hit, ray)
             self.stroke.append(hit)
             self.tool.pointsAdded.emit([hit])
 
@@ -127,18 +168,14 @@ class Editor:
         data, stroke = self.captured, self.stroke
         self.cancel()
         try:
-            command, args = gesture(data, stroke)
+            command, args = gesture(data, stroke, self.start, self.end)
             self.controller.run(command, args)
         except (ValueError, IndexError) as error:
             self.cancel(str(error))
         self.refresh()
 
 
-def nearest(rows, start):
-    return min(rows, key=lambda row: np.linalg.norm(np.subtract(row[-1], start)))
-
-
-def gesture(data, stroke):
+def gesture(data, stroke, start, end):
     action = data["action"]
     base = dict(target=data["target"], generation=data["generation"])
     if action == "Thickness" or action == "Erase thickness":
@@ -146,48 +183,59 @@ def gesture(data, stroke):
                                         amount_mm=data["amount_mm"], radius_mm=data["radius_mm"],
                                         erase=action == "Erase thickness")
     if action in ("Arrow", "Move node", "Reverse", "Remove branch", "Delete arrow"):
-        return "membrane.direction", dict(base, **direction(data, stroke))
-    return "membrane.boundary", dict(base, **boundary(data, stroke))
+        return "membrane.direction", dict(base, **direction(data, stroke, start))
+    return "membrane.boundary", dict(base, **boundary(data, stroke, start, end))
 
 
-def boundary(data, stroke):
-    action, rows = data["action"].lower().replace(" ", "_"), data["loops"]
-    handles = [(i, p["id"], p["position"]) for i, row in enumerate(rows) for p in row if p["handle"]]
-    loop, point, _ = nearest(handles, stroke[0])
+def boundary(data, stroke, start, end):
+    action = data["action"].lower().replace(" ", "_")
+    if action == "hole":
+        return dict(action=action, positions=stroke, freehand=True)
+    brush = action in ("add", "erase")
+    span = brush or action in ("insert", "remove_hole")
+    reach = data["radius_mm"] / 1000 if brush else None
+    hint = "Pick the edge of the outline." if span else "Start on a visible boundary point."
+    (loop, point), xyz = start.pick("span" if span else "handle", hint, reach)
     args = dict(action=action, point=point, loop=loop, radius_mm=data["radius_mm"], single=data["single"])
     if action == "redraw":
-        end = nearest([(p["id"], p["position"]) for p in rows[loop]], stroke[-1])[0]
-        return dict(args, end=end, positions=stroke[1:-1])
-    if action == "hole":
-        return dict(args, positions=stroke, freehand=True)
-    if action in ("add", "erase"):
+        return redraw(args, stroke, end)
+    if brush:
         return dict(args, positions=stroke)
-    return dict(args, position=stroke[-1])
+    return dict(args, position=xyz if action == "insert" else stroke[-1])
 
 
-def direction(data, stroke):
+def redraw(args, stroke, end):
+    (loop, point), _ = end.pick("handle", "Finish on a visible boundary point.")
+    if loop != args["loop"]:
+        raise ValueError("Finish on the same outline.")
+    return dict(args, end=point, positions=stroke[1:-1])
+
+
+def direction(data, stroke, start):
     action, arrows = data["action"], data["arrows"]
     if action == "Arrow":
-        return draw(arrows, membrane_boundary.simplify(stroke, set(), .001), data["size"]*2)
+        return draw(arrows, membrane_boundary.simplify(stroke, set(), .001), start)
     if not arrows:
         raise ValueError("Draw an arrow first.")
-    nodes = [(a["id"], i, p) for a in arrows for i, p in enumerate(a["positions"])]
-    arrow, node, _ = nearest(nodes, stroke[0])
+    if action == "Move node":
+        (arrow, node), _ = start.pick("node", "Drag a direction point.")
+    else:
+        (arrow, node), _ = start.pick("arrow", "Pick a visible arrow.")
     command = {"Move node": "move", "Reverse": "reverse", "Remove branch": "remove_branch", "Delete arrow": "delete"}
     return dict(action=command[action], arrow=arrow, node=node, positions=[stroke[-1]])
 
 
-def draw(arrows, stroke, tolerance):
+def draw(arrows, stroke, start):
     if len(stroke) < 2:
         raise ValueError("Drag from a tail or shaft to the tip.")
-    for arrow in arrows:
-        for node, parent in enumerate(arrow["parents"][1:], 1):
-            a, b = (np.asarray(arrow["positions"][i]) for i in (parent, node))
-            t = np.clip((stroke[0]-a) @ (b-a) / max(1e-14, (b-a) @ (b-a)), 0, 1)
-            point = a + t*(b-a)
-            if np.linalg.norm(stroke[0]-point) < tolerance:
-                return split(arrow["id"], parent, node, a, b, point, stroke, tolerance)
-    return dict(action="draw", positions=stroke)
+    picked = start.pick("arrow")
+    if not picked:
+        return dict(action="draw", positions=stroke)
+    (key, node), point = picked
+    arrow = next(a for a in arrows if a["id"] == key)
+    parent = arrow["parents"][node]
+    a, b = (np.asarray(arrow["positions"][i]) for i in (parent, node))
+    return split(key, parent, node, a, b, np.asarray(point), stroke, start.radius)
 
 
 def split(key, parent, node, a, b, point, stroke, tolerance):

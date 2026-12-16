@@ -5176,3 +5176,31 @@ the CH-116 reference. These timings describe the supplied pose on this GPU.
 [batch preparation tests](../tests/test_guide_batch_preparation.py) cover
 selective reads, invalid data, bounded remeshing, deterministic order,
 exact ancestry and rejection before solving.
+
+## Direct Membrane editing and brush coverage (0.6.2)
+
+The viewport previously chose the nearest node without testing for a hit. It now
+measures pointer distance to lifted handles and traced segments with a nine-pixel
+pick radius. The trace parameter identifies the owning pair of boundary points,
+including the closing pair. Whole-tree actions use the visible geodesic shaft.
+Using the nearest endpoint could reverse the adjacent tree. Keeping original
+guide coordinates separate from marker offsets preserves attachment and undo.
+
+Sparse pointer samples used to push only the ends of a quick Add or Erase stroke.
+Long intervals now follow the guide, sampled at one eighth of the brush radius.
+The existing perimeter falloff limits the effect near clefts. Lost contact cancels
+the stroke and excessive detours across folds are rejected. At 40 mm radius the
+old two-sample path left a 17 mm difference at the center versus 32 samples.
+The [brush tests](../tests/test_membrane_brush.py) require agreement within 1 mm
+on the coarse guide. Tightly folded production sheets still need qualification.
+
+Thickness uses the minimum graph distance to any covered center in each gesture.
+The previous last-sample overwrite reduced a +5 mm center to +2.13 mm when a
+nearby sample followed. A continuation flag groups samples for save, reopen and
+guide reassignment. Existing individual records default to separate gestures.
+Later strokes still replace earlier values, including erase. A missed stroke
+adds no correction. The minimum remains a final clamp on each side.
+
+[Pointer tests](../tests/test_membrane_picking.py) exercise misses, edge splits,
+crossing feedback, raised direction markers and review continuity. The simple
+guide cannot establish visibility in every self-occluding camera view.

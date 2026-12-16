@@ -17,6 +17,7 @@
 - Keep domain behavior independent of presentation and external integrations. Clients should use shared operations rather than duplicate business rules.
 - Make data ownership, resource lifetime and side effects explicit. Keep authored state, accepted results, provisional work and presentation distinct; give workers owned inputs rather than mutable UI objects.
 - Preserve confirmed contracts, including persistence, undo and asynchronous behavior where applicable. Do not silently weaken validation or hide failures with fallback behavior.
+- In every contextual bottom tool bar, expose individual actions as a visible row of icon buttons. Allow one dropdown for the tool group. Give each button a tooltip, accessible name, keyboard focus and a visible selected state for persistent tools. Wrap the row on narrow windows. Check the contextual toolbar test when adding a new tool.
 - Minimize the steps users need to achieve an outcome. Prefer direct controls and coherent undo; add previews, confirmations or prerequisite steps only for a concrete user need.
 
 ## Workflow and continuity

@@ -2,6 +2,7 @@
 
 from PySide6.QtCore import QUrl
 
+from anthroforge.application.membrane_geometry import BoundaryCrossing
 from anthroforge.application.session import Session
 from anthroforge.core.entities import descendants
 from anthroforge.core.results import geometry_asset
@@ -24,6 +25,8 @@ def run(controller, operation, arguments):
         controller.refresh()
         return qml(result)
     except Exception as error:
+        if operation == "membrane.boundary" and isinstance(error, BoundaryCrossing):
+            controller.drawing_tools.membrane.conflict = error.segments
         numeric = getattr(controller, "numeric_edits", None)
         if numeric is not None:
             numeric.cancel()

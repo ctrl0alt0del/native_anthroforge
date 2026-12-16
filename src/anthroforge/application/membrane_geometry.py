@@ -1,5 +1,6 @@
 """Trace authored loops on a checkpoint and refine clipped material before inflation."""
 
+import re
 from dataclasses import replace
 
 import numpy as np
@@ -55,11 +56,24 @@ def coordinates(guide, route):
     return np.einsum("ijk,ij->ik", guide.array(0)[triangles], route.weights)
 
 
+class BoundaryCrossing(ValueError):
+    def __init__(self, loops, face):
+        super().__init__("Boundary lines cross. Move the boundary points apart in the marked area.")
+        self.segments = [(points[i], points[(i + 1) % len(points)]) for points, faces in loops
+                         for i in np.flatnonzero(faces == face)]
+
+
 def clip(guide, item, cancel):
     loops = [(coordinates(guide, r), np.asarray(r.faces, dtype=np.int32)) for r in item.routes]
     seed = item.guide_interior
     face = guide_correspondence.face_id(guide, seed.corners)
-    patch = guided_patches.clip(guide, loops, face, seed.position, cancel)
+    try:
+        patch = guided_patches.clip(guide, loops, face, seed.position, cancel)
+    except ValueError as error:
+        match = re.search(r"boundary crosses .* on SCP face (\d+)", str(error))
+        if not match:
+            raise
+        raise BoundaryCrossing(loops, int(match[1])) from error
     refined = guided_charts.refine(patch, max(32, item.patch_resolution), cancel)
     return topology.finalize(refined, None, cancel)
 

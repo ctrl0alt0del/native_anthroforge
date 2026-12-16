@@ -8,11 +8,11 @@ main version until a release is tagged.
 1. In **Tissue · VCP**, open **Guide** and choose the current drawing surface.
    Use **Draw Membrane**. Click to place corners and drag to trace bends. Return to
    the starting point to close the outline. A second closed loop can cut a hole.
-2. Use **Pick interior** and click inside the material. Check the preview and choose
-   **Create Membrane**. One continuous sheet can have many tips. Draw separate
+2. Choose **Pick interior** (target) in the bottom bar and click inside the material.
+   Check the preview and choose **Create Membrane** (checkmark). One continuous sheet can have many tips. Draw separate
    sheets for disconnected regions.
-3. Select the sheet and choose **Edit Membrane**. The tool selectors below the
-   viewport switch between outline, brush and direction operations. The inspector
+3. Select the sheet and choose **Edit Membrane**. Select a tool group below the
+   viewport, then click an action icon. Hover or focus an icon to see its name. The inspector
    holds clearance and **Show all boundary points**. Changing handle visibility
    leaves the shape unchanged.
 4. Drag with **Grab**. Falloff follows the perimeter in both directions. The sliders
@@ -31,7 +31,9 @@ for junctions or tips. **Reverse** changes the whole tree, including all its tip
 
 **Generate from MCS** proposes directions from the current sheet. Review the
 highlighted starting point, restore pruned edges or cut unwanted edges, including
-cycles. Select a starting terminal on the part to keep. **Accept directions**
+cycles. Pick a numbered end on the sheet to move the square **Start** marker. Pick a segment
+on the sheet to highlight its ends, or use the inspector lists. If you switch to Tissue,
+choose **Review** in the bottom bar to return to the proposal. **Accept directions**
 replaces all arrows on this sheet. Cancel or discard to keep manual work. The
 [command API](authoring_api.md#direct-membranes-for-062) also accepts a graph
 already aligned to the sheet. OpenSim import and outline extraction are outside

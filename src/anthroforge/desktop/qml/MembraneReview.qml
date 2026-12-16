@@ -6,29 +6,20 @@ import QtQuick.Layouts
 ColumnLayout {
     id: review
     required property var state
-    property var graph: ({})
-    property int root: -1
-    property int edge: -1
-    readonly property string revision: (state.token || "") + "/" + state.revision + "/" + state.ready
-    onRevisionChanged: {
-        graph = state.graph || ({})
-        edge = -1
-        root = terminals()[0] ?? -1
-    }
+    readonly property var graph: state.graph || ({})
+    readonly property int root: graph.root ?? -1
+    readonly property int edge: graph.edge ?? -1
+    onEdgeChanged: if (edge >= 0) editing.expanded = true
     function revise(action) {
         const args = {token:state.token, action:action, index:edge}
         if (root >= 0) args.root = root
         App.runtime.run("membrane.mcs.review", args)
     }
-    function terminals() {
-        const counts = Array(graph.positions?.length || 0).fill(0)
-        for (const e of graph.edges || []) { counts[e[0]]++; counts[e[1]]++ }
-        return counts.map((n,i) => n === 1 ? i : -1).filter(i => i >= 0)
-    }
+    readonly property var tips: graph.terminals || []
     Layout.fillWidth: true
     spacing: Theme.gap
     Label {
-        text: review.root < 0 ? "Cut a loop to choose a starting point." : "The arrow starts at the yellow point."
+        text: review.root < 0 ? "Cut a loop to choose a starting point." : "Pick an endpoint on the sheet to set the start."
         Layout.fillWidth: true
         wrapMode: Text.Wrap
     }
@@ -36,13 +27,10 @@ ColumnLayout {
         objectName: "mcsStart"
         visible: review.root >= 0
         hint: "Choose a starting point"
-        model: review.terminals().map(i => "Point " + i + "   " + review.graph.positions[i].map(v => Math.round(v * 1000)).join(", ") + " mm")
-        currentIndex: review.terminals().indexOf(review.root)
+        model: review.tips.map(i => "Start at point " + (i + 1))
+        currentIndex: review.tips.indexOf(review.root)
         Layout.fillWidth: true
-        onActivated: index => {
-            review.root = review.terminals()[index]
-            App.drawingTools.highlightDirection(review.root, review.edge)
-        }
+        onActivated: index => App.drawingTools.highlightDirection(review.tips[index], review.edge)
     }
     UiButton {
         Layout.fillWidth: true
@@ -53,22 +41,20 @@ ColumnLayout {
         onClicked: App.runtime.run("membrane.mcs.accept", {token:review.state.token, root:review.root})
     }
     UiSection {
+        id: editing
         title: "Edit proposal"
         expanded: review.root < 0
         Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Choose a segment to highlight it. Cutting keeps the part with the starting point."
+            text: "Pick a segment on the sheet. Cutting keeps the side with the start."
         }
         UiCombo {
-            model: (review.graph.edges || []).map(row => row.join(" to "))
+            model: (review.graph.edges || []).map(row => row.map(i => i + 1).join(" to "))
             Layout.fillWidth: true
             currentIndex: review.edge
             displayText: review.edge < 0 ? "Select segment" : currentText
-            onActivated: index => {
-                review.edge = index
-                App.drawingTools.highlightDirection(review.root, review.edge)
-            }
+            onActivated: index => App.drawingTools.highlightDirection(review.root, index)
         }
         UiButton {
             text: "Cut segment"

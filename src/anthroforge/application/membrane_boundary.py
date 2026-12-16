@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from . import guide_landmarks, guide_paint, membrane_geometry
+from . import guide_landmarks, guide_paint, membrane_field, membrane_geometry
 
 
 def simplify(row, protected, tolerance):
@@ -182,10 +182,26 @@ def brush(session, guide, item, loop, action, args):
     row, route = item.loops[loop], item.routes[loop]
     stroke = np.asarray(args.get("positions") or [args["position"]])
     xyz, arc, indices = sample_loop(guide, route, radius, len(row))
-    amount = brush_weights(xyz, arc, stroke, radius)
+    amount = brush_weights(xyz, arc, swept(guide, stroke, radius), radius)
     vectors = push(guide, item, route, indices, xyz, brush_tangents(xyz, arc, radius), action)
     changed = xyz + vectors * amount[:, None]
     return redistribute(session, row, indices, amount, changed)
+
+
+def swept(guide, stroke, radius):
+    yield stroke[0]
+    step = radius / 8
+    for a, b in zip(stroke[:-1], stroke[1:], strict=True):
+        gap = np.linalg.norm(a - b)
+        if gap > step:
+            path, _ = membrane_geometry.geodesic(guide, [a, b], False)
+            xyz = path.array()[:, :3]
+            length = np.linalg.norm(np.diff(xyz, axis=0), axis=1).sum()
+            if length > 2 * gap + step:
+                raise ValueError("Stroke crosses a fold. Trace the boundary in shorter strokes.")
+            samples, _ = membrane_field.dense(xyz, np.arange(len(xyz)), max(step, length / 65536))
+            yield from samples[1:-1]
+        yield b
 
 
 def sample_loop(guide, route, radius, count):

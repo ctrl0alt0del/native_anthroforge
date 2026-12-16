@@ -62,7 +62,7 @@ ColumnLayout {
         UiButton {
             Layout.fillWidth: true
             text: panel.running ? "Cancel generation" : panel.review.token ? "Discard proposal" : "Generate from MCS"
-            hint: "Extract a mean curvature skeleton from this Membrane"
+            hint: panel.review.token ? text : "Extract a mean curvature skeleton from this Membrane"
             onClicked: {
                 if (panel.review.token) App.runtime.run("membrane.mcs.cancel", {})
                 else {

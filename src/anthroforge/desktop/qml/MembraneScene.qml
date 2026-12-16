@@ -28,7 +28,7 @@ Node {
             required property var modelData
             readonly property var p: modelData.point
             readonly property real radius: (scene.state.size || 0) * .025
-            source: "#Sphere"
+            source: modelData.root ? "#Cube" : "#Sphere"
             position: Qt.vector3d(p[0], p[1], p[2])
             scale: Qt.vector3d(radius, radius, radius)
             materials: DefaultMaterial {

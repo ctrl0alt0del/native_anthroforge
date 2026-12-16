@@ -28,12 +28,13 @@ Item {
         const layer = guide?.checkpoints?.find(row => row.id === guide.active);
         const name = layer ? layer.label : "Choose a drawing checkpoint";
         if (drawing.guide_message || drawing.guide?.error) return name + " · " + (drawing.guide_message || drawing.guide.error);
-        if (drawing.membrane?.review?.ready) return "Review the proposed directions in the Membrane inspector."
+        if (drawing.membrane?.review?.away) return "Return to the Membrane to finish direction review."
+        if (drawing.membrane?.review?.ready) return "Pick a start or segment on the sheet, then review in the inspector."
         if (drawing.editing_membrane) return membranePrompt(drawing.membrane.action)
-        if (drawing.choosing_interior) return name + " · Click inside the boundary.";
         if (drawing.guide_pending) return name + " · Preparing patch preview…";
         if (drawing.guide?.ready) return name + " · Preview ready. Create Membrane or cancel.";
-        return name + (drawing.boundary_ready ? " · Choose Pick interior to continue." : " · Click to place corners or drag to draw a closed boundary.");
+        if (drawing.choosing_interior) return name + " · Click inside the boundary."
+        return name + (drawing.boundary_ready ? " · Select the target tool, then click inside the boundary." : " · Click to place corners or drag to draw a closed boundary.");
     }
     function membranePrompt(action) {
         const prompts = {Arrow:"Drag from a shaft to branch or start a new arrow.",
@@ -42,7 +43,7 @@ Item {
             Grab:"Drag a handle. Adjust falloff in settings.", "Move node":"Drag a direction point.",
             Thickness:"Paint a correction on this Tissue.", "Erase thickness":"Brush to restore the profile.",
             "Delete arrow":"Pick the arrow to remove.", "Remove branch":"Pick the branch to remove.",
-            Insert:"Click on the outline to insert a point.", Delete:"Pick a handle to remove."}
+            Insert:"Click on the outline to insert a point.", Delete:"Pick a handle to remove.", Smooth:"Pick a corner to smooth."}
         return prompts[action] || "Brush along the outline."
     }
     function openInspection(page) { inspectionTools.show(page); }

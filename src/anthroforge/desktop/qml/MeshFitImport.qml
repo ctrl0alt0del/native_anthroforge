@@ -14,13 +14,19 @@ UiDialog {
     modal: true
     readonly property var state: App.meshFit.state
     property bool reading: false
+    closePolicy: Popup.CloseOnEscape
+    onAboutToHide: {
+        if (!reading) return
+        reading = false
+        if (state.busy) App.meshFit.run("mesh_fit.cancel", {})
+    }
     Connections {
         target: App.meshFit
         function onRequested() { picker.open() }
         function onChanged() {
             if (!dialog.reading || dialog.state.busy) return
             dialog.reading = false
-            if (!dialog.state.error) dialog.close()
+            if (!dialog.state.importError) dialog.close()
         }
     }
     FileDialog {
@@ -46,15 +52,12 @@ UiDialog {
         UiCheck { id: up; text: "Y axis points up" }
         Label {
             Layout.fillWidth: true; visible: !!text; wrapMode: Text.WordWrap; color: Theme.accent
-            text: dialog.state.busy ? dialog.state.label + "…" : dialog.state.error || ""
+            text: dialog.state.busy ? dialog.state.label + "…" : dialog.state.importError || ""
         }
         RowLayout {
             UiButton {
                 text: "Cancel"; Layout.fillWidth: true
-                onClicked: {
-                    if (dialog.state.busy) App.meshFit.run("mesh_fit.cancel", {})
-                    dialog.close()
-                }
+                onClicked: dialog.reject()
             }
             UiButton {
                 primary: true; text: "Import mesh"; enabled: !dialog.state.busy

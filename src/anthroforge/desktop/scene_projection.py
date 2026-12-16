@@ -314,7 +314,7 @@ def render_record(row):
 def drawing_context(controller, rows):
     doc = controller.session.document
     guide = doc.guiding_surface
-    fit = controller.mesh_fit.active
+    fit = controller.mesh_fit.editing_draft
     key = fit.target.checkpoint if fit else guide.active
     visible = fit or controller.drawing_tools.uses_guide
     if not visible or not any(r.id == key for r in guide.layers):

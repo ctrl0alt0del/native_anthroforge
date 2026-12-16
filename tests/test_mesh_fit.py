@@ -103,6 +103,53 @@ def staged(session, draft):
     return changed
 
 
+def test_failed_reset_guards_the_old_outline_until_reverted(session, imported):
+    draft = staged(session, imported)
+    session.command("mesh_import.prepare", mesh=draft.id, parts=[])
+    session.wait()
+    status = session.command("mesh_fit.status")
+    assert status["state"] == "failed" and status["owner"] == draft.id
+    assert status["meshes"][0]["source_pending"]
+    with pytest.raises(ValueError, match="revert"):
+        session.command("mesh_footprint.approve", mesh=draft.id)
+    assert session.mesh_fit.get(draft.id) is draft
+    session.command("mesh_import.choose", mesh=draft.id, parts=list(draft.parts))
+    assert len(session.command("mesh_footprint.approve", mesh=draft.id)) == 2
+
+
+def test_pending_options_are_separate_from_the_prepared_mesh(session, imported):
+    draft = staged(session, imported)
+    copy = session.command("mesh_fit.edit", mesh=draft.id, action="duplicate")
+    session.command("mesh_import.choose", mesh=copy, parts=[0], repair=True)
+    original, second = session.command("mesh_fit.status")["meshes"]
+    assert not original["source_pending"] and not original["repair"]
+    assert second["source_pending"] and second["repair"] and not second["applied_repair"]
+    with pytest.raises(ValueError, match="revert"):
+        session.command("mesh_footprint.approve", mesh=copy)
+    assert len(session.command("mesh_footprint.approve", mesh=draft.id)) == 2
+
+
+def test_backside_controls_and_marks_are_occluded():
+    from anthroforge.desktop.mesh_fit_scene import visible_points
+
+    guide = placement.Guide(grid())
+    ray = dict(origin=[.0002, .0003, .1], direction=[0, 0, -1])
+    samples = [[.0002, .0003, z] for z in [.003, 0, -.002, .2]]
+    assert visible_points(guide, samples, [ray] * 4) == [True, True, False, False]
+
+
+def test_only_parent_checkpoint_gets_render_offset(session, imported):
+    from anthroforge.desktop.skin_scene import supports_membrane
+
+    draft = staged(session, imported)
+    assert not supports_membrane(session.document, draft.target.asset)
+    session.command("mesh_footprint.approve", mesh=draft.id)
+    assert supports_membrane(session.document, draft.target.asset)
+    assert not supports_membrane(session.document, "another checkpoint")
+    session.command("undo")
+    assert not supports_membrane(session.document, draft.target.asset)
+
+
 def test_atomic_approval(session, imported):
     draft = staged(session, imported)
     before = session.history.cursor

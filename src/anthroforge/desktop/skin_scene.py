@@ -68,7 +68,7 @@ def displayed(session):
 
 def rows(controller):
     session = controller.session
-    if draft := controller.mesh_fit.active:
+    if draft := controller.mesh_fit.editing_draft:
         return fit_support(session, draft)
     drawing_guide = controller.drawing_tools.uses_guide
     preview = None if drawing_guide else fitted_preview(session)
@@ -98,7 +98,14 @@ def guide_record(session, stage, name, drawing_guide, secondary):
         row["id"] = name + ":" + str(session.document.id)
     if name in GUIDES:
         row["color"] = GUIDES[name][1]
+        row["membrane_parent"] = supports_membrane(session.document, stage.asset)
     return row
+
+
+def supports_membrane(document, asset):
+    parents = {step.id for step in document.guiding_surface.layers if step.stage.asset == asset}
+    return any(getattr(item, "support_layer", None) in parents and getattr(item, "loops", ())
+               for item in document.objects)
 
 
 def move_preview(session):

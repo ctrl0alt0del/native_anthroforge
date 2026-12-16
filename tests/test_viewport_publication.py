@@ -22,6 +22,20 @@ def initial_model():
     return model
 
 
+def test_membrane_depth_is_requested_before_first_guide_frame():
+    model = RenderModel()
+    changes = []
+    model.membraneParentChanged.connect(lambda: changes.append(model.hasMembraneParent))
+    row = dict(id="guide", key="guide:1:0", handle=1, chunk=0, membrane_parent=True)
+    model.publish([row])
+    assert changes == [True] and not model.displayed
+    model.drain()
+    model.presented()
+    model.publish([row])
+    model.publish([dict(row, membrane_parent=False)])
+    assert changes == [True, False]
+
+
 def test_complete_geometry_and_picking_retained_until_replacement_is_presented():
     model = initial_model()
     publish(model, 2, 4)

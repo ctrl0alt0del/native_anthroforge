@@ -11,6 +11,21 @@ from anthroforge.native import scene
 from . import skin_scene
 
 
+def markers(draft):
+    return [dict(point=list(map(float, m.point)), kind=m.kind, radius=m.radius * 1000)
+            for m in draft.marks]
+
+
+def visible_points(guide, points, rays):
+    """Test the eye-to-handle segment against the checkpoint before drawing or picking."""
+    origins = np.array([r["origin"] for r in rays], dtype=float)
+    directions = placement.unit(np.array([r["direction"] for r in rays], dtype=float))
+    depths = np.sum((np.asarray(points) - origins) * directions, axis=1)
+    hits = placement.intersections(guide.tree, guide, origins, directions)
+    return [bool(depth > 0 and not any(0 < t < depth - 1.e-5 for _, t, *_ in row))
+            for row, depth in zip(hits, depths, strict=True)]
+
+
 def bounds(draft):
     mesh = placement.fitted(draft.rig, draft.pose) if draft.pose else draft.source.full
     center = (mesh.v.min(0) + mesh.v.max(0)) * .5
@@ -131,7 +146,7 @@ class Scene:
 
     def display(self, draft):
         panel, session = self.panel, self.panel.session
-        active = draft.id == panel.controller.selection
+        active = draft is panel.editing_draft
         if self.drag and self.drag[0] is draft:
             draft = replace(draft, pose=self.drag[1], result=())
         ready = active and checkpoint.current(session, draft)

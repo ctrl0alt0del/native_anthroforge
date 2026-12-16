@@ -85,3 +85,4 @@ class Draft:
     result: tuple[Any, ...] = ()
     selected: tuple[int, ...] = ()
     contacts: tuple = ()
+    repair: bool = False

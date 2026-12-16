@@ -15,6 +15,9 @@ Item {
     signal rulerRequested()
     property bool insertPointTool: false
     property bool toolSwitchPending: false
+    property bool fittingEnabled: false
+    readonly property bool preciseDepth: App.drawingTools.state.guide_active ||
+        (fittingEnabled && App.meshFit.state.active) || App.viewport.meshModel.hasMembraneParent
     readonly property string transformGesture: modalTransforming ? modalTransform.gesture.mode : gizmo.dragging ? gizmo.drag.mode : ""
     readonly property string transformPrompt: {
         const target = App.selection.selectedData.name || "Selection";
@@ -272,7 +275,7 @@ Item {
             PerspectiveCamera {
                 id: perspectiveCamera
                 z: viewport.distance
-                clipNear: Math.max(0.00001, viewport.distance / (App.drawingTools.state.guide_active || App.meshFit.state.active ? 100 : 10000))
+                clipNear: Math.max(0.00001, viewport.distance / (viewport.preciseDepth ? 100 : 10000))
                 clipFar: Math.max(1000, viewport.distance*100)
             }
             OrthographicCamera {
@@ -334,14 +337,19 @@ Item {
                         id: meshNode
                         objectName: "surface_" + item.id + "_" + item.chunk
                         visible: !viewport.comparisonBefore && item.active && !(App.tissueInspection.state.hiddenOwners || []).includes(item.id) && App.tissuePainting.state.hiddenOwner !== item.id
+                        // Shift only the world-space guide along each eye ray. Preserve its silhouette.
+                        readonly property bool backing: !!item.membrane_parent || item.id.startsWith("drawing-guide:")
+                        readonly property real depthScale: backing && !viewport.orthographic ? 1.00015 : 1
+                        scale: Qt.vector3d(depthScale, depthScale, depthScale)
                         position: {
                             const p = item.geometry_offset
                             const offset = Qt.vector3d(p[0], p[1], p[2])
-                            if (!item.id.startsWith("drawing-guide:") && !item.id.startsWith("fit-outline:")) return offset
-                            const camera = viewport.cameraTransform
-                            const ray = viewport.worldRay(viewport.width/2, viewport.height/2).direction
-                            const sign = item.id.startsWith("fit-outline:") ? -1 : 1
-                            return offset.plus(Qt.vector3d(ray[0],ray[1],ray[2]).times(sign * viewport.distance*.0003))
+                            if (!backing) return offset
+                            if (!viewport.orthographic)
+                                return offset.plus(worldScene.mapPositionFromScene(view.camera.scenePosition).times(1 - depthScale))
+                            // Four depth-buffer steps at the orthographic far plane.
+                            const bias = 4 * (orthoCamera.clipFar - orthoCamera.clipNear) / 16777216
+                            return offset.plus(worldScene.mapDirectionFromScene(orthoCamera.forward).times(bias))
                         }
                         geometry: MeshGeometry { assetId: item.handle; chunk: item.chunk; reflected: item.trs[6]*item.trs[7]*item.trs[8] < 0 }
                         readonly property bool ribbon: item.id.startsWith("muscle-paint:") || item.id.startsWith("fit-outline:")
@@ -374,6 +382,7 @@ Item {
                             objectName: "mask_" + item.key
                             visible: !viewport.comparisonBefore && item.active && !(App.tissueInspection.state.hiddenOwners || []).includes(item.id) && App.tissuePainting.state.hiddenOwner !== item.id && (item.id === App.selection.selectedId || (!viewport.xray && !item.context_dimmed))
                             position: meshNode.position
+                            scale: meshNode.scale
                             // Each View3D owns its Qt geometry lifetime; both read the same native result.
                             // Sharing meshNode.geometry crashed after delete/recreate in Qt 6.12.
                             geometry: MeshGeometry { assetId: item.handle; chunk: item.chunk; reflected: item.trs[6]*item.trs[7]*item.trs[8] < 0 }
@@ -468,7 +477,10 @@ Item {
     }
     TransformGizmo { id: gizmo; objectName: "transformGizmo"; anchors.fill: parent; viewport: viewport; enabled: !viewport.measuring && !viewport.comparisonBefore }
     GuideInk { anchors.fill: parent; viewport: viewport; editingCurve: curveEditor.visible }
-    MeshFitOverlay { anchors.fill: parent; viewport: viewport; visible: !viewport.drawing && !viewport.comparisonBefore }
+    MeshFitOverlay {
+        anchors.fill: parent; viewport: viewport
+        visible: viewport.fittingEnabled && !viewport.drawing && !viewport.comparisonBefore
+    }
     CurveEditOverlay { id: curveHandles; anchors.fill: parent; viewport: viewport; visible: curveEditor.visible }
     CurveEditor { id: curveEditor; objectName: "curveEditor"; anchors.fill: parent; viewport: viewport; handleOverlay: curveHandles; keyboard: viewport.keyboard; enabled: !viewport.measuring && !viewport.comparisonBefore }
     CurveFeedback { anchors.fill: parent; viewport: viewport }

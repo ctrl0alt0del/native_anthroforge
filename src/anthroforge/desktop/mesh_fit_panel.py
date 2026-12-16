@@ -21,7 +21,9 @@ class MeshFitPanel(QObject):
         self.tools = {}
         self.views = {}
         self.radii = {}
-        self.error = ""
+        self.expanded = set()
+        self.error = self.import_error = ""
+        self.editing = False
         controller.changed.connect(self.sync)
         controller.selectionChanged.connect(self.selected)
 
@@ -36,6 +38,17 @@ class MeshFitPanel(QObject):
 
     def records(self):
         return {d.id: mesh_fit_scene.record(d) for d in self.session.mesh_fit.drafts}
+
+    @property
+    def editing_draft(self):
+        return self.active if self.editing else None
+
+    @Slot(bool)
+    def setEditing(self, enabled):
+        self.editing = enabled
+        self.scene.drag = None
+        if self.session.mesh_fit.drafts:
+            scene_projection.publish(self.controller)
 
     def selected(self):
         self.error = ""
@@ -58,6 +71,7 @@ class MeshFitPanel(QObject):
         fit = self.session.mesh_fit
         job = self.session.scheduler.registry.by_id.get(fit.job)
         stamp = (fit.drafts, self.controller.selection, fit.job, job.state if job else "",
+                 fit.choices.copy(), self.import_error, self.pending,
                  self.session.document.guiding_surface, self.error,
                  service.unfinished(self.session))
         if stamp != self.last:
@@ -82,8 +96,11 @@ class MeshFitPanel(QObject):
         fit = self.session.mesh_fit
         job = self.session.scheduler.registry.by_id.get(fit.job)
         current = self.active
-        error = self.error or (job.error if job and job.state == "failed" else "")
-        result = dict(busy=bool(job and job.active), error=error, label=job.label if job else "",
+        failure = job.error if job and job.state == "failed" else ""
+        error = failure if current and fit.job_owner == current.id else ""
+        load_error = failure if self.pending and self.pending == fit.job else ""
+        result = dict(busy=bool(job and job.active), error=self.error or error,
+                      importError=self.import_error or load_error, label=job.label if job else "",
                       unfinished=service.unfinished(self.session), active=bool(current))
         if current:
             result.update(self.details(current))
@@ -101,7 +118,7 @@ class MeshFitPanel(QObject):
         return info | dict(mode=mode, tool=tool, nodes=nodes, lines=lines,
                            planes=len({p.frame for p in rules}), instances=len(rules),
                            radius=self.radii.get(d.id, 12), labelTarget=self.label(d.target),
-                           marks=[list(m.point) for m in d.marks])
+                           all_parts=d.id in self.expanded, marks=mesh_fit_scene.markers(d))
 
     def label(self, target):
         doc = self.session.document
@@ -110,15 +127,19 @@ class MeshFitPanel(QObject):
 
     @Slot()
     def request(self):
+        self.pending = None
+        self.import_error = ""
+        self.sync()
         self.requested.emit()
 
     @Slot(str, float, bool)
     def load(self, path, units, y_up):
-        self.error = ""
+        self.import_error = ""
         args = dict(path=local_path(path), units=units, y_up=y_up)
         self.pending = self.controller.run("mesh_import.open", args)
         if not self.pending:
-            self.fail(self.controller.message)
+            self.import_error = self.controller.message
+        self.sync()
 
     def fail(self, error):
         self.error = str(error)
@@ -154,7 +175,9 @@ class MeshFitPanel(QObject):
     def option(self, name, value):
         if not self.active:
             return
-        if name == "radius":
+        if name == "parts":
+            (self.expanded.add if value == "all" else self.expanded.discard)(self.active.id)
+        elif name == "radius":
             self.radii[self.active.id] = int(value)
         else:
             target = self.tools if name == "tool" else self.views
@@ -164,7 +187,9 @@ class MeshFitPanel(QObject):
 
     @Slot("QVariantMap", int, float, bool)
     def gesture(self, ray, index, angle, finish):
-        draft = self.active
+        draft = self.editing_draft
+        if not draft:
+            return
         self.scene.drag = None
         try:
             checkpoint.require(self.session, draft)
@@ -176,6 +201,13 @@ class MeshFitPanel(QObject):
         except (ValueError, KeyError) as exc:
             self.fail(exc)
         scene_projection.publish(self.controller)
+
+    @Slot("QVariantList", "QVariantList", result="QVariantList")
+    def visiblePoints(self, points, rays):
+        draft = self.editing_draft
+        if not points or not draft or not checkpoint.current(self.session, draft):
+            return []
+        return mesh_fit_scene.visible_points(self.scene.support(draft), points, rays)
 
     def arguments(self, draft, ray, index, angle):
         tool = self.details(draft)["tool"]

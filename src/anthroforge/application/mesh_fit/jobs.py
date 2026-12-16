@@ -33,7 +33,7 @@ def prepare(engine, draft, key, parts, repair, data, cancel):
     pose = placement.initial(guide, rig)
     reset = replace(draft, source=source, target=key, rig=rig, pose=pose, parts=parts,
                     selected=(), result=(),
-                    review="", marks=(), disabled=())
+                    review="", marks=(), disabled=(), repair=repair)
     return checkpoint.remember(*data, reset)
 
 
@@ -64,6 +64,7 @@ def submit(service, label, key, draft, worker):
     job.inputs_key = lambda doc: revision(doc, key.checkpoint)
     job.accepted_inputs_key = revision(s.document, key.checkpoint)
     service.job = job.id
+    service.job_owner = draft.id if draft else ""
     s.scheduler.submit(job)
     return job.id
 

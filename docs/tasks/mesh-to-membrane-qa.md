@@ -1,6 +1,25 @@
 # Mesh to Membrane manual QA
 
-Tested 16 December 2026 on Windows using the installed AnthroForge 0.6.2 Quick build from `codex/mesh-to-membrane` at `75df93ab`. All ten findings below are open. P1 means a wrong result or a major obstacle to reviewing it. P2 means an editing or recovery problem. P3 means misleading feedback or an avoidable dead end.
+The original observations below were recorded 16 December 2026 on Windows using the installed AnthroForge 0.6.2 Quick build from `codex/mesh-to-membrane` at `75df93ab`. P1 means a wrong result or a major obstacle to reviewing it. P2 means an editing or recovery problem. P3 means misleading feedback or an avoidable dead end.
+
+## Retest on 17 December 2026
+
+All ten reproductions passed on the updated Windows desktop source using the 0.6.2 native runtime, D3D11 and disposable copies of the same project. Interactive checks used a Qt scale factor of 0.60. A separate startup capture checked the loaded depth scene at default scaling.
+
+| Finding | Observed after the fix |
+| --- | --- |
+| M01 | The approved and hand-drawn patches were solid on load and in both projections. Zooming, changing selection and toggling the guide preserved their shapes. The far side stayed occluded in Right view. Clearance remained 0.00 mm. |
+| M02 | The upper controls disappeared in Right view. A short drag over the obstructed area selected underlying anatomy without stretching the fit. A visible front control moved locally and Undo restored it. |
+| M03 | On a duplicated review, choosing Part 3 and failing Reset placement kept Create disabled. Revert restored Part 1 and the 151-point review. Approval succeeded and one Undo restored the draft. |
+| M04 | Final skin hid fitting tools. Clicking the chest selected a rib. Reselecting serratus in Tissue restored Keep and the unchanged 274.8 cm², one-loop review. |
+| M05 | Keep and Remove showed a green plus and red minus. Both followed zoom. Undo removed only the minus and Clear marks removed the plus. |
+| M06 | Both checked parts, Allow repair and the expanded eight-part list survived selecting a Membrane and returning to minor. |
+| M07 | Only the failed copy showed the small-part error. The original retained its review and the next minor import dialog opened cleanly. |
+| M08 | Escape and Cancel during separate serratus reads both left the same four objects and selection. A subsequent import succeeded. |
+| M09 | Clearing the last region requested a selection and disabled Create. Restoring the region restored mirror counts and approval. |
+| M10 | In an empty project both the pane and Create menu disabled mesh import. Clicking the disabled entry opened no picker. The pane explained the checkpoint prerequisite. |
+
+The targeted suite passed 89 tests with 225 warnings. Save and continue warned about unfinished imports and opened a clean project. The checks cover the reported scenarios on this machine. They do not qualify all GPUs, camera extremes or display scales. The source session logged nonfatal Qt warnings about property names and initial camera magnification.
 
 ## Reproduction setup
 
@@ -96,7 +115,7 @@ Use a disposable copy of the BodyParts3D T-pose abdomen project. In **Tissue · 
 
 **Acceptance.** Use the same availability check in the [Create menu](../../src/anthroforge/desktop/qml/Main.qml#L239) and [guide pane](../../src/anthroforge/desktop/qml/GuidingSurfacePane.qml). Explain the prerequisite before file selection.
 
-## Regression checks
+## Original regression checks
 
 - Manual passes included moving the mesh and undoing or redoing the gesture, scale undo after leaving the field, docking, changing selection while preparing, explicit cancellation, independent duplicate edits, Delete and Undo, two-region approval in one step, undoing approval, reselecting the restored fit, and completing a hand-drawn Membrane.
 - New project and Close both warned about unfinished imports. Cancel kept the work. Save and continue opened an empty document. Packaged CLI inspection of the saved file found exactly the same four approved IDs and loop counts as before the two extra drafts.

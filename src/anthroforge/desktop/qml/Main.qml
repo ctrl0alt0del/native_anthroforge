@@ -25,6 +25,7 @@ ApplicationWindow {
     property bool activityOpen: false
     property bool issuesOpen: false
     property string stage: "SCP"
+    onStageChanged: App.meshFit.setEditing(stage === "VCP")
     property string skeletonPage: "Shape"
     property string tissuePage: ""
     readonly property string stagePage: stage === "Skin" ? "Skin" : stage === "VCP" ? tissuePage : skeletonPage
@@ -239,6 +240,7 @@ ApplicationWindow {
                         UiMenuItem {
                             text: "Membrane from mesh…"
                             visible: window.stage === "VCP"
+                            enabled: guideLayers.canImportMesh
                             onTriggered: window.runTool(() => App.meshFit.request())
                         }
                         UiMenuItem { text: "Fiber from selected geodesic"; visible: window.stage === "VCP" && App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"; onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})) }
@@ -334,6 +336,7 @@ ApplicationWindow {
                     SplitView.fillHeight: true; SplitView.minimumHeight: 96
                     Viewport {
                         id: viewport; objectName: "viewport"; anchors.fill: parent
+                        fittingEnabled: window.stage === "VCP"
                         toolMode: window.activeTool; keyboard: keyboard; toolSwitchPending: !!toolStrip.pending
                         onImportRequested: importAction.trigger()
                         onOpenRequested: openAction.trigger()
@@ -388,7 +391,15 @@ ApplicationWindow {
                     }
                 }
                 InspectorNavigation { id: propertyNav; inspector: inspector; tissueStage: window.stage === "VCP"; visible: !App.meshFit.state.active }
-                MeshFitInspector { visible: App.meshFit.state.active; Layout.fillWidth: true; Layout.fillHeight: true }
+                MeshFitInspector {
+                    visible: App.meshFit.state.active && window.stage === "VCP"
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                }
+                UiButton {
+                    visible: App.meshFit.state.active && window.stage === "SCP"
+                    text: "Edit mesh in Tissue · VCP"; Layout.fillWidth: true
+                    onClicked: window.switchStage("VCP")
+                }
                 Inspector {
                     visible: !App.meshFit.state.active
                     id: inspector; objectName: "inspector"; category: inspectorHeader.category; componentPage: propertyNav.currentTopic

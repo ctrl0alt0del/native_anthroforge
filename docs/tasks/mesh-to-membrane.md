@@ -72,6 +72,13 @@ can produce coincident copies. The inspector reports rule instances and distinct
 reflected positions. The default suppresses inheritance. Finish each import before
 closing the project. A save only includes accepted Membranes.
 
+Source parts and Allow repair are remembered per import. If Reset placement
+fails, the review still represents the previous successful preparation. Apply
+the changes successfully or use **Revert source changes** before approval.
+Escape and Cancel stop an in-progress file read. Edit the fit in Tissue · VCP.
+Switching stages suspends its tools. A checkpoint ray test hides obstructed
+controls and correction marks and excludes hidden handles from dragging.
+
 ## Application API
 
 Use the same session for every command. Keep the ID from `mesh_fit.status`.
@@ -83,6 +90,7 @@ when opening or use the active one.
 | Command | Arguments |
 | --- | --- |
 | `mesh_import.open` | path, units in metres per unit (default 0.001), y_up, checkpoint |
+| `mesh_import.choose` | mesh, parts as zero-based indices, repair. Stage source choices for this import without running preparation |
 | `mesh_import.prepare` | mesh, parts as zero-based indices, repair, optional checkpoint_id for a fresh placement |
 | `mesh_fit.edit` | mesh and action. Use move with point, transform with scale, heading in radians or flip, dock, control with index and point, or branch with index |
 | `mesh_fit.edit` | Use mark with kind keep, remove, tip or project, point, radius_mm and axis toward the camera for project. Use clear to reset marks |
@@ -91,6 +99,11 @@ when opening or use the active one.
 | `mesh_footprint.approve` | mesh. Returns the new Membrane IDs |
 | `mesh_fit.recover` | mesh. Rebind saved contacts to its rebuilt checkpoint. Review placement and calculate a new outline |
 | `mesh_fit.cancel`, `mesh_fit.status` | No arguments |
+
+Status reports the current job's `owner` and token. Each mesh reports applied
+`parts` and `applied_repair`, pending `chosen_parts` and `repair`, and
+`source_pending`. Preview and approval reject unapplied changes. To revert,
+call `mesh_import.choose` with the applied parts and repair flag.
 
 ## Implementation and checks
 
@@ -104,6 +117,13 @@ gives closed loops. Smoothing and simplification feed the same normalized bounda
 geodesics, native clipping and installation used by drawing and scripting.
 The material validator checks the unoffset patch against its parent triangles.
 No fitted mesh or cached graph enters the document.
+
+Coincident patches previously competed with their parent for the same depth
+samples, particularly after leaving drawing mode. The viewport requests finer
+perspective depth precision before publishing a parent checkpoint. It shifts
+that rendered guide and its selection mask away along the camera rays. Other
+geometry retains ordinary depth testing. Authored geometry, picking, attachment
+and clearance stay unchanged. See the [desktop retest](mesh-to-membrane-qa.md).
 
 An enclosure rebuild can replace both the checkpoint ID and the guide asset.
 Recovery uses the original ID when available. A retired ID requires a unique

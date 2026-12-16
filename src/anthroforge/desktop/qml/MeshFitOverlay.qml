@@ -7,17 +7,25 @@ Item {
     id: fitOverlay
     required property var viewport
     readonly property var s: App.meshFit.state
-    readonly property bool active: !!s.active && !!s.visible && !!s.current && !!s.ready
+    readonly property bool active: visible && !!s.active && !!s.visible && !!s.current && !!s.ready
     readonly property bool handles: active && s.docked && s.tool === "Adjust"
     readonly property var points: handles ? s.nodes : []
-    readonly property var screen: {
+    readonly property var marks: active ? (s.marks || []) : []
+    readonly property var screen: project(points)
+    readonly property var markers: project(marks.map(m => m.point))
+    function project(values) {
+        if (!values.length) return []
         const matrix = viewport.cameraTransform, distance = viewport.distance
-        const size = width + height
-        return points.map(p => viewport.projectPoint(p[0], p[1], p[2]))
+        const size = width + height, projection = viewport.orthographic
+        const coords = values.map(p => viewport.projectPoint(p[0], p[1], p[2]))
+        const rays = coords.map(p => viewport.worldRay(p.x, p.y))
+        const shown = App.meshFit.visiblePoints(values, rays)
+        return coords.map((p, i) => ({x:p.x, y:p.y, shown:!!shown[i]}))
     }
     function nearest(x, y) {
         let best = 14, index = -1
         screen.forEach((p, i) => {
+            if (!p.shown) return
             const d = Math.hypot(p.x - x, p.y - y)
             if (d < best) { best = d; index = i }
         })
@@ -35,10 +43,13 @@ Item {
         }
         function draw(c, line, i) {
             c.beginPath()
+            let connected = false
             for (const index of line) {
                 const p = coords[index]
-                if (!p) return
-                c.lineTo(p.x, p.y)
+                if (!p?.shown) { connected = false; continue }
+                if (connected) c.lineTo(p.x, p.y)
+                else c.moveTo(p.x, p.y)
+                connected = true
             }
             c.strokeStyle = fitOverlay.s.disabled.includes(i) ? "#80868b" : "#ffe6ad"
             c.lineWidth = 2
@@ -49,26 +60,32 @@ Item {
         model: fitOverlay.screen
         Rectangle {
             required property var modelData
+            visible: modelData.shown
             x: modelData.x - width/2; y: modelData.y - height/2
             width: 11; height: width; radius: width/2
             color: "#ffdb91"; border.color: "#462d1c"; border.width: 2
         }
     }
     Repeater {
-        model: fitOverlay.active ? fitOverlay.s.marks : []
+        model: fitOverlay.markers
         Rectangle {
+            required property int index
             required property var modelData
-            readonly property point p: {
-                const matrix = fitOverlay.viewport.cameraTransform
-                return fitOverlay.viewport.projectPoint(modelData[0],modelData[1],modelData[2])
+            readonly property string kind: fitOverlay.marks[index]?.kind || ""
+            visible: modelData.shown
+            x: modelData.x - width / 2; y: modelData.y - height / 2
+            width: 20; height: width; radius: width / 2
+            color: ({keep:"#1c795a", remove:"#b6343b", tip:"#7241ad", project:"#21629c"})[kind] || Theme.panel
+            border.width: 2; border.color: "white"
+            Text {
+                anchors.centerIn: parent; color: "white"; font.bold: true
+                text: ({keep:"+", remove:"−", tip:"T", project:"P"})[parent.kind] || ""
             }
-            x: p.x - 6; y: p.y - 6; width: 12; height: 12; radius: 6
-            color: Theme.accent; border.color: Theme.background
         }
     }
     MouseArea {
         id: pointer; anchors.fill: parent; acceptedButtons: Qt.LeftButton
-        enabled: fitOverlay.active && !fitOverlay.s.busy && fitOverlay.s.tool !== "Select"
+        enabled: fitOverlay.active && !fitOverlay.s.busy && !fitOverlay.s.source_pending && fitOverlay.s.tool !== "Select"
         property real initial: 0
         property int control: -1
         property bool moved: false

@@ -25,7 +25,8 @@ def unfinished(session):
 class MeshFit:
     def __init__(self, session):
         self.session = session
-        self.job = self.published = ""
+        self.job = self.published = self.job_owner = ""
+        self.choices = {}
 
     @property
     def drafts(self):
@@ -38,6 +39,8 @@ class MeshFit:
         raise ValueError("Select an imported mesh.")
 
     def replace(self, old, new):
+        if old and (not new or new.rig is not old.rig or new.source is not old.source):
+            self.choices.pop(old.id, None)
         if old is None:
             rows = (*self.drafts, new)
         else:
@@ -47,11 +50,12 @@ class MeshFit:
     def cancel(self, *_):
         if self.job in self.session.scheduler.registry.active:
             self.session.scheduler.cancel_job(self.job, obsolete=True)
-        self.job = ""
+        self.job = self.job_owner = ""
 
     def status(self):
         job = self.session.scheduler.registry.by_id.get(self.job)
-        return dict(token=self.job, busy=bool(job and job.active), label=job.label if job else "",
+        return dict(token=self.job, owner=self.job_owner, busy=bool(job and job.active),
+                    label=job.label if job else "",
                     error=job.error if job else "", state=job.state if job else "idle",
                     published=self.published,
                     meshes=[describe(self.session, d) for d in self.drafts])
@@ -59,8 +63,34 @@ class MeshFit:
     def load(self, path, units=.001, y_up=False, checkpoint=""):
         return jobs.request(self, path, units, y_up, checkpoint)
 
+    def source_options(self, draft):
+        current = draft.parts, draft.repair
+        parts, repair = self.choices.get(draft.id, current)
+        return dict(chosen_parts=list(parts), repair=repair, applied_repair=draft.repair,
+                    source_pending=(parts, repair) != current)
+
+    def choose(self, mesh, parts, repair=False):
+        draft = self.get(mesh)
+        parts = tuple(parts)
+        if type(repair) is not bool or any(type(i) is not int for i in parts):
+            raise ValueError("Choose valid source parts and a repair option.")
+        count = len(draft.source.counts)
+        if len(set(parts)) != len(parts) or any(i < 0 or i >= count for i in parts):
+            raise ValueError("Choose available parts once each.")
+        if self.job_owner == mesh:
+            self.cancel()
+        self.choices[mesh] = parts, repair
+        return self.source_options(draft)
+
+    def require_applied(self, draft):
+        if self.source_options(draft)["source_pending"]:
+            raise ValueError("Apply or revert changes to source parts and repair first.")
+        if self.job_owner == draft.id and self.job in self.session.scheduler.registry.active:
+            raise ValueError("Wait for the current mesh operation or cancel it first.")
+
     def prepare(self, mesh, parts=(0,), repair=False, checkpoint_id=""):
         draft = self.get(mesh)
+        self.choose(mesh, parts, repair)
         key = checkpoint.target(self.session, checkpoint_id or draft.target.checkpoint)
         worker = partial(jobs.prepare, self.session.engine, draft, key, tuple(parts), repair)
         return jobs.submit(self, "Prepare controls", key, draft, worker)
@@ -72,6 +102,7 @@ class MeshFit:
 
     def preview(self, mesh):
         draft = self.get(mesh)
+        self.require_applied(draft)
         checkpoint.require(self.session, draft)
         if draft.pose is None or draft.pose.docked is None:
             raise ValueError("Dock the mesh before finding its outline.")
@@ -89,6 +120,7 @@ class MeshFit:
 
     def approve(self, mesh):
         draft = self.get(mesh)
+        self.require_applied(draft)
         created = review.create(self.session, draft)
         self.replace(draft, None)
         return created
@@ -111,4 +143,5 @@ def describe(session, draft):
                 scale=pose.scale if pose else 1., level=draft.level, review=draft.review,
                 controls=len(rig.nodes) if rig else 0, disabled=list(draft.disabled),
                 branches=len(rig.lines) if rig else 0, corrections=len(draft.marks),
-                regions=[candidate(p) for p in draft.result], selected=list(draft.selected))
+                regions=[candidate(p) for p in draft.result], selected=list(draft.selected),
+                **session.mesh_fit.source_options(draft))

@@ -1,6 +1,6 @@
 """Stable render delegates with bounded creation of geometry chunks."""
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt, Signal
+from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, Qt, Signal
 
 from anthroforge.profiling.spans import measured
 
@@ -12,6 +12,12 @@ def model_profiler(model):
 
 class RenderModel(QAbstractListModel):
     activated = Signal()
+
+    membraneParentChanged = Signal()
+
+    @Property(bool, notify=membraneParentChanged)
+    def hasMembraneParent(self):
+        return any(row.get("membrane_parent") for row in self.wanted.values())
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -37,7 +43,10 @@ class RenderModel(QAbstractListModel):
 
     @measured("publication", model_profiler)
     def publish(self, rows, resources=()):
+        precise = self.hasMembraneParent
         self.wanted = {row["key"]: row for row in rows}
+        if precise != self.hasMembraneParent:
+            self.membraneParentChanged.emit()
         self.leases.update({resource.handle: resource for resource in resources})
         owners = {row["id"] for row in rows}
         keep = {row["key"] for row in self.rows if row["active"] and row["id"] in owners}

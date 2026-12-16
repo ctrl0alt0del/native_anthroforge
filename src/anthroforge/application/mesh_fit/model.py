@@ -64,6 +64,7 @@ class Target:
     checkpoint: str
     asset: str
     revision: int
+    construction: tuple = ()
 
 
 @dataclass(frozen=True, eq=False)

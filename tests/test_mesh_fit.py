@@ -5,6 +5,7 @@ from dataclasses import replace
 import igl
 import numpy as np
 import pytest
+from scipy.spatial import ConvexHull
 
 from anthroforge.application import guide_paint, storage
 from anthroforge.application.mesh_fit import corrections, footprint, intake, placement, review
@@ -180,3 +181,51 @@ def test_repair_separates_touching_shells_without_losing_faces(session, tmp_path
     repaired = intake.separate(session.engine, src, (0,))
     assert repaired.counts == (4, 4)
     np.testing.assert_array_equal(src.full.v[src.full.f], repaired.full.v[repaired.full.f])
+
+
+def write_pair(path):
+    indices = np.arange(5000)
+    z = 1 - (2 * indices + 1) / len(indices)
+    radius = np.sqrt(1 - z * z)
+    angle = indices * np.pi * (3 - np.sqrt(5.))
+    sphere = np.stack((radius * np.cos(angle), radius * np.sin(angle), z), 1)
+    points = sphere * [.057, .172, .023]
+    faces = ConvexHull(points).simplices.astype(np.int64)
+    vertices = np.vstack((points + [-.20, 0, .525], points + [.20, 0, .525]))
+    igl.write_triangle_mesh(str(path), vertices, np.vstack((faces, faces + len(points))))
+
+
+def finish(session, operation, **args):
+    session.command(operation, **args)
+    session.wait()
+    status = session.command("mesh_fit.status")
+    assert not status["error"], status
+    return session.mesh_fit.drafts[0]
+
+
+def import_pair(session, path):
+    guide(session, 2302)
+    write_pair(path)
+    draft = finish(session, "mesh_import.open", path=str(path), units=1)
+    path.unlink()
+    finish(session, "mesh_import.prepare", mesh=draft.id, parts=[0, 1])
+    session.command("mesh_fit.edit", mesh=draft.id, action="dock")
+    ready = finish(session, "mesh_footprint.preview", mesh=draft.id)
+    assert ready.selected == (0, 1)
+    return ready
+
+
+def test_recover_rebuilt_checkpoint_and_approve(session, tmp_path):
+    draft = import_pair(session, tmp_path / "pair.obj")
+    finish(session, "skin.configure", section="draft_settings", values=dict(root_vertices=2360))
+    if any(r.stage.asset == draft.target.asset for r in session.document.guiding_surface.layers):
+        finish(session, "guide.checkpoint.build", checkpoint=draft.target.checkpoint)
+    with pytest.raises(ValueError, match="checkpoint changed"):
+        session.command("mesh_footprint.approve", mesh=draft.id)
+    renewed = finish(session, "mesh_fit.recover", mesh=draft.id)
+    assert not renewed.result and renewed.pose.docked is not None
+    assert all(p.layer == renewed.target.checkpoint for p in renewed.contacts)
+    finish(session, "mesh_footprint.preview", mesh=draft.id)
+    keys = session.command("mesh_footprint.approve", mesh=draft.id)
+    assert len(keys) == 2
+    assert all(session.document.object(k).support_layer == renewed.target.checkpoint for k in keys)

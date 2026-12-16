@@ -67,7 +67,7 @@ class MeshFit:
 
     def recover(self, mesh):
         draft = self.get(mesh)
-        key = checkpoint.target(self.session, draft.target.checkpoint)
+        key = checkpoint.successor(self.session, draft.target)
         return jobs.submit(self, "Recover placement", key, draft, partial(jobs.recover, draft, key))
 
     def preview(self, mesh):

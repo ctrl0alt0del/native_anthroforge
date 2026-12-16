@@ -10,8 +10,22 @@ from .placement import Guide, move
 def target(session, checkpoint=""):
     checkpoint = checkpoint or session.document.guiding_surface.active
     guide_layers.require_hit(session, checkpoint)
-    stage = session.document.guiding_surface.layer(checkpoint).stage
-    return Target(checkpoint, stage.asset, stage.revision)
+    row = session.document.guiding_surface.layer(checkpoint)
+    return Target(checkpoint, row.stage.asset, row.stage.revision, construction(row))
+
+
+def construction(row):
+    return row.kind, row.action, tuple(row.sources)
+
+
+def successor(session, previous):
+    rows = session.document.guiding_surface.layers
+    if any(r.id == previous.checkpoint for r in rows):
+        return target(session, previous.checkpoint)
+    matches = [r.id for r in rows if construction(r) == previous.construction]
+    if len(matches) != 1 or not any(previous.construction[1:]):
+        raise ValueError("No unique replacement. Select a checkpoint and reset placement.")
+    return target(session, matches[0])
 
 
 def current(session, draft):
@@ -43,9 +57,9 @@ def remember(doc, resources, draft):
 def recover(doc, resources, draft, key):
     guide = surface(resources, key)
     stage = doc.guiding_surface.layer(key.checkpoint).stage
-    if not draft.contacts or key.checkpoint != draft.target.checkpoint:
+    if not draft.contacts or key.construction != draft.target.construction:
         raise ValueError("Choose a new placement for this checkpoint.")
-    matches = [guide_correspondence.resolve(stage, resources, p) for p in draft.contacts]
+    matches = resolve(stage, resources, key, draft.contacts)
     positions = [p.position for p in matches]
     pose = move(guide, draft.pose, positions[0])
     if draft.pose.docked is not None:
@@ -55,3 +69,10 @@ def recover(doc, resources, draft, key):
     marks = tuple(replace(m, point=positions[i]) for i, m in numbered)
     return replace(draft, pose=pose, target=key, contacts=tuple(matches), marks=marks,
                    result=(), selected=(), review="Checkpoint changed. Review the recovered fit.")
+
+
+def resolve(stage, resources, key, contacts):
+    if any(p.asset not in resources.meshes for p in contacts):
+        raise ValueError("Previous contact data is unavailable. Reset placement.")
+    values = (guide_correspondence.resolve(stage, resources, p) for p in contacts)
+    return tuple(replace(p, layer=key.checkpoint) for p in values)

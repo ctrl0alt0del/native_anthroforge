@@ -105,6 +105,14 @@ geodesics, native clipping and installation used by drawing and scripting.
 The material validator checks the unoffset patch against its parent triangles.
 No fitted mesh or cached graph enters the document.
 
+An enclosure rebuild can replace both the checkpoint ID and the guide asset.
+Recovery uses the original ID when available. A retired ID requires a unique
+match on step kind, construction action and contributor list. Landmark matching
+then runs against the replacement material. An ambiguous successor or missing
+ancestry requires a new placement. The integration test rebuilds the guide
+with a changed resolution, rejects the stale approval, recovers the docked
+controls and creates both sheets on the new checkpoint.
+
 Measured on the Head checkpoint in a private session, using the largest part
 of each raw STL and Balanced smoothing. Times include worker scheduling and
 publication. The cut column includes routing, clipping and validation.

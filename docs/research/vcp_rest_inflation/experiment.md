@@ -122,7 +122,7 @@ block results. Small rank differences well below one sampling step deserve littl
   fitting p. Test it when a local edge width or an outline-only rounded shape matters.
 - Local information helps, especially where layers or branches differ. Repeat with equal control
   budgets, explicit edge conditions and qualified backing before attributing the gain to a solver.
-  A fitted 3 mm diffusion length is not implied by this experiment.
+  The 3 mm diffusion length was chosen for this comparison. Its optimal value is unknown.
 
 ## Reproduction
 

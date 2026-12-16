@@ -1,5 +1,11 @@
 # AnthroForge release roadmap
 
+- **0.6.1 — Guide checkpoints.** Choose an intermediate surface to draw tissue
+  before later bones are added. Tissues on the same checkpoint contribute to
+  a single displacement. Review moves and repair detached work explicitly.
+  See the [authoring workflow](skin_workflow.md) and
+  [implementation record](tasks/guide-construction-061.md).
+
 - **0.5.0 — SCP graph editor, confirmed; not implemented:** an in-app editor window
   that turns one closed bone mesh into a standalone graph SCP file: native mean-curvature
   skeleton, graph refinement, optional mirror plane with mirrored halves and mirrored graph

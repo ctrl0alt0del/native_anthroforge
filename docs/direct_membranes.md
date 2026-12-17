@@ -89,7 +89,9 @@ the procedural baseline. A minimum clamps the output while retaining the correct
 Use **Check geometry** after changing the depth or direction on a tightly curved sheet.
 The check reports crossings without changing the shape or blocking model edits.
 Check both rest and final geometry for your own outline.
-**Calculation → Recalculate** reuses current skeletal meshes. If a displacement
+**Calculation → Recalculate** reuses current skeletal meshes, Direct Membranes
+and their accepted tissue results. In Manual mode a later pass can build the
+next set of guide checkpoints while keeping the current displacement. If a displacement
 job fails, **Activity → Retry** requests that layer again. If its support is stale,
 rebuild the indicated preceding checkpoint first. Rebuilding the skeletal guide
 is a separate operation that can retire attachments.

@@ -26,6 +26,21 @@ def test_project_refresh_preserves_ready_skeleton_and_updates_manual_tissue(sess
     assert not session.scheduler.errors
 
 
+def test_repeat_manual_refresh_keeps_the_accepted_displacement_current(session, strip):
+    source, target = strip
+    session.command("update_mode", mode="MANUAL")
+    guide = session.document.guiding_surface
+    layer = next(r.id for r in guide.layers if not r.enclosure)
+    assert guide_layers.current(session.document, session.resources, layer)
+    before = [session.document.object(k) for k in (source, target)]
+    session.command("evaluate")
+    session.wait(60)
+    assert session.document.object(source).result == before[0].result
+    assert session.document.object(target).rest_result == before[1].rest_result
+    assert guide_layers.current(session.document, session.resources, layer)
+    assert not session.scheduler.errors
+
+
 def test_global_refresh_rebuilds_a_pending_skeletal_edit(session):
     target = add_graph(session)
     before = session.document.entity(target).result

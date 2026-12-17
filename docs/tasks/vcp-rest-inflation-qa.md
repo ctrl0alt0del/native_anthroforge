@@ -2,6 +2,22 @@
 
 **17 December 2026 · All ten reproductions passed after fixes in `50adf286`.**
 
+## Follow-up · Minimum thickness stays blank in 0.6.2
+
+In the installed `7dc493c1` desktop, clicking a number could hide its text before
+the first keystroke. Leaving an empty value moved focus without finishing the
+edit. The field then ignored clicks. To recover with Screened Poisson selected,
+open its model picker, press Escape, then Tab twice to focus Minimum thickness.
+Press Escape to restore the stored value. This recovered the live serratus field
+without committing an edit.
+
+The shared numeric editor now retains the displayed text on entry and abandons
+invalid input on focus loss. Untouched rounded text never overwrites the stored
+number. The [Qt regression check](../../tests/numeric_field_probe.py) exercises
+the tissue inspector with an unchanged value, blank input, incomplete numbers
+and a valid replacement. Separate desktop checks covered dragging, undo and
+preview cancellation.
+
 ## Retest
 
 Repeated the Windows Qt desktop checks on the fixes branch and on its combined

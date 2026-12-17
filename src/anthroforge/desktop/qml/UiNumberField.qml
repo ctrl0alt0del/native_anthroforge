@@ -19,6 +19,7 @@ UiField {
     property real minimum: -Infinity
     property real maximum: Infinity
     property bool textEditing: false
+    property bool textModified: false
     property bool scrubbing: false
     property var startValue: 0
     property real dragStep: 0
@@ -31,19 +32,31 @@ UiField {
     validator: RegularExpressionValidator {
         regularExpression: field.decimals === 0 ? /^[+-]?\d+$/ : /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/
     }
-    Binding { target: field; property: "text"; when: !field.textEditing && !field.scrubbing; value: field.mixed ? "" : field.formatted(field.value) }
+    Binding {
+        target: field
+        property: "text"
+        when: !field.textEditing && !field.scrubbing
+        value: field.mixed ? "" : field.formatted(field.value)
+        restoreMode: Binding.RestoreNone
+    }
     function formatted(value) { return exactText || value === "" ? String(value) : Number(value).toFixed(decimals); }
     function bounded(value) { return exactText ? value : Math.max(minimum,Math.min(maximum,value)); }
     function publish(value) {
         if(!isFinite(value) || (!mixed && value === field.value)) return;
         if(exactText) exactEdited(String(value)); else edited(value);
     }
-    function beginText() { if(propertyLocked) return; textEditing=true; forceActiveFocus(); selectAll(); }
+    function beginText() {
+        if (propertyLocked) return
+        textModified = false
+        textEditing = true
+        forceActiveFocus()
+        selectAll()
+    }
     function commitText() {
         if(!textEditing) return;
         const cleaned=text.trim().replace(",",".");
         const parsed=exactText ? cleaned : Number(cleaned);
-        const valid=text.trim() && acceptableInput;
+        const valid = textModified && text.trim() && acceptableInput
         textEditing=false; focus=false;
         if(valid) publish(bounded(parsed));
     }
@@ -67,6 +80,8 @@ UiField {
         if(live) App.numericEdits.commit(field); else publish(draft);
         scrubbing=false; focus=false;
     }
+    onTextEdited: textModified = true
+    onActiveFocusChanged: if (!activeFocus && textEditing && !acceptableInput) cancelEdit()
     onAccepted: commitText()
     onEditingFinished: commitText()
     onEnabledChanged: if(!enabled) cancelEdit()

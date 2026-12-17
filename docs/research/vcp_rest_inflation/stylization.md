@@ -193,8 +193,8 @@ sampled vertical inequality gives no guarantee of three-dimensional Euclidean cl
 
 - **Outline wrong in every view.** Check the frame and support. Inspect tissue boundaries,
   distribution, other volumes and occupied intervals before changing the skin.
-- **Inflated shape correct, finished shape wrong.** Inspect constraints, relaxation, crop
-  and stack in order. Compare the same section before and after the first failure.
+- **Inflated shape correct, finished shape wrong.** Inspect constraints, relaxation and
+  any eligible crop. Compare the same section before and after the first failure.
 - **Finished tissue correct, envelope too smooth or too segmented.** Inspect the terminal
   guide. Adjust regional blending and protection where information is still available.
 - **Clay surface correct, final render wrong.** Test light, bevel shading, normal maps

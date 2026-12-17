@@ -54,8 +54,30 @@ Markdown tables, internal files, anchors and the locally refreshed combined read
 These are documentation and synthetic geometry checks. No application tests, build
 or release packaging were needed.
 
+## 17 December architecture draft
+
+The [design proposal](../architecture_vcp_inflation.md) keeps the shared rest path
+and isolates per-side scalar height laws on Direct Membrane. It records the SOLID
+review, phase ownership, topology and material contracts, and a parity-first migration.
+The implementation remains unchanged. Two newer main-only integration details are
+called out for the mesh-fit handoff and paired welded panels.
+
+Correction to the first report: the layered guide decision retired pairwise stacking.
+The current graph takes final from intrinsic, then composes contributors on a shared
+checkpoint. A stale test invoked a removed parameter before reaching its rest assertion.
+Separate tests now check the actual edges and rest-only invalidation. The earlier
+single-container assertion also conflated archive admission with tissue record identity.
+The tests now check supported container versions and reject a legacy VCP kind independently.
+
+Python 3.12 checks passed for all 19 selected dependency, tissue contract, guide queue
+and retained-record cases. Ruff passed on both test files. The shared editor dependency
+test passed. The repository-wide function length test reported ten existing violations
+on this branch, all outside the changed files. No application build, GUI or numerical
+parity run was performed for the design draft.
+
 ## Next action
 
-Review the research for integration. The first proposed implementation experiment would
-measure both interfaces on the exact Direct Membrane evaluator using supplied reference
-geometry. That work would require a separate implementation task.
+Review the proposed scalar-height boundary and integration against the target main revision.
+The first implementation would capture the current Direct Membrane results, extract
+preparation and baseline selection, and compare both interfaces on the same supplied
+geometry before changing any numerical law.

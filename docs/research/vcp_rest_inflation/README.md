@@ -29,7 +29,8 @@ a different question about fitting supplied geometry.
 
 | Read or try | What it answers |
 |---|---|
-| [Base models and complete processing order](pipeline.md) | Current evaluator, six strip equations and results, edge laws, protected planes, feature curves, paint, smoothing, volume, crop, stack and guide transfer. |
+| [Architecture proposal](../../architecture_vcp_inflation.md) | Strategy boundary, shared lifecycle, SOLID review, dependencies and migration tests. |
+| [Base models and complete processing order](pipeline.md) | Current evaluator, six strip equations and results, edge laws, protected planes, feature curves, paint, smoothing, volume, crop and guide transfer. |
 | [Stylized anatomy and skin](stylization.md) | Male and female studies, measured silhouette changes, regional recipes, surface fitting, closing, line protection and diagnosis. |
 | [Illustrated comparison and section test](style-study.html) | Compare front and back lineups and ten character studies. Vary tissue and visible skin separately. Publisher-hosted previews need internet access. The test works locally. |
 | [Interactive examples](explorer.html) | Open the local HTML file in a browser. Move an area peak without changing volume, widen a section, change a gap, or widen another lobe. |
@@ -80,7 +81,7 @@ moves the whole base before this calculation.
   pinned seeds. Direct height smoothing also uses edge averaging with a bounded change. The grid
   height QP is a separate path.
 - [Rest evaluation](../../../src/anthroforge/application/tissue_evaluation.py) precedes intrinsic
-  constraints, any static relaxation, retained cropping and downstream stacking. Changing an
+  constraints, any static relaxation, eligible retained cropping and downstream guide displacement. Changing an
   accepted surface after fitting can change its measured volume. Record the stage. A static
   reference already affected by gravity should not acquire an extra sag pass by default.
 - Earlier [Distributed work, CH-007](../../computation_history.md) replaced local height
@@ -147,7 +148,7 @@ paint and evaluated output distinguishable.
 | Change under test | Consumers and obligations |
 |---|---|
 | New height law, same vertices | [Settings](../../../src/anthroforge/core/tissue_settings.py), [edits](../../../src/anthroforge/application/tissue_operations.py), [inspector](../../../src/anthroforge/desktop/qml/TissueInspector.qml) and [preview](../../../src/anthroforge/application/tissue_preview.py) must agree. Retain prior modes, defaults, side copy, reversal, smoothing order and erase semantics. |
-| New placement or direction | Recheck [stacking directions](../../../native/src/tissue_stack_directions.cpp), backing constraints, both sides, mirror, cropping and [flow lift](../../../src/anthroforge/application/membrane_flow.py). Automatic guidance samples corresponding outer vertices. Any operation that assumes normal displacement or a fixed backing needs explicit review. |
+| New placement or direction | Recheck [guide contributions](../../../src/anthroforge/application/guide_contributions.py), backing constraints, both sides, mirror, applicable cropping and [flow lift](../../../src/anthroforge/application/membrane_flow.py). Automatic guidance samples corresponding outer vertices. Any operation that assumes normal displacement or a fixed backing needs explicit review. |
 | Different topology or component count | Preserve landmark provenance, retained references, field domains, picking, seams, mirror identities and downstream guide footprints. Define versioning or explicit unsupported-format behaviour before writing new data. |
 | Expensive fit or remesh | Workers consume owned inputs and a revision. Cancellation, superseded work, invalid arrows or failed geometry leave accepted results and undo history intact. A successful accepted change is one undo action. Never feed a tissue back into its own supporting guide. |
 

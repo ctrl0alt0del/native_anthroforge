@@ -1,5 +1,12 @@
 # AnthroForge architecture
 
+## Proposed VCP rest inflation rework
+
+The [architecture draft](architecture_vcp_inflation.md) defines the replaceable
+per-side height calculation, shared shell construction, accepted material contracts,
+guide dependencies and a staged migration. It preserves the current command and
+preview lifecycle. New model and skin controls remain proposals.
+
 The [combined Qhull pass proposal](specification_combined_qhull_passes.md)
 describes how layer 0 could build one hull from selected sibling SCPs while
 preserving their individual identities and the authored anatomy tree.

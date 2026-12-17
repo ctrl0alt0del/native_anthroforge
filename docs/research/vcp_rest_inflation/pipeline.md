@@ -12,7 +12,7 @@ simulation and force prediction are outside the study.
 | Inspect | Question | First place to edit |
 |---|---|---|
 | Inflated rest | Is the isolated tissue in the right place with the right shape on both sides? | Support, footprint, direction, distribution, local relief. |
-| Finished tissue | Did a constraint, crop or neighbouring tissue move or remove that shape? | Intrinsic processing, retained region, contact and stack order. |
+| Finished tissue | Did a constraint, relaxation or eligible crop move or remove that shape? | Intrinsic processing, retained region and accepted provenance. |
 | Final skin | Does the visible envelope show the intended planes and separations? | Coverage, regional fit, bridging and protected details. |
 
 The **base** determines where the mass can sit. An **inflation law** allocates thickness
@@ -27,7 +27,7 @@ reproducible observations and candidate behaviour. No new production modes are i
 ## Current path and preserved contracts
 
 Reviewed the research branch based on 0.6.2 and local main `7a65ea9f`. The relevant direct
-evaluator, tissue evaluation, relaxation and stack evaluation sources agree at these revisions.
+evaluator, tissue evaluation, relaxation and phase definitions agree at these revisions.
 For other source types see the [existing capability table](README.md) and
 [policy](../../../src/anthroforge/core/tissue_policy.py).
 
@@ -49,11 +49,12 @@ For other source types see the [existing capability table](README.md) and
    consumes accepted inflated rest. When constraints or a relaxation mode require it,
    [relaxation](../../../src/anthroforge/application/tissue_relaxation.py) resolves goals
    and sources on the uncropped mesh. An enabled retained crop uses the selected reference,
-   base and evaluated positions. Surface finalization follows. A viewport cut is a display tool.
-5. **Finished tissue.** The unstacked path carries intrinsic geometry forward.
-   [Stacking](../../../src/anthroforge/application/tissue_stack_evaluation.py) uses accepted
-   material, policies, regions, obstacles and provider dependencies when enabled. Inspect
-   the actual finished surface. Cropping and contact can change volume or erase a designed edge.
+   base and evaluated positions. Only eligible grid modes admit a material crop. Direct
+   Membrane does not. Surface finalization follows. A viewport cut is a display tool.
+5. **Finished tissue.** Final carries accepted intrinsic geometry forward. The
+   [layer decision](../../tasks/layer-n-guides-refinement/grilling.md) retired pairwise
+   stacking. The [active graph](../../../src/anthroforge/core/tissue_dependencies.py)
+   has no stack plan. Give an overlying tissue a later support checkpoint.
 6. **Guide and skin.** Shared contributors on one support read that checkpoint. Their
    accepted displacement feeds downstream construction. Final Skin uses the terminal guide.
    In the [skin workflow](../../skin_workflow.md), Finished is the default tissue choice for
@@ -262,15 +263,15 @@ ability to retain an intersecting tissue does not certify its physical volume.
 
 ### 5. Process neighbours, then transfer visible form
 
-Run the existing intrinsic and stack stages against accepted inputs. Preserve their
-order and recalculate diagnostics. Keep separate values for isolated rest, finished
+Run intrinsic and final evaluation against accepted inputs. Check the shared guide
+contribution and recalculate diagnostics. Keep separate values for isolated rest, finished
 tissue and union contribution. A sum of closed volumes double-counts overlaps.
-A late crop or stack can invalidate an earlier target. Report the discrepancy before
+Relaxation or an eligible crop can invalidate an earlier target. Report the discrepancy before
 attempting any additional constrained fit. Avoid applying gravity twice when the
 reference already contains its effect.
 
 Inspect the cumulative guide before the final envelope. A disappeared ridge may have
-been lost in a crop, contact, stack or guide solve. The [skin treatment and recipes](stylization.md)
+been lost in relaxation, contact, an eligible crop or a guide solve. The [skin treatment and recipes](stylization.md)
 describe regional cover, selective bridging, feature protection, plane fitting, filtering,
 topology and checks once underlying forms are correct.
 

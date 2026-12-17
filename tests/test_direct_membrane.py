@@ -135,12 +135,12 @@ def test_thickness(session):
     assert thickness(session, tissue)[0, index] == pytest.approx(40)
 
 
-def test_longitudinal(session):
+def test_beta(session):
     key = draw(session)
     arrows(session, key)
     tissue = session.command("tissue.create", source=key)
     session.wait()
-    session.command("tissue.inflation", target=tissue, changes=dict(mode="LONGITUDINAL"))
+    session.command("tissue.inflation", target=tissue, changes=dict(mode="BETA"))
     assert thickness(session, tissue).max() > 10
 
 
@@ -303,12 +303,12 @@ def test_repeated_brush(session):
     assert all(p.id in {v.id for v in result} for p in original)
 
 
-def test_unavailable_longitudinal(session):
+def test_unavailable_beta(session):
     key = draw(session)
     target = session.command("tissue.create", source=key)
     session.wait()
     with pytest.raises(ValueError, match="directions"):
-        session.command("tissue.inflation", target=target, changes=dict(mode="LONGITUDINAL"))
+        session.command("tissue.inflation", target=target, changes=dict(mode="BETA"))
 
 
 def test_broken_link(session):
@@ -316,7 +316,7 @@ def test_broken_link(session):
     arrows(session, key)
     target = session.command("tissue.create", source=key)
     session.wait()
-    session.command("tissue.inflation", target=target, changes=dict(mode="LONGITUDINAL"))
+    session.command("tissue.inflation", target=target, changes=dict(mode="BETA"))
     thickness(session, target)
     previous = session.document.object(target).final_result.asset
     hole = [[x,y,.55] for x,y in [(-.04,-.10), (.04,-.1), (.04,-.03), (-.04,-.03)]]

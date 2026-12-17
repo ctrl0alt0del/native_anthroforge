@@ -156,15 +156,17 @@ def new_document(controller):
 
 
 def frame(controller):
+    controller.frameRequested.emit(selection_frame(controller))
+
+
+def selection_frame(controller):
     selected = controller.selection_view.selectedData
     if not selected:
-        controller.frameRequested.emit([0.0, 0.0, 0.0, 4.0])
-        return
+        return [0.0, 0.0, 0.0, 4.0]
     if selected.get("is_control"):
-        controller.frameRequested.emit([*selected["trs"][:3], 1.0])
-        return
+        return [*selected["trs"][:3], 1.0]
     center, radius = selected_bounds(controller.session, selected)
-    controller.frameRequested.emit([*center, max(0.02, radius * 2.5)])
+    return [*center, max(0.02, radius * 2.5)]
 
 
 def selected_bounds(session, selected):

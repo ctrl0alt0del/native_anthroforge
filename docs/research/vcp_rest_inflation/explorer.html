@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does the volume go? · AnthroForge research</title>
+<style>
+:root{font:16px/1.45 "Segoe UI",sans-serif;color:#172e35;background:#f3f4ee;--ink:#172e35;--teal:#056c66;--rust:#a04122}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:1110px;margin:0 auto;padding:32px 24px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:clamp(1.9rem,4vw,2.8rem);letter-spacing:-.04em;line-height:1.1;margin:10px 0}
+h2{margin:0;font-size:1.2rem;letter-spacing:-.02em}
+small,header{color:#4a6266}
+strong,output{color:var(--teal);font-weight:650;font-variant-numeric:tabular-nums}
+button{border:1px solid #8a9a9b;border-radius:6px;background:transparent;color:var(--ink);padding:7px 15px;font:inherit;cursor:pointer}
+p{margin:6px 0 14px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+section{display:flex;flex-direction:column;padding:20px 22px;background:white;border-radius:12px;border:1px solid #d7dfd8}
+section p{font-size:.95rem;color:#42575c;min-height:2.9em}
+.controls{margin-top:auto}
+svg{display:block;width:100%;font:14px "Segoe UI",sans-serif;overflow:visible;fill:#42575c}
+.axis{stroke:#829395;stroke-width:1}
+.fill{fill:#c6e6dc;stroke:var(--teal);stroke-width:2}
+.brown{fill:var(--rust)}
+.dash{stroke:var(--rust);stroke-width:2;stroke-dasharray:5 4;fill:none}
+label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:.94rem;margin-top:6px}
+input{accent-color:var(--teal);width:100%;margin:10px 0 4px;cursor:pointer}
+.number{margin-right:9px;font-size:.88rem;color:var(--teal)}
+@media(max-width:780px){form{grid-template-columns:1fr}main{padding:18px 12px}section{padding:16px}section p{min-height:0}}
+</style>
+</head>
+<body>
+<main>
+<header><small>ANTHROFORGE &nbsp; / &nbsp; REST VOLUME STUDY</small><button type="button" id="reset">Reset</button></header>
+<h1>Where does the volume go?</h1>
+<p>The first two plots describe a 240 mm belly with <strong>120 cm³</strong> of tissue.
+The other plots isolate two limits of guide-based inflation.</p>
+<form id="plots">
+<section>
+<h2><span class="number">01</span>Move the belly</h2>
+<p>Move the peak from one end toward the other. The area under this curve stays constant. Mean area is 500 mm².</p>
+<svg viewBox="0 0 440 152" role="img" aria-label="Cross-sectional area along muscle length">
+<path class="fill" id="area"/><path class="dash" id="peakLine"/>
+<path class="axis" d="M18 126H422"/>
+<text x="18" y="145">Distal</text><text x="422" y="145" text-anchor="end">Proximal</text>
+<text id="peakLabel" text-anchor="middle" y="16">833.33 mm²</text>
+</svg>
+<div class="controls"><label for="peak">Peak location <output id="peakValue" for="peak"></output></label>
+<input type="range" id="peak" min="15" max="85" value="29"></div>
+</section>
+<section>
+<h2><span class="number">02</span>Widen the peak section</h2>
+<p>The ellipse keeps the same area. A wider belly needs less depth. The dashed outline marks the 40 mm reference width.</p>
+<svg viewBox="0 0 440 152" role="img" aria-label="Peak ellipse at constant cross-sectional area">
+<ellipse class="fill" id="ellipse" cx="220" cy="76"/>
+<ellipse class="dash" cx="220" cy="76" rx="76" ry="50.399"/>
+<text x="12" y="69">Depth</text><text x="12" y="90" id="depth"></text>
+</svg>
+<div class="controls"><label for="width">Section width <output id="widthValue" for="width"></output></label>
+<input type="range" id="width" min="30" max="62" value="52"></div>
+</section>
+<section>
+<h2><span class="number">03</span>Separate backing from thickness</h2>
+<p>Both columns reach the same outer surface. The shaded orange interval is extra material required to fill from the guide.</p>
+<svg viewBox="0 0 440 152" role="img" aria-label="Actual and guide-attached intervals for 8 mm of tissue">
+<text x="10" y="35">Target</text><text x="10" y="84">Attached</text>
+<path class="axis" d="M113 10V111"/>
+<rect class="fill" id="true" y="15" height="30" width="88"/>
+<rect id="gapBox" x="113" y="64" height="30" fill="#f1b393"/>
+<rect class="fill" id="upper" y="64" height="30" width="88"/>
+<text text-anchor="middle" id="thick" y="35">8 mm</text>
+<text x="113" y="132" text-anchor="middle">Guide</text>
+<text class="brown" x="428" y="132" text-anchor="end" id="over"></text>
+</svg>
+<div class="controls"><label for="gap">Deep gap <output id="gapValue" for="gap"></output></label>
+<input type="range" id="gap" min="0" max="20" step="0.5" value="12"></div>
+</section>
+<section>
+<h2><span class="number">04</span>Widen a distant lobe</h2>
+<p>Here the slip remains 8 mm wide and its depth setting stays at 12 mm. Only the widest lobe elsewhere on the sheet changes.</p>
+<svg viewBox="0 0 440 152" role="img" aria-label="Central slip height under three different edge multipliers">
+<text x="10" y="34">Power 1</text><text x="10" y="77">Power ¼</text><text x="10" y="120">Local band</text>
+<rect x="113" y="18" height="20" fill="#127970" id="one"/>
+<rect x="113" y="61" height="20" fill="#127970" id="quarter"/>
+<rect x="113" y="104" height="20" fill="#355273" width="210"/>
+<text x="425" y="34" text-anchor="end" id="oneNum"></text>
+<text x="425" y="77" text-anchor="end" id="quarterNum"></text>
+<text x="425" y="120" text-anchor="end">12.00 mm</text>
+</svg>
+<div class="controls"><label for="radius">Largest inradius <output id="radiusValue" for="radius"></output></label>
+<input type="range" id="radius" min="4" max="40" value="20"></div>
+</section>
+</form>
+<small>Analytic examples only. The area model uses a fullness of 0.60 and exponent 1.5.
+The slip uses a smoothstep of normalized boundary distance. The local band reaches full height at 4 mm.
+All panels assume flat, non-overlapping sections.</small>
+</main>
+<script>
+const byId = id => document.getElementById(id)
+const attr = (id, key, value) => byId(id).setAttribute(key, value)
+function read(id, units = " mm") {
+  const v = Number(byId(id).value)
+  byId(id + "Value").textContent = v + units
+  return v
+}
+function drawArea() {
+  const peak = read("peak", "% from distal") / 100
+  const points = []
+  for (let i = 0; i <= 200; ++i) {
+    const u = i / 200
+    const r = u <= peak ? u / peak : (1 - u) / (1 - peak)
+    points.push([18 + 404 * u, 126 - 101 * (1 - (1 - r) ** 1.5)])
+  }
+  const x = 18 + 404 * peak
+  attr("area", "d", "M" + points.join(" L") + " Z")
+  attr("peakLine", "d", "M" + x + " 25 V126")
+  attr("peakLabel", "x", x)
+}
+function drawSection() {
+  const width = read("width")
+  const depth = 4 * 500 / (0.6 * Math.PI * width)
+  attr("ellipse", "rx", 1.9 * width)
+  attr("ellipse", "ry", 1.9 * depth)
+  byId("depth").textContent = depth.toFixed(2) + " mm"
+}
+function drawGap() {
+  const gap = read("gap")
+  const start = 113 + 11 * gap
+  attr("true", "x", start)
+  attr("upper", "x", start)
+  attr("thick", "x", start + 44)
+  attr("gapBox", "width", gap * 11)
+  byId("over").textContent = (gap * 100 / 8).toFixed(2) + "% excess"
+}
+function drawArm() {
+  const x = 4 / read("radius")
+  const w = x * x * (3 - 2 * x)
+  for (const [id, amount] of [["one", w], ["quarter", w ** 0.25]]) {
+    attr(id, "width", 210 * amount)
+    byId(id + "Num").textContent = (12 * amount).toFixed(2) + " mm"
+  }
+}
+function render() {
+  drawArea()
+  drawSection()
+  drawGap()
+  drawArm()
+}
+byId("plots").addEventListener("input", render)
+byId("reset").addEventListener("click", () => {
+  byId("plots").reset()
+  render()
+})
+render()
+</script>
+</body>
+</html>

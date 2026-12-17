@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from anthroforge.core import tissue_policy, tissue_presets
+from anthroforge.core.inflation_modes import DIRECT
 
 from . import object_operations, tissue_operations
 
@@ -57,7 +58,9 @@ def equivalent(first: Any, second: Any) -> bool:
 def require_field_layout(before: Any, after: Any) -> None:
     def layout(item: Any) -> tuple[Any, ...]:
         return tuple(
-            (p.id, s.inflation.mode, s.inflation.segments) for p in item.parts for s in (p.a, p.b)
+            (p.id, "DIRECT" if v.mode in DIRECT else v.mode, v.segments)
+            for p in item.parts
+            for v in (p.a.inflation, p.b.inflation)
         )
 
     bound_fields = before.fields or any(row.binding_asset for row in before.constraints)

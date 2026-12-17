@@ -1,9 +1,12 @@
 """Tissue lifecycle and typed configuration shared by desktop and headless authoring."""
 
+from collections.abc import Collection
 from dataclasses import asdict, replace
 from typing import Any
 
 from anthroforge.core import tissue_parts, tissue_policy, tissue_presets
+from anthroforge.core.inflation_modes import DIRECTIONAL, require
+from anthroforge.core.membranes import DirectMembrane
 from anthroforge.core.tissue_settings import TissuePart
 from anthroforge.core.tissues import TissueVCP
 
@@ -16,7 +19,12 @@ CONFIGURATION = frozenset(
 
 
 def create(
-    session: Any, source: str = "", name: str = "Tissue", preset: str = "MUSCLE", layer: str = "", fibers: list[str] | None = None
+    session: Any,
+    source: str = "",
+    name: str = "Tissue",
+    preset: str = "MUSCLE",
+    layer: str = "",
+    fibers: list[str] | None = None,
 ) -> str | dict[str, str]:
     if fibers is not None:
         raise ValueError("Draw a Membrane before creating Tissue. Fiber lists are retired.")
@@ -62,7 +70,7 @@ def configure(session: Any, target: str, changes: dict[str, Any]) -> None:
 
         require_topology_edit(session.document, target)
     updated = replace(item, **changes)
-    tissue_policy.validate(updated, session.document.registry.records)
+    require_transition(session.document, item, updated)
     object_operations.install(session, updated)
 
 
@@ -75,7 +83,7 @@ def inflation(
 
 
 def install_inflation(session: Any, item: TissueVCP, updated: TissueVCP) -> None:
-    tissue_policy.validate(updated, session.document.registry.records)
+    require_transition(session.document, item, updated)
     require_inflation_topology(session, item, updated)
     object_operations.install(session, updated)
 
@@ -86,13 +94,59 @@ def edited_parts(session: Any, item: TissueVCP, part: str, side: str, changes: A
     active = tissue_parts.active(item)
     if side not in ("a", "b") or part not in {p.id for p in active}:
         raise ValueError("Choose an existing tissue part and side.")
-    if changes.get("mode") == "LONGITUDINAL":
-        from .membrane_inflation import require_arrows
-        require_arrows(session.document.object(item.source))
+    require_changes(session.document, item, changes, side)
     changes = initialize(session, item, changes, part, side)
     edited = tuple(update_part(p, side, changes) if p.id == part else p for p in active)
     parts = tissue_parts.installed(item, edited)
     return replace(item, parts=parts)
+
+
+def require_transition(document: Any, before: TissueVCP, after: TissueVCP) -> None:
+    tissue_policy.validate(after, document.registry.records)
+    source = document.object(after.source)
+    for _, side, mode in active_directions(after) - active_directions(before):
+        require_direction(source, mode, side)
+
+
+def active_directions(item: TissueVCP) -> set[tuple[str, str, str]]:
+    return {
+        (part.id, side, settings.mode)
+        for part in tissue_parts.active(item)
+        for side in (("a", "b") if item.both_sides else ("a",))
+        if (settings := getattr(part, side).inflation).enabled and settings.mode in DIRECTIONAL
+    }
+
+
+def require_changes(document: Any, item: TissueVCP, changes: dict[str, Any], side: str) -> None:
+    source = document.object(item.source)
+    allowed = tissue_policy.inflation_modes(source, document.registry.records)
+    require_settings(source, changes)
+    if "mode" not in changes:
+        return
+    mode = changes["mode"]
+    require(mode, allowed, "This tissue source")
+    require_direction(source, mode, side)
+
+
+def require_direction(source: object, mode: str, side: str) -> None:
+    from . import membrane_field
+
+    try:
+        if mode == "SUPERELLIPSE":
+            membrane_field.require_strip(source)
+        elif mode in DIRECTIONAL:
+            membrane_field.require_arrows(source)
+    except ValueError as error:
+        raise ValueError(f"Direct Membrane side {side.upper()}: {error}") from error
+
+
+def require_settings(source: object, keys: Collection[str]) -> None:
+    if not isinstance(source, DirectMembrane):
+        return
+    if "profile" in keys:
+        raise ValueError("Station profiles are unavailable for Direct Membrane.")
+    if "control" in keys:
+        raise ValueError("Grid control points are unavailable for Direct Membrane.")
 
 
 def update_part(part: TissuePart, side: str, changes: dict[str, Any]) -> TissuePart:

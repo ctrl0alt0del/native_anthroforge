@@ -16,6 +16,6 @@
   {"operation":"wait"},
   {"operation":"tissue.create","id":"muscle","arguments":{"name":"Example Tissue","source":"$sheet"}},
   {"operation":"wait"},
-  {"operation":"tissue.inflation","arguments":{"target":"$muscle","changes":{"mode":"LONGITUDINAL"}}},
+  {"operation":"tissue.inflation","arguments":{"target":"$muscle","changes":{"mode":"BETA","peak":0.45,"concentration":4.0}}},
   {"operation":"wait"}
 ]

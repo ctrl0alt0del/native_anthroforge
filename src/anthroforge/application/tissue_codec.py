@@ -34,6 +34,8 @@ def point(kind: str, state: dict[str, Any]) -> Point:
 
 
 def inflation(data: dict[str, Any]) -> TissueInflation:
+    if "mode" not in data:
+        raise ValueError("Missing tissue inflation strategy.")
     state = tuples(data)
     state["profile"] = SectionProfile(**tuples(state.get("profile", {})))
     return TissueInflation(**state)

@@ -4,15 +4,30 @@ import numpy as np
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
+from anthroforge.core.membranes import DirectMembrane
 from anthroforge.native import construction, topology, triangle_material
 
 from . import guide_contributions, guide_landmarks, membrane_directions
 
 
-def graph(mesh):
-    faces, xyz = mesh.array(3), mesh.array(0)
-    pairs = np.stack((faces, np.roll(faces, -1, axis=1)), axis=-1).reshape(-1, 2)
-    a, b = np.unique(np.sort(pairs, axis=1), axis=0).T
+def require_arrows(source):
+    if not isinstance(source, DirectMembrane) or not source.arrows:
+        raise ValueError("Draw Membrane directions before using this operation.")
+    if any(a.broken for a in source.arrows):
+        raise ValueError("Provide valid Membrane directions before using this operation.")
+
+
+def require_strip(source):
+    require_arrows(source)
+    arrow = source.arrows[0]
+    branched = len(set(arrow.parents)) != len(arrow.parents)
+    if len(source.loops) != 1 or len(source.arrows) != 1 or branched:
+        raise ValueError("Superellipse needs one unbranched direction and a sheet without holes.")
+
+
+def graph(mesh, edges):
+    xyz = mesh.array(0)
+    a, b = edges
     lengths = np.linalg.norm(xyz[a]-xyz[b], axis=1)
     links = csr_matrix((lengths, (a, b)), shape=(len(xyz), len(xyz)))
     return links + links.T
@@ -32,8 +47,7 @@ def samples(guide, source, cancel):
     for arrow in source.arrows:
         if arrow.broken:
             raise ValueError("Repair interrupted Membrane directions before using them.")
-        for xyz, u in membrane_directions.paths(guide, arrow, cancel):
-            yield xyz, u
+        yield from membrane_directions.paths(guide, arrow, cancel)
 
 
 def dense(points, values, step):
@@ -62,24 +76,28 @@ def longitudinal(links, mesh, paths, cancel):
     if not np.isfinite(distance).all():
         raise ValueError("A disconnected region has no direction.")
     result = values[origins]
+    weights, totals = averaging_weights(links)
     for _ in range(4):
-        result = average(links, result)
+        result = (weights @ result) / totals
         result[nodes] = values[nodes]
     return result
 
 
-def average(links, values):
+def averaging_weights(links):
     weights = links.copy()
     weights.data = 1/np.maximum(weights.data, 1e-12)
-    return (weights @ values) / np.asarray(weights.sum(axis=1)).ravel()
+    return weights, np.asarray(weights.sum(axis=1)).ravel()
 
 
-def smooth(links, values, settings):
+def smooth(prepared, values, settings):
     if settings.mode == "OFF" or not settings.strength or not settings.radius:
         return values
-    changed = values.copy()
+    links = prepared.links
+    weights, totals = averaging_weights(links)
+    changed = values
     count = min(64, max(1, int(settings.radius / np.median(links.data))))
     for _ in range(count):
-        changed = average(links, changed)
+        prepared.check_cancelled()
+        changed = (weights @ changed) / totals
     limit = settings.maximum_change
     return values + np.clip(settings.strength*(changed-values), -limit, limit)

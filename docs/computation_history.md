@@ -180,7 +180,7 @@ Presence in this inventory does not make every mode available on every source.
 | T05 | Parts/sides and envelope assembly: per-part inflation, branch geodesic fields, seam displacements, Hermite connectors, reversal and independent two-sided composition. | [tissue_parts.cpp](../native/src/tissue_parts.cpp), [tissue_branch_connector.cpp](../native/src/tissue_branch_connector.cpp), [tissue_envelope.cpp](../native/src/tissue_envelope.cpp) | [tissue branches](../tests/test_tissue_branches.py), [envelopes](../tests/test_tissue_envelopes.py) |
 | T06 | Anchor-based radial tissue: sphere/ellipsoid construction in the resolved source frame. | [tissue_radial.cpp](../native/src/tissue_radial.cpp) | [tissue shapes](../tests/test_tissue_shapes.py) |
 | T07 | Fiber-based tissue: open/cyclic profile sweep, width/depth/power, resolution, taper, backing and cap construction. | [tissue_profile_sweep.cpp](../native/src/tissue_profile_sweep.cpp) | [tissue shapes](../tests/test_tissue_shapes.py) |
-| T08 | Membrane normal shell: weighted normals, minimum/maximum thickness, power, backing and rims. Missing fields use boundary-distance defaults; explicit all-zero fields remain authoritative. | [tissue_normal_shell.cpp](../native/src/tissue_normal_shell.cpp), [tissue_shape_fields.cpp](../native/src/tissue_shape_fields.cpp) | [tissue shapes](../tests/test_tissue_shapes.py), [shape workflow](../tests/test_tissue_shape_workflow.py) |
+| T08 | Retained membrane normal shell with weighted normals, thickness, power, backing and rims. Direct Membrane uses the same paired topology for four new height laws. | [tissue_normal_shell.cpp](../native/src/tissue_normal_shell.cpp), [rest evaluator](../src/anthroforge/application/membrane_inflation.py), [height laws](../src/anthroforge/native/membrane_laws.py) | [tissue shapes](../tests/test_tissue_shapes.py), [rest workflow](../tests/test_membrane_inflation_workflow.py) |
 | T09 | Fields and regions: material-domain masks, boundary/geodesic distances, custom values, feathering, region selection/outline geometry and source-domain signature validation. Native visible/through brushes use cached projection and material weights, with one authored commit through the shared [Painting System](painting_system.md); goal witnesses share constraint formulas (CH-024/026). | [tissue_masks.cpp](../native/src/tissue_masks.cpp), [tissue_regions.cpp](../native/src/tissue_regions.cpp), [painting.cpp](../native/src/painting.cpp), [inspection_goals.cpp](../native/src/inspection_goals.cpp) | [field editing](../tests/test_tissue_field_editing.py), [painting](../tests/test_tissue_painting.py), [constraint goals](../tests/test_constraint_goal_inspection.py) |
 | T10 | Constraint goals: source/target-relative Fixed/Soft regions, material binding resolution, normal offsets, tethers, exact backing and conflicting-goal detection. Constraint enforcement remains active with relaxation None. | [tissue_constraints.cpp](../native/src/tissue_constraints.cpp), [material bindings](../src/anthroforge/native/material_bindings.py) | [target regions](../tests/test_tissue_target_regions.py), [tissue relaxation](../tests/test_tissue_relaxation.py) |
 | T11 | Height smoothing: cotangent-biharmonic bounded height QP with PIQP, exact boundary/seam/zero-height pins, independent optimality checks and complete-mesh acceptance. Off bypasses the solve. | [smoothing_core.cpp](../native/src/smoothing_core.cpp), [tissue_smoothing.cpp](../native/src/tissue_smoothing.cpp) | [tissue smoothing](../tests/test_tissue_smoothing.py), [inflation regression](../tests/test_tissue_inflation_regression.py) |
@@ -5215,3 +5215,53 @@ revision 85. The fallback now includes a terminating wide character while keepin
 the path length in bytes exclusive of it. The primary atomic replacement and the
 snapshot sharing policy are unchanged. [Windows tests](../tests/test_project_files.py)
 cover four filename alignments, Unicode and a live reader.
+
+## Direct Membrane rest inflation replacement (17 December 2026)
+
+Normal divided distance to the nearest rim by the maximum over the sheet.
+Longitudinal scaled the result with four interpolated depths. A wide lobe could
+change a distant thin slip, and the stations gave no lateral placement control.
+The [replacement](architecture_vcp_inflation.md) offers four explicit per-side laws.
+Edge Band sets a physical taper width. Beta multiplies that taper by a normalized
+belly on propagated arrow progress. Superellipse uses directed strip coordinates.
+Screened Poisson solves for depth over the actual footprint with pinned rims.
+The amount sets the upper procedural scale. Renormalizing by the global peak
+would reintroduce coupling across regions.
+
+The [offline study](research/vcp_rest_inflation/experiment.md) found 29 of 95
+sampled levels lacked a single open crosscut. The initial Superellipse projects
+onto the mean plane and requires two monotone banks across a single strip.
+It rejects ambiguous sections. The screened solver uses area-weighted mass,
+cotangent stiffness and an interior residual check. There is no inferred volume
+constraint, animation or change to the downstream skin solver.
+
+The shared path retains smoothing, grouped strokes, erase, the side minimum,
+the A field and paired material indexing for FLOW. Native shell construction
+receives explicit unit weights so it cannot run the old global taper. Preview
+and regular jobs share the resulting positions. [Law tests](../tests/test_membrane_laws.py)
+check unit scaling, a hole, asymmetry and orientation. The [workflow tests](../tests/test_membrane_inflation_workflow.py)
+compare preview and commit, opposite sides, undo, fields and reopened materials.
+The fork example exposed an averaged progress value one double-precision step above
+one. Only roundoff-sized endpoint errors are accepted. Actual anatomical fit remains
+unmeasured.
+
+The archive reader checks the source and all saved strategies before loading
+assets. Retired Direct Membrane IDs fail with a location. Mapping either old law
+onto a new one could silently change accepted volume or the user's authored
+parameters, so there is no conversion.
+
+### Shared preparation and crossing checks
+
+The first implementation sorted triangle edges separately for the guide graph and
+the oriented boundary. It also solved the same linear system twice on a two-sided
+sheet with matching screen lengths. The evaluator now builds one edge index per job,
+keeps base and guide lengths separate when there is clearance, and shares the raw
+screened field by length before applying each side's power. Smoothing reuses inverse
+edge weights across iterations. A cancelled or failed solve never populates the cache.
+No cache survives the job. Cross-job reuse would need a separate material and revision
+identity contract.
+
+The [rest height checks](research/vcp_rest_inflation/qualification.md) found identical
+heights across 369,936 samples on five supplied footprints. The comparison also found
+crossings on tightly curved material. Retain the on-demand geometry check and preserve
+authored depth. Reducing depth alone did not consistently eliminate crossings.

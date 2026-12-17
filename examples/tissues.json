@@ -69,7 +69,7 @@
     "arguments": {
       "target": "$tissue1",
       "changes": {
-        "reverse": true,
+        "reverse": false,
         "color": "#5b91bc"
       }
     }
@@ -79,7 +79,7 @@
     "arguments": {
       "target": "$tissue1",
       "changes": {
-        "mode": "NORMAL"
+        "mode": "EDGE_BAND"
       }
     }
   },
@@ -152,7 +152,7 @@
     "arguments": {
       "target": "$tissue2",
       "changes": {
-        "reverse": true,
+        "reverse": false,
         "color": "#c98668"
       }
     }
@@ -162,7 +162,7 @@
     "arguments": {
       "target": "$tissue2",
       "changes": {
-        "mode": "NORMAL"
+        "mode": "SCREENED_POISSON"
       }
     }
   },

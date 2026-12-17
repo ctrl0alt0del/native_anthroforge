@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Muscle mass and visible definition · VCP studies</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172f36;--teal:#02685f;--red:#a64a31;--line:#cedbd5;--pale:#e7f1ed}
+html{scroll-padding-top:82px}
+body{margin:0;background:#f5f6f1;font:16px/1.55 "Segoe UI",sans-serif;color:var(--ink)}
+main,nav{width:min(1120px,94%);margin:auto}
+header{position:sticky;top:0;z-index:5;background:#15373b;color:#f8f9f4}
+nav,.bar,.readout{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{padding:13px 0;gap:22px;font-size:14px}
+nav strong{margin-right:auto;letter-spacing:.09em;font-size:13px}
+a{color:var(--teal);text-underline-offset:3px}
+nav a{color:#e1f5ef;text-decoration:none}
+a:hover{color:var(--red)}
+nav a:hover{color:white;text-decoration:underline}
+section{background:white;margin:22px 0;padding:clamp(16px,3vw,40px);border-radius:12px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.14;text-wrap:balance}
+h1{font-size:clamp(32px,4.3vw,52px);margin:10px 0 15px}
+h2{font-size:clamp(25px,3vw,34px);margin:8px 0 14px}
+h3{font-size:20px;margin:8px 0}
+.tag,dt{color:var(--teal);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.095em}
+p+p,details p,details li+li{margin-top:9px}
+strong{font-weight:650}
+.intro{font-size:19px;line-height:1.5;max-width:83ch}
+.paired,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.paired{margin:22px 0 10px}
+.grid{gap:26px 22px;margin:23px 0}
+.bar{margin:18px 0 12px}
+.bar>span{font-weight:600;margin-right:auto}
+button{background:#f5f8f6;border:1px solid #c2d1cb;border-radius:20px;color:var(--ink);font:inherit;font-weight:500;cursor:pointer;padding:5px 15px}
+button:hover{border-color:var(--teal)}
+button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #cc7644;outline-offset:3px}
+.plate{position:relative;display:grid;background:#f9f9f9;overflow:hidden;border-radius:8px;align-items:center}
+img{display:block;width:100%;max-height:100%;object-fit:contain}
+.plate img{grid-area:1/1}
+.bands{position:absolute;inset:0;pointer-events:none}
+.bands i{position:absolute;left:0;width:66%;height:1%;background:rgba(0,120,109,.18);border-bottom:1px dotted #19766a}
+.bands i:nth-child(1){top:21.5%}.bands i:nth-child(2){top:31.5%}
+.bands i:nth-child(3){top:53.5%}.bands i:nth-child(4){top:72.5%}
+.plate[hidden],.bands[hidden]{display:none}
+.paired figcaption,.small,details,footer{font-size:14px;color:#496065}
+.paired figcaption{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:16px 0;font-size:15px}
+td,th{padding:10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead{background:var(--pale)}
+tbody th{min-width:130px}
+.measure td:nth-child(2),.measure td:nth-child(3){font-weight:650;color:var(--teal);white-space:nowrap}
+summary{cursor:pointer;color:var(--teal);font-weight:600;margin:13px 0 0}
+.gallery{display:grid;place-items:center;aspect-ratio:1.92;background:#20272c;border-radius:8px;overflow:hidden}
+.gallery img{height:100%;min-height:0}
+.gallery:has(img[hidden]),.plate:has(img[hidden]){background:var(--pale);padding:18px}
+img[hidden]{display:none}
+figure p{font-size:15px}
+figure .tag{margin-top:12px}
+.cite{font-size:14px;display:inline-block;margin-top:8px}
+.note{padding:14px 18px;border-left:4px solid var(--teal);background:#eff6f2;margin:15px 0}
+section>p{max-width:98ch}
+#slice{display:block;width:100%;background:#f8f9f6;border-radius:10px}
+.readout{font-size:14px;justify-content:space-between;font-variant-numeric:tabular-nums;margin:9px 0}
+.readout span{display:flex;align-items:center;gap:6px}
+.readout i{width:16px;height:4px;background:var(--red)}
+.readout span+span i{background:var(--teal)}
+#numbers{font-weight:600}
+fieldset{min-width:0;border:0;padding:0;margin:0}
+legend{font-weight:650;color:var(--teal);padding:0}
+fieldset:first-child legend,fieldset:first-child output{color:var(--red)}
+label{display:block;font-size:15px;margin-top:9px}
+output{font-variant-numeric:tabular-nums;float:right;color:var(--teal);font-weight:600}
+input[type=range]{accent-color:var(--teal);display:block;width:100%;height:21px;margin:4px 0 0}
+fieldset:first-child input{accent-color:var(--red)}
+code{font:14px/1.55 Consolas,monospace;color:#234850;overflow-wrap:anywhere}
+dl{margin:17px 0 0}dd{margin:5px 0 16px}
+footer{padding:0 10px 30px}
+@media(max-width:730px){
+header{position:static}nav{gap:8px 15px}nav strong{width:100%}
+.paired,.grid{grid-template-columns:1fr}
+.bar{gap:7px}.bar>span{width:100%}button{font-size:14px;padding:8px 12px}
+table{font-size:14px}td,th,tbody th{min-width:0;padding:8px 4px}
+.compare thead{display:none}.compare,.compare tr,.compare td,.compare tbody,.compare th{display:block}
+.compare th{background:var(--pale)}
+.compare td:before{content:attr(data-for) "  ";font-weight:650;color:var(--teal)}
+.compare tr{margin:15px 0}
+.measure tr>*:last-child{display:none}
+}
+@media print{header,.bar{display:none}section{padding:0}figure,tr{break-inside:avoid}body{background:white}}
+</style>
+</head>
+<body>
+<header><nav><strong>VCP &nbsp; / &nbsp; REST FORM</strong>
+<a href="#size">Silhouettes</a><a href="#studies">Sculpts</a><a href="#lab">Section test</a><a href="#recipe">Regions</a><a href="#vcp">VCP controls</a></nav></header>
+<main>
+<section id="size">
+<div class="tag">01 &nbsp; / &nbsp; Matched comparisons</div>
+<h1>Muscle mass and visible definition</h1>
+<p class="intro">A big arm can read as one smooth shape. A thin arm can show a crisp plane at the elbow. Give the artist separate control over <strong>where the mass sits</strong> and <strong>which transitions reach the surface</strong>.</p>
+<div class="bar" id="angles"><span>3D Scan Store · slim / athletic / heavy</span>
+<button aria-pressed="true" data-mode="front">Front</button><button aria-pressed="false" data-mode="back">Back</button><button aria-pressed="false" data-mode="bands">Measured bands</button></div>
+<div class="paired" id="lineups"></div>
+<p class="small">Open a render to inspect the original. The images load from the publishers. Only visible contours and major planes are compared. The heavier figures help distinguish added coverage from visible muscle separation.</p>
+<h3>Projected width change from slim to athletic</h3>
+<table class="measure"><thead><tr><th>Front band</th><th>Male set</th><th>Female set</th><th>Design implication for these two sets</th></tr></thead>
+<tbody>
+<tr><th>Shoulder span</th><td>+9%</td><td>+15%</td><td>Check the shoulder frame and deltoid caps together.</td></tr>
+<tr><th>Waist</th><td>+9%</td><td>+7%</td><td>Increasing the shoulder span alone misses the torso change.</td></tr>
+<tr><th>Upper thigh</th><td>+13%</td><td>+30%</td><td>The second pair changes substantially at the upper leg.</td></tr>
+<tr><th>Calf</th><td>+22%</td><td>+13%</td><td>The first pair puts more relative emphasis below the knee.</td></tr>
+</tbody></table>
+<p>In the female set, the upper thigh gains about 21% in width relative to the waist. In the male set, the calf gains about 12% relative to the waist. On the back views, both athletic figures keep a long, continuous lower back despite the stronger shoulder silhouette.</p>
+<details><summary>How the widths were measured and what they mean</summary>
+<p>These are my measurements of two published front lineups, each with a consistent camera within its plate. The artist labels the first model “skinny”. For each figure, measure horizontal spans in 1%-high bands centered at 22%, 32%, 54% and 73% of the full image height. Select foreground where the blue channel is below 220/255. Measure the outer shoulder span, the central waist interval excluding arms, then average the two separate limb widths per row. Use each band's median and divide athletic by slim, then subtract one. The ratios relative to the waist use the unrounded spans.</p>
+<p>In the same order, male pixel widths change from 491, 224, 151.25 and 105.5 to 535, 244, 170.75 and 128.5. Female widths change from 452, 226, 162.5 and 119.5 to 522, 242, 211 and 134.5. Thresholds of 201 and 232 changed these percentage gains by less than one percentage point. Row position, pose, projection, and artist choice remain sources of uncertainty.</p>
+<p>These are examples of art direction in two products. They cannot establish biological differences or separate bone, muscle and overlying tissue. Width ratios cannot be entered as volume multipliers.</p></details>
+</section>
+<section id="studies">
+<div class="tag">02 &nbsp; / &nbsp; Visual references</div>
+<h2>How artists choose what to show</h2>
+<p>Read each pair across. The blockouts reveal how masses are arranged. The finished renders show how few of those separations may remain. The suggested VCP edits are my reconstruction hypotheses. Lighting, surface maps and clothing can all affect what looks like a crease.</p>
+<div class="grid" id="gallery"></div>
+<p class="note"><strong>The recurring choice is selective emphasis.</strong> The same strength cue can come from a change in outline, a change of plane inside the outline, or both. Decide which cue each region needs before drawing a new ridge.</p>
+</section>
+<section id="lab">
+<div class="tag">03 &nbsp; / &nbsp; Controlled geometric experiment</div>
+<h2>What stays visible through the skin?</h2>
+<p>Two adjacent muscle bellies share a flat 120 mm support. The examples are synthetic. Change the tissue first, then change only the outer surface. A constant cover lifts the whole profile. Bridging fills the valley and can leave the peaks where they are.</p>
+<div class="bar" id="presets"></div>
+<div class="readout"><span><i></i>Muscle</span><span><i></i>Outer surface</span><span id="numbers" aria-live="polite"></span></div>
+<canvas id="slice" role="img" aria-label="Cross section of two muscle bellies under a continuous skin cover"></canvas>
+<div class="paired">
+<fieldset id="tissue"><legend>Muscle inflation</legend></fieldset>
+<fieldset id="cover"><legend>Final surface</legend></fieldset>
+</div>
+<p class="note"><strong>Try the same mass twice.</strong> Switch between “Broad · cut” and “Broad · smooth”. Watch the muscle area and the remaining groove. Raise “Protect center” on the smooth version to bring back just the central line.</p>
+<details><summary>Section equations and limits</summary>
+<p>Each half is 60 mm wide. Let <code>d</code> be distance from the closest edge and <code>b</code> the roll-off width. The muscle height is <code>h = H · smoothstep(clamp(d/b, 0, 1))^p</code>. At 30 mm width this uses the normalized boundary shape of a flat symmetric Direct Membrane with zero minimum. Shorter roll-offs create a plateau. The section area integrates both bellies and changes when power or width changes at fixed peak.</p>
+<p>To bridge a gap, use a parabolic closing on sampled heights. Compute <code>D(x) = maxᵧ [h(y) − (x−y)²/(2R)]</code>, then <code>C(x) = minᵧ [D(y) + (x−y)²/(2R)]</code> with R = 100 mm. This gives <code>C ≥ h</code> because the maximum includes the original point. Between the two peaks (−30 to 30 mm), the line displayed is <code>h + cover + bridge · (1 − protect · exp(−(x/6)²)) · (C−h)</code>, centered at x = 0. Elsewhere the line is <code>h + cover</code>. The groove readout is the peak height minus the midpoint height on the outer line. Its width can change with the local protection mask.</p>
+<p>The section uses vertical clearance and equal axis scales. A production surface needs a local 3D neighborhood, protection against bridging unrelated parts, and checks of actual clearance and intersections. This <a href="https://dare.uva.nl/id/06733db2-8fd7-427b-a4ae-f8eb4e2800cf">morphological</a> experiment is a proposed editing tool and makes no claim about physical skin mechanics.</p>
+</details>
+</section>
+<section id="recipe">
+<div class="tag">04 &nbsp; / &nbsp; Construction</div>
+<h2>Which layer should carry the change?</h2>
+<p><strong>Start with the support.</strong> Shoulder spacing, rib-cage depth, pelvis width, bone lengths and hand size determine the frame. Shape the membrane outline and its placement next. Use separate volumes for substantial fat pads or breast tissue. Reserve the skin pass for the visible envelope and the way it crosses neighbors.</p>
+<table class="compare"><thead><tr><th>Region</th><th>Inflation and underlying shape</th><th>Final skin and visible detail</th></tr></thead>
+<tbody>
+<tr><th>Chest</th><td>Draw a broad footprint with a deliberate lower contour. Fill the middle, bias the peak away from the clavicle and shorten the lower roll-off. Use a distinct overlying form wherever breast volume is part of the design.</td><td>Keep the sternum narrow and preserve the inferior plane change. Merge minor upper slips into one surface. For a smooth design, bridge most of the midline and carry the chest softly into the shoulder.</td></tr>
+<tr><th>Shoulder</th><td>For a cap, put fullness high and taper toward the insertion. For a square shoulder, widen the top footprint and flatten the crown. Change the frame if the shoulder joint itself needs to move.</td><td>Blend the internal heads. Retain a short deltoid–pectoral groove and a single change of plane where the cap meets the arm. Feather both ends.</td></tr>
+<tr><th>Arm and forearm</th><td>Stagger the widest points on opposing sides. Build a large proximal forearm wedge with a rapid taper into the wrist. For slim arms use smaller peaks with long low transitions.</td><td>Bridge small longitudinal channels into one or two broad planes. Protect the elbow point and wrist landmarks. A narrow high-contrast forearm ridge can survive on a slim limb.</td></tr>
+<tr><th>Back</th><td>Adjust lat width and thickness separately from the trapezius. Taper toward the waist. Build scapular placement into the support, especially for a slender frame.</td><td>Preserve the broad spine channel and lower lat turn. Suppress most minor partitions around the scapula. Inspect the underarm for accidental bridges to the arm.</td></tr>
+<tr><th>Abdomen</th><td>Choose a continuous shallow abdominal mass or vary the fullness of individual blocks when the side view needs real steps. Keep the rib arch as a separate landmark.</td><td>Set the midline and horizontal divisions independently. Use short interrupted grooves. Keep the flanks quiet so the center stands out. Avoid outlining every block at equal depth.</td></tr>
+<tr><th>Hip and thigh</th><td>Set pelvis and trochanter landmarks first. Adjust gluteal projection and the outer thigh sweep separately. Stagger inner and outer quadriceps peaks. Add broad superficial fullness independently.</td><td>Blend the hip into the thigh. Lose most internal divisions on a smooth thigh and keep a short turn above the knee. A carved version can reveal one diagonal division without cutting the entire length.</td></tr>
+<tr><th>Calf and ankle</th><td>Place the two calf peaks at different heights. For a graphic diamond silhouette, shorten the upper rise and lengthen the Achilles taper. Keep the ankle narrow.</td><td>Join the heads into one outer sweep or leave a short split high up. Preserve the shin edge and ankle points. Excess cover near the ankle weakens the taper.</td></tr>
+</tbody></table>
+<h3>For the supplied hero sculpt</h3>
+<p>Set the small head, broad shoulder frame, narrow waist, large hands and forearm scale first. On the chest, aim for a gently tilted face and an abrupt lower turn. Draw the turn into the footprint when it meets the edge, or use an internal feature curve when the plane changes inside the mass. Preserve that line during skin fitting. Let the upper chest and shoulder meet more softly. On the abdomen, keep the rib arch and a few short grooves. Check the side view before adding another layer of relief.</p>
+</section>
+<section id="vcp">
+<div class="tag">05 &nbsp; / &nbsp; Implementation notes</div>
+<h2>What VCP can do today</h2>
+<p>Source review of local main <code>7a65ea9f</code>. These are static rest-shape suggestions. The section experiment is independent of AnthroForge.</p>
+<dl>
+<dt>Available · Direct Membrane</dt><dd>Use Normal for a single thickness scale or Longitudinal with valid direction arrows for four depths at 0, ⅓, ⅔ and 1. For a proximal wedge, try depths of <strong>0.25, 1.00, 0.55, 0.10</strong> times an artist-chosen peak, ordered from the bulky end toward the thin end. For a broad middle, try <strong>0.20, 0.95, 0.95, 0.20</strong>. These trial ratios illustrate a starting shape. Actual height also depends on boundary distance.</dd>
+<dt>Available · shaping the section</dt><dd>At the same peak, lowering Profile power below 1 raises the flanks and broadens the crown. Raising it above 1 concentrates the height. At a point whose smooth boundary weight is 0.5, powers 0.5, 1 and 2 give about 71%, 50% and 25% of the range. Adjust the peak again if the added area is unwanted. Use signed corrections with a local radius for asymmetric accents after height smoothing. The side minimum limits cuts.</dd>
+<dt>Available · check each stage</dt><dd>Compare inflated rest with finished tissue after constraints and relaxation. Material cropping applies only to eligible grid modes. Peers share a guide displacement. Place an overlying muscle on a later checkpoint. Check the terminal guide and then Final Skin. The AVBD guide exposes a bending stiffness multiplier and other enclosure settings. These affect construction more broadly. Quad budgets and FLOW guides affect topology. The Finished / Inflated rest preference selects the tissue used by a new deformation reference. None of those choices gives a local crease visibility mask.</dd>
+<dt>Proposed · separate two kinds of curve</dt><dd>Attach a muscle ridge or bevel to the underlying membrane if it should exist on the isolated tissue. Attach a visibility mask to the enclosing surface if the tissue is already right. A muscle curve can suggest a skin mask, with independent width and strength. A seam between two muscles may need only one skin curve.</dd>
+<dt>Proposed · plane changes across muscles</dt><dd>For a single graphic plane across several forearm muscles, mark the outside region on the skin. Fit a plane to the selected vertices, translate it outward until it clears the enclosed tissue, then blend the skin toward that plane. Feather the patch border by surface distance. Two adjacent planes with a narrow rounded transition give a crisp edge. Keep underlying muscles unchanged unless they prevent the target slope.</dd>
+<dt>Proposed · skin fit</dt><dd>Construct a close, collision-checked envelope with region-specific clearance. Build a smoother enclosing target within compatible body regions. Blend toward it by a painted amount, reducing that amount at protected lines. Apply a second, narrower pass only for small details. Taper masks across boundaries. Recheck contributors, minimum clearance, folds, self-intersections and topology compatibility after every edit. An inward crease cannot consume the protected clearance. If it hits that limit, change the underlying shape or lift the flanks.</dd>
+</dl>
+<h3>How to tell which layer failed</h3>
+<p>Use the same neutral pose, orthographic front, side and rear views, and a matte material. Compare a flat silhouette, a softly lit clay render, then the final material. If a joint landmark is misplaced, revisit the support. If the tissue silhouette is wrong, change the footprint or depth. If the shape disappears between inflated and finished tissue, inspect the intermediate processing. If it disappears only under the envelope, adjust the skin fit. A line that appears only after shading belongs in the material review.</p>
+<details><summary>Evidence, limitations and further reading</summary>
+<p>Ten selected visual studies and two public model lineups are linked next to their renders. They are a deliberately varied set, with no statistical claim about gender, style frequency, or anatomy. Posed works inform broad shape language only. No inference about contraction, rigging, skin thickness or the artists’ internal construction is required.</p>
+<p><a href="https://smi2020.sciencesconf.org/data/heymann2020.pdf">Heymann &amp; House, 3D Modeling Stylized Characters</a> discusses blockout and anatomical landmarks. <a href="https://igl.ethz.ch/projects/FiberMesh/">FiberMesh</a> demonstrates editable surface constraints. <a href="https://www.graphics.rwth-aachen.de/publication/03101/">Botsch &amp; Kobbelt</a> discuss separating a smooth base from surface detail. The particular shape recipes and the section experiment are proposals for VCP.</p>
+<p>Local source references at the revision above include <code>native/src/tissue_normal_shell.cpp</code>, <code>native/src/tissue_shape_fields.cpp</code>, <code>src/anthroforge/application/membrane_inflation.py</code>, <code>src/anthroforge/core/enclosure_parameters.py</code>, <code>src/anthroforge/desktop/qml/TissueInspector.qml</code> and <code>docs/skin_workflow.md</code>.</p>
+</details>
+</section>
+<footer>AnthroForge · Static form study · 17 December 2026 &nbsp; / &nbsp; <a href="README.md">Research overview</a> · <a href="pipeline.md">Inflation and finishing</a> · <a href="stylization.md">Style notes</a></footer>
+</main>
+<script>
+const byId = id => document.getElementById(id)
+const studies = [
+  ["Slim man · long arcs","Skinny · Mac ’n’ Cheese",
+   "https://www.zbrushcentral.com/t/mac-n-cheese-zbrush-progress/301474",
+   "https://www.zbrushcentral.com/uploads/default/original/4X/9/7/7/97766996b2555ed6dfefffebe520a691acaa52e3.jpeg",
+   "The narrow upper arm gives way to a distinct forearm swell and large hand. Keep the arm thin, move the peak toward the elbow and preserve one forearm arc. The long segments and large hands require proportion edits."],
+  ["Slim woman · quiet surface","Stylized Character Base Mesh · Follygon",
+   "https://follygon.gumroad.com/l/pFhwR",
+   "https://public-files.gumroad.com/2g1dfcdm2g74xuna9em53q4gg6kn",
+   "The small upper torso and long arms contrast with a fuller upper leg. The knee interrupts an otherwise continuous sweep. Shape the hip and thigh first, then soften the internal thigh channels."],
+  ["Muscular man · broad planes","Builder · md.anuz, concept by Luis Gadea",
+   "https://www.zbrushcentral.com/t/builder/406993",
+   "https://www.zbrushcentral.com/uploads/default/original/4X/c/6/c/c6c3a937c1070a2706d959792e0488671b509f72.jpeg",
+   "A pronounced lower chest turn and broad forearm wedges dominate. The abdomen has few divisions. Flatten the pectoral face, give the forearm a high peak and protect the chest edge while joining smaller abdominal forms."],
+  ["Muscular woman · smooth masses","Stylized character · Skillerdose",
+   "https://www.zbrushcentral.com/t/stylized-character/408483",
+   "https://www.zbrushcentral.com/uploads/default/optimized/4X/f/6/1/f618c2dcfeee906fef76aca38fca3bdca9ee062c_2_1024x1024.jpeg",
+   "The rounded upper arm and full thighs carry the strength cue. The calf turns sharply into a small ankle. Keep large bellies and bridge small separations. The shirt limits what can be read about the torso."],
+  ["Muscular man · levels of detail","Male anatomy study · 龟龟li via 80 Level",
+   "https://80.lv/articles/detailed-stylized-male-anatomy-study",
+   "https://cdn.80.lv/api/upload/content/36/images/67daaa7d9d7b1/widen_920x0.jpg",
+   "Read from right to left. The chest and arm silhouette is already strong in the blockout. The more resolved stages add individual abdominal and rib accents. Keep the large shapes fixed when testing which accents to retain."],
+  ["Muscular woman · carved relief","Muscular Female Anatomy · Yacine Brinis",
+   "https://www.zbrushcentral.com/t/muscular-female-anatomy/439902",
+   "https://www.zbrushcentral.com/uploads/default/optimized/4X/c/4/5/c45c93d133b5678174b47d1a5e368b9c3379ca26_2_1000x833.jpeg",
+   "Separate shoulder, upper arm and thigh forms remain visible within the outer contour. Stagger the peaks before adding grooves. Preserve selected long channels with a tighter fit. Treat lighting and fine striations separately."],
+  ["Slim man · angular construction","Thin Man Anatomy Blockout · Nick3Dart",
+   "https://www.cgtrader.com/3d-models/character/man/stylized-thin-man-anatomy-blockout",
+   "https://img-new.cgtrader.com/items/4112244/c53277b2f2/stylized-thin-man-anatomy-blockout-3d-model-c53277b2f2.jpg",
+   "The slim limbs still have sharp turns at the shoulders, forearms and high calves. Use narrow footprints and concentrated changes of slope. Decide which seams should disappear when the parts are enclosed."],
+  ["Slender waist · strong lower body","Stylized Anatomy Blockouts · George Zaky",
+   "https://www.zbrushcentral.com/t/stylized-anatomy-blockouts/457068",
+   "https://www.zbrushcentral.com/uploads/default/original/4X/9/e/4/9e40bfc0ccd30f8bb501ac8fc5ce6618853c4f62.jpeg",
+   "The side view separates gluteal projection from the thigh sweep. The front view separates the outer leg from the inner knee mass. Author these peaks independently. Color boundaries identify parts, with no guarantee of a skin groove."],
+  ["Heroic man · grouped anatomy","Stylized Hero Anatomy · George Zaky",
+   "https://blenderartists.org/t/stylized-hero-anatomy/1353677",
+   "https://blenderartists.org/uploads/default/original/4X/d/a/2/da200fba4d8f9ca5cc7d14c931f4c43674d88852.jpeg",
+   "The pectorals form broad angled plates. Forearms and backs of the shoulders read as large wedges. Use those planes as inflation targets, then carry just the strongest turns through the final fit."],
+  ["Athletic woman · selective separation","Orc Lady · HazelTheHobbit",
+   "https://polycount.com/discussion/201922/wip-orc-lady",
+   "https://us.v-cdn.net/5021068/uploads/editor/a4/u9uq42umgcdn.png",
+   "The abdomen is much more divided than the upper arm. A single global smoothing level would sacrifice one of these effects. Keep higher abdominal definition and broader blends on the arm. Clothing obscures parts of the hips."]
+]
+function element(tag, className, content) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (content) node.textContent = content
+  return node
+}
+function external(url, label, name) {
+  const node = element('a', name, label)
+  node.href = url
+  node.target = '_blank'
+  node.rel = 'noopener noreferrer'
+  return node
+}
+function illustration(url, label, name) {
+  const link = external(url, '', name)
+  const image = element('img')
+  image.alt = label
+  image.onerror = () => {
+    image.hidden = true
+    link.append('Preview unavailable · Open image at source')
+  }
+  image.src = url
+  link.append(image)
+  return link
+}
+function study([label, credit, page, url, description]) {
+  const figure = element('figure')
+  const caption = element('figcaption')
+  caption.append(element('h3','',label),element('p','',description))
+  caption.append(external(page,credit+' ↗','cite'))
+  figure.append(illustration(url,credit,'gallery'),caption)
+  byId('gallery').append(figure)
+}
+function lineup(name) {
+  const figure = element('figure')
+  const home = 'https://www.3dscanstore.com/'
+  const path = home+'image/data/00_Stylised/Morphable/'+name+'/Lineup'
+  const url = home+'base-mesh-3d-models-and-textures/'+name.toLowerCase()+'-morphable-stylised-base-mesh'
+  const front = illustration(path+'F_Static.jpg',name+' front lineup','plate front')
+  const back = illustration(path+'B_Static.jpg',name+' back lineup','plate back')
+  const bands = element('div','bands')
+  bands.append(...Array.from({length:4},()=>element('i')))
+  front.append(bands)
+  const caption = element('figcaption')
+  caption.append(external(url,'Morphable '+name+' · 3D Scan Store ↗'))
+  figure.append(front,back,caption)
+  byId('lineups').append(figure)
+}
+function changeView(mode) {
+  for (const button of byId('angles').querySelectorAll('button'))
+    button.setAttribute('aria-pressed',button.dataset.mode === mode)
+  for (const plate of document.querySelectorAll('.plate'))
+    plate.hidden = plate.classList.contains('back') !== (mode === 'back')
+  for (const band of document.querySelectorAll('.bands')) band.hidden = mode !== 'bands'
+}
+for (const button of byId('angles').querySelectorAll('button'))
+  button.onclick = () => changeView(button.dataset.mode)
+lineup('Male')
+lineup('Female')
+changeView('front')
+studies.forEach(study)
+for (const tr of document.querySelectorAll('.compare tbody tr')) {
+  tr.cells[1].dataset.for = 'Underlying form'
+  tr.cells[2].dataset.for = 'Skin'
+}
+
+const controls = [
+  ['height','Peak height',5,24,0.5,' mm'],
+  ['power','Profile power',0.5,2,0.05,''],
+  ['width','Roll-off width',6,30,1,' mm'],
+  ['pad','Vertical cover',0,9,0.5,' mm'],
+  ['bridge','Bridge valley',0,100,1,'%'],
+  ['protect','Protect center',0,100,1,'%']
+]
+const examples = [
+  ['Broad · cut',19,0.85,16,2,57,41],
+  ['Broad · smooth',19,0.85,16,2,100,0],
+  ['Slim · angular',8,1.3,13,1,80,42],
+  ['Slim · smooth',8,0.55,23,3,100,0],
+  ['Rounded · defined',17,0.6,30,1.5,53,35]
+]
+const samples = Array.from({length:481},(_,i)=>i/4-60)
+const closingRadius = 100
+const clip = x => Math.max(0,Math.min(x,1))
+const smooth = t => t*t*(3-2*t)
+function tissueHeight(x,params) {
+  const d = 30-Math.abs(Math.abs(x)-30)
+  return params.height*smooth(clip(d/params.width))**params.power
+}
+function support(heights,sign) {
+  return samples.map((x,i)=>{
+    let top = sign*heights[i]
+    for (let j=0;j<samples.length;j++) {
+      const dx = x-samples[j]
+      top = Math.max(top,sign*heights[j]-dx*dx/(2*closingRadius))
+    }
+    return sign*top
+  })
+}
+function section(params) {
+  const muscle = samples.map(x=>tissueHeight(x,params))
+  const closed = support(support(muscle,1),-1)
+  const skin = samples.map((x,i)=>{
+    if (Math.abs(x)>=30) return muscle[i]+params.pad
+    const mask = 1-params.protect/100*Math.exp(-x*x/36)
+    return muscle[i]+params.pad+params.bridge/100*mask*(closed[i]-muscle[i])
+  })
+  const area = muscle.reduce((a,b)=>a+b,0)/4
+  const groove = Math.max(...skin)-skin[(skin.length-1)/2]
+  return {muscle,skin,area,groove}
+}
+function plot(ctx,heights,fill,stroke) {
+  ctx.beginPath()
+  heights.forEach((y,i)=>ctx.lineTo(samples[i],-y))
+  ctx.lineTo(60,0)
+  ctx.lineTo(-60,0)
+  ctx.fillStyle = fill
+  ctx.fill()
+  ctx.beginPath()
+  heights.forEach((y,i)=>ctx.lineTo(samples[i],-y))
+  ctx.strokeStyle = stroke
+  ctx.stroke()
+}
+function baseline(ctx,scale) {
+  ctx.strokeStyle = '#adbdb6'
+  ctx.fillStyle = '#435d60'
+  ctx.font = (12/scale)+'px Segoe UI, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.beginPath()
+  ctx.moveTo(-60,0)
+  ctx.lineTo(60,0)
+  ctx.stroke()
+  for (const x of [-60,-30,0,30,60]) ctx.fillText(x+'',x,18/scale)
+  ctx.fillText('Distance from seam (mm)',0,36/scale)
+}
+const canvas = byId('slice')
+function render(profile) {
+  const width = canvas.clientWidth
+  const scale = (width-48)/120
+  const dpr = window.devicePixelRatio
+  canvas.style.height = (37*scale+54)+'px'
+  canvas.width = Math.round(width*dpr)
+  canvas.height = Math.round(canvas.clientHeight*dpr)
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(scale*dpr,0,0,scale*dpr,canvas.width/2,canvas.height-45*dpr)
+  ctx.lineWidth = 2/scale
+  plot(ctx,profile.skin,'#b4e0d6','#02685f')
+  plot(ctx,profile.muscle,'#f3d4c0','#a64a31')
+  ctx.lineWidth = 1/scale
+  baseline(ctx,scale)
+}
+function refresh() {
+  const params = {}
+  for (const [key,,,,,unit] of controls) {
+    params[key] = byId(key).valueAsNumber
+    byId(key+'Value').textContent = params[key]+unit
+  }
+  const profile = section(params)
+  render(profile)
+  byId('numbers').textContent = 'Muscle area '+Math.round(profile.area)+' mm²  ·  Groove '+profile.groove.toFixed(1)+' mm'
+  for (const [i,button] of [...byId('presets').children].entries())
+    button.setAttribute('aria-pressed',controls.every(([key],j)=>examples[i][1+j]===params[key]))
+}
+function createControl([key,name,min,max,step],index) {
+  const label = element('label','',name)
+  const output = element('output')
+  output.id = key+'Value'
+  output.htmlFor.add(key)
+  const range = element('input')
+  Object.assign(range,{id:key,type:'range',min,max,step,oninput:refresh})
+  range.setAttribute('aria-label',name)
+  label.append(output,range)
+  byId(index<3?'tissue':'cover').append(label)
+}
+function applyExample(values) {
+  controls.forEach(([key],j)=>byId(key).value = values[1+j])
+  refresh()
+}
+function addExample(values) {
+  const button = element('button','',values[0])
+  button.onclick = () => applyExample(values)
+  byId('presets').append(button)
+}
+controls.forEach(createControl)
+examples.forEach(addExample)
+applyExample(examples[0])
+window.addEventListener('resize', refresh)
+</script>
+</body></html>

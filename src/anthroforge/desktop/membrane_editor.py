@@ -48,11 +48,16 @@ class Editor:
         return (item, tissue, self.tool.mode, stage.asset, revision, status["state"], self.action,
                 self.options.copy(), self.controller.selection)
 
+    def sync_target(self, tissue):
+        if not tissue and self.action in ("Thickness", "Erase thickness"):
+            self.action = "Grab"
+        if not tissue or not self.controller.session.document.object(tissue).both_sides:
+            self.options["side"] = "a"
+
     def refresh(self):
         status = membrane_mcs.status(self.controller.session)
         item, tissue = self.selection(status)
-        if not tissue and self.action in ("Thickness", "Erase thickness"):
-            self.action = "Grab"
+        self.sync_target(tissue)
         key = self.view_key(item, tissue, status)
         if self.key == key:
             return

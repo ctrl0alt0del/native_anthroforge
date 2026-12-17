@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from anthroforge.application import construction_policy, object_revisions
+from anthroforge.core import tissue_dependencies
 from anthroforge.core.results import EvaluationResult, Port
 from anthroforge.core.surface_references import SurfaceReference
 from anthroforge.core.tissue_constraints import TissueConstraint
@@ -20,11 +21,17 @@ def test_classification_changes_do_not_invalidate_intrinsic_or_stack_outputs():
     assert changed.construction_revision == tissue.construction_revision
 
 
-def test_stacking_settings_invalidate_plan_and_inflation_preserves_base():
+def test_tissue_final_consumes_intrinsic_without_a_pairwise_stack_plan():
+    document, tissue = membrane_document()
+    edges = tissue_dependencies.edges(document.objects)
+    assert Port(tissue.id, "plan") not in edges
+    assert edges[Port(tissue.id, "rest")] == {Port(tissue.id, "base")}
+    assert edges[Port(tissue.id, "intrinsic")] == {Port(tissue.id, "rest")}
+    assert edges[Port(tissue.id, "final")] == {Port(tissue.id, "intrinsic")}
+
+
+def test_inflation_invalidates_rest_and_preserves_base():
     _, tissue = membrane_document()
-    stacked = object_revisions.authored(tissue, replace(tissue, stacking=True))
-    assert object_revisions.changed_ports(tissue, stacked) == {Port(tissue.id, "plan")}
-    assert stacked.plan_revision == 1 and stacked.base_revision == stacked.rest_revision == 0
     side = replace(tissue.parts[0].a, inflation=replace(tissue.parts[0].a.inflation, amount=0.1))
     inflated = object_revisions.authored(
         tissue, replace(tissue, parts=(replace(tissue.parts[0], a=side),))

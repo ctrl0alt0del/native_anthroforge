@@ -4,14 +4,14 @@ import numpy as np
 
 from anthroforge.native.skin_guides import Guides
 
-from . import membrane_directions, membrane_field, membrane_geometry, membrane_inflation
+from . import membrane_directions, membrane_field, membrane_geometry
 
 
 def capture(doc, resources, item, base, rest, frame, cancel):
     source = doc.object(item.source)
     if source.result.status != "ready" or item.rest_result.status != "ready":
         raise ValueError("Membrane direction guidance is outdated.")
-    membrane_inflation.require_arrows(source)
+    membrane_field.require_arrows(source)
     source = membrane_geometry.current(doc, resources, source, cancel)
     guide, sheet = membrane_field.sheet(doc, resources, source, base, cancel)
     paths = membrane_field.samples(guide, source, cancel)

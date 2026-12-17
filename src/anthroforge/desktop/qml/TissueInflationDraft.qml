@@ -30,7 +30,11 @@ ColumnLayout {
     }
     function edit(key,value) {
         const changes=Object.assign({},draft || {}); changes[key]=value;
-        if(editing) { draft=changes; request(""); }
+        if(editing) {
+            const previous = draft
+            draft = changes
+            if (!request("")) draft = previous
+        }
         else App.runtime.run("tissue.inflation",{target:target,part:part,side:side,changes:changes});
     }
     function reset(kind) {

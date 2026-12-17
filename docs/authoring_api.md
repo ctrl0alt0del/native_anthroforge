@@ -32,9 +32,30 @@ For arrows, `move` takes a `node` index and a single point in `positions`.
 `shaft=True` and put the junction first in `positions`. `remove_branch` removes a node
 and its descendants. `reverse` and `delete` apply to a whole arrow tree.
 
-Direct sheet Tissue supports `NORMAL` and `LONGITUDINAL` inflation. Longitudinal
-requires complete directions. Each enabled side shares its profile across all tips.
-Wait for dependent geometry before consuming the updated results.
+Direct Membrane supports these `tissue.inflation` and `tissue.preview` changes on
+either side. Set `mode` explicitly to switch. Lengths use metres. All four accept
+`enabled`, `amount`, `minimum` and `power`. Keep 0 ≤ minimum ≤ amount and power positive.
+
+| Mode | Additional keys and initial values | Direction |
+|---|---|---|
+| `EDGE_BAND` (creation default) | `edge_width=0.010` | Optional |
+| `BETA` | `edge_width=0.010`, `peak=0.5`, `concentration=4` | Required. Progress runs from the tail to each tip. |
+| `SUPERELLIPSE` | `apex=0`, `section_exponent=2` | One unbranched arrow on a simple strip. Its endpoints define the projection axis. |
+| `SCREENED_POISSON` | `screen_length=0.009` | Optional |
+
+Widths, screen length and concentration must be positive. Use 0 < peak < 1,
+−1 < apex < 1 and section_exponent ≥ 1. For example, the following edit moves
+the belly toward the arrow tail.
+
+```json
+{"operation":"tissue.inflation","arguments":{"target":"$muscle","changes":{"mode":"BETA","peak":0.35,"concentration":6}}}
+```
+
+Direct Membrane rejects the old `NORMAL` and `LONGITUDINAL` modes and station
+profile edits. Other supported sources keep their own strategies. Opening a project
+checks both stored sides, retained parts, accepted material settings and reconstruction
+snapshots. Unsupported or missing strategies block the entire open. There is no
+conversion. Wait for dependent geometry and check its status before using the result.
 
 ## Guide checkpoints in 0.6.1
 
@@ -831,9 +852,10 @@ part and side. Inactive mode settings remain authored. First Section Profile act
 initializes from the effective amount unless explicit profile settings are supplied.
 `tissue.profile.reset` and `tissue.control.reset` accept the same target/part/side keys.
 `tissue.side.copy(target, source, destination, part="main", all_parts=False)` copies the
-entire inflation and height-smoothing side between opposite `a`/`b` sides. The selected
-part must be accepted; all_parts includes current parts, preserves inactive historical
-parts and does not alter connectors or construction. Shared topology/capability policies
+inflation and height-smoothing settings between opposite `a`/`b` sides. Each side
+keeps its own painted thickness corrections. The selected part must be accepted.
+`all_parts` includes current parts and preserves inactive historical parts, connectors
+and construction. Shared topology/capability policies
 apply. `tissue.profile.scale(target, factor, part="main", side="a")` proportionally scales
 four depths through the native parameter adapter; factor is finite/nonnegative and all
 results must remain within 0..10 m. Other profile settings are preserved. Both commands

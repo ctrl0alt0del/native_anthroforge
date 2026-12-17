@@ -41,6 +41,8 @@ DIMENSIONS = {
             "amount",
             "minimum",
             "width",
+            "edge_width",
+            "screen_length",
             "falloff_radius",
             "direction_depth",
             "control",

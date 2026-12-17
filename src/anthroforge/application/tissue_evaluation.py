@@ -20,7 +20,7 @@ from .tissue_output import TissueOutput
 
 def accepted(resources: Any, result: Any, label: str) -> Mesh:
     if not result.asset or result.status in ("failed", "invalid", "cancelled"):
-        raise ValueError(label + " has no usable accepted output.")
+        raise ValueError(result.error or label + " has no usable accepted output.")
     return cast(Mesh, resources.meshes[result.asset].mesh)
 
 

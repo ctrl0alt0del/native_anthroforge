@@ -18,6 +18,21 @@ def test_editor(controller):
     assert session.document.object(key).loops[0][3].hit.position[1] < -.37, controller.message
 
 
+def test_brush_retires_hidden_side(controller):
+    session, tool = controller.session, controller.drawing_tools
+    key = draw(session)
+    target = session.command("tissue.create", source=key)
+    session.command("tissue.configure", target=target, changes=dict(both_sides=True))
+    session.wait()
+    controller.refresh()
+    controller.selection_view.select(target)
+    tool.membraneAction("Thickness", {"side": "b"})
+    assert tool.state["membrane"]["side"] == "b"
+    session.command("tissue.configure", target=target, changes=dict(both_sides=False))
+    controller.refresh()
+    assert tool.state["membrane"]["side"] == "a"
+
+
 def test_point_creation(controller):
     session, tool = controller.session, controller.drawing_tools
     guide(session)

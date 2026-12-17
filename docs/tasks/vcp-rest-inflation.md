@@ -144,3 +144,11 @@ model changes and four numeric edits produced ready geometry with zero QML warni
 An unsupported project kept the active document and left no temporary lock.
 The source branch remains separate. No application build, install or publication.
 Intrinsic cross-sections for curved and branching sheets remain deferred.
+
+## 17 December manual QA
+
+The [desktop and regression report](vcp-rest-inflation-qa.md) records ten open
+findings on `3545581e` and compares them with the earlier `fdcf1ef4` code where
+possible. Prioritize the retained-loft save failure, paint side selection and
+preview drag transaction. Keep the archive rejection policy. This pass changed
+documentation only. No fixes, merge, build or publication.

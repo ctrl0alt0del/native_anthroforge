@@ -49,7 +49,7 @@ ColumnLayout {
             visible: !panel.review.ready
             text: panel.sheet.broken ? "Repair the red segments to update linked Tissue."
                 : panel.running ? "Generating directions…"
-                : !panel.sheet.arrows?.length ? "Optional for normal inflation."
+                : !panel.sheet.arrows?.length ? "Beta and Superellipse need a direction."
                 : panel.sheet.arrows.map(a => a.provider + (a.reversed ? " (reversed)" : "")).join(", ")
         }
         UiButton {

@@ -1,0 +1,66 @@
+"""Job-local, lazy inputs shared by the enabled sides of one Membrane."""
+
+from dataclasses import dataclass
+from functools import cached_property
+
+import numpy as np
+
+from anthroforge.native import membrane_laws, membrane_sections
+
+from . import guide_correspondence, membrane_field, membrane_geometry
+
+
+@dataclass(frozen=True)
+class Prepared:
+    source: object
+    base: object
+    guide: object
+    sheet: object
+    stage: object
+    resources: object
+    cancel: int
+
+    @cached_property
+    def links(self):
+        return membrane_field.graph(self.sheet)
+
+    @cached_property
+    def rim(self):
+        return membrane_laws.rim_edges(self.base.array(3))
+
+    @cached_property
+    def distance(self):
+        links = membrane_field.graph(self.base) if self.source.clearance_mm else self.links
+        return membrane_laws.rim_distance(links, self.rim)
+
+    @cached_property
+    def progress(self):
+        membrane_field.require_arrows(self.source)
+        paths = membrane_field.samples(self.guide, self.source, self.cancel)
+        return membrane_field.longitudinal(self.links, self.sheet, paths, self.cancel)
+
+    @cached_property
+    def sections(self):
+        membrane_field.require_strip(self.source)
+        arrow = self.source.arrows[0]
+        axis = np.asarray(arrow.hits[-1].position) - arrow.hits[0].position
+        if arrow.reversed:
+            axis = -axis
+        xyz, faces = self.sheet.array(0), self.sheet.array(3)
+        return membrane_sections.coordinates(xyz, faces, self.rim, axis)
+
+    @cached_property
+    def operators(self):
+        return membrane_laws.operators(self.base.array(0), self.base.array(3))
+
+    def resolve_stroke(self, stroke):
+        hit = guide_correspondence.resolve(self.stage, self.resources, stroke.hit, self.cancel)
+        return hit.position
+
+
+def prepare(doc, resources, item, cancel):
+    source = membrane_geometry.current(doc, resources, doc.object(item.source), cancel)
+    base = resources.meshes[item.base_result.asset].mesh
+    guide, sheet = membrane_field.sheet(doc, resources, source, base, cancel)
+    stage = doc.guiding_surface.layer(source.support_layer).stage
+    return Prepared(source, base, guide, sheet, stage, resources, cancel)

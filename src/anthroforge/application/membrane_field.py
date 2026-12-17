@@ -4,9 +4,25 @@ import numpy as np
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
+from anthroforge.core.membranes import DirectMembrane
 from anthroforge.native import construction, topology, triangle_material
 
 from . import guide_contributions, guide_landmarks, membrane_directions
+
+
+def require_arrows(source):
+    if not isinstance(source, DirectMembrane) or not source.arrows:
+        raise ValueError("Draw Membrane directions before using this operation.")
+    if any(a.broken for a in source.arrows):
+        raise ValueError("Provide valid Membrane directions before using this operation.")
+
+
+def require_strip(source):
+    require_arrows(source)
+    arrow = source.arrows[0]
+    branched = len(set(arrow.parents)) != len(arrow.parents)
+    if len(source.loops) != 1 or len(source.arrows) != 1 or branched:
+        raise ValueError("Superellipse needs one unbranched direction and a sheet without holes.")
 
 
 def graph(mesh):
@@ -32,8 +48,7 @@ def samples(guide, source, cancel):
     for arrow in source.arrows:
         if arrow.broken:
             raise ValueError("Repair interrupted Membrane directions before using them.")
-        for xyz, u in membrane_directions.paths(guide, arrow, cancel):
-            yield xyz, u
+        yield from membrane_directions.paths(guide, arrow, cancel)
 
 
 def dense(points, values, step):

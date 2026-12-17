@@ -103,6 +103,7 @@ class FileLock:
 
 def manifest(document: Document, resources: Resources) -> dict[str, Any]:
     state = document_state(document)
+    vcp_format.require(state)
     return {
         "format": FORMAT,
         "version": project_version(document),

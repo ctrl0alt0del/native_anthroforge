@@ -4,10 +4,7 @@ from dataclasses import dataclass, field
 from math import isfinite
 
 from .guide_landmarks import GuideLandmark
-
-INFLATION_MODES = frozenset(
-    ("CTRL_POINT", "DISTRIBUTED", "SECTION_PROFILE", "RADIAL", "PROFILE", "NORMAL", "LONGITUDINAL")
-)
+from .inflation_modes import ALL as INFLATION_MODES
 
 
 def finite_range(value: float, low: float, high: float, label: str) -> None:
@@ -68,6 +65,12 @@ class TissueInflation:
     falloff: str = "SMOOTH"
     falloff_radius: float = 1.0
     direction_depth: float = 0.0
+    edge_width: float = 0.010
+    peak: float = 0.5
+    concentration: float = 4.0
+    apex: float = 0.0
+    section_exponent: float = 2.0
+    screen_length: float = 0.009
     boundary_strength: float = 1.0
     boundary_band: float = 0.1
     boundary_power: float = 1.0
@@ -80,8 +83,9 @@ class TissueInflation:
 
 
 def validate_inflation(item: TissueInflation) -> None:
-    if item.mode not in INFLATION_MODES:
-        raise ValueError("Unsupported tissue inflation mode.")
+    if not isinstance(item.mode, str) or item.mode not in INFLATION_MODES:
+        raise ValueError(f"Unsupported tissue inflation mode {item.mode!r}.")
+    validate_direct_parameters(item)
     if item.falloff not in ("GAUSSIAN", "LINEAR", "SMOOTH", "SMOOTHSTEP"):
         raise ValueError("Unsupported inflation falloff.")
     vector(item.scale, 3, "Radial scale")
@@ -92,6 +96,17 @@ def validate_inflation(item: TissueInflation) -> None:
         raise ValueError("Minimum thickness exceeds maximum thickness.")
     if item.control:
         vector(item.control, 3, "Inflation control")
+
+
+def validate_direct_parameters(item: TissueInflation) -> None:
+    finite_range(item.edge_width, 1e-12, 1000, "Edge width")
+    finite_range(item.screen_length, 1e-12, 1000, "Screen length")
+    finite_range(item.concentration, 1e-12, 1000, "Concentration")
+    finite_range(item.section_exponent, 1, 1000, "Section exponent")
+    if not 0 < item.peak < 1:
+        raise ValueError("Peak must be strictly between 0 and 1.")
+    if not -1 < item.apex < 1:
+        raise ValueError("Apex must be strictly between -1 and 1.")
 
 
 def validate_inflation_values(item: TissueInflation) -> None:

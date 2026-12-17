@@ -61,7 +61,7 @@ def profile_value(session: Any, depth: float) -> dict[str, Any]:
 def initialize(session: Any, item: Any, changes: Any, part: str, side: str) -> Any:
     current = getattr(selected(item, part), side).inflation
     if (
-        changes.get("mode") in ("SECTION_PROFILE", "LONGITUDINAL")
+        changes.get("mode") == "SECTION_PROFILE"
         and not current.profile.initialized
         and "profile" not in changes
     ):

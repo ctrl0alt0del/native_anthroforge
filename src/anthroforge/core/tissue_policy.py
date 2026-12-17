@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 
+from . import inflation_modes as strategies
 from .construction import Curve
 from .fibers import Fiber
 from .membranes import DirectMembrane, Membrane
@@ -31,27 +32,22 @@ def guided(source: object) -> bool:
 def inflation_modes(source: object) -> frozenset[str]:
     kind = domain(source)
     if kind != "SURFACE":
-        return frozenset(("RADIAL" if kind == "POINT" else "PROFILE",))
+        return strategies.POINT if kind == "POINT" else strategies.CURVE
     if isinstance(source, DirectMembrane):
-        return frozenset(("NORMAL", "LONGITUDINAL"))
-    modes = {"NORMAL"}
-    if isinstance(source, Surface) and source.kind != "PATCH":
-        modes.update(("CTRL_POINT", "DISTRIBUTED"))
-    if isinstance(source, Surface) and source.kind == "LOFT" and not source.close_across:
-        modes.add("SECTION_PROFILE")
-    return frozenset(modes)
+        return frozenset(strategies.DIRECT)
+    assert isinstance(source, Surface)
+    return strategies.surface(source.kind, source.close_across)
 
 
 def validate(tissue: TissueVCP, records: Mapping[str, object]) -> None:
     source = records.get(tissue.source)
     modes = inflation_modes(source)
-    validate_strategies(tissue, source)
     for part in tissue.parts:
+        for side in (part.a, part.b):
+            strategies.require(side.inflation.mode, modes, f"Tissue source {tissue.source}")
         for side in (part.a, part.b) if tissue.both_sides else (part.a,):
-            if side.inflation.mode not in modes:
-                raise ValueError(f"{side.inflation.mode} is unsupported for this tissue source.")
-            if not isinstance(source, DirectMembrane):
-                validate_smoothing(side)
+            validate_smoothing(side)
+    validate_strategies(tissue, source)
     validate_surface(tissue, source, records)
     validate_targets(tissue, records)
 
@@ -68,13 +64,9 @@ def validate_smoothing(side: object) -> None:
     from .tissue_settings import TissueSide
 
     assert isinstance(side, TissueSide)
-    if side.smoothing.mode != "OFF" and side.inflation.mode not in (
-        "CTRL_POINT",
-        "DISTRIBUTED",
-        "SECTION_PROFILE",
-    ):
+    if side.smoothing.mode != "OFF" and side.inflation.mode not in strategies.HEIGHT_SMOOTHING:
         raise ValueError(
-            "Height smoothing requires muscle grid inflation; disable it for this mode."
+            "Height smoothing requires muscle grid inflation or a Direct Membrane."
         )
 
 
@@ -95,11 +87,9 @@ def validate_surface_modes(tissue: TissueVCP, source: Surface, closed: bool) -> 
         for p in tissue.parts
         for s in ((p.a, p.b) if tissue.both_sides else (p.a,))
     }
-    if isinstance(source, DirectMembrane):
-        return
-    if tissue.both_sides and modes & {"NORMAL", "RADIAL", "PROFILE"}:
+    if tissue.both_sides and modes - strategies.TWO_SIDED:
         raise ValueError(
-            "Two-sided composition requires muscle grid inflation; normal shells own their backing."
+            "Two-sided composition requires muscle grid inflation or a Direct Membrane."
         )
     if "SECTION_PROFILE" in modes and (closed or source.kind != "LOFT" or source.close_across):
         raise ValueError("Section Profile requires an ordinary open loft.")
@@ -118,19 +108,19 @@ def region_masks(tissue: TissueVCP) -> tuple[str, ...]:
     }
     return (
         "ALL",
-        *groups.get(mode, ("BOUNDARY",)),
+        *groups.get("NORMAL" if mode in strategies.SHELL else mode, ("BOUNDARY",)),
         *(f.name for f in tissue.fields if f.name != "INFLATION"),
     )
 
 
 def validate_strategies(tissue: TissueVCP, source: object) -> None:
     modes = {p.a.inflation.mode for p in tissue.parts}
-    if tissue.crop.enabled and modes - {"CTRL_POINT", "DISTRIBUTED", "SECTION_PROFILE"}:
+    if tissue.crop.enabled and modes - strategies.GRID:
         raise ValueError("Material cropping requires muscle grid inflation.")
-    if tissue.relaxation.mode != "NONE" and modes - {"RADIAL", "PROFILE", "NORMAL", "LONGITUDINAL"}:
+    if tissue.relaxation.mode != "NONE" and modes & strategies.GRID:
         raise ValueError(
-            "Relaxation requires radial, profile or normal inflation; "
-            "muscle grid modes retain height smoothing."
+            "Relaxation requires radial, profile or shell inflation. "
+            "Muscle grid modes retain height smoothing."
         )
     masks = region_masks(tissue)
     if any(r.mask not in masks for r in tissue.constraints):
@@ -140,7 +130,7 @@ def validate_strategies(tissue: TissueVCP, source: object) -> None:
 
 def validate_fields(tissue: TissueVCP, modes: set[str]) -> None:
     for field in tissue.fields:
-        if field.name == "INFLATION" and (field.domain != "BASE" or modes != {"NORMAL"}):
+        if field.name == "INFLATION" and (field.domain != "BASE" or modes - strategies.SHELL):
             raise ValueError("The inflation field requires the Base domain of normal-shell tissue.")
         if not field.values:
             raise ValueError(

@@ -2,8 +2,8 @@
 
 - Task branch `codex/vcp-rest-inflation`, integration branch `main`.
 - Started on published 0.6.2 at `f1ce68f8`, 16 December 2026, Europe/Bucharest.
-- Desktop research complete, pending integration approval. Scope covers resting muscle and other
-  tissues in one reference posture. No application change, animation or force model.
+- First implementation on the task branch, pending integration approval. Scope covers
+  resting muscle and other tissues in one reference posture.
 
 ## Decisions and evidence
 
@@ -96,9 +96,28 @@ further shape tuning. The provisional u values differ in origin from live arrows
 All 22 selected existing tests passed. Ruff passed on the offline script. No production
 code, saved project, GUI build or packaging changed in this readiness review.
 
-## Next action
+## 17 December implementation
 
-Start with failing project admission tests and the shared source policy, then prove
-section correspondence on real Direct Membrane jobs. Integrate all four laws,
-reader, writer, presets, controls and preview together before releasing. See the
-[implementation sequence](../architecture_vcp_inflation.md) for the test matrix.
+Edge Band is the new default. Beta reuses propagated directional progress. Superellipse
+uses an arrow-aligned projection on a single strip. Screened Poisson pins all boundary
+loops before solving on the base. The [architecture](../architecture_vcp_inflation.md)
+and [workflow](../direct_membranes.md) describe limits, units and controls. The reader
+and writer validate each scene's authored and accepted modes before loading geometry.
+Project open reports the offending VCP and leaves the current document in place.
+
+Source checks used Python 3.12 and the packaged 0.6.2 native and AVBD runtime because
+the local development DLL lacked a required bone-skin entry point. The expanded
+135-test run passed. One earlier run found four automatic skeleton tips instead of
+three in the coarse guide fixture. Its baseline, standalone retry and complete rerun
+passed. The new Beta endpoint test also passed. Both headless examples completed
+with no job errors after adjusting the layered example to grow outward and bounding
+endpoint roundoff in Beta. The saved example reopened with ten objects.
+
+The offscreen Qt inspector selected all four laws, edited one numeric parameter on
+each and produced ready geometry with no QML warnings. A rejected desktop open showed
+the named error and released its temporary lock. A final 102-test subset passed
+after the endpoint and two-sided admission checks. All functions in the 29 changed
+Python files are within 15 lines. Ruff found 16 pre-existing line-length warnings
+and no new warnings compared to the original files. No portable build or publication.
+Further work includes intrinsic cross-sections for curved and branching sheets,
+representative performance checks and inspection on supplied anatomical surfaces.

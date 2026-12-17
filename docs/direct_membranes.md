@@ -40,14 +40,24 @@ already aligned to the sheet. OpenSim import and outline extraction are outside
 this version.
 
 An arrow interrupted by a new boundary is marked in red. Move its nodes or edit
-the outline to repair it. Its previous longitudinal result stays out of date until
-the directions are valid. Normal inflation is available without arrows.
+the outline to repair it. Directional inflation keeps its last accepted result until
+the directions are valid. Edge Band and Screened Poisson work without arrows.
 
 ## Build Tissue
 
-Select the sheet and use **Create Tissue**. Choose normal or longitudinal inflation
-and, if needed, enable the second side. Each side has its own settings and one
-profile shared by the tips. Select the Tissue to access **Thickness**. Paint a
+Select the sheet and use **Create Tissue**. In **Shape → Inflation**, choose a
+model for the selected side. Use **Envelope** to enable a second side. A and B
+can use different models. Depth sets the procedural amplitude. A narrow sheet may
+never reach that depth. Set the minimum independently.
+
+| Model | How to use it |
+|---|---|
+| **Edge Band** | New tissues start here. Increase edge width to taper farther inward from the outline and holes. Profile power shapes this transition. |
+| **Beta** | Draw an arrow. Move Belly position toward 0 for the tail or 1 for the tips. Increase Concentration to shorten the full part. The same profile runs along each branch. |
+| **Superellipse** | Draw one unbranched arrow on a simple strip. Set Section exponent to 2 for an ellipse or raise it for a broader top. Side offset moves the crest across the strip. Profile power shapes the ends. The arrow endpoints define one straight axis. Holes, folds, and sections split by a cleft can prevent evaluation. |
+| **Screened Poisson** | Use the whole outline, including holes. A longer Screen length extends boundary influence farther inward. Profile power adjusts the flanks. |
+
+Select the Tissue to access **Paint thickness**. Paint a
 signed correction in millimetres. A +5 mm correction on a 20 mm baseline gives
 25 mm. Changing the baseline to 40 mm gives 45 mm. **Thickness → Erase** restores
 the procedural baseline. A minimum clamps the output while retaining the correction.
@@ -63,8 +73,12 @@ then depended on the rail layout. Those creation paths have been retired,
 including initial Surface previews and the multi-Fiber Tissue shortcut.
 Existing ordinary Surfaces retain their source editing and realignment operations.
 Existing standalone construction and projects without Tissue VCPs can still open.
-The VCP reader checks `layered_vcp_3` in active and retained scenes before adoption.
-Unsupported Tissue data stops loading without conversion.
+**Project compatibility.** Direct Membrane Normal and Longitudinal have been retired.
+Use the earlier release to open projects containing either. The reader rejects
+unknown, missing or unsupported inflation strategies before adopting a project.
+This includes disabled sides, accepted material records and retained snapshots.
+The error identifies the affected Tissue and strategy. The original file stays intact.
+Anchor, Fiber and supported retained membranes keep their existing strategies.
 
 - A direct sheet owns its checkpoint, interior witness, identified loops, signed
   clearance and optional arrows. Native guide geodesics join successive points

@@ -35,7 +35,7 @@ ColumnLayout {
         visible: !!summary.selected.is_tissue && !!summary.tissue.part.id; enabled: summary.writable
         propertyReference: ({target:summary.selected.id,path:["parts","@"+summary.tissue.part.id,summary.tissue.side,"inflation","amount"]})
         length: true
-        label: summary.tissue.inflation.mode === "LONGITUDINAL" ? "Reset depth" : summary.tissue.muscleMode ? "Depth" : "Amount"
+        label: summary.tissue.muscleMode ? "Depth" : "Amount"
         value: summary.tissue.inflation.amount || 0; onEdited: value => summary.tissue.inflate("amount", value)
     }
     SelectionConnections {

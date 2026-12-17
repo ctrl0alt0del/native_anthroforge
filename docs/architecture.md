@@ -6,7 +6,7 @@ The [first release design](architecture_vcp_inflation.md) replaces Direct Membra
 Normal and Longitudinal with Edge Band, Beta, Superellipse and Screened Poisson.
 It specifies rejection of unsupported saved strategies before opening a project,
 preserves other source strategies and shares the command and preview lifecycle.
-This is the implementation plan. The current release still uses the original laws.
+The implementation is on the development branch. The published 0.6.2 release still uses the original laws.
 
 The [combined Qhull pass proposal](specification_combined_qhull_passes.md)
 describes how layer 0 could build one hull from selected sibling SCPs while

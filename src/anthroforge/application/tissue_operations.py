@@ -4,6 +4,8 @@ from dataclasses import asdict, replace
 from typing import Any
 
 from anthroforge.core import tissue_parts, tissue_policy, tissue_presets
+from anthroforge.core.inflation_modes import DIRECTIONAL, require
+from anthroforge.core.membranes import DirectMembrane
 from anthroforge.core.tissue_settings import TissuePart
 from anthroforge.core.tissues import TissueVCP
 
@@ -86,13 +88,27 @@ def edited_parts(session: Any, item: TissueVCP, part: str, side: str, changes: A
     active = tissue_parts.active(item)
     if side not in ("a", "b") or part not in {p.id for p in active}:
         raise ValueError("Choose an existing tissue part and side.")
-    if changes.get("mode") == "LONGITUDINAL":
-        from .membrane_inflation import require_arrows
-        require_arrows(session.document.object(item.source))
+    require_changes(session.document.object(item.source), changes)
     changes = initialize(session, item, changes, part, side)
     edited = tuple(update_part(p, side, changes) if p.id == part else p for p in active)
     parts = tissue_parts.installed(item, edited)
     return replace(item, parts=parts)
+
+
+def require_changes(source: object, changes: dict[str, Any]) -> None:
+    from . import membrane_field
+
+    allowed = tissue_policy.inflation_modes(source)
+    if "profile" in changes and isinstance(source, DirectMembrane):
+        raise ValueError("Station profiles are unavailable for Direct Membrane.")
+    if "mode" not in changes:
+        return
+    mode = changes["mode"]
+    require(mode, allowed, "This tissue source")
+    if mode == "SUPERELLIPSE":
+        membrane_field.require_strip(source)
+    elif mode in DIRECTIONAL:
+        membrane_field.require_arrows(source)
 
 
 def update_part(part: TissuePart, side: str, changes: dict[str, Any]) -> TissuePart:

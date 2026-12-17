@@ -1,6 +1,6 @@
 # VCP rest inflation architecture
 
-**First release scope agreed · 17 December 2026 · design and feasibility checks only**
+**First implementation · 17 December 2026 · development branch**
 
 [Architecture index](architecture.md) · [Direct Membrane workflow](direct_membranes.md) ·
 [Models and processing order](research/vcp_rest_inflation/pipeline.md) ·
@@ -25,9 +25,8 @@ No aliases, conversion, partial load or automatic substitution. Existing project
 either old Direct Membrane strategy will require an earlier application to open them.
 Keep valid Anchor, Fiber and other membrane strategies, including `NORMAL` where supported.
 
-The four choices and the breaking change are confirmed. The identifiers, field mapping,
-default and numerical details below are implementation recommendations. Classification
-does not select the evaluator. Everything here describes one resting posture.
+The [authoring API](authoring_api.md) lists the stored parameters and defaults.
+Classification does not select the evaluator. Everything here describes one resting posture.
 
 ## Release contract
 
@@ -47,13 +46,13 @@ between advertised and executable IDs is a build or test failure.
 ## Why the boundary goes here
 
 The research branch uses the 0.6.2 baseline. The relevant rest path was also inspected
-on local main `7a65ea9f`. The following observations describe existing code.
+on local main `7a65ea9f`. The table explains the original coupling and contracts.
 
 | Existing owner | Invariant or coupling that matters |
 |---|---|
 | [Command declarations](../src/anthroforge/application/command_sets/tissue.py) and [operations](../src/anthroforge/application/tissue_operations.py) | Commands already share guards and history. Mode initialization, side edits, topology checks and installation belong to the edit boundary. |
 | [Preview](../src/anthroforge/application/tissue_preview.py) and [phase jobs](../src/anthroforge/application/tissue_tasks.py) | Both reach [tissue_evaluation.rest](../src/anthroforge/application/tissue_evaluation.py). Preview acceptance installs candidate **parts** into the current tissue. The preview mesh stays provisional. |
-| [membrane_inflation](../src/anthroforge/application/membrane_inflation.py) | One module currently prepares support, selects the envelope, evaluates heights, resolves paint, constructs a shell, validates arrows and authors strokes. A new model would otherwise spread mode checks across those concerns. |
+| [membrane_inflation](../src/anthroforge/application/membrane_inflation.py) | Originally one module handled support, shape, strokes, the shell and authoring. The module now shares the side finishing and assembly order across models. |
 | [membrane_field](../src/anthroforge/application/membrane_field.py) and [native shell](../native/src/tissue_normal_shell.cpp) | The native shell supplies topology and initial offsets. Python also performs numerical work including sparse paths, interpolation and smoothing. Keep shared geometry tests separate from changes to height. |
 | [FLOW lift](../src/anthroforge/application/membrane_flow.py) | Base triangle corners index the rest point array directly. Equal vertex counts alone cannot guarantee the mapping. |
 | [Accepted material](../src/anthroforge/application/tissue_materials.py) | Intrinsic processing uses the base and settings that produced accepted rest, even when the author has pending edits. |
@@ -101,25 +100,16 @@ and narrow call signatures. The composition function supplies the numerical impl
 The native adapter translates owned inputs and engine errors. Geometry code never calls
 the document or an editor. Clients render shared state and issue existing operations.
 
-### Minimal implementation map
+### Implementation map
 
-Paths below are relative to `src/anthroforge/`. Names in the proposed column are
-suggestions. Keep the existing command entry points while changing the strategy vocabulary.
-
-| Responsibility | Existing location | Proposed change |
-|---|---|---|
-| Values, mode eligibility, stage compatibility | `core/tissue_settings.py`, `core/tissue_policy.py` | Keep immutable records and source policy. Expose direct requirements from one pure policy shared by edit validation, preparation and client reads. |
-| Author a thickness stroke | `application/membrane_inflation.py:paint`, `samples` | Move gesture validation, picking and landmark capture to `application/membrane_thickness.py`. Retain the `tissue.thickness` command and install path. No evaluator mutates a session. |
-| Resolve the material sheet | `application/membrane_inflation.py:context`, `membrane_field.py`, `membrane_directions.py` | Extract shared preparation into `application/membrane_preparation.py`. Reuse the current sheet and direction helpers. Painting can request projection without computing a belly profile. |
-| Bind a baseline | `application/membrane_inflation.py:envelope`, `height` | Replace the old conditional with an explicit binding for each of the four supported IDs in `application/membrane_laws.py`. Pass only each law's prepared inputs. Unknown keys fail. |
-| Orchestrate rest | `application/membrane_inflation.py:evaluate` | Retain this entry point. Finish sides in one fixed sequence. Return the existing [TissueOutput](../src/anthroforge/application/tissue_output.py) to the shared phase boundary. |
-| Numerical kernels and lifetime | `native/tissue_shapes.py`, `native/src/tissue_normal_shell.cpp` at repository root for C++ | Keep heavy loops in native code. Share paired shell construction independently of the old boundary weighting. |
-| Persist, schedule and publish | Existing codecs, phase jobs, dependency and result modules | Require explicit strategy IDs before decoding. Keep one scheduler and publication policy. No new job graph, session service, cache or mutable plugin registry. |
-
-Move arrow validity checks to a source-owned pure helper used by editing, support
-preparation and FLOW. Keep geometry-dependent checks in preparation. Drawing, painting
-and FLOW need not import the choice of inflation strategy. Keep new functions cohesive
-and at most 15 lines.
+| Responsibility | Owner |
+|---|---|
+| IDs, source eligibility and ranges | [Inflation IDs](../src/anthroforge/core/inflation_modes.py), [tissue policy](../src/anthroforge/core/tissue_policy.py) and [settings](../src/anthroforge/core/tissue_settings.py) provide the shared vocabulary and immutable state. |
+| Edit and resolve thickness | [Thickness commands and strokes](../src/anthroforge/application/membrane_thickness.py) handle gesture capture and grouped corrections separately from model selection. |
+| Prepare the sheet | [Job inputs](../src/anthroforge/application/membrane_preparation.py) share projection, metric and computed inputs across participating sides. [Direction checks](../src/anthroforge/application/membrane_field.py) also serve FLOW. |
+| Select and evaluate | [Strategy bindings](../src/anthroforge/application/membrane_strategies.py) supply each [numerical law](../src/anthroforge/native/membrane_laws.py) with its required inputs. [Strip sections](../src/anthroforge/native/membrane_sections.py) own projection and ambiguity checks. |
+| Finish and publish | [Rest composition](../src/anthroforge/application/membrane_inflation.py) builds one paired shell. The existing phase and preview jobs own acceptance. |
+| Validate archives | [VCP admission](../src/anthroforge/application/vcp_format.py) resolves source identity before asset loading. The same check runs on save. |
 
 ## The strategy contract
 
@@ -130,30 +120,11 @@ that snapshot before binding a law. An evaluation-scoped prepared sheet owns or 
 the relevant mesh leases, material graph and normals. Progress is computed once if any
 enabled side requires it. A law receives only the data it uses.
 
-The following Python signatures illustrate the proposed seam. They are a design sketch.
-`HeightField` denotes an owned numerical vector with a base identity. `Cancel` denotes
-the existing job cancellation capability. These names add no public API.
-
-```python
-from typing import Protocol
-
-
-class BoundHeightLaw(Protocol):
-    def __call__(self, cancel: "Cancel") -> "HeightField": ...
-
-
-def finish_side(law: BoundHeightLaw, edits: "SideEdits", ops: "SideOps", cancel: "Cancel"):
-    baseline = law(cancel)
-    ops.check_layout(baseline)
-    smooth = ops.smooth(baseline, edits.smoothing, cancel)
-    corrected = ops.apply_strokes(smooth, edits.strokes, cancel)
-    return ops.lower_bound(corrected, edits.minimum)
-```
-
-Here `SideOps` is the small set of shared numerical functions used by the finisher.
-It has no policy lookup or publication method. Bind them at construction. A simple
-function or partial satisfies the callable contract. Use a [structural protocol](https://typing.python.org/en/latest/reference/protocols.html)
-when multiple implementations need a named contract. Keep one-off operations as functions.
+Each entry in `LAWS` is a small function of prepared inputs and immutable settings.
+It returns one dimensionless array. The shared `baseline` checks its shape and range,
+then maps it to metres once. Per-job lazy properties share rim distances, progress,
+sections and matrix operators. Numerical functions receive only arrays and scalar
+parameters. A new ID must be covered by the [registration test](../tests/test_membrane_laws.py).
 
 | Boundary | Input and result | Invariants |
 |---|---|---|
@@ -172,49 +143,50 @@ and a dimensionless factor `f` in [0, 1]. Every enabled side starts with
 reach it. Global peak normalization would couple separate lobes. No law silently
 changes amount to compensate for a narrow region. Strokes and fields can exceed A.
 
-| Proposed ID | Prepared inputs and factor f | Author control and failure |
+| ID | Prepared inputs and factor f | Author control and failure |
 |---|---|---|
 | `EDGE_BAND` | Shortest edge distance D to all rims on the accepted base, including holes. With width b > 0, x = min(D/b, 1) and w = x²(3 − 2x), use wᵖ. | Width sets a physical transition. Power shapes it. Reject an unreachable rim or degenerate metric. No arrows. |
 | `BETA` | Same w, plus existing directed progress u in [0, 1]. Multiply wᵖ by (u/c)^(τc) ((1−u)/(1−c))^(τ(1−c)). | Peak fraction 0 < c < 1, concentration τ > 0. Evaluate the normalized profile in log space with zero endpoints. Reversing the arrow mirrors the peak. Reject missing or broken progress. |
-| `SUPERELLIPSE` | Directed progress u and signed cross-section coordinate v in [−1, 1]. Use [4u(1−u)]ᵖ (1−tⁿ)^(1/n), where t = (r−v)/(1+r) left of r and (v−r)/(1−r) otherwise. | Apex −1 < r < 1 and exponent n ≥ 1. Power shapes the ends. Require an oriented cross-section at each interior sample. Pin the rim factor to zero. Report ambiguous sections. |
+| `SUPERELLIPSE` | Projected axial fraction u and signed cross-section coordinate v in [−1, 1]. Use [4u(1−u)]ᵖ (1−tⁿ)^(1/n), where t = (r−v)/(1+r) left of r and (v−r)/(1−r) otherwise. | Apex −1 < r < 1 and exponent n ≥ 1. Power shapes the ends. Require an oriented cross-section at each interior sample. Pin the rim factor to zero. Report ambiguous sections. |
 | `SCREENED_POISSON` | For ℓ > 0, solve (M + ℓ²K)q = M1 on free vertices with q = 0 on every rim. Use qᵖ. | Length ℓ controls the spread. Power changes fullness. No arrows. Check factorization, residual, finiteness and bounds. Reject material overshoot beyond roundoff or an unusable solve. |
 
-Reuse the existing arrow progress including branch length and reversal for Beta.
-Progress alone cannot locate a lateral apex. For Superellipse, trace a level of u
-on the triangles. A single regular crosscut has two boundary endpoints and one
-connected open chain. Orient it using the sheet frame and increasing u. Map arclength
-s from the left endpoint to v = 2s/L − 1 for total length L. The signed direction
-must stay consistent between sections. The offline test samples regular levels only.
-For a vertex on a level, compare adjacent one-sided sections and interpolate only
-within the same continuous strip. Check ties, plateaus, folded charts, zero widths,
-reversal and mirror explicitly. Multiple intervals require a proven
-assignment to the correct branch or the operation must report the ambiguous region.
-Never bridge a hole or select the nearest arm by Euclidean distance.
+Beta reuses arrow progress including branch length and reversal. At the endpoints,
+weighted averaging produced 1.0000000000000002 on the fork example. Treat up to
+32 double-precision epsilons outside [0, 1] as endpoint roundoff. Reject larger
+errors and nonfinite values. The endpoints have zero profile weight.
 
-The [offline check](research/vcp_rest_inflation/experiment.md) found **66 of 95**
-sampled progress levels formed one open chain. These footprints use provisional
-progress. The result identifies a preparation risk. The app's failure rate remains unknown.
-Prototype crosscuts first. A regular strip must work, and a split cut must produce a
-useful diagnostic before this model ships.
+**Initial Superellipse scope.** The [offline check](research/vcp_rest_inflation/experiment.md)
+found 66 of 95 sampled levels formed a single open chain. The provisional progress
+field cannot reliably assign a lateral coordinate on every branch. This implementation
+uses one unbranched arrow on a single-loop strip. Project the arrow endpoint chord
+and vertices into the sheet's area-weighted mean plane. Measure u over the full axial
+extent, grouping positions to eight decimal places in normalized units. Split the
+oriented boundary by axial direction. Each bank must cover [0, 1] exactly once.
+Interpolate each bank at the sample station and map transverse distance between
+them linearly onto [−1, 1]. Reject overlapping intervals, folds, gaps and degenerate
+widths. The rim has zero factor. Reversing the arrow also reverses the lateral axis.
+This approximation does not follow a curved centerline. Intrinsic sections and
+branch assignment remain future work.
 
 For Poisson, M is the diagonal barycentric mass and K the positive semidefinite
 stiffness. The [existing native diffusion](../native/src/tissue_directions.cpp)
-uses libigl's opposite sign for K and Eigen factorization. Reuse the operator
-convention on the actual triangular sheet. Eliminate boundary unknowns, retain
-their contribution to the diagonal and solve a scalar right-hand side. Test
-irregular and obtuse triangles, holes, a sheet with no free vertices, unit scaling
-and cancellation. The earlier strip comparison normalized peak or volume for display.
+uses libigl's opposite sign for K. The new scalar solve uses NumPy and the
+existing SciPy dependency on the triangular base. Eliminate boundary unknowns,
+retain their contribution to the diagonal and solve the interior system with
+`spsolve`. Reject relative residual above 10⁻⁸ or values more than 10⁻⁸ outside
+[0, 1]. A sparse factorization cannot be interrupted mid-call. The native shell
+and publication paths retain job cancellation checks. The earlier strip comparison normalized peak or volume for display.
 Here the stored amplitude has the same meaning across all four choices.
 
 ### Shared processing and capability rules
 
 1. Keep the accepted base and reconstructed guide sheet distinct. Use the base metric
    for the rim and scalar solve. Use the connected reconstructed sheet for arrow
-   projection, section tracing, stroke distance and bounded smoothing. Check material
+   projection, section coordinates, stroke distance and bounded smoothing. Check material
    order between them. Compute each shared input once per job.
 2. Select the law explicitly. Disabled sides contribute zero through the side step.
-   Only participating Beta and Superellipse sides request progress. FLOW retains its
-   own arrow requirement. A missing input never selects another strategy.
+   Only Beta requests propagated progress. Superellipse uses the arrow chord. FLOW
+   retains its own arrow requirement. A missing input never selects another strategy.
 3. Smooth the baseline, apply resolved signed strokes with continuation and erase,
    then apply the side minimum. Convert millimetres once. Apply the separate BASE
    `INFLATION` field to A after this step, scaled by A's amount. Preserve the existing
@@ -225,9 +197,8 @@ Here the stored amplitude has the same meaning across all four choices.
    Return through `tissue_evaluation.rest` and existing provenance and finalization.
 5. Base eligibility for two sides, smoothing, relaxation, backing and boundary masks,
    and BASE fields on actual shell capabilities. Keep eligible Direct Membrane
-   operations consistent across all four laws. Preserve crop restrictions. Check
-   [retarget reviews](../src/anthroforge/application/tissue_retarget_policy.py),
-   which currently infer several capabilities from grid membership or `NORMAL`.
+   operations consistent across all four laws. Preserve crop restrictions in
+   [retarget reviews](../src/anthroforge/application/tissue_retarget_policy.py) too.
    Explicitly reviewed source changes are separate from project opening.
 
 ## Extension rules
@@ -331,15 +302,15 @@ in the accepted settings. A numerical cache is unnecessary for the first release
 
 ### Reject unsupported projects before adoption
 
-**Observed today.** The [format guard](../src/anthroforge/application/vcp_format.py)
-checks record kinds recursively. [Decoding](../src/anthroforge/application/tissue_codec.py)
-can supply `DISTRIBUTED` when a mode is missing. [Registry validation](../src/anthroforge/core/object_registry.py)
-checks authored modes through [tissue policy](../src/anthroforge/core/tissue_policy.py)
-and skips B on one-sided tissues. [Accepted material decoding](../src/anthroforge/application/tissue_material_codec.py)
-constructs the same nested settings without that source check. On a serialized Direct
+**Before the replacement.** The [format guard](../src/anthroforge/application/vcp_format.py)
+checked record kinds recursively. [Decoding](../src/anthroforge/application/tissue_codec.py)
+could supply `DISTRIBUTED` when a mode is missing. [Registry validation](../src/anthroforge/core/object_registry.py)
+checked authored modes through [tissue policy](../src/anthroforge/core/tissue_policy.py)
+and skipped B on one-sided tissues. [Accepted material decoding](../src/anthroforge/application/tissue_material_codec.py)
+constructed the same nested settings without that source check. On a serialized Direct
 Membrane fixture, an unknown ID failed with a generic error. A stored `RADIAL` or
 missing mode failed on authored A but passed on inactive B and in each accepted
-material slot. These are decoder observations. No application or customer file was changed.
+material slot. The admission guard now checks all these slots.
 
 **Required behaviour.** The following sequence applies to ordinary and packed projects.
 
@@ -368,20 +339,17 @@ material slot. These are decoder observations. No application or customer file w
    ID, authored or accepted slot, part, side, source and offending ID or missing field.
    Propagate the same diagnosis through [project open](../src/anthroforge/application/projects.py),
    CLI and [assembly inspection](../src/anthroforge/application/assembly_source.py).
-   The [desktop open job](../src/anthroforge/desktop/project_actions.py) currently
-   points to Activity. Surface the specific open error directly and retain its detail
-   there. Avoid overwriting it with the generic cleanup message.
+   The [desktop open job](../src/anthroforge/desktop/project_actions.py)
+   surfaces the specific error directly and retains the detail in Activity.
 6. Skip adoption, synchronization, recent-file updates and history replacement. Release
    the attempted file's temporary lock, preserve any current lock, and clear the busy
    state. Keep the current document, resources, path and undo history. Desktop queuing
    currently cancels jobs and changes visible context before reading. Test that path
    separately and do not promise uninterrupted background work.
 
-For example, the user could see this message.
+The desktop check produced this message for the retired mode in an active record.
 
-> Cannot open this project. VCP “Biceps” (v42) in main/snapshot/left uses retired
-> Direct Membrane strategy “LONGITUDINAL” in rest_material, part “main”, side B.
-> The project was not loaded.
+> Cannot open project. VCP in main, Biceps (v42), Direct Membrane, authored, part main, side A has unsupported inflation strategy 'NORMAL'.
 
 ### New authoring and storage
 
@@ -390,17 +358,18 @@ power and enabled settings. Add typed Direct Membrane values for edge width, pea
 concentration, apex, section exponent and screen length. Give these quantities
 explicit units and bounds. Keep inactive **supported** values across a mode edit.
 Do not reinterpret the existing grid `boundary_band` or the four-station profile.
-The parameters used in the offline study are test inputs. Choose editor defaults
-using ordinary draws, narrow slips and broad sheets.
+The editor starts from a 10 mm band, centred peak and apex, concentration 4,
+section exponent 2 and a 9 mm screen. These are authoring defaults. No anatomical
+calibration is implied.
 
 Initialize both stored sides through [preset creation](../src/anthroforge/core/tissue_presets.py).
 Retain compatible constraints for Layer and Pouch. Remove the old four-station reset
 from Direct Membrane and keep it on eligible retained grids. Expose the four options
 and relevant controls through the shared property catalogue, [inspector](../src/anthroforge/desktop/qml/TissueInspector.qml)
 and [selection summary](../src/anthroforge/desktop/qml/SelectionEssentials.qml).
-Use source identity for the inspector's direct-sheet decision. Its current test for
-the presence of `LONGITUDINAL` will stop working. A mode proposal with no valid
-direction must explain the missing input at edit time.
+The inspector uses the source identity from tissue projection. The
+[model controls](../src/anthroforge/desktop/qml/DirectInflation.qml) edit the
+same settings through the existing preview and direct commands.
 
 Persist authored values and accepted snapshots through the same codecs. Check the
 writer against the admission policy so a saved project can be opened again. Repeat
@@ -416,8 +385,8 @@ width and does not require the artist's path itself to be geodesic.
 
 ## Implementation and release gates
 
-**Ready to begin.** Build and test each part independently on the worktree. Enable the
-new writer, strict reader, commands, four laws, defaults and controls together. Keep
+**Release together.** The development branch includes the writer, strict reader,
+commands, four laws, defaults and controls. Keep
 legacy comparisons in tests or offline reports only. A partial release could write
 projects that the same application refuses to open.
 
@@ -438,7 +407,7 @@ remain separate work.
 - [Direct Membrane](../tests/test_direct_membrane.py) and [brush](../tests/test_membrane_brush.py)
   cover the current workflow. Add law contract tests for dimensions, finite output,
   unchanged inputs, cancellation and deterministic failure. Prove Edge Band and
-  Screened Poisson skip progress and a mixed Beta and Superellipse pair shares it.
+  Screened Poisson skip progress and two Beta sides share it.
 - [Tissue contracts](../tests/test_tissue_contracts.py), [retained snapshots](../tests/test_guided_authoring.py)
   and [assembly](../tests/test_guided_assembly.py) currently protect record kinds.
   Add the source-aware mode matrix and rejection-before-adoption tests alongside them.

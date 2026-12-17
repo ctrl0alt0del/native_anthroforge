@@ -4,6 +4,8 @@ from dataclasses import asdict
 
 from anthroforge.application.object_frames import Frames
 from anthroforge.core import tissue_policy, tissue_presets
+from anthroforge.core.inflation_modes import DIRECT
+from anthroforge.core.membranes import DirectMembrane
 from anthroforge.core.tissue_parts import active
 from anthroforge.core.tissues import TissueVCP
 
@@ -31,8 +33,10 @@ def record(session, item, frame):
     row = object_record(session, item, frame)
     row.update(metadata(item), geometryLabel=geometry_status(item))
     source = session.document.object(item.source)
+    direct = isinstance(source, DirectMembrane)
     row.update(
-        tissue_modes=sorted(tissue_policy.inflation_modes(source)),
+        tissue_direct=direct,
+        tissue_modes=list(DIRECT) if direct else sorted(tissue_policy.inflation_modes(source)),
         tissue_domain=tissue_policy.domain(source),
         tissue_presets=tissue_presets.available(source),
         tissue_masks=tissue_policy.region_masks(item),

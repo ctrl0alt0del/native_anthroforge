@@ -44,7 +44,7 @@ def encode(item: Authored) -> dict[str, Any]:
 
 
 def decode(data: dict[str, Any]) -> Authored:
-    vcp_format.require({"objects": [data]}, "construction record")
+    vcp_format.require_kind(data, "construction record")
     kind, state = str(data["kind"]), tuples(data["state"])
     state["result"] = EvaluationResult(**result_fields(state.get("result", {})))
     if kind in ("curve", "attached_curve", "guide_fiber"):

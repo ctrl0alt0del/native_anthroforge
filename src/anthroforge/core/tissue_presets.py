@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from .inflation_modes import DIRECT
+from .membranes import DirectMembrane
 from .surfaces import Surface
 from .tissue_constraints import TissueConstraint
 from .tissue_creation import domain as creation_domain
@@ -94,6 +96,8 @@ def settings(source: object, preset: str) -> dict[str, Any]:
 
 
 def mode(source: object, preset: str) -> str:
+    if isinstance(source, DirectMembrane):
+        return DIRECT[0]
     if preset == "MUSCLE" and isinstance(source, Surface) and source.kind != "PATCH":
         return "DISTRIBUTED"
     return {"POINT": "RADIAL", "CURVE": "PROFILE", "SURFACE": "NORMAL"}[domain(source)]

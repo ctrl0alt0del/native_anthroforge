@@ -156,6 +156,9 @@ stale but keep its saved preview usable. Refitting is explicit; removal is undoa
 The summary includes the number of active fitted bones and held-out error in the moving
 region, alongside the whole-mesh error. This separates fit accuracy from unaffected anatomy.
 
+For timings, sample-count comparisons and proposed optimizations, see the
+[Calculate Bones investigation](tasks/shortcut-fit-precomputation.md).
+
 ## Save and export
 
 Ordinary **.anthroforge** files omit checkpoints. Rebuild after opening.

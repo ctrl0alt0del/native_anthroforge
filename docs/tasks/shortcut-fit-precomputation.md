@@ -2,7 +2,7 @@
 
 - Task branch `codex/shortcut-fit-precomputation` targets `main`.
 - Documentation base `f1ce68f8` on origin/main. Measurements use local build `8ceeeb566616228cf23d18a6431015b99354a1ca` (AnthroForge 0.6.2).
-- In progress on 2026-12-17, Europe/Bucharest. Desktop investigation of shortcut fitting.
+- Investigation complete, ready for integration on 2026-12-17, Europe/Bucharest. Desktop investigation of shortcut fitting.
 
 ## Outcome and acceptance
 
@@ -10,6 +10,12 @@ Keep a recoverable record of the optimization experiments and identify reusable 
 Preserve the [fitting contract](../skin_workflow.md#fit-a-shortcut-to-bones), direct
 geometry, training and validation roles, replay, diagnostics and publication checks.
 This document reports experiments. The shipped application still uses the original code.
+
+**Recommendation.** Build compact guide plans lazily during the first fit. Preserve a
+complete validated pose batch when comparing bone budgets. On this project the first
+fit with all serial changes took 232.86 s. A further four-bone compilation from the
+same samples took a median 1.87 s. Those operations have different scopes. See the
+[per-pose timings and validation measurements](evidence/shortcut-fit-precomputation.json).
 
 ## Current state and evidence
 
@@ -78,9 +84,144 @@ coordinates and all eight statistics. Filter-on and filter-off outputs agreed fo
 The reference retains its 58 self-intersection warnings. This evidence does not certify
 all meshes, the 60-second cap, live editing or a production implementation.
 
-## Next actions and recovery inputs
+## What to precompute
 
-Test reusable inputs separately from motion-dependent solves. Compare preparation cost,
-memory, hot replay and geometry with the same retained reference. The local evidence
-includes the original direct poses, full-history reference and a development-only
-profiling archive. They contain or depend on user geometry and stay outside Git.
+### First fit and new poses
+
+The [elastic solver](../../src/anthroforge/native/skin_deformation.py) already caches
+its preparation by reference identity and settings. The original profile showed 0.189 s
+to prepare, roughly 14 µs on a cache hit and about 9 ms to solve. The fixed topology,
+tetrahedral volume and embeddings already survive from pose to pose.
+
+The compact serial experiment replaced the dense neighbor cache above. It kept the
+guarded single Final evaluation and contact filter unchanged. No direct pose was reused
+as a substitute for evaluating another pose.
+
+1. For each affected layer, take its captured guide vertices, ordered reference points,
+   raw bone part ranges and allowed-contributor mask. Build a global tree over raw
+   bone points, plus one tree per part. Use an exact [SciPy nearest-neighbor query](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.query.html)
+   to find the global nearest distance d for every guide vertex.
+2. The nearest part is either allowed or strictly closer than every allowed part. Thus
+   the minimum used for blending is d, even when the nearest part is disallowed.
+   If a part's box misses the cube of radius d + 3 × BLEND around the point, that
+   part cannot affect this blend. Expand for rounding, retain ties and run the original
+   owner and distance comparisons on the candidates. An omitted allowed part farther
+   than the cutoff cannot exclude a nearer candidate.
+3. Keep guide row IDs, the original nearest point indices (up to 16 per part) and
+   normalized blend weights only for participating rows. Preserve part order and double
+   precision. Check index bounds before narrowing to 32 bits. Discard dense workspaces.
+4. For each new pose, recompute the affine fit for a part whenever its current
+   coordinates in the guide frame change. The probe hashes their exact bytes and holds
+   at most one prior weighted contribution per part. Reuse only with the same reference
+   plan and unchanged coordinates. Sum contributions in the original order. Continue
+   the full correction, raw and physical audits, Final contact and topology checks.
+
+At 0.7, building all four plans took 1.51 s within 4.71 s of bone following. At 0.8,
+370 of 556 contributing parts across layers were unchanged and following took 0.77 s.
+The retained numeric data comprised 14.76 MiB of plans plus 4.68 MiB for the previous
+contributions and digests. These figures exclude Python objects, trees and temporary
+arrays. The cold path still allocates dense distances. Budget peak workspace separately.
+Creating plans lazily inside a fit captures most of the gain. Eager construction would
+move the initial 1.51 s elsewhere and could waste work on unused layers.
+
+**End-to-end result.** The compact run took 232.86 s (3 min 53 s), saving 42.45 s
+versus the earlier serial experiment and 525.35 s versus the shipped command.
+Only the combined change supports the 69.3% reduction. Bone following fell from
+53.18 to 11.68 s across the ten evaluations. All nine direct meshes matched the
+original byte for byte. The repeatability error was unchanged. All ten contact
+geometry inputs, outputs and diagnostics matched the earlier serial run. The
+maximum fitted vertex difference from stock over 81 values was 2.32 × 10⁻⁹ mm.
+The reopened endpoint meshes retained connectivity. All 240 synthetic prediction
+comparisons matched the original function exactly, covering ties, changes to masks,
+new motion, repeated poses and different scales. Validate more projects and stress
+large coordinates and near-threshold cases before shipping the box test.
+
+Start with fit-owned, bounded RAM. For later cross-fit sharing, key plans by the captured
+geometry and order, ranges, masks, settings and implementation version. Invalidate on
+recapture, changed material correspondence, reordered inputs or changed search rules.
+The previous contributions belong to the current worker. Keep them out of saved projects.
+If a safe plan cannot fit, run the unchanged calculation. Preserve all reported errors.
+
+### Trying a different bone budget on the same captured anatomy
+
+[Collect](../../src/anthroforge/application/skin_fit_capture.py) produces all direct XYZ
+targets, ordered keys, training mask, topology and the fresh replay result.
+[Compile](../../src/anthroforge/application/skin_fit_evaluation.py) consumes the bone
+budget later. The current saved fit keeps weights, transforms and playback data. It
+does not retain the complete direct target set. Never use fitted playback as the target.
+
+The nine double-precision position arrays took 1,900,368 bytes (1.81 MiB). The
+uncompressed test archive including topology, duplicate convenience arrays, grid,
+mask and replay error took 3,169,916 bytes (3.02 MiB). Metadata for a production
+cache would add to this. The following medians cover a grid and quad check plus
+the maintained compiler, including prediction, quality and playback channel generation.
+They exclude loading, pose generation, a new replay, publication and saving.
+Each row uses three runs on the same validated batch. Errors are measured on
+the same four held-out poses across all vertices.
+
+| Bone budget and actual count | Median seconds | RMS error (mm) | Largest error (mm) |
+| --- | ---: | ---: | ---: |
+| 4 | 1.87 | 0.368 | 2.627 |
+| 6 | 2.23 | 0.377 | 1.859 |
+| 8 | 2.37 | 0.390 | 1.936 |
+
+Four bones gave the lowest RMS error here. Six gave the smallest maximum error.
+Keep budget selection separate from cache policy. The probe rejected changed
+ranges, counts, masks and reversed quad order. It did not implement persistent
+dependency tracking or exercise invalidation through the GUI.
+
+The safest first use is to compare multiple bone budgets from **one successful capture**
+inside an isolated operation. Recompute predictions and held-out errors for each budget.
+Continue to do a fresh end-to-start replay on every new capture. A future refit from an
+existing capture should identify that provenance and retain the original replay receipt.
+Reusing a receipt does not perform a new repeatability test.
+
+For reuse across commands, start with [job input revisions and definitions](../../src/anthroforge/application/skin_fit_jobs.py)
+and [fit freshness](../../src/anthroforge/application/skin_fit_results.py). Also bind the
+batch to shortcut identity and dependencies, starting state, attachments, ordered source
+and topology identity, guide and Final references, exact ordered sample values and mask,
+solver settings, numerical backend, preferences affecting evaluation and algorithm version.
+A changed range, grid, anatomy or reference requires fresh sampling. Reject partial,
+cancelled, stale or failed batches. Never substitute an old pose for a failed evaluation.
+Recheck before publication and preserve undo. Moving a sample across different ordered
+grids may change its incoming motion and diagnostics. Avoid per-value cross-grid reuse.
+
+### Remaining cost
+
+In [guide correction](../../native/attachment_math/kinetic_bounds.cpp), moving flags,
+swept boxes and correction allowances depend on the actual transition and solver pass.
+The [ordered obstacle sections](../../src/anthroforge/application/guide_contact_surfaces.py)
+also depend on whether raw and physical surfaces coincide at both endpoints. Static
+connectivity and unique edge lists are candidates for later reuse after verifying the
+exact combined face list and vertex ordering. A cached set of contact pairs or a cached
+audit cannot certify a changed motion. Retain all five sequential milestones, deterministic
+pair order, cancellation checks, budgets and final audits.
+
+The compact run spent 224.24 s in guide updates, including 132.73 s in guide
+correction (119.57 s inside the replay), 36.93 s publishing guide results and
+17.45 s auditing geometry. These are nested wall times. Reusing fixed connectivity
+alone cannot eliminate motion-dependent correction. Measure actual setup inside
+the native search before designing another cache.
+
+## Reproduction and next steps
+
+The local development probes use Python 3.12, NumPy 1.26.4, SciPy 1.15.3 and
+the matched native runtime. The project-specific archive is named
+`Humerus-Z-precomputation.zip`. The release and reference inputs must be supplied
+separately. The evidence JSON omits private geometry and is sufficient for reviewing
+the reported totals and variation. With the probes and prepared inputs in scratch,
+run the following in separate interpreter processes.
+
+```text
+python -u compact.py compact 1 once
+python compact_check.py
+python plan_tests.py tests 1
+python refits.py
+```
+
+For implementation, start with a worker-owned compact plan and tests against the
+original guide predictor. Then evaluate budget comparisons within one validated
+capture. Qualify cache invalidation, undo, failed solves, interrupted jobs,
+cancellation, stale publication, GPU memory and contact limits before release.
+This investigation changed only documentation and evidence. No application build
+or GUI qualification was performed.

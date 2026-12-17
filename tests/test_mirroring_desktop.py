@@ -44,6 +44,19 @@ def test_viewport_mirror_is_selectable_but_absent_from_both_trees(controller):
     assert not controller.selection_view.selectedData.get("readonly")
 
 
+def test_rename_reuses_unaffected_anatomy_rows_with_active_mirrors(controller):
+    root, child, _ = mirrored_cube(controller)
+    projection = controller.scene_projection
+    original = projection.anatomy_cache
+    controller.session.command("scp.rename", entity=child, name="New child")
+    controller.refresh()
+    assert projection.anatomy_cache[root][1] is original[root][1]
+    assert projection.anatomy_cache[child][1]["name"] == "New child"
+    controller.session.command("mirror.configure", target=root, enabled=True, shift=3)
+    controller.refresh()
+    assert projection.anatomy_cache[root][1]["mirror_settings"]["shift"] == 3
+
+
 def test_display_mode_preserves_computation_and_instance_identity(controller):
     root, child, instance = mirrored_cube(controller)
     source = controller.session.document.entity(child)

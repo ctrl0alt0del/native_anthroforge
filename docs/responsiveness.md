@@ -23,6 +23,8 @@ The UI owns document changes, job admission and acceptance, render model updates
 
 ## Evidence and limits
 
+When an edit retains all mirror targets, [mirror retention](../src/anthroforge/application/mirror_policy.py) preserves the existing tuple of immutable rules. Recreating equivalent rules invalidated all anatomy rows on each edit. On a copy of a project with 122 entities and 35 mirror rules, a single rename changed one anatomy row and one render record after this correction. Undo restored the name. The [desktop test](../tests/test_mirroring_desktop.py) also checks that a changed mirror plane still reaches the view.
+
 [Responsiveness contracts](../tests/test_responsiveness_contracts.py) cover deferred results, cancellation preflight, table ownership, guide policy, paint batches, autosave, inline execution, shutdown and uneven playback blocks. [Collision cache checks](../tests/test_collision_cache.py) compare simultaneous queries to uncached results. [Viewport publication](../tests/test_viewport_publication.py) covers display and lease handoff.
 
 Isolated before and after checks showed that an independent preview could start while the guide was awaiting publication, a rejected project switch retained no path, and four unchanged due autosave polls assembled zero snapshots instead of four. A local comparison against the original DLL found bitwise agreement for 1,681 quads after smoothing and 12 playback inputs spanning 127 to 32,769 vertices and one to 17 bones. These checks establish behavior for the cases exercised. They do not establish a latency improvement, optimal thread counts, or worst-case memory usage.

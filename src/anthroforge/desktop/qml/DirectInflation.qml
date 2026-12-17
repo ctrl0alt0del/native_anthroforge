@@ -59,7 +59,7 @@ ColumnLayout {
             hint: modelData.hint
             live: !editor.previewing
             length: !!modelData.length
-            decimals: !length ? 4 : value / unitFactor < 0.000001 ? 12 : 6
+            decimals: length ? lengthDecimals(6) : 4
             minimum: modelData.min
             maximum: modelData.max
             readonly property real factor: modelData.factor ?? 1

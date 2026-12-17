@@ -99,13 +99,16 @@ def resources(controller):
         yield controller.session.skin_fit_preview.asset.mesh
 
 
-def tissue_preview_rows(controller):
+def with_tissue_preview(controller, rows):
     from anthroforge.application.inspection_sources import available
+    from anthroforge.core.mirroring import source
 
     from .mirror_scene import previews
 
     value = available(controller.session, "tissue_inflation")
     if value is None:
-        return []
-    rows = [preview_mesh(controller.session, value, value.asset.item, value.asset.mesh)]
-    return previews(controller, rows, value.target)
+        return rows
+    # Only replace the accepted target once a current candidate is available.
+    others = [row for row in rows if source(row["id"]) != value.target]
+    candidate = preview_mesh(controller.session, value, value.asset.item, value.asset.mesh)
+    return [*others, *previews(controller, [candidate], value.target)]

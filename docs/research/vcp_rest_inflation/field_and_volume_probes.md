@@ -9,7 +9,7 @@ a pin, or Remove to delete it. Finish editing to see the tissue. The inspector
 can still adjust or remove a pin. Hide the enclosing guide if it covers the tissue.
 Manual evaluation retains the last accepted geometry until Recalculate.
 
-The four baseline choices stay available. Each enabled side has its own pins.
+All six baseline choices support the field. Each enabled side has its own pins.
 A new pin starts at +25% and 12 mm. Negative lift makes a depression. A lift
 of −75% leaves a quarter of the local height above minimum at peak influence.
 The spread is a screening length along the surface, with a smooth tail. This

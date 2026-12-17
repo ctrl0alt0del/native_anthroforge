@@ -21,6 +21,7 @@ def open_field(controller, window):
     QTest.qWait(150)
     field = window.findChild(QObject, "numericMinimum thickness")
     assert field and field.isVisible()
+    assert float(field.property("text")) == 0.0001256
     return field, target
 
 

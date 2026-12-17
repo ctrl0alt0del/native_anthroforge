@@ -24,6 +24,13 @@ GridLayout {
     readonly property bool interacting: field.hovered || field.activeFocus || field.scrubbing
     readonly property bool scrubbing: field.scrubbing
     signal edited(real value)
+    function lengthDecimals(minimumDigits) {
+        const displayed = value / unitFactor
+        for (let digits = minimumDigits; digits < 12; ++digits) {
+            if (Number(displayed.toFixed(digits)) === displayed) return digits
+        }
+        return 12
+    }
     function focusValue() { field.forceActiveFocus(); field.selectAll() }
     Layout.fillWidth: true
     Label { text: setting.label + (setting.length ? " · " + App.runtime.state.display_units : ""); color: setting.prominent ? Theme.text : Theme.muted; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap; ToolTip.visible: labelHover.hovered && !!setting.hint; ToolTip.text: setting.hint; HoverHandler { id: labelHover } }

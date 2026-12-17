@@ -2,8 +2,58 @@
 
 ## Six models and Constrained Field · 17 December 2026
 
-**Hold integration.** Four findings remain open on `6272e5d9`. The earlier ten
-retests below describe the initial release. This pass used the Windows desktop
+### Retest of findings 11 to 14
+
+**All four reproductions passed on Windows.** The retest used isolated copies
+of the saved serratus and two-sided strip. The original observations follow
+for comparison. These checks address the attached state before failure. They
+do not restore work already saved as detached.
+
+1. **Full Recalculate.** Updating the minimum on Medial Spokes and running
+   Recalculate kept the first two support checkpoints current and brought
+   Tissue displacement to Current. The saved copy retained the active support,
+   seven guide rows, no detached work and ready base, rest, intrinsic and final
+   results. A separate Screened Poisson command replay also passed. Republishing
+   unchanged skeletal meshes had advanced input revisions under the guide.
+   Whole-project refresh now checks accepted geometry against its authored and
+   input revisions. Pending edits and explicit targets still rebuild.
+   The wider retest also reproduced repeated guide builds on a hooked skeleton
+   in both the task branch and the previous main. Only the last reused skeletal
+   checkpoint received fresh input revisions. The solver verifies geometry,
+   settings and dependencies for every [reusable prefix](../../src/anthroforge/application/skin_avbd_identity.py).
+   [Installation](../../src/anthroforge/application/guide_instances.py) now records
+   the verified reads for every such enclosure while retaining identity and
+   preserving the independent reads of intervening displacements.
+2. **Retry.** A test-only, one-shot failure in displacement evaluation made
+   the Activity action available after the first fix removed the original
+   trigger. Retry succeeded on the requested layer. The saved copy retained
+   the same support and all seven rows, with no detached work. Activity keeps
+   the failed attempt in history. A stale parent is rejected before scheduling
+   with a message identifying the required checkpoint.
+3. **Smaller previews.** The green Ready mesh replaced the previous silhouette
+   on the strip. A side B split of 1 removed the lower bulge before Accept.
+   The accepted profile matched, and one Undo restored 0.38. Reducing Beta
+   depth on A from 0.095 to 0.015 m lowered the crest before acceptance.
+   Cancel restored 0.095 m. All six entries were present in the picker.
+   A separate scene check on the serratus verified that all five visible
+   instances used the candidate mesh and Cancel restored every original.
+   Mirrored previews reflect the candidate rest mesh. Acceptance still
+   evaluates the final mirrored geometry independently.
+4. **Precision.** Clicking Minimum thickness selected 0.00025 m. Clearing it
+   and pressing Tab restored the same value. Editing to 0.0001256 m kept all
+   digits visible. Both the authored and final material in the saved project
+   contained that exact value.
+
+The [refresh tests](../../tests/test_membrane_refresh.py) cover pending changes,
+explicit targets and the stale-support refusal. The pose batching and shared
+hook tests both completed with automatic guide building enabled after the
+checkpoint fix. The viewport and input tests
+cover candidate replacement, cancellation and exact display. This pass does
+not qualify the full downstream skin pipeline. Crossings remain advisory.
+
+### Original observations on `6272e5d9`
+
+The earlier ten retests below describe the initial release. This pass used the Windows desktop
 from source with the 0.6.2 native runtime, an arrowed two-sided strip in Live
 mode and isolated copies of the serratus project in Manual mode. The serratus
 tissue itself uses On release. Crossing findings were advisory throughout.
@@ -91,8 +141,7 @@ inherits four decimals. Editing should expose the precise value.
 No application changes, portable build or end-to-end skin qualification were
 part of this pass. A concurrent control run hit a CUDA memory budget on a
 later guide batch. Running the main control alone completed all six skeletal
-batches and still reproduced 11 and 12. Retest the four findings before
-integration.
+batches and still reproduced 11 and 12.
 
 ## Initial release
 

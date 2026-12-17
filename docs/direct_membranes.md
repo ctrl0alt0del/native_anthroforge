@@ -49,7 +49,9 @@ Lobes and Medial Spokes can infer the long axis when there are no arrows.
 Select the sheet and use **Create Tissue**. In **Shape → Inflation**, choose a
 model for the selected side. Use **Envelope** to enable a second side. A and B
 can use different models. Depth sets the procedural amplitude. A narrow sheet may
-never reach that depth. Set the minimum independently.
+never reach that depth. Set the minimum independently. Minimum thickness and
+model-specific lengths show extra decimal places when needed, up to 12 in
+the selected display unit. Leaving a blank edit restores the previous value.
 
 | Model | How to use it |
 |---|---|
@@ -68,7 +70,10 @@ and tilt to zero for straight, one-sided growth. Enabling side B adds a separate
 contribution. It is optional even for a split spoke.
 
 Use **Preview inflation** to try a shape. Dragging a number updates the candidate
-on release. **Accept** records the preview as one undo step. **Cancel** discards it.
+on release. When Ready, the green preview replaces the selected tissue and
+its mirrored copies in the viewport. This makes a smaller profile visible.
+**Accept** records the preview as one undo step. **Cancel** restores the
+previous surface.
 Before enabling a side that uses Beta or Superellipse, restore its required directions.
 
 **Paint thickness** uses the side shown in the Shape inspector and brush settings.
@@ -84,6 +89,11 @@ the procedural baseline. A minimum clamps the output while retaining the correct
 Use **Check geometry** after changing the depth or direction on a tightly curved sheet.
 The check reports crossings without changing the shape or blocking model edits.
 Check both rest and final geometry for your own outline.
+**Calculation → Recalculate** reuses current skeletal meshes. If a displacement
+job fails, **Activity → Retry** requests that layer again. If its support is stale,
+rebuild the indicated preceding checkpoint first. Rebuilding the skeletal guide
+is a separate operation that can retire attachments.
+
 See [model checks on serratus](research/vcp_rest_inflation/field_and_volume_probes.md#production-model-checks).
 
 Try the [forked sheet](../examples/muscle_paint.json) or the

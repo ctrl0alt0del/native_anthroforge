@@ -276,6 +276,7 @@ def publish(controller):
     originals = [*controller.rows, *surface_scene.records(controller)]
     rows = [render_record(row) for row in mirror_scene.rows(controller, originals)]
     rows = drawing_context(controller, rows)
+    rows = surface_scene.with_tissue_preview(controller, rows)
     rows.extend(auxiliary_rows(controller))
     rows = records(controller, rows)
     if rows != controller._render_rows:
@@ -292,7 +293,6 @@ def auxiliary_rows(controller):
 
     return [
         *surface_scene.preview_rows(controller),
-        *surface_scene.tissue_preview_rows(controller),
         *skin_scene.rows(controller),
         *controller.drawing_tools.muscle.scene.rows(controller),
         *controller.mesh_fit.scene.rows(),

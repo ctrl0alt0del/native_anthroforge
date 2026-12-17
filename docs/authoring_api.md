@@ -452,7 +452,7 @@ serve continues scheduling between requests. Ending the process does not save.
 | update_mode | mode; optional entity | LIVE, ON_RELEASE, MANUAL; per-SCP also INHERIT |
 | begin / commit / cancel | none | One editing transaction |
 | undo / redo | none | Navigate authored history |
-| evaluate | optional entities=[SCP IDs] | Evaluate selected construction, required prerequisites and attachments; omission selects all |
+| evaluate | optional entities=[SCP IDs] | Explicit IDs request fresh construction, prerequisites and attachments. Omit IDs for a whole-project refresh that reuses current skeletal meshes and evaluates pending geometry, surfaces and attachments. |
 | tick | none | One scheduler dispatch/publication pass |
 | wait | optional timeout in seconds | Drain running and queued jobs |
 | job.cancel | job_id | Request cooperative cancellation |

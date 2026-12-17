@@ -8,6 +8,7 @@ ColumnLayout {
     required property string part
     required property string side
     required property var settings
+    required property bool previewing
     signal edited(string key, real value)
     Layout.fillWidth: true
     spacing: Theme.gap
@@ -42,7 +43,9 @@ ColumnLayout {
                 path: ["parts", "@" + editor.part, editor.side, "inflation", modelData.key]})
             label: modelData.label
             hint: modelData.hint
+            live: !editor.previewing
             length: !!modelData.length
+            decimals: !length ? 4 : value / unitFactor < 0.000001 ? 12 : 6
             minimum: modelData.min
             maximum: modelData.max
             value: editor.settings[modelData.key] ?? 0

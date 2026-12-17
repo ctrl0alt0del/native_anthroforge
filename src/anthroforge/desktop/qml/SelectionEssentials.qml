@@ -32,6 +32,7 @@ ColumnLayout {
     }
     NumericSetting {
         objectName: "tissueInflationAmount"
+        live: !summary.tissue.previewEditor.editing
         visible: !!summary.selected.is_tissue && !!summary.tissue.part.id; enabled: summary.writable
         propertyReference: ({target:summary.selected.id,path:["parts","@"+summary.tissue.part.id,summary.tissue.side,"inflation","amount"]})
         length: true

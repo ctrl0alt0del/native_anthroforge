@@ -13,13 +13,20 @@ from .tissue_output import TissueOutput
 def evaluate(doc, resources, item, cancel):
     prepared = prepare(doc, resources, item, cancel)
     part = item.parts[0]
-    a = height(prepared, part.a)
-    b = height(prepared, part.b) if item.both_sides else np.zeros_like(a)
+    a = side_height(prepared, part.a, "A")
+    b = side_height(prepared, part.b, "B") if item.both_sides else np.zeros_like(a)
     field = next((f.values for f in item.fields if f.name == "INFLATION"), ())
     if field:
         a += np.asarray(field) * part.a.inflation.amount
     mesh = assemble(prepared, part.a.inflation, item.reverse, a, b)
     return TissueOutput(mesh=mesh, diagnostics=())
+
+
+def side_height(prepared, side, label):
+    try:
+        return height(prepared, side)
+    except ValueError as error:
+        raise ValueError(f"Direct Membrane side {label}: {error}") from error
 
 
 def height(prepared, side):

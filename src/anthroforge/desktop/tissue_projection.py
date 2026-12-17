@@ -17,26 +17,27 @@ def synchronize(projection, targets=None, frames=None):
     session = projection.controller.session
     tissues = {o.id: o for o in session.document.objects if isinstance(o, TissueVCP)}
     frames = frames or Frames(session.engine, session.document)
-    for key in tissues:
-        if targets is not None and key not in targets:
-            continue
+    keys = (key for key in tissues if targets is None or key in targets)
+    for key in keys:
         item, frame = tissues[key], frames.world(key)
-        cache = (item, frame, session.workspace, session.document.object(item.source))
+        source = session.document.object(item.source)
+        modes = tissue_policy.inflation_modes(source, session.document.registry.records)
+        cache = (item, frame, session.workspace, source, modes)
         if projection.keys.get(key) != cache:
-            projection.records[key] = record(session, item, frame)
+            projection.records[key] = record(session, item, frame, modes)
             projection.keys[key] = cache
         if key not in projection.order:
             projection.order.append(key)
 
 
-def record(session, item, frame):
+def record(session, item, frame, modes):
     row = object_record(session, item, frame)
     row.update(metadata(item), geometryLabel=geometry_status(item))
     source = session.document.object(item.source)
     direct = isinstance(source, DirectMembrane)
     row.update(
         tissue_direct=direct,
-        tissue_modes=list(DIRECT) if direct else sorted(tissue_policy.inflation_modes(source)),
+        tissue_modes=list(DIRECT) if direct else sorted(modes),
         tissue_domain=tissue_policy.domain(source),
         tissue_presets=tissue_presets.available(source),
         tissue_masks=tissue_policy.region_masks(item),

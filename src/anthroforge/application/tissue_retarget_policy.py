@@ -20,14 +20,11 @@ class Edits:
 
 
 def prepare(item: Any, source: Any, records: Any, edits: Edits) -> Any:
-    allowed = set(tissue_policy.inflation_modes(source))
-    closed = isinstance(source, Surface) and any(records[u.curve].closed for u in source.curves)
-    if closed:
-        allowed.discard("SECTION_PROFILE")
+    allowed = set(tissue_policy.inflation_modes(source, records))
     default = tissue_presets.mode(source, item.preset)
     parts = tuple(part(p, allowed, default, edits) for p in item.parts)
     updated = replace(item, source=source.id, parts=parts)
-    two_sided = isinstance(source, Surface) and not source.close_across and not closed
+    two_sided = isinstance(source, Surface) and not tissue_policy.closed_axes(source, records)
     updated = strategy_changes(updated, source, edits, two_sided)
     return compatible_regions(updated, edits)
 

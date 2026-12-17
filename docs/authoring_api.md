@@ -852,9 +852,10 @@ part and side. Inactive mode settings remain authored. First Section Profile act
 initializes from the effective amount unless explicit profile settings are supplied.
 `tissue.profile.reset` and `tissue.control.reset` accept the same target/part/side keys.
 `tissue.side.copy(target, source, destination, part="main", all_parts=False)` copies the
-entire inflation and height-smoothing side between opposite `a`/`b` sides. The selected
-part must be accepted; all_parts includes current parts, preserves inactive historical
-parts and does not alter connectors or construction. Shared topology/capability policies
+inflation and height-smoothing settings between opposite `a`/`b` sides. Each side
+keeps its own painted thickness corrections. The selected part must be accepted.
+`all_parts` includes current parts and preserves inactive historical parts, connectors
+and construction. Shared topology/capability policies
 apply. `tissue.profile.scale(target, factor, part="main", side="a")` proportionally scales
 four depths through the native parameter adapter; factor is finite/nonnegative and all
 results must remain within 0..10 m. Other profile settings are preserved. Both commands

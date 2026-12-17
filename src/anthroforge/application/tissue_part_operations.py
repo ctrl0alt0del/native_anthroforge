@@ -37,9 +37,16 @@ def copied_sides(item: Any, source: str, destination: str, part: str, all_parts:
         raise ValueError("Copy requires opposite sides A/B and a Boolean all_parts flag.")
     selected(item, part)
     return tuple(
-        replace(p, **{destination: getattr(p, source)}) if all_parts or p.id == part else p
+        copy_settings(p, source, destination) if all_parts or p.id == part else p
         for p in tissue_parts.active(item)
     )
+
+
+def copy_settings(part, source, destination):
+    settings = getattr(part, source)
+    current = getattr(part, destination)
+    updated = replace(current, inflation=settings.inflation, smoothing=settings.smoothing)
+    return replace(part, **{destination: updated})
 
 
 def connector(session: Any, target: str, part: str, width: float, fullness: float) -> None:

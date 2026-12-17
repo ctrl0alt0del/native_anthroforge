@@ -29,6 +29,22 @@ def test_camera_save_preserves_scene_and_does_not_start_jobs(controller, field):
     assert len(session.scheduler.jobs) == jobs
 
 
+def test_startup_framing_uses_view_restoration_not_a_persistent_edit(controller):
+    from anthroforge.desktop import project_view
+
+    mirrored_cube(controller)
+    controller.refresh()
+    original = controller.session.workspace.camera
+    restored, edits = [], []
+    controller.frameRequested.connect(edits.append)
+    controller.cameraRequested.connect(lambda values, ortho: restored.append(values))
+    project_view.prepare(controller, True)
+    assert not edits and restored[-1][-1] != original[-1]
+    assert controller.session.workspace.camera == original
+    controller.viewport_view.frameSelection()
+    assert edits[-1][-1] == restored[-1][-1]
+
+
 def test_camera_save_keeps_skin_assessment_cached(controller, monkeypatch):
     from anthroforge.application import skin_assessment
 

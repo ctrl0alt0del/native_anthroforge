@@ -8,7 +8,7 @@ import pytest
 from anthroforge.application import object_codec, storage
 from anthroforge.application.resources import referenced
 from anthroforge.application.transform_policy import require_object_transform
-from anthroforge.core import anatomical_surfaces
+from anthroforge.core import anatomical_surfaces, tissue_policy
 from anthroforge.core.construction import Curve, CurvePoint
 from anthroforge.core.curve_engines import GeodesicSettings
 from anthroforge.core.curve_uses import CurveUse
@@ -55,6 +55,20 @@ def test_anchor_and_membrane_preserve_generic_source_contracts():
     assert tissue.id in document.registry.anatomy
     assert tissue.id not in document.registry.construction
     assert document.registry.consumers[tissue.source] == {tissue.id}
+
+
+def test_closed_rails_disallow_station_profiles_even_on_inactive_sides():
+    document, tissue = membrane_document()
+    surface = document.object(tissue.source)
+    records = dict(document.registry.records)
+    assert "SECTION_PROFILE" in tissue_policy.inflation_modes(surface, records)
+    for use in surface.curves:
+        records[use.curve] = replace(records[use.curve], closed=True)
+    assert "SECTION_PROFILE" not in tissue_policy.inflation_modes(surface, records)
+    part = tissue.parts[0]
+    b = replace(part.b, inflation=replace(part.b.inflation, mode="SECTION_PROFILE"))
+    with pytest.raises(ValueError, match="SECTION_PROFILE"):
+        tissue_policy.validate(replace(tissue, parts=(replace(part, b=b),)), records)
 
 
 def test_point_only_document_needs_no_dummy_scp():

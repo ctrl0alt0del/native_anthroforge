@@ -29,19 +29,25 @@ def guided(source: object) -> bool:
     return True
 
 
-def inflation_modes(source: object) -> frozenset[str]:
+def closed_axes(source: Surface, records: Mapping[str, object]) -> bool:
+    return source.close_across or any(
+        isinstance(c := records.get(u.curve), Curve) and c.closed for u in source.curves
+    )
+
+
+def inflation_modes(source: object, records: Mapping[str, object]) -> frozenset[str]:
     kind = domain(source)
     if kind != "SURFACE":
         return strategies.POINT if kind == "POINT" else strategies.CURVE
     if isinstance(source, DirectMembrane):
         return frozenset(strategies.DIRECT)
     assert isinstance(source, Surface)
-    return strategies.surface(source.kind, source.close_across)
+    return strategies.surface(source.kind, closed_axes(source, records))
 
 
 def validate(tissue: TissueVCP, records: Mapping[str, object]) -> None:
     source = records.get(tissue.source)
-    modes = inflation_modes(source)
+    modes = inflation_modes(source, records)
     for part in tissue.parts:
         for side in (part.a, part.b):
             strategies.require(side.inflation.mode, modes, f"Tissue source {tissue.source}")
@@ -71,28 +77,17 @@ def validate_smoothing(side: object) -> None:
 
 
 def validate_surface(tissue: TissueVCP, source: object, records: Mapping[str, object]) -> None:
-    if tissue.both_sides and not isinstance(source, Surface):
-        raise ValueError("Two-sided tissue requires a compatible membrane.")
-    if not isinstance(source, Surface):
+    if not tissue.both_sides:
         return
-    closed = any(isinstance(c := records.get(u.curve), Curve) and c.closed for u in source.curves)
-    if tissue.both_sides and (closed or source.close_across):
+    if not isinstance(source, Surface):
+        raise ValueError("Two-sided tissue requires a compatible membrane.")
+    if closed_axes(source, records):
         raise ValueError("Two-sided tissue requires open material axes.")
-    validate_surface_modes(tissue, source, closed)
-
-
-def validate_surface_modes(tissue: TissueVCP, source: Surface, closed: bool) -> None:
-    modes = {
-        s.inflation.mode
-        for p in tissue.parts
-        for s in ((p.a, p.b) if tissue.both_sides else (p.a,))
-    }
-    if tissue.both_sides and modes - strategies.TWO_SIDED:
+    modes = {s.inflation.mode for p in tissue.parts for s in (p.a, p.b)}
+    if modes - strategies.TWO_SIDED:
         raise ValueError(
             "Two-sided composition requires muscle grid inflation or a Direct Membrane."
         )
-    if "SECTION_PROFILE" in modes and (closed or source.kind != "LOFT" or source.close_across):
-        raise ValueError("Section Profile requires an ordinary open loft.")
 
 
 def sources(item: object) -> tuple[str, ...]:

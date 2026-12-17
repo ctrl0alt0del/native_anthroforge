@@ -70,7 +70,7 @@ def configure(session: Any, target: str, changes: dict[str, Any]) -> None:
 
         require_topology_edit(session.document, target)
     updated = replace(item, **changes)
-    tissue_policy.validate(updated, session.document.registry.records)
+    require_transition(session.document, item, updated)
     object_operations.install(session, updated)
 
 
@@ -83,7 +83,7 @@ def inflation(
 
 
 def install_inflation(session: Any, item: TissueVCP, updated: TissueVCP) -> None:
-    tissue_policy.validate(updated, session.document.registry.records)
+    require_transition(session.document, item, updated)
     require_inflation_topology(session, item, updated)
     object_operations.install(session, updated)
 
@@ -94,26 +94,50 @@ def edited_parts(session: Any, item: TissueVCP, part: str, side: str, changes: A
     active = tissue_parts.active(item)
     if side not in ("a", "b") or part not in {p.id for p in active}:
         raise ValueError("Choose an existing tissue part and side.")
-    require_changes(session.document.object(item.source), changes)
+    require_changes(session.document, item, changes, side)
     changes = initialize(session, item, changes, part, side)
     edited = tuple(update_part(p, side, changes) if p.id == part else p for p in active)
     parts = tissue_parts.installed(item, edited)
     return replace(item, parts=parts)
 
 
-def require_changes(source: object, changes: dict[str, Any]) -> None:
-    from . import membrane_field
+def require_transition(document: Any, before: TissueVCP, after: TissueVCP) -> None:
+    tissue_policy.validate(after, document.registry.records)
+    source = document.object(after.source)
+    for _, side, mode in active_directions(after) - active_directions(before):
+        require_direction(source, mode, side)
 
-    allowed = tissue_policy.inflation_modes(source)
+
+def active_directions(item: TissueVCP) -> set[tuple[str, str, str]]:
+    return {
+        (part.id, side, settings.mode)
+        for part in tissue_parts.active(item)
+        for side in (("a", "b") if item.both_sides else ("a",))
+        if (settings := getattr(part, side).inflation).enabled and settings.mode in DIRECTIONAL
+    }
+
+
+def require_changes(document: Any, item: TissueVCP, changes: dict[str, Any], side: str) -> None:
+    source = document.object(item.source)
+    allowed = tissue_policy.inflation_modes(source, document.registry.records)
     require_settings(source, changes)
     if "mode" not in changes:
         return
     mode = changes["mode"]
     require(mode, allowed, "This tissue source")
-    if mode == "SUPERELLIPSE":
-        membrane_field.require_strip(source)
-    elif mode in DIRECTIONAL:
-        membrane_field.require_arrows(source)
+    require_direction(source, mode, side)
+
+
+def require_direction(source: object, mode: str, side: str) -> None:
+    from . import membrane_field
+
+    try:
+        if mode == "SUPERELLIPSE":
+            membrane_field.require_strip(source)
+        elif mode in DIRECTIONAL:
+            membrane_field.require_arrows(source)
+    except ValueError as error:
+        raise ValueError(f"Direct Membrane side {side.upper()}: {error}") from error
 
 
 def require_settings(source: object, keys: Collection[str]) -> None:

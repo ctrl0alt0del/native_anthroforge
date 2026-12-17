@@ -96,6 +96,69 @@ def test_field_and_preset(session, strip):
     np.testing.assert_allclose(thickness(session, target), changed, atol=1e-7)
 
 
+def dormant_direction(session, strip, hidden):
+    key, target = strip
+    arrow(session, key)
+    session.command("tissue.configure", target=target, changes=dict(both_sides=True))
+    session.command("tissue.inflation", target=target, side="b", changes=dict(mode="SUPERELLIPSE"))
+    if hidden:
+        session.command("tissue.configure", target=target, changes=dict(both_sides=False))
+    else:
+        session.command("tissue.inflation", target=target, side="b", changes=dict(enabled=False))
+    identity = session.document.object(key).arrows[0].id
+    session.command("membrane.direction", target=key, action="delete", arrow=identity)
+    session.wait()
+    assert session.document.object(target).result.status == "ready"
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_no_directional_reactivation_without_arrow(session, strip, hidden):
+    key, target = strip
+    dormant_direction(session, strip, hidden)
+    operation = "tissue.configure" if hidden else "tissue.inflation"
+    enable = dict(side="b", changes=dict(enabled=True))
+    args = dict(changes=dict(both_sides=True)) if hidden else enable
+    before = session.document, session.history.cursor
+    with pytest.raises(ValueError, match="side B.*directions"):
+        session.command(operation, target=target, **args)
+    assert before == (session.document, session.history.cursor)
+    arrow(session, key)
+    session.command(operation, target=target, **args)
+    assert thickness(session, target)[1].max() > 0
+
+
+def test_copy_retains_destination_paint_and_undo(session, strip):
+    _, target = strip
+    session.command("tissue.configure", target=target, changes=dict(both_sides=True))
+    session.command("tissue.inflation", target=target, changes=dict(amount=0.04))
+    stroke = dict(side="b", indices=[8], amount_mm=7, radius_mm=25)
+    session.command("tissue.thickness", target=target, **stroke)
+    before = session.document.object(target).parts[0].b
+    session.command("tissue.side.copy", target=target, source="a", destination="b")
+    a, b = thickness(session, target)
+    assert (b - a).max() == pytest.approx(7)
+    assert session.document.object(target).parts[0].b.corrections == before.corrections
+    session.command("undo")
+    assert session.document.object(target).parts[0].b == before
+
+
+def test_failed_rest_reports_side_and_cause_through_final(session, strip, monkeypatch):
+    from anthroforge.application import membrane_strategies
+
+    def fail(*args):
+        raise ValueError("Check mesh quality.")
+
+    _, target = strip
+    previous = session.document.object(target).result.asset
+    monkeypatch.setattr(membrane_strategies, "baseline", fail)
+    session.command("tissue.inflation", target=target, changes=dict(amount=0.04))
+    session.wait()
+    item = session.document.object(target)
+    assert item.result.asset == previous
+    for result in (item.rest_result, item.intrinsic_result, item.final_result, item.result):
+        assert result.error == "Direct Membrane side A: Check mesh quality."
+
+
 def test_disabled_a_and_side_copy(session, strip):
     _, target = strip
     session.command("tissue.configure", target=target, changes=dict(both_sides=True))

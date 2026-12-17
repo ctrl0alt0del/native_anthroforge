@@ -5,7 +5,6 @@ from functools import partial
 from typing import Any
 from uuid import uuid4
 
-from anthroforge.core import tissue_policy
 from anthroforge.core.jobs import Job
 from anthroforge.core.results import Port
 from anthroforge.core.tissues import TissueVCP
@@ -52,7 +51,7 @@ def definition(session: Any, target: str, changes: Any, part: str, side: str, re
     item = tissue_operations.tissue(session, target)
     changes = reset_changes(session, item, changes, part, side, reset)
     edited = tissue_operations.edited_parts(session, item, part, side, changes)
-    tissue_policy.validate(edited, session.document.registry.records)
+    tissue_operations.require_transition(session.document, item, edited)
     tissue_operations.require_inflation_topology(session, item, edited)
     settings = getattr(tissue_part_operations.selected(edited, part), side).inflation
     return edited, asdict(settings)

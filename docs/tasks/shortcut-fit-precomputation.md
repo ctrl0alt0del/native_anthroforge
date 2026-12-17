@@ -186,6 +186,31 @@ cancelled, stale or failed batches. Never substitute an old pose for a failed ev
 Recheck before publication and preserve undo. Moving a sample across different ordered
 grids may change its incoming motion and diagnostics. Avoid per-value cross-grid reuse.
 
+### Rejected shortcut approximation for the humerus
+
+Could a single precomputed displacement per vertex replace sampling over 0.7–1.5?
+For each of the 8,798 vertices, fit XYZ as `a + b × (scale − 1)` by least squares
+on the five original training poses. Compare against direct skin positions at
+0.8, 1.0, 1.2 and 1.4. Errors below are Euclidean distances pooled over those
+four poses and all vertices, in millimetres.
+
+| Model | RMS | Maximum |
+| --- | ---: | ---: |
+| Existing four-bone playback | 0.368 | 2.627 |
+| Per-vertex affine fit on five training poses | 0.909 | 4.925 |
+| Straight interpolation of the two endpoint meshes | 2.151 | 10.029 |
+
+Even fitting the affine model directly on the four check poses yields 0.683 mm
+RMS on those same poses. This is the least-squares lower bound for this model
+on these data. It rules out matching the existing RMS by tuning its coefficients.
+
+At scale 1.0 the endpoint prediction is 0.625 times the 0.7 mesh plus 0.375 times
+the 1.5 mesh. It missed 1,474 vertices by over 1 mm. The largest miss at vertex
+index 0 was 10.029 mm both before and after Final contact, rounded to 0.001 mm.
+The discrepancy already exists upstream. These data do not identify the cause
+or rule out precomputing individual solver components. The test used saved
+positions from the compact run and required no new simulation.
+
 ### Remaining cost
 
 In [guide correction](../../native/attachment_math/kinetic_bounds.cpp), moving flags,

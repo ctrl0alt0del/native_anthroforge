@@ -5,9 +5,20 @@ from typing import Any
 from anthroforge.core import inflation_modes as modes
 
 GUIDED = "layered_vcp_3"
+PINNED = "layered_vcp_4"
+SUPPORTED = frozenset((GUIDED, PINNED))
+MATERIALS = ("rest_material", "intrinsic_material", "final_material")
 LEGACY = frozenset(
     ("tissue", "mesh_vcp", "guided_vcp_1", "layered_vcp_1", "fiber", "anchor", "membrane")
 )
+
+
+def tissue_kind(state):
+    # Older readers ignore unfamiliar side fields. Use a kind they explicitly reject.
+    for value in (state, *(state.get(name) for name in MATERIALS)):
+        if value and any(p[key].get("pins") for p in value["parts"] for key in ("a", "b")):
+            return PINNED
+    return GUIDED
 
 
 def require(scene: dict[str, Any], scope: str = "main") -> None:
@@ -19,7 +30,7 @@ def require(scene: dict[str, Any], scope: str = "main") -> None:
         require(row["scene"], f"{scope}/snapshot/{row['id']}")
     sources = index_sources(records, scope)
     for row in records:
-        if row["kind"] == GUIDED:
+        if row["kind"] in SUPPORTED:
             require_tissue(row.get("state", {}), sources, scope)
 
 
@@ -37,7 +48,7 @@ def index_sources(records, scope):
 
 def require_kind(record: dict[str, Any], scope: str) -> None:
     kind = str(record.get("kind"))
-    if kind in LEGACY or ("vcp" in kind.lower() and kind != GUIDED):
+    if kind in LEGACY or ("vcp" in kind.lower() and kind not in SUPPORTED):
         state = record.get("state", {})
         name = state.get("name", "VCP")
         raise ValueError(f"Unsupported VCP format in {scope}: {name} ({state.get('id', '')}).")
@@ -63,7 +74,7 @@ def require_tissue(state, records, scope):
     where = f"VCP in {scope}, {state.get('name', 'Tissue')} ({state.get('id', '')})"
     source, allowed = source_modes(records.get(state.get("source"), {}), records, where)
     require_parts(state, allowed, f"{where}, {source}, authored")
-    for name in ("rest_material", "intrinsic_material", "final_material"):
+    for name in MATERIALS:
         if state.get(name) is not None:
             require_parts(state[name], allowed, f"{where}, {source}, {name}")
 
@@ -79,7 +90,12 @@ def require_parts(state, allowed, location):
             raise ValueError(f"{location} has an invalid inflation part.")
         for key in ("a", "b"):
             where = f"{location}, part {part.get('id', 'main')}, side {key.upper()}"
-            side = part.get(key)
-            inflation = side.get("inflation") if isinstance(side, dict) else None
-            mode = inflation.get("mode") if isinstance(inflation, dict) else None
-            modes.require(mode, allowed, where)
+            require_side(part.get(key), allowed, where)
+
+
+def require_side(side, allowed, where):
+    inflation = side.get("inflation") if isinstance(side, dict) else None
+    mode = inflation.get("mode") if isinstance(inflation, dict) else None
+    modes.require(mode, allowed, where)
+    if side.get("pins") and mode not in modes.DIRECT:
+        raise ValueError(f"{where} requires a Direct Membrane for constrained field pins.")

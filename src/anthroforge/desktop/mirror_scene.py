@@ -65,12 +65,12 @@ def tissue_asset(session, instance):
     return key if key in session.assets else ""
 
 
-def reflected(controller, source, instance):
+def reflected(controller, source, instance, *, preview=False):
     session = controller.session
     rule = session.document.mirrors.plane(instance)
     frame = construction.matrix(session.engine, rule.frame, source["matrix"])
     row = dict(source, **identity(source, instance), **visibility(session, source, instance))
-    product = tissue_asset(session, instance)
+    product = None if preview else tissue_asset(session, instance)
     if product is not None:
         frame = IDENTITY
         apply_tissue_asset(session, row, product)
@@ -201,7 +201,7 @@ def previews(controller, rows, target):
     output = list(rows) if originals else []
     for row in rows:
         for instance in instances:
-            value = reflected(controller, row, instance)
+            value = reflected(controller, row, instance, preview=True)
             value.update(id=row["id"] + ":" + instance.id, pickable=False, surface_pickable=False)
             if "key" in row:
                 value["key"] = row["key"] + ":" + instance.id

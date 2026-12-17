@@ -1,5 +1,9 @@
 """Numeric scrubbing uses existing history rather than producing per-motion undo."""
 
+import os
+import subprocess
+import sys
+
 from PySide6.QtCore import QObject
 
 from anthroforge.desktop.numeric_edits import NumericEdits
@@ -16,6 +20,13 @@ class Controller(QObject):
 
 def change(session, target, x):
     session.command("scp.transform", entity=target, values=[x, 0, 0, 0, 0, 0, 1, 1, 1])
+
+
+def test_tissue_number_recovers_after_abandoned_input():
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software")
+    probe = [sys.executable, "-m", "tests.numeric_field_probe"]
+    run = subprocess.run(probe, capture_output=True, text=True, env=env, timeout=120)
+    assert run.returncode == 0, run.stdout[-1000:] + run.stderr[-2000:]
 
 
 def test_scrub_commits_one_undo_action(session):

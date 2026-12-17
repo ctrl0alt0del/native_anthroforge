@@ -8,7 +8,7 @@ from anthroforge.core.entities import SCP
 from anthroforge.core.object_outputs import output
 from anthroforge.core.results import Port, geometry_asset
 
-from . import construction_policy, dependencies, evaluation_results
+from . import dependencies, evaluation_results
 
 
 def configure(context: Any, preparation: Any) -> None:
@@ -19,22 +19,8 @@ def configure(context: Any, preparation: Any) -> None:
         if result is None or result.status != "ready" or getattr(result, "pending", ()):
             continue
         port = Port(original.id, output(original))
-        if source_current(p.source.document, port, result):
+        if evaluation_results.source_current(p.source.document, port, result):
             context.reuse[Port(p.ids[original.id], port.output)] = (p, original, port)
-
-
-def source_current(document: Any, port: Port, result: Any) -> bool:
-    if not getattr(result, "asset", "") or result.error:
-        return False
-    if result.authored_revision != document.object(port.owner).construction_revision:
-        return False
-    for read in result.inputs:
-        current = construction_policy.revision(document, Port(read.owner, read.output))
-        if (read.owner, read.output) == (port.owner, port.output):
-            current = replace(current, accepted=read.accepted)
-        if current != read:
-            return False
-    return True
 
 
 def install(context: Any, port: Port) -> bool:

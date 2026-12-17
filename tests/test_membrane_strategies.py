@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from anthroforge.application import vcp_format
+from anthroforge.core.inflation_modes import DIRECT
 
 
 def scene(mode="EDGE_BAND", source_kind="direct_membrane_1"):
@@ -35,7 +36,7 @@ def test_unknown_inactive_side_rejected_with_context(mode, slot):
     assert (str(mode) if mode is not None else "missing") in str(error.value)
 
 
-@pytest.mark.parametrize("mode", ["EDGE_BAND", "BETA", "SUPERELLIPSE", "SCREENED_POISSON"])
+@pytest.mark.parametrize("mode", DIRECT)
 def test_supported_direct(mode):
     vcp_format.require(scene(mode))
 

@@ -12,7 +12,7 @@ def witnesses(item: Any) -> tuple[Any, ...]:
     from .membranes import DirectMembrane
 
     if isinstance(item, TissueVCP):
-        return tuple(c.hit for p in item.parts for side in (p.a, p.b) for c in side.corrections)
+        return tuple(c.hit for p in item.parts for side in (p.a, p.b) for c in side.landmarks())
     if isinstance(item, DirectMembrane):
         return item.hits()
     hits = [getattr(item, "guide", None), getattr(item, "guide_interior", None)]

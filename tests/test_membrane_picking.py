@@ -30,6 +30,20 @@ def test_misses_preserve_history(controller):
         assert s.history.cursor == before, action
 
 
+def test_pin_gestures_follow_numbered_handles(controller):
+    s = controller.session
+    tissue = s.command("tissue.create", source=draw(s))
+    s.wait()
+    input_path(controller, tissue, "Add pin", (0., .12))
+    pin, = s.document.object(tissue).parts[0].a.pins
+    assert controller.drawing_tools.membrane.state["tags"][0]["number"] == 1
+    input_path(controller, tissue, "Move pin", (0., .12), (.05, .12))
+    moved, = s.document.object(tissue).parts[0].a.pins
+    assert moved.id == pin.id and moved.hit.position[0] == pytest.approx(.05)
+    input_path(controller, tissue, "Remove pin", (.05, .12))
+    assert not s.document.object(tissue).parts[0].a.pins
+
+
 def test_reverse_uses_visible_shaft(controller):
     s = controller.session
     key = draw(s)

@@ -19,7 +19,8 @@ def test_contextual_tools_keep_actions_out_of_secondary_dropdowns():
 def test_membrane_tool_icons_are_present_and_named():
     source = (QML / "MembraneTools.qml").read_text(encoding="utf-8")
     icons = re.findall(r'\["[^"]+", "([a-z-]+)"', source)
-    assert len(icons) == 16
+    assert len(icons) == 19
+    assert all(f'["{action} pin",' in source for action in ("Add", "Move", "Remove"))
     assert all((QML / "icons" / f"{name}.svg").is_file() for name in icons)
     assert "delegate: ToolIcon {" in source and "text: modelData" in source
     assert "checked: tools.sheet.action" in source

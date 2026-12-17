@@ -14,7 +14,7 @@ ColumnLayout {
     property string selectedSide: "a"
     readonly property var sheet: App.drawingTools.state.membrane || ({})
     readonly property bool painting: App.drawingTools.state.mode === "MEMBRANE_EDIT"
-        && sheet.tissue === selected.id && ["Thickness", "Erase thickness"].includes(sheet.action)
+        && sheet.tissue === selected.id && ["Thickness", "Erase thickness", "Add pin", "Move pin", "Remove pin"].includes(sheet.action)
     readonly property string side: !item.both_sides ? "a" : painting ? sheet.side : selectedSide
     readonly property var part: item.parts?.find(p=>p.id===partId) || item.parts?.[0] || ({})
     readonly property var inflation: inflationDraft.values
@@ -78,11 +78,29 @@ ColumnLayout {
             }
             TissueProfile { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","profile"]}); visible: panel.inflation.mode === "SECTION_PROFILE"; profile: panel.inflation.profile || ({}); previewing: inflationDraft.editing; onEdited: value=>panel.inflate("profile",value); onResetRequested: inflationDraft.reset("PROFILE") }
             TissueControl { propertyBase: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation"]}); visible: panel.inflation.mode === "CTRL_POINT"; inflation: panel.inflation; canManipulate: !inflationDraft.editing; onEdited: (key,value)=>panel.inflate(key,value); onResetRequested: inflationDraft.reset("CONTROL"); onEditRequested: App.authoring.editTissueControl(panel.part.id,panel.side) }
-            NumericSetting { live: !inflationDraft.editing; propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","minimum"]}); visible: panel.directSheet || panel.inflation.mode === "NORMAL"; label: "Minimum thickness"; length: true; value: panel.inflation.minimum || 0; onEdited: value => panel.inflate("minimum",value) }
+            NumericSetting {
+                live: !inflationDraft.editing
+                propertyReference: ({target: panel.selected.id,
+                    path: ["parts", "@" + panel.part.id, panel.side, "inflation", "minimum"]})
+                visible: panel.directSheet || panel.inflation.mode === "NORMAL"
+                label: "Minimum thickness"
+                length: true
+                decimals: lengthDecimals(4)
+                value: panel.inflation.minimum || 0
+                onEdited: value => panel.inflate("minimum", value)
+            }
             NumericSetting { live: !inflationDraft.editing; propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","power"]}); visible: panel.directSheet || ["NORMAL","PROFILE"].includes(panel.inflation.mode); minimum: 0.0001; maximum: 1000; label: "Profile power"; value: panel.inflation.power ?? 1; onEdited: value => panel.inflate("power",value) }
             NumericSetting { live: !inflationDraft.editing; propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","width"]}); visible: panel.inflation.mode === "PROFILE"; label: "Half-width"; length: true; value: panel.inflation.width || 0; onEdited: value => panel.inflate("width",value) }
             NumericSetting { live: !inflationDraft.editing; propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","segments"]}); visible: panel.inflation.mode === "PROFILE"; label: "Profile segments"; decimals: 0; value: panel.inflation.segments || 11; onEdited: value => panel.inflate("segments",Math.round(value)) }
             NumericSetting { live: !inflationDraft.editing; propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","endpoint_taper"]}); visible: panel.inflation.mode === "PROFILE"; label: "Endpoint taper"; value: panel.inflation.endpoint_taper || 0; onEdited: value => panel.inflate("endpoint_taper",value) }
+            ConstrainedField {
+                visible: panel.directSheet
+                enabled: !inflationDraft.editing
+                target: panel.selected.id || ""
+                side: panel.side
+                pins: panel.part[panel.side]?.pins || []
+                activeTool: panel.painting && panel.sheet.action.endsWith("pin")
+            }
             Repeater {
                 model: panel.inflation.mode === "RADIAL" ? ["X","Y","Z"] : []
                 NumericSetting { live: !inflationDraft.editing; propertyReference: ({target:panel.selected.id,path:["parts","@"+panel.part.id,panel.side,"inflation","scale"]}); required property string modelData; required property int index; label: "Scale " + modelData; value: panel.inflation.scale?.[index] ?? 1; onEdited: value => { let scale=Array.from(panel.inflation.scale); scale[index]=value; panel.inflate("scale",scale); } }

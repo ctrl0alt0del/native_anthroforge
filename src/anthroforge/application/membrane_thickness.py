@@ -5,10 +5,9 @@ from dataclasses import replace
 import numpy as np
 from scipy.sparse.csgraph import dijkstra
 
-from anthroforge.core.membranes import DirectMembrane
 from anthroforge.core.tissue_settings import Correction
 
-from . import guide_landmarks, membrane_directions, tissue_operations
+from . import guide_landmarks, membrane_directions, membrane_edits
 from .membrane_preparation import prepare
 
 
@@ -30,7 +29,7 @@ def brush_groups(strokes):
 
 def corrections(ctx, strokes):
     values = np.zeros(ctx.links.shape[0])
-    xyz = [ctx.resolve_stroke(s) for s in strokes]
+    xyz = [ctx.resolve_landmark(s) for s in strokes]
     starts, gaps = footprint(ctx, xyz)
     for group in brush_groups(strokes):
         ctx.check_cancelled()
@@ -47,22 +46,12 @@ def corrections(ctx, strokes):
 def paint(
     session, target, side="a", amount_mm=0, radius_mm=0, indices=(), positions=(), erase=False
 ):
-    item = tissue_operations.tissue(session, target)
-    source = session.document.object(item.source)
-    enabled = ("a", "b") if item.both_sides else ("a",)
-    if not isinstance(source, DirectMembrane) or side not in enabled:
-        raise ValueError("Choose an enabled side of a direct Membrane Tissue.")
+    item, source, original = membrane_edits.editable(session, target, side)
     amount = 0 if erase else amount_mm
     strokes = samples(session, item, source, indices, positions, amount, radius_mm)
     if strokes:
-        install_strokes(session, item, side, strokes)
-
-
-def install_strokes(session, item, side, strokes):
-    original = getattr(item.parts[0], side)
-    changed = replace(original, corrections=original.corrections + strokes)
-    part = replace(item.parts[0], **{side: changed})
-    tissue_operations.install_inflation(session, item, replace(item, parts=(part,)))
+        changed = replace(original, corrections=original.corrections + strokes)
+        membrane_edits.install(session, item, side, changed)
 
 
 def samples(session, item, source, indices, positions, amount, radius):

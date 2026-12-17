@@ -17,6 +17,7 @@ from .construction_policy import mode, revisions
 from .construction_scheduling import stages
 from .curve_sources import source as source_curve
 from .evaluation_results import accepted_result as accepted_result
+from .evaluation_results import source_current
 
 if TYPE_CHECKING:
     from .session import Session
@@ -148,10 +149,22 @@ def edited(session: "Session", targets: set[str]) -> None:
     changed(session, {dep.Port(key, "geometry") for key in targets}, published=False)
 
 
+def refresh_geometry(session: "Session", item: Any) -> bool:
+    # Publishing an unchanged skeletal mesh would invalidate every dependent guide.
+    if isinstance(item, Surface):
+        return True
+    result = item.result
+    if result.status != "ready" or result.pending or result.asset not in session.assets:
+        return True
+    port = dep.Port(item.id, "geometry")
+    return not source_current(session.document, port, result)
+
+
 def evaluate(session: "Session", entities: list[str] | None = None) -> list[str]:
     from .path_tasks import prerequisites
 
-    eligible = {e.id for e in geometry_outputs.items(session.document)}
+    items = geometry_outputs.items(session.document)
+    eligible = {i.id for i in items if entities is not None or refresh_geometry(session, i)}
     targets = set(entities) & eligible if entities is not None else eligible
     for entity in tuple(targets):
         prerequisites(session, entity, explicit=True)

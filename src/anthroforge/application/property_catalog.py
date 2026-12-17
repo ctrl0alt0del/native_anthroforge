@@ -48,7 +48,7 @@ DIMENSIONS = {
             "control",
         ),
         "LENGTH",
-    ),
+    ) | {"spoke_tilt": "ANGLE"},
     "SectionProfile": {"depths": "LENGTH"},
     "TissuePart": {"connector_fullness": "LENGTH"},
     "TissueConstraint": {"offset": "LENGTH"},

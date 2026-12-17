@@ -1,6 +1,167 @@
 # VCP rest inflation · manual QA
 
-**17 December 2026 · All ten reproductions passed after fixes in `50adf286`.**
+## Six models and Constrained Field · 17 December 2026
+
+### Retest of findings 11 to 14
+
+**All four reproductions passed on Windows.** The retest used isolated copies
+of the saved serratus and two-sided strip. The original observations follow
+for comparison. These checks address the attached state before failure. They
+do not restore work already saved as detached.
+
+1. **Full Recalculate.** Updating the minimum on Medial Spokes and running
+   Recalculate kept the first two support checkpoints current and brought
+   Tissue displacement to Current. The saved copy retained the active support,
+   seven guide rows, no detached work and ready base, rest, intrinsic and final
+   results. A separate Screened Poisson command replay also passed. Republishing
+   unchanged skeletal meshes had advanced input revisions under the guide.
+   Whole-project refresh now checks accepted geometry against its authored and
+   input revisions. Pending edits and explicit targets still rebuild.
+   The wider retest also reproduced repeated guide builds on a hooked skeleton
+   in both the task branch and the previous main. Only the last reused skeletal
+   checkpoint received fresh input revisions. The solver verifies geometry,
+   settings and dependencies for every [reusable prefix](../../src/anthroforge/application/skin_avbd_identity.py).
+   [Installation](../../src/anthroforge/application/guide_instances.py) now records
+   the verified reads for every such enclosure while retaining identity and
+   preserving the independent reads of intervening displacements.
+2. **Retry.** A test-only, one-shot failure in displacement evaluation made
+   the Activity action available after the first fix removed the original
+   trigger. Retry succeeded on the requested layer. The saved copy retained
+   the same support and all seven rows, with no detached work. Activity keeps
+   the failed attempt in history. A stale parent is rejected before scheduling
+   with a message identifying the required checkpoint.
+3. **Smaller previews.** The green Ready mesh replaced the previous silhouette
+   on the strip. A side B split of 1 removed the lower bulge before Accept.
+   The accepted profile matched, and one Undo restored 0.38. Reducing Beta
+   depth on A from 0.095 to 0.015 m lowered the crest before acceptance.
+   Cancel restored 0.095 m. All six entries were present in the picker.
+   A separate scene check on the serratus verified that all five visible
+   instances used the candidate mesh and Cancel restored every original.
+   Mirrored previews reflect the candidate rest mesh. Acceptance still
+   evaluates the final mirrored geometry independently.
+4. **Precision.** Clicking Minimum thickness selected 0.00025 m. Clearing it
+   and pressing Tab restored the same value. Editing to 0.0001256 m kept all
+   digits visible. Both the authored and final material in the saved project
+   contained that exact value.
+
+The [refresh tests](../../tests/test_membrane_refresh.py) cover pending changes,
+explicit targets and the stale-support refusal. The pose batching and shared
+hook tests both completed with automatic guide building enabled after the
+checkpoint fix. The viewport and input tests
+cover candidate replacement, cancellation and exact display. This pass does
+not qualify the full downstream skin pipeline. Crossings remain advisory.
+
+### Original observations on `6272e5d9`
+
+The earlier ten retests below describe the initial release. This pass used the Windows desktop
+from source with the 0.6.2 native runtime, an arrowed two-sided strip in Live
+mode and isolated copies of the serratus project in Manual mode. The serratus
+tissue itself uses On release. Crossing findings were advisory throughout.
+
+### 11 · High · Full Recalculate invalidates the guide used by the membrane
+
+On a fresh copy with the first two checkpoints current and the third waiting,
+open **Calculation → Recalculate**. Activity reports that evaluating Serratus
+anterior and building its displacement layer require a current guide at
+checkpoint 2 (Head). The last visible tissue can remain on screen. Replaying
+the command showed stale support layers and failed tissue output. Expect the
+prerequisites to finish before the dependent jobs run, or a clear instruction
+to rebuild the support first.
+
+The Windows reproduction used Medial Spokes with two pins. A separate command
+replay with Screened Poisson and a 0.00025 m minimum reproduced the same failure
+on both `main` at `7dc493c1` and the task branch. The global
+[evaluation request](../../src/anthroforge/application/application_evaluation.py)
+includes skeletal evaluation as well as tissue construction. The
+[landmark check](../../src/anthroforge/application/guide_landmarks.py)
+requires the support to be current. The precise scheduling cause is unconfirmed.
+
+**Verified alternative before failure.** Reopen the known-good saved copy.
+With checkpoints 1 and 2 still current, expand **Guide surface** and rebuild
+**3 · Tissue displacement** directly. It reached Current and the connection
+survived saving. Recovery of an already detached project remains unverified.
+
+### 12 · High · Retrying the failed guide build detaches the serratus
+
+After 11, use **Activity → Build guiding surface layer → Retry**. The new job
+built a skeletal guide. The displacement row disappeared, leaving six rows.
+The panel asked for a checkpoint and listed the membrane and tissue as detached
+work. The project could be saved in this state. Its manifest contained one
+detached group, an empty active checkpoint and failed rest and final results.
+
+Independent `job.retry` replays confirmed seven layers and no detached groups
+immediately before Retry, then six layers and one detached group afterwards.
+This occurred on both `main` with Screened Poisson and the branch with Medial
+Spokes. Expect Retry to preserve the attachment or explain that a separate
+repair is necessary. Check [automatic job retry](../../src/anthroforge/application/skin_jobs.py)
+and [stage selection](../../src/anthroforge/application/skin_pipeline.py).
+Avoid saving this result over a working project.
+
+### 13 · High · The old shape hides a smaller inflation preview
+
+Hide the box and skin overlay on the arrowed strip. In Front view, set Beta on
+A to 0.095 m and preview 0.015 m. Ready still shows the old crest. Accept
+reveals the smaller profile. Undo restores 0.095 m. With Implicit Lobes on A
+and Medial Spokes on B, preview a B split of 1 from 0.38. The old lower bulge
+remains visible until Accept. The same overlap obscured the serratus tilt edit.
+
+Expect the candidate silhouette to be readable before acceptance.
+[Scene publication](../../src/anthroforge/desktop/scene_projection.py)
+retains the original rows and adds a [translucent preview](../../src/anthroforge/desktop/surface_scene.py).
+This pass established a display problem. The accepted settings were correct.
+
+### 14 · Medium · Minimum thickness hides meaningful precision in metres
+
+Enter 0.00025 m on the serratus and press Enter. The inspector displays 0.0003 m
+and selects 0.0003 when clicked again. A save and fresh open showed the same
+rounded text. Both the authored value and accepted geometry settings in the
+archive retained 0.00025 m. The [control](../../src/anthroforge/desktop/qml/TissueInspector.qml)
+inherits four decimals. Editing should expose the precise value.
+
+### Checks that passed
+
+- All six models produced distinct strip profiles. Lobe separation 0 merged
+  the peaks and 0.5 separated them. A weight of 0.1 reduced the second peak.
+  Side B retained its Superellipse during A edits and could then switch to Spokes.
+- Clearing Minimum thickness and leaving by Tab or the model picker restored
+  the value. Subsequent edits worked. The earlier stuck blank field did not recur.
+- Cancel restored 23° after a −34° trial. Accepting a scrub to −18° and a
+  split of 0.55 created one undoable change. Redo restored both values.
+- A missed pin was rejected and the next valid click succeeded. Moving a pin
+  and undoing the move restored its location. Side selection followed the
+  inspector during painting and pin editing. The mixed strip retained the
+  35 mm and 12 mm spreads independently and stored the stroke only on B.
+- Both projects reopened. The serratus retained lifts of −75% and +25%.
+  The strip retained both models. The saved authored parts matched the
+  accepted rest, intrinsic and final parts in both successful saves.
+- Opening retired Direct Membrane Normal or Longitudinal, or an unknown
+  final-material B strategy, showed the offending strategy and kept the
+  current strip open.
+
+No application changes, portable build or end-to-end skin qualification were
+part of this pass. A concurrent control run hit a CUDA memory budget on a
+later guide batch. Running the main control alone completed all six skeletal
+batches and still reproduced 11 and 12.
+
+## Initial release
+
+All ten original reproductions passed after fixes in `50adf286`.
+
+## Follow-up · Minimum thickness stays blank in 0.6.2
+
+In the installed `7dc493c1` desktop, clicking a number could hide its text before
+the first keystroke. Leaving an empty value moved focus without finishing the
+edit. The field then ignored clicks. To recover with Screened Poisson selected,
+open its model picker, press Escape, then Tab twice to focus Minimum thickness.
+Press Escape to restore the stored value. This recovered the live serratus field
+without committing an edit.
+
+The shared numeric editor now retains the displayed text on entry and abandons
+invalid input on focus loss. Untouched rounded text never overwrites the stored
+number. The [Qt regression check](../../tests/numeric_field_probe.py) exercises
+the tissue inspector with an unchanged value, blank input, incomplete numbers
+and a valid replacement. Separate desktop checks covered dragging, undo and
+preview cancellation.
 
 ## Retest
 

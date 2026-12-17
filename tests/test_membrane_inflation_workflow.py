@@ -41,19 +41,21 @@ def verify_preview(session, target, changes):
     return values
 
 
-def test_four_modes_and_undo(session, strip):
+def test_all_normal_placements_and_undo(session, strip):
     key, target = strip
     part = session.document.object(target).parts[0]
     assert part.a.inflation.mode == part.b.inflation.mode == "EDGE_BAND"
     arrow(session, key)
     for mode in DIRECT:
         changes = dict(mode=mode, edge_width=0.08, minimum=0.001, power=0.7)
+        if mode == "MEDIAL_SPOKES":
+            changes.update(spoke_split=0., spoke_tilt=0.)
         values = verify_preview(session, target, changes)
         assert values[0].min() == pytest.approx(1)
         assert 10 < values[0].max() <= 20.00001
         np.testing.assert_allclose(values[1], 0, atol=1e-8)
     session.command("undo")
-    assert session.document.object(target).parts[0].a.inflation.mode == "SUPERELLIPSE"
+    assert session.document.object(target).parts[0].a.inflation.mode == DIRECT[-2]
 
 
 def test_mixed_sides_and_reopen(session, strip, tmp_path):

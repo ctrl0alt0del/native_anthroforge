@@ -51,6 +51,8 @@ def validate(tissue: TissueVCP, records: Mapping[str, object]) -> None:
     for part in tissue.parts:
         for side in (part.a, part.b):
             strategies.require(side.inflation.mode, modes, f"Tissue source {tissue.source}")
+            if side.pins and not isinstance(source, DirectMembrane):
+                raise ValueError("Constrained field pins require a Direct Membrane.")
         for side in (part.a, part.b) if tissue.both_sides else (part.a,):
             validate_smoothing(side)
     validate_strategies(tissue, source)

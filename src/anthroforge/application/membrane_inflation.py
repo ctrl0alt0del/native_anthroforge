@@ -4,8 +4,13 @@ import numpy as np
 
 from anthroforge.native import construction, tissue_shapes
 
-from . import membrane_field, membrane_strategies, membrane_thickness
-from .membrane_geometry import normals
+from . import (
+    membrane_field,
+    membrane_pins,
+    membrane_placement,
+    membrane_strategies,
+    membrane_thickness,
+)
 from .membrane_preparation import prepare
 from .tissue_output import TissueOutput
 
@@ -18,7 +23,7 @@ def evaluate(doc, resources, item, cancel):
     field = next((f.values for f in item.fields if f.name == "INFLATION"), ())
     if field:
         a += np.asarray(field) * part.a.inflation.amount
-    mesh = assemble(prepared, part.a.inflation, item.reverse, a, b)
+    mesh = assemble(prepared, item, a, b)
     return TissueOutput(mesh=mesh, diagnostics=())
 
 
@@ -35,18 +40,21 @@ def height(prepared, side):
         return np.zeros(prepared.base.counts[0])
     values = membrane_strategies.baseline(prepared, settings)
     heights = membrane_field.smooth(prepared, values, side.smoothing)
+    heights = membrane_pins.adjust(prepared, heights, side)
     if side.corrections:
         heights += membrane_thickness.corrections(prepared, side.corrections)
     return np.maximum(settings.minimum, heights)
 
 
-def assemble(prepared, settings, reverse, a, b):
+def assemble(prepared, item, a, b):
     if not np.isfinite(a).all() or not np.isfinite(b).all() or min(a.min(), b.min()) < 0:
         raise ValueError("Membrane heights must be finite and nonnegative.")
-    base = prepared.base
+    prepared.check_cancelled()
+    points = membrane_placement.panels(prepared, item, a, b)
+    if not np.isfinite(points).all():
+        raise ValueError("Membrane placement produced non-finite coordinates.")
     # Explicit weights bypass native global rim normalization. Only topology is reused.
-    shell = tissue_shapes.normal(base, settings, np.ones_like(a), reverse, prepared.cancel)
-    normal = normals(base) * (-1 if reverse else 1)
-    xyz = base.array(0)
-    points = np.vstack((xyz + normal * a[:, None], xyz - normal * b[:, None]))
+    shell = tissue_shapes.normal(
+        prepared.base, item.parts[0].a.inflation, np.ones_like(a), item.reverse, prepared.cancel
+    )
     return construction.deformed(shell, points, prepared.cancel)

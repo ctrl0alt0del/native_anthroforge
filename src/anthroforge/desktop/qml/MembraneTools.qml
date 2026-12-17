@@ -13,7 +13,8 @@ Flow {
         [["Add", "brush"], ["Erase", "erase"], ["Smooth", "smooth"]],
         [["Arrow", "arrow-draw"], ["Move node", "curve-points"], ["Reverse", "arrow-reverse"],
          ["Remove branch", "arrow-prune"], ["Delete arrow", "arrow-delete"]],
-        [["Thickness", "brush", "Paint thickness"], ["Erase thickness", "erase"]]
+        [["Thickness", "brush", "Paint thickness"], ["Erase thickness", "erase"]],
+        [["Add pin", "point-add"], ["Move pin", "move"], ["Remove pin", "point-remove"]]
     ]
     readonly property int group: Math.max(0, groups.findIndex(g => g.some(item => item[0] === sheet.action)))
     signal optionsRequested()
@@ -30,7 +31,7 @@ Flow {
         visible: !tools.reviewing
         objectName: "membraneCategory"
         width: 112
-        model: tools.sheet.tissue ? ["Outline", "Brush", "Direction", "Thickness"] : ["Outline", "Brush", "Direction"]
+        model: tools.sheet.tissue ? ["Outline", "Brush", "Direction", "Thickness", "Field pins"] : ["Outline", "Brush", "Direction"]
         onModelChanged: currentIndex = Qt.binding(() => tools.group)
         hint: "Membrane tool group"
         onActivated: index => App.drawingTools.membraneAction(tools.groups[index][0][0], {})
@@ -49,7 +50,7 @@ Flow {
         }
     }
     ToolIcon {
-        visible: !tools.reviewing && tools.group !== 2 && (tools.group !== 0 || tools.sheet.action === "Grab")
+        visible: !tools.reviewing && tools.group !== 2 && tools.group !== 4 && (tools.group !== 0 || tools.sheet.action === "Grab")
         glyph: "sliders"
         text: "Brush and falloff settings"
         onClicked: tools.optionsRequested()

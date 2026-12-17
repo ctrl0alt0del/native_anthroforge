@@ -17,6 +17,10 @@ ColumnLayout {
         key: "edge_width", label: "Edge width", length: true, min: 0.000001, max: 1000,
         hint: "Distance from the rim where the edge taper reaches full depth."
     })
+    readonly property var bank: ({
+        key: "edge_width", label: "Rim width", length: true, min: 0.000001, max: 1000,
+        hint: "Distance from the boundary over which the elliptical edge reaches full height."
+    })
     readonly property var controls: ({
         EDGE_BAND: [edge],
         BETA: [edge,
@@ -31,7 +35,17 @@ ColumnLayout {
              hint: "Use 2 for an ellipse. Higher values broaden the top."}],
         SCREENED_POISSON: [
             {key: "screen_length", label: "Screen length", length: true, min: 0.000001, max: 1000,
-             hint: "Increase how far the boundary limits thickness inside the sheet."}]
+             hint: "Increase how far the boundary limits thickness inside the sheet."}],
+        IMPLICIT_LOBES: [
+            {key: "lobe_spacing", label: "Lobe separation", min: 0, max: 0.5,
+             hint: "Fraction of the length between the two centres. Arrows guide the lobes when present."},
+            {key: "lobe_balance", label: "Second lobe weight", min: 0.1, max: 2,
+             hint: "1 gives equal lobes. Increase to favour the tip end."}, bank],
+        MEDIAL_SPOKES: [
+            {key: "spoke_split", label: "Opposite side fraction", min: 0, max: 1,
+             hint: "Share of this depth placed across the membrane, even with a single side enabled."},
+            {key: "spoke_tilt", label: "Spoke tilt (°)", min: -89, max: 89, factor: Math.PI / 180,
+             hint: "Lean across the sheet while preserving normal depth. The first arrow sets the length axis."}, bank]
     })
 
     Repeater {
@@ -45,11 +59,13 @@ ColumnLayout {
             hint: modelData.hint
             live: !editor.previewing
             length: !!modelData.length
-            decimals: !length ? 4 : value / unitFactor < 0.000001 ? 12 : 6
+            decimals: length ? lengthDecimals(6) : 4
             minimum: modelData.min
             maximum: modelData.max
-            value: editor.settings[modelData.key] ?? 0
-            onEdited: value => editor.edited(modelData.key, value)
+            readonly property real factor: modelData.factor ?? 1
+            step: modelData.key === "spoke_tilt" ? 1 : NaN
+            value: (editor.settings[modelData.key] ?? 0) / factor
+            onEdited: value => editor.edited(modelData.key, value * factor)
         }
     }
 }

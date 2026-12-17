@@ -81,9 +81,21 @@ def renew(job: Job, document: Any, inputs: Any) -> None:
 
 
 def retry_callback(session: Any, stage: str, origin: int, intent: Any) -> Any:
+    if stage.startswith("layer_"):
+        return partial(retry_layer, session, stage, origin, intent)
     if intent.automatic:
         return session.skin_pipeline.retry
     return partial(enqueue, session, stage, origin, intent)
+
+
+def retry_layer(session, stage, origin, intent):
+    from . import guide_layers
+
+    # Retrying a displacement must never redirect the request to a skeletal rebuild.
+    doc = intent.project(session.document)
+    target = stage.removeprefix("layer_")
+    guide_layers.require_predecessor(doc, session.resources, target)
+    return enqueue(session, stage, origin, intent)
 
 
 def make_job(session: Any, stage: str, origin: int, intent: Any) -> Job:

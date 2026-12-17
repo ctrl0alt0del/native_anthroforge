@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from anthroforge.core.document import Document
 from anthroforge.core.jobs import Job
+from anthroforge.core.membranes import DirectMembrane
 from anthroforge.core.scheduling import Workload
 from anthroforge.core.surfaces import Surface
 from anthroforge.native.mesh import NativeCancellation
@@ -17,7 +18,7 @@ from .construction_policy import mode, revisions
 from .construction_scheduling import stages
 from .curve_sources import source as source_curve
 from .evaluation_results import accepted_result as accepted_result
-from .evaluation_results import source_current
+from .evaluation_results import reusable_mesh
 
 if TYPE_CHECKING:
     from .session import Session
@@ -150,14 +151,10 @@ def edited(session: "Session", targets: set[str]) -> None:
 
 
 def refresh_geometry(session: "Session", item: Any) -> bool:
-    # Publishing an unchanged skeletal mesh would invalidate every dependent guide.
-    if isinstance(item, Surface):
+    # Publishing an unchanged mesh would invalidate every dependent guide.
+    if isinstance(item, Surface) and not isinstance(item, DirectMembrane):
         return True
-    result = item.result
-    if result.status != "ready" or result.pending or result.asset not in session.assets:
-        return True
-    port = dep.Port(item.id, "geometry")
-    return not source_current(session.document, port, result)
+    return not reusable_mesh(session, dep.Port(item.id, "geometry"), item.result)
 
 
 def evaluate(session: "Session", entities: list[str] | None = None) -> list[str]:

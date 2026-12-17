@@ -24,6 +24,19 @@ do not restore work already saved as detached.
    [Installation](../../src/anthroforge/application/guide_instances.py) now records
    the verified reads for every such enclosure while retaining identity and
    preserving the independent reads of intervening displacements.
+
+   A packaged follow-up on `ec5b860c` also tested a second manual refresh
+   after saving and reopening. Although the anatomy remained attached, the
+   displacement returned to Waiting when the downstream skeletal batches
+   finished. The membrane and three tissue phases had received new revisions
+   for unchanged inputs. Whole-project refresh now also checks the Direct
+   Membrane and all four tissue phases for available assets, matching input
+   revisions and matching authored revisions before reusing them. A pending
+   edit, missing asset, failed result or explicit target still requests work.
+   Repeating the same command on the same saved state now brought all seven
+   checkpoints to Current. A third refresh preserved the displacement mesh.
+   A fresh session reopened all seven as current and refreshed again without
+   changing any of the seven checkpoint IDs.
 2. **Retry.** A test-only, one-shot failure in displacement evaluation made
    the Activity action available after the first fix removed the original
    trigger. Retry succeeded on the requested layer. The saved copy retained
@@ -49,7 +62,7 @@ explicit targets and the stale-support refusal. The pose batching and shared
 hook tests both completed with automatic guide building enabled after the
 checkpoint fix. The viewport and input tests
 cover candidate replacement, cancellation and exact display. This pass does
-not qualify the full downstream skin pipeline. Crossings remain advisory.
+not qualify the separate final skin pipeline. Crossings remain advisory.
 
 ### Original observations on `6272e5d9`
 

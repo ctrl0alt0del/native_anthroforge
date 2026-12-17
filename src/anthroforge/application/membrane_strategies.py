@@ -20,8 +20,7 @@ def section(prepared, settings):
 
 
 def screened(prepared, settings):
-    field = laws.screened_poisson(prepared.operators, prepared.rim, settings.screen_length)
-    return field**settings.power
+    return prepared.screened(settings.screen_length) ** settings.power
 
 
 LAWS = {"EDGE_BAND": band, "BETA": belly, "SUPERELLIPSE": section, "SCREENED_POISSON": screened}
@@ -31,7 +30,9 @@ def baseline(prepared, settings):
     law = LAWS.get(settings.mode)
     if law is None:
         raise ValueError(f"Unsupported Direct Membrane strategy {settings.mode!r}.")
+    prepared.check_cancelled()
     factor = law(prepared, settings)
+    prepared.check_cancelled()
     if factor.shape != (prepared.base.counts[0],) or not np.all((0 <= factor) & (factor <= 1)):
         raise ValueError(f"{settings.mode} returned an invalid Membrane height field.")
     return settings.minimum + (settings.amount - settings.minimum) * factor

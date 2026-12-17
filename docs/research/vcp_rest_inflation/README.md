@@ -5,7 +5,8 @@
 **First release decision.** Replace Normal and Longitudinal on Direct Membrane with
 Edge Band, Beta, Superellipse and Screened Poisson. Reject unsupported strategies on
 open. Preserve valid strategies on other sources. The [architecture](../../architecture_vcp_inflation.md)
-defines the target. The 0.6.2 measurements below describe the previous implementation.
+defines the target. The [implementation checks](qualification.md) compare the four new
+laws, performance and crossings. The 0.6.2 measurements below describe the previous implementation.
 
 **Start with a supported thickness field.** Establish where the deep surface belongs, then
 control how much space the tissue occupies and where it is fullest. For a Direct Membrane, keep

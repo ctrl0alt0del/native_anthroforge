@@ -27,9 +27,10 @@ def height(prepared, side):
     if not settings.enabled:
         return np.zeros(prepared.base.counts[0])
     values = membrane_strategies.baseline(prepared, settings)
-    smoothed = membrane_field.smooth(prepared.links, values, side.smoothing)
-    corrected = smoothed + membrane_thickness.corrections(prepared, side.corrections)
-    return np.maximum(settings.minimum, corrected)
+    heights = membrane_field.smooth(prepared, values, side.smoothing)
+    if side.corrections:
+        heights += membrane_thickness.corrections(prepared, side.corrections)
+    return np.maximum(settings.minimum, heights)
 
 
 def assemble(prepared, settings, reverse, a, b):

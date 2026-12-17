@@ -5242,10 +5242,26 @@ and regular jobs share the resulting positions. [Law tests](../tests/test_membra
 check unit scaling, a hole, asymmetry and orientation. The [workflow tests](../tests/test_membrane_inflation_workflow.py)
 compare preview and commit, opposite sides, undo, fields and reopened materials.
 The fork example exposed an averaged progress value one double-precision step above
-one. Only roundoff-sized endpoint errors are accepted. Actual anatomical fit and
-large-sheet performance remain unmeasured.
+one. Only roundoff-sized endpoint errors are accepted. Actual anatomical fit remains
+unmeasured.
 
 The archive reader checks the source and all saved strategies before loading
 assets. Retired Direct Membrane IDs fail with a location. Mapping either old law
 onto a new one could silently change accepted volume or the user's authored
 parameters, so there is no conversion.
+
+### Shared preparation and crossing checks
+
+The first implementation sorted triangle edges separately for the guide graph and
+the oriented boundary. It also solved the same linear system twice on a two-sided
+sheet with matching screen lengths. The evaluator now builds one edge index per job,
+keeps base and guide lengths separate when there is clearance, and shares the raw
+screened field by length before applying each side's power. Smoothing reuses inverse
+edge weights across iterations. A cancelled or failed solve never populates the cache.
+No cache survives the job. Cross-job reuse would need a separate material and revision
+identity contract.
+
+The [rest height checks](research/vcp_rest_inflation/qualification.md) found identical
+heights across 369,936 samples on five supplied footprints. The comparison also found
+crossings on tightly curved material. Retain the on-demand geometry check and preserve
+authored depth. Reducing depth alone did not consistently eliminate crossings.

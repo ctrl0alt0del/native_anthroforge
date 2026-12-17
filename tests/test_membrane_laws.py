@@ -69,6 +69,23 @@ def test_split_section_rejected_and_screen_pins_inner_rim():
     assert q.max() > 0
 
 
+def test_bent_sheet_preserves_intrinsic_screen_and_reflected_asymmetry():
+    xyz, faces = grid()
+    bent = xyz.copy()
+    x = np.maximum(xyz[:, 0] - 0.03, 0)
+    bent[:, 0] -= x * 0.5
+    bent[:, 2] += x * np.sqrt(0.75)
+    rim = laws.rim_edges(faces)
+    flat = laws.screened_poisson(laws.operators(xyz, faces), rim, 0.01)
+    np.testing.assert_allclose(laws.screened_poisson(laws.operators(bent, faces), rim, 0.01), flat)
+    axis = np.array([1, 0, 0])
+    u, v = sections.coordinates(bent, faces, rim, axis)
+    other = sections.coordinates(bent * [1, -1, 1], faces, rim, axis)
+    np.testing.assert_allclose(
+        laws.superellipse(u, v, 0.25, 3, 1), laws.superellipse(*other, 0.25, 3, 1)
+    )
+
+
 def test_poisson_units_and_discrete_equation():
     xyz, faces = grid()
     rim = laws.rim_edges(faces)

@@ -1,11 +1,12 @@
 """Job-local, lazy inputs shared by the enabled sides of one Membrane."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 
 import numpy as np
 
 from anthroforge.native import membrane_laws, membrane_sections
+from anthroforge.native.mesh import NativeCancellation
 
 from . import guide_correspondence, membrane_field, membrane_geometry
 
@@ -19,18 +20,31 @@ class Prepared:
     stage: object
     resources: object
     cancel: int
+    _screens: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+
+    def check_cancelled(self):
+        if self.cancel and NativeCancellation.event(self.cancel).is_set():
+            raise ValueError("Cancelled Membrane inflation.")
+
+    @cached_property
+    def edges(self):
+        return membrane_laws.sheet_edges(self.base.array(3))
 
     @cached_property
     def links(self):
-        return membrane_field.graph(self.sheet)
+        return membrane_field.graph(self.sheet, self.edges[0])
 
     @cached_property
     def rim(self):
-        return membrane_laws.rim_edges(self.base.array(3))
+        return self.edges[1]
 
     @cached_property
     def distance(self):
-        links = membrane_field.graph(self.base) if self.source.clearance_mm else self.links
+        if self.source.clearance_mm:
+            links = membrane_field.graph(self.base, self.edges[0])
+        else:
+            links = self.links
+        self.check_cancelled()
         return membrane_laws.rim_distance(links, self.rim)
 
     @cached_property
@@ -52,6 +66,16 @@ class Prepared:
     @cached_property
     def operators(self):
         return membrane_laws.operators(self.base.array(0), self.base.array(3))
+
+    def screened(self, length):
+        if length not in self._screens:
+            operators, rim = self.operators, self.rim
+            self.check_cancelled()
+            values = membrane_laws.screened_poisson(operators, rim, length)
+            self.check_cancelled()
+            values.setflags(write=False)
+            self._screens[length] = values
+        return self._screens[length]
 
     def resolve_stroke(self, stroke):
         hit = guide_correspondence.resolve(self.stage, self.resources, stroke.hit, self.cancel)

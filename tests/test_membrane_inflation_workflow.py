@@ -124,3 +124,84 @@ def test_direct_presets_and_profile_guard(session, strip):
         session.command("tissue.profile.reset", target=target)
     with pytest.raises(ValueError, match="Station profiles"):
         session.command("tissue.preview", target=target, changes={}, reset="PROFILE")
+
+
+def test_control_points_unavailable_for_direct_sheet(session, strip):
+    _, target = strip
+    before = session.document
+    with pytest.raises(ValueError, match="Grid control points"):
+        session.command("tissue.control.reset", target=target)
+    with pytest.raises(ValueError, match="Grid control points"):
+        session.command("tissue.preview", target=target, changes={}, reset="CONTROL")
+    with pytest.raises(ValueError, match="Grid control points"):
+        session.command("tissue.inflation", target=target, changes=dict(control=[0, 1, 2]))
+    assert before == session.document
+
+
+def test_pending_law_cannot_replace_accepted_geometry(session, strip, tmp_path):
+    _, target = strip
+    accepted = session.document.object(target).final_material
+    session.command("update_mode", entity=target, mode="MANUAL")
+    changes = dict(mode="SCREENED_POISSON", screen_length=0.02)
+    session.command("tissue.inflation", target=target, changes=changes)
+    path = tmp_path / "pending.anthroforgex"
+    session.command("save", path=str(path), blocked_policy="wait")
+    doc, _ = storage.read_package(path, session.engine)
+    assert doc.object(target).final_material == accepted
+    assert doc.object(target).parts[0].a.inflation.mode == "SCREENED_POISSON"
+    session.command("evaluate", entities=[target])
+    session.wait()
+    assert session.document.object(target).final_material.parts == doc.object(target).parts
+
+
+def test_stale_law_preview_is_rejected(session, strip):
+    _, target = strip
+    candidate = ready(session, target, changes=dict(mode="SCREENED_POISSON"))
+    session.command("tissue.inflation", target=target, changes=dict(edge_width=0.021))
+    session.wait()
+    assert session.command("tissue.preview.status")["state"] == "stale"
+    with pytest.raises(ValueError, match="current successful"):
+        session.command("tissue.preview.accept", token=candidate["token"])
+    assert session.document.object(target).parts[0].a.inflation.mode == "EDGE_BAND"
+
+
+def test_width_formula_and_manual_geometry_check(session, strip):
+    from anthroforge.application.issues.tissue_geometry import NAME
+    from tests.test_driving_formulas import driver, reference, result
+
+    _, target = strip
+    before = thickness(session, target)[0]
+    path = reference(target, ("parts", "@main", "a", "inflation", "edge_width"))
+    _, formula = driver(session, target, "value * m", value=0.15, path=path)
+    after = thickness(session, target)[0]
+    assert result(session, formula).status == "ready"
+    assert after.max() < before.max()
+    session.command("tissue.inspect.check", target=target)
+    session.wait()
+    assert session.issues.repository.states[NAME, target + ":final"].status == "COMPLETE"
+
+
+def test_retarget_reviews_both_sides_and_replaces_accepted_laws(session, strip):
+    from tests.test_tissue_retarget import anchor, apply, assess
+
+    membrane, target = strip
+    point = anchor(session, None)
+    session.wait()
+    for source, mode in ((point, "RADIAL"), (membrane, "EDGE_BAND")):
+        token, review = assess(session, target, source)
+        assert {"mode:main/a", "mode:main/b"} <= {row["key"] for row in review["changes"]}
+        apply(session, token, review)
+        item = session.document.object(target)
+        assert item.source == source
+        assert item.parts[0].a.inflation.mode == item.parts[0].b.inflation.mode == mode
+        assert item.parts == item.final_material.parts
+
+
+def test_disabled_baseline_keeps_the_independent_a_field(session, strip):
+    _, target = strip
+    session.command("tissue.configure", target=target, changes=dict(both_sides=True))
+    session.command("tissue.field.create", target=target, name="INFLATION", value=0.25)
+    session.command("tissue.inflation", target=target, changes=dict(enabled=False))
+    a, b = thickness(session, target)
+    np.testing.assert_allclose(a, 5, atol=1e-7)
+    assert b.max() > 10

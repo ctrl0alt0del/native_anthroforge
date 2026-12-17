@@ -62,6 +62,12 @@ signed correction in millimetres. A +5 mm correction on a 20 mm baseline gives
 25 mm. Changing the baseline to 40 mm gives 45 mm. **Thickness → Erase** restores
 the procedural baseline. A minimum clamps the output while retaining the correction.
 
+Use **Check geometry** after changing the depth or direction on a tightly curved sheet.
+The check reports crossings without changing the shape. On the saved serratus sheet,
+all three applicable models produced crossings at 20 mm depth. Screened Poisson
+avoided them at 5 and 10 mm on that sheet. Check both rest and final geometry for
+your own outline. See [measurements and limits](research/vcp_rest_inflation/qualification.md).
+
 Try the [forked sheet](../examples/muscle_paint.json) or the
 [stacked Tissue example](../examples/tissues.json) from the repository root.
 

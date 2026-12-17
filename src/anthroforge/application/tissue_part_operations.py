@@ -106,6 +106,7 @@ def control_reset(session: Any, target: str, part: str = "main", side: str = "a"
 
 def control_value(session: Any, item: Any, part: str) -> Any:
     selected(item, part)
+    tissue_operations.require_settings(session.document.object(item.source), ("control",))
     index = item.base_state.parts.index(part)
     chart = item.base_state.chart or item.base_result.asset
     return native.default_control(session.assets[chart].mesh, index)

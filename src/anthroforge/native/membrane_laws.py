@@ -6,14 +6,21 @@ from scipy.sparse.csgraph import dijkstra
 from scipy.sparse.linalg import spsolve
 
 
-def rim_edges(faces):
-    pairs = np.stack((faces, np.roll(faces, -1, axis=1)), axis=-1).reshape(-1, 2)
-    _, index, count = np.unique(
-        np.sort(pairs, axis=1), axis=0, return_index=True, return_counts=True
-    )
+def sheet_edges(faces):
+    # Pack the native 32-bit vertex indices to sort undirected edges only once.
+    start = faces.ravel().astype(np.int64, copy=False)
+    end = np.roll(faces, -1, axis=1).ravel()
+    keys = (np.minimum(start, end) << 32) | np.maximum(start, end)
+    unique, index, count = np.unique(keys, return_index=True, return_counts=True)
     if np.any(count > 2) or not np.any(count == 1):
         raise ValueError("Inflation requires an open sheet with a manifold boundary.")
-    return pairs[index[count == 1]]
+    boundary = index[count == 1]
+    rim = np.column_stack((start[boundary], end[boundary]))
+    return (unique >> 32, unique & 0xFFFFFFFF), rim
+
+
+def rim_edges(faces):
+    return sheet_edges(faces)[1]
 
 
 def rim_distance(graph, rim):

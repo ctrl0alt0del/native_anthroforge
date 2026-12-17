@@ -119,5 +119,28 @@ the named error and released its temporary lock. A final 102-test subset passed
 after the endpoint and two-sided admission checks. All functions in the 29 changed
 Python files are within 15 lines. Ruff found 16 pre-existing line-length warnings
 and no new warnings compared to the original files. No portable build or publication.
-Further work includes intrinsic cross-sections for curved and branching sheets,
-representative performance checks and inspection on supplied anatomical surfaces.
+
+## 17 December source qualification
+
+The [reproducible measurements](../research/vcp_rest_inflation/qualification.md)
+cover the four laws on a common strip and the three applicable methods on five saved
+footprints. After sharing connectivity and equal-length screened solves within each
+job, all 369,936 side heights matched the initial four-law implementation exactly.
+The native check found crossings on serratus anterior and sartorius. Keep the
+existing on-demand geometry check and avoid automatic depth changes.
+
+Added cancellation checks around numerical work. Direct Membrane rejects grid
+control initialization through direct edits, reset and preview. Tests cover
+freshness, manual save and reopen, source replacement in both directions, the
+independent A field, formula-driven width and advisory inspection.
+
+The final branch run passed 167 tests. Ruff passed on the files changed in this
+qualification step. All functions in the 31 Python files touched by the rework
+fit the 15-line limit. All newly linked local documents and scripts resolve.
+An isolated combination with local main at `7a65ea9f` passed 104 tests including
+mesh fit, welded guide rims, queue integration and automatic skin updates. The
+desktop check used the application Qt style and an offscreen inspector. Four
+model changes and four numeric edits produced ready geometry with zero QML warnings.
+An unsupported project kept the active document and left no temporary lock.
+The source branch remains separate. No application build, install or publication.
+Intrinsic cross-sections for curved and branching sheets remain deferred.

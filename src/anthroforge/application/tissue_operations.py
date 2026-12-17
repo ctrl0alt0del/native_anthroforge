@@ -1,5 +1,6 @@
 """Tissue lifecycle and typed configuration shared by desktop and headless authoring."""
 
+from collections.abc import Collection
 from dataclasses import asdict, replace
 from typing import Any
 
@@ -18,7 +19,12 @@ CONFIGURATION = frozenset(
 
 
 def create(
-    session: Any, source: str = "", name: str = "Tissue", preset: str = "MUSCLE", layer: str = "", fibers: list[str] | None = None
+    session: Any,
+    source: str = "",
+    name: str = "Tissue",
+    preset: str = "MUSCLE",
+    layer: str = "",
+    fibers: list[str] | None = None,
 ) -> str | dict[str, str]:
     if fibers is not None:
         raise ValueError("Draw a Membrane before creating Tissue. Fiber lists are retired.")
@@ -99,8 +105,7 @@ def require_changes(source: object, changes: dict[str, Any]) -> None:
     from . import membrane_field
 
     allowed = tissue_policy.inflation_modes(source)
-    if "profile" in changes and isinstance(source, DirectMembrane):
-        raise ValueError("Station profiles are unavailable for Direct Membrane.")
+    require_settings(source, changes)
     if "mode" not in changes:
         return
     mode = changes["mode"]
@@ -109,6 +114,15 @@ def require_changes(source: object, changes: dict[str, Any]) -> None:
         membrane_field.require_strip(source)
     elif mode in DIRECTIONAL:
         membrane_field.require_arrows(source)
+
+
+def require_settings(source: object, keys: Collection[str]) -> None:
+    if not isinstance(source, DirectMembrane):
+        return
+    if "profile" in keys:
+        raise ValueError("Station profiles are unavailable for Direct Membrane.")
+    if "control" in keys:
+        raise ValueError("Grid control points are unavailable for Direct Membrane.")
 
 
 def update_part(part: TissuePart, side: str, changes: dict[str, Any]) -> TissuePart:

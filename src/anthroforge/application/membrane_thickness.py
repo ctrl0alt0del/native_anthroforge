@@ -30,11 +30,10 @@ def brush_groups(strokes):
 
 def corrections(ctx, strokes):
     values = np.zeros(ctx.links.shape[0])
-    if not strokes:
-        return values
     xyz = [ctx.resolve_stroke(s) for s in strokes]
     starts, gaps = footprint(ctx, xyz)
     for group in brush_groups(strokes):
+        ctx.check_cancelled()
         stroke = strokes[group.start]
         radius = stroke.radius_mm / 1000
         centers = starts[group][gaps[group] <= max(1e-7, radius)]
@@ -68,7 +67,7 @@ def install_strokes(session, item, side, strokes):
 
 def samples(session, item, source, indices, positions, amount, radius):
     ctx = prepare(session.document, session.resources, item, 0)
-    if any(i < 0 or i >= ctx.links.shape[0] for i in indices):
+    if any(i < 0 or i >= ctx.sheet.counts[0] for i in indices):
         raise ValueError("Choose current Base vertices.")
     xyz = [*ctx.sheet.array(0)[list(indices)], *positions]
     if not xyz:

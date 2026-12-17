@@ -123,8 +123,12 @@ enabled side requires it. A law receives only the data it uses.
 Each entry in `LAWS` is a small function of prepared inputs and immutable settings.
 It returns one dimensionless array. The shared `baseline` checks its shape and range,
 then maps it to metres once. Per-job lazy properties share rim distances, progress,
-sections and matrix operators. Numerical functions receive only arrays and scalar
-parameters. A new ID must be covered by the [registration test](../tests/test_membrane_laws.py).
+sections and matrix operators. The graph and oriented rim share a single edge sort.
+Clearance preserves connectivity while changing the edge lengths on the offset base.
+With equal screen lengths, the two sides share a read-only solution for this job only.
+Independent powers, bounds and strokes are applied afterwards. Numerical functions
+receive only arrays and scalar parameters. A new ID must be covered by the
+[registration test](../tests/test_membrane_laws.py).
 
 | Boundary | Input and result | Invariants |
 |---|---|---|
@@ -174,8 +178,10 @@ uses libigl's opposite sign for K. The new scalar solve uses NumPy and the
 existing SciPy dependency on the triangular base. Eliminate boundary unknowns,
 retain their contribution to the diagonal and solve the interior system with
 `spsolve`. Reject relative residual above 10⁻⁸ or values more than 10⁻⁸ outside
-[0, 1]. A sparse factorization cannot be interrupted mid-call. The native shell
-and publication paths retain job cancellation checks. The earlier strip comparison normalized peak or volume for display.
+[0, 1]. Check cancellation on both sides of the solve, during smoothing and between
+stroke groups. A sparse factorization cannot be interrupted mid-call. The native shell
+and publication paths retain job cancellation checks. The earlier strip comparison
+normalized peak or volume for display.
 Here the stored amplitude has the same meaning across all four choices.
 
 ### Shared processing and capability rules
@@ -398,9 +404,10 @@ projects that the same application refuses to open.
 | 4. Connect all authors | Change creation, presets, inspector, commands, preview, reset, property and formula edits, retarget reviews, side copy, codecs and fixtures. | Draw without arrows. Create each preset. Exercise each law through preview and direct edit. Verify undo, a stale job, manual pending edits, accepted snapshots, save and reopen. Check the reader accepts every project the writer emits. |
 | 5. Qualify one release | Remove obsolete Direct Membrane strategy paths and update authoring docs. | Compare matched peak and matched volume with the [study](research/vcp_rest_inflation/pipeline.md). Inspect representative supplied geometry and desktop errors. Check downstream guide displacement, skin and main-only integrations. Document observed numerical and performance limits. |
 
-Measure cold and warm runs, memory, cancellation latency and error distributions
-before claiming a speedup. Skin editing, volume targeting, pins and new topology
-remain separate work.
+The [implementation checks](research/vcp_rest_inflation/qualification.md) record
+strip measurements, field agreement, timing, allocation peaks, cancellation latency
+and crossing counts on five saved footprints. Skin editing, volume targeting, pins
+and new topology remain separate work.
 
 ### Test entry points
 

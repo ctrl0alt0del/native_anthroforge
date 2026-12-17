@@ -3,6 +3,7 @@
 import numpy as np
 
 from anthroforge.native import membrane_laws as laws
+from anthroforge.native import membrane_profiles as profiles
 
 
 def band(prepared, settings):
@@ -23,7 +24,30 @@ def screened(prepared, settings):
     return prepared.screened(settings.screen_length) ** settings.power
 
 
-LAWS = {"EDGE_BAND": band, "BETA": belly, "SUPERELLIPSE": section, "SCREENED_POISSON": screened}
+def rounded(prepared, settings, profile):
+    bank = profiles.elliptic_bank(prepared.distance, settings.edge_width)
+    return (bank * profile) ** settings.power
+
+
+def lobes(prepared, settings):
+    profile = profiles.lobe_profile(
+        prepared.lobe_stations, settings.lobe_spacing, settings.lobe_balance
+    )
+    return rounded(prepared, settings, profile)
+
+
+def spokes(prepared, settings):
+    return rounded(prepared, settings, profiles.spoke_profile(prepared.stations))
+
+
+LAWS = {
+    "EDGE_BAND": band,
+    "BETA": belly,
+    "SUPERELLIPSE": section,
+    "SCREENED_POISSON": screened,
+    "IMPLICIT_LOBES": lobes,
+    "MEDIAL_SPOKES": spokes,
+}
 
 
 def baseline(prepared, settings):

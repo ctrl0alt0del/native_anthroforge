@@ -17,6 +17,7 @@ An author can keep a Membrane without Tissue or directions.
 | `membrane.mcs.status` | After `wait`, read `ready`, `graph`, `terminals` within the graph and any error. |
 | `membrane.mcs.review` | Pass `token` and `action`. Use `cut` with edge `index` and a `root` to keep, `restore` for the original graph or `reset` for the initial proposal. Read the new indices after each change. |
 | `membrane.mcs.accept` | Pass `token` and starting terminal index `root` to replace the arrows. `membrane.mcs.cancel` discards a proposal. |
+| `tissue.pin` | Pass Tissue `target`, `side`, and `action`. Add with `action="add"` and one world `position`. Update or remove by pin ID in `key`. Updates take a new position or `changes` with `lift_percent` or `spread_mm`. |
 | `tissue.thickness` | Pass Tissue `target`, `side` (a or b), signed `amount_mm` or `erase=True`, and `indices` on Base or world `positions` with `radius_mm`. |
 
 For `move` or `grab` pass `position`. Local falloff uses `radius_mm` (default 40).
@@ -33,7 +34,7 @@ For arrows, `move` takes a `node` index and a single point in `positions`.
 and its descendants. `reverse` and `delete` apply to a whole arrow tree.
 
 Direct Membrane supports these `tissue.inflation` and `tissue.preview` changes on
-either side. Set `mode` explicitly to switch. Lengths use metres. All four accept
+either side. Set `mode` explicitly to switch. Lengths use metres. All six accept
 `enabled`, `amount`, `minimum` and `power`. Keep 0 ≤ minimum ≤ amount and power positive.
 
 | Mode | Additional keys and initial values | Direction |
@@ -42,6 +43,14 @@ either side. Set `mode` explicitly to switch. Lengths use metres. All four accep
 | `BETA` | `edge_width=0.010`, `peak=0.5`, `concentration=4` | Required. Progress runs from the tail to each tip. |
 | `SUPERELLIPSE` | `apex=0`, `section_exponent=2` | One unbranched arrow on a simple strip. Its endpoints define the projection axis. |
 | `SCREENED_POISSON` | `screen_length=0.009` | Optional |
+| `IMPLICIT_LOBES` | `lobe_spacing=0.44`, `lobe_balance=0.8`, `edge_width=0.010` | Uses arrow progress or the sheet's long axis without arrows. |
+| `MEDIAL_SPOKES` | `spoke_split=0.38`, `spoke_tilt=0.4014257279586958`, `edge_width=0.010` | Uses the first arrow or the sheet's long axis without arrows. |
+
+Lobe spacing is a length fraction in [0, 0.5]. Balance is a relative Gaussian
+weight in [0.1, 2]. Spoke split is a fraction in [0, 1] allocated to the opposite
+face. Tilt is in **radians** for commands and formulas. The inspector displays
+degrees from −89 to 89 and starts at 23°. A second side contributes independently.
+Pins and paint change the perpendicular height before the split.
 
 Widths, screen length and concentration must be positive. Use 0 < peak < 1,
 −1 < apex < 1 and section_exponent ≥ 1. For example, the following edit moves

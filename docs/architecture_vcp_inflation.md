@@ -18,8 +18,8 @@ identity, editing and downstream geometry stable. It covers one occupied interva
 material sample in a specified rest posture. A general implicit volume or a folded
 muscle with several occupied intervals needs a different construction contract.
 
-**Replace both Direct Membrane strategies together.** The first release offers Edge Band,
-Beta, Superellipse and Screened Poisson. Retire `NORMAL` and `LONGITUDINAL` on this source.
+**Direct Membrane has six strategies.** Implicit Lobes and Medial Spokes extend the
+first four choices. `NORMAL` and `LONGITUDINAL` remain retired on this source.
 Reject the entire project on an unknown, missing, retired or unsupported VCP strategy.
 No aliases, conversion, partial load or automatic substitution. Existing projects with
 either old Direct Membrane strategy will require an earlier application to open them.
@@ -32,7 +32,7 @@ Classification does not select the evaluator. Everything here describes one rest
 
 | Source | Allowed inflation IDs | Creation and eligibility |
 |---|---|---|
-| Direct Membrane | `EDGE_BAND`, `BETA`, `SUPERELLIPSE`, `SCREENED_POISSON` | Default to `EDGE_BAND` on both stored sides for new tissues. It needs no arrows. A drawn membrane alone has no inflation strategy. |
+| Direct Membrane | `EDGE_BAND`, `BETA`, `SUPERELLIPSE`, `SCREENED_POISSON`, `IMPLICIT_LOBES`, `MEDIAL_SPOKES` | Default to `EDGE_BAND` on both stored sides for new tissues. It needs no arrows. A drawn membrane alone has no inflation strategy. |
 | Anchor | `RADIAL` | Keep the point construction. |
 | Fiber | `PROFILE` | Keep the path sweep. |
 | Other eligible membranes | `NORMAL` plus `CTRL_POINT` and `DISTRIBUTED` on non-patches, `SECTION_PROFILE` on eligible open lofts | Preserve open-axis, chart and two-sided restrictions. A bare surface still cannot create a VCP. |
@@ -138,7 +138,7 @@ receive only arrays and scalar parameters. A new ID must be covered by the
 | Shell construction | Base, oriented normals, A and B, native material template → paired positions and existing connectivity | Preserve front/back order, winding, rim semantics, material IDs, provenance and FLOW. Return through shared finalization. |
 | Publication | Existing output plus observed revisions and identity → accepted asset or candidate | The strategy has no authority to install. A cancelled, invalid or stale candidate cannot replace accepted geometry. |
 
-### Four baseline calculations
+### Six baseline calculations
 
 Set authoring units once. Width, minimum thickness `m`, amount `A` and screen length
 are metres in the evaluator. Use finite parameters, `0 ≤ m ≤ A`, positive power `p`,
@@ -153,6 +153,12 @@ changes amount to compensate for a narrow region. Strokes and fields can exceed 
 | `BETA` | Same w, plus existing directed progress u in [0, 1]. Multiply wᵖ by (u/c)^(τc) ((1−u)/(1−c))^(τ(1−c)). | Peak fraction 0 < c < 1, concentration τ > 0. Evaluate the normalized profile in log space with zero endpoints. Reversing the arrow mirrors the peak. Reject missing or broken progress. |
 | `SUPERELLIPSE` | Projected axial fraction u and signed cross-section coordinate v in [−1, 1]. Use [4u(1−u)]ᵖ (1−tⁿ)^(1/n), where t = (r−v)/(1+r) left of r and (v−r)/(1−r) otherwise. | Apex −1 < r < 1 and exponent n ≥ 1. Power shapes the ends. Require an oriented cross-section at each interior sample. Pin the rim factor to zero. Report ambiguous sections. |
 | `SCREENED_POISSON` | For ℓ > 0, solve (M + ℓ²K)q = M1 on free vertices with q = 0 on every rim. Use qᵖ. | Length ℓ controls the spread. Power changes fullness. No arrows. Check factorization, residual, finiteness and bounds. Reject material overshoot beyond roundoff or an unusable solve. |
+| `IMPLICIT_LOBES` | Two axial Gaussian densities give an endpoint-compensated level section W. The factor is (W E)ᵖ. | Separation and second weight control the peaks. Arrows supply branched progress when present. |
+| `MEDIAL_SPOKES` | Use ([4u(1−u)]^0.55 E)ᵖ for perpendicular height. A separate placement operation splits and leans the spoke. | Split controls opposite depth. Tilt rotates across the long axis using the requested normal depth. |
+
+The [profile kernels](../src/anthroforge/native/membrane_profiles.py) use an
+elliptical rim transition E = √(x(2−x)) with x = min(D/b, 1). See the
+[production equations and limits](research/vcp_rest_inflation/field_and_volume_probes.md#production-model-checks).
 
 Beta reuses arrow progress including branch length and reversal. At the endpoints,
 weighted averaging produced 1.0000000000000002 on the fork example. Treat up to
@@ -182,7 +188,7 @@ retain their contribution to the diagonal and solve the interior system with
 stroke groups. A sparse factorization cannot be interrupted mid-call. The native shell
 and publication paths retain job cancellation checks. The earlier strip comparison
 normalized peak or volume for display.
-Here the stored amplitude has the same meaning across all four choices.
+Here the stored amplitude has the same meaning across all six choices.
 
 ### Shared processing and capability rules
 
@@ -191,7 +197,8 @@ Here the stored amplitude has the same meaning across all four choices.
    projection, section coordinates, stroke distance and bounded smoothing. Check material
    order between them. Compute each shared input once per job.
 2. Select the law explicitly. Disabled sides contribute zero through the side step.
-   Only Beta requests propagated progress. Superellipse uses the arrow chord. FLOW
+   Beta requires progress. Implicit Lobes shares it when arrows exist.
+   Superellipse uses the arrow chord. FLOW
    retains its own arrow requirement. A missing input never selects another strategy.
 3. Smooth the baseline, apply the side's [constrained field](research/vcp_rest_inflation/field_and_volume_probes.md),
    apply resolved signed strokes with continuation and erase, then apply the side
@@ -199,26 +206,28 @@ Here the stored amplitude has the same meaning across all four choices.
    `INFLATION` field to A after this step, scaled by A's amount. Preserve the existing
    ordering even with A disabled. Validate the result without a second clamp.
 4. Keep the paired template, ordering, rim, winding and orientation even when A is
-   disabled. Build `B + a n` and `B − b n`. Share the native topology primitive
+   disabled. [Panel placement](../src/anthroforge/application/membrane_placement.py)
+   builds `B + a n` and `B − b n` for ordinary offsets and distributes signed
+   contributions across panels for spokes. Share the native topology primitive
    without invoking the retired global weight calculation or applying power twice.
    Return through `tissue_evaluation.rest` and existing provenance and finalization.
 5. Base eligibility for two sides, smoothing, relaxation, backing and boundary masks,
    and BASE fields on actual shell capabilities. Keep eligible Direct Membrane
-   operations consistent across all four laws. Preserve crop restrictions in
+   operations consistent across all six laws. Preserve crop restrictions in
    [retarget reviews](../src/anthroforge/application/tissue_retarget_policy.py) too.
    Explicitly reviewed source changes are separate from project opening.
 
 ## Extension rules
 
-The four launch choices use the fixed scalar contract above. The other research
-examples have different responsibilities.
+The six baselines share the scalar contract. Spoke placement and field edits
+have independent responsibilities.
 
 | Requested variation | Appropriate extension | What would disqualify it |
 |---|---|---|
 | Constrained field | Each side owns guide-bound pins. Apply a twice-screened relative correction after smoothing. | Baking pins into paint would apply the same correction twice and break independent editing. |
 | Tissue feature curve | A resolved correction, or a constraint consumed by a compatible solver. Assign one owner per constraint. | Applying the same adjustment in the solve and again as a displacement doubles it. |
-| Medial spokes | A parallel split along the current normal may fit two heights. Oblique independent directions require a separate placement and shell contract. | Misaligned columns change backing, guide displacement and FLOW correspondence. |
-| Implicit lobes | A sampled single interval can qualify only with verified correspondence and compatible support. | General isosurface extraction, detached intervals or multiple occupied runs require a new representation and topology review. |
+| Medial spokes | Each side splits an oblique vector between two material panels. Both sides keep their own tilt. | Misaligned columns change backing, guide displacement and FLOW correspondence. |
+| Implicit lobes | Evaluate one positive level section over each supported material sample. Keep the same footprint. | General isosurface extraction, detached intervals or multiple occupied runs require a new representation and topology review. |
 
 **Modifiers need semantic order.** A future feature may constrain the baseline,
 adjust the finished rest height or affect the enclosing surface. Use named slots only
@@ -295,7 +304,7 @@ Treat the following as separate ownership domains throughout an edit.
 | Change | First affected output or obligation |
 |---|---|
 | Source geometry, accepted support, resolution or pose | Existing source/base dependencies. Do not cache by tissue ID alone. |
-| Parts, per-side shape, strokes, reverse, two-sided selection or tissue fields | Rest under [tissue revisions](../src/anthroforge/core/tissue_revisions.py). All four laws share the same shell layout. Check topology by actual layout, including existing protections for other sources, resolution and side count. |
+| Parts, per-side shape, strokes, reverse, two-sided selection or tissue fields | Rest under [tissue revisions](../src/anthroforge/core/tissue_revisions.py). All six laws share the same shell layout. Check topology by actual layout, including existing protections for other sources, resolution and side count. |
 | Relaxation, constraints or crop | Intrinsic. Material cropping is currently limited to eligible grid modes. Direct Membrane stays ineligible. |
 | Change of supporting checkpoint or peer contribution | Use the existing guide move and displacement dependencies. Rebuild affected descendants without adding pairwise dependencies between peers. |
 | Classification alone | Preserve the classification-only edit contract. Changing the label alone cannot reshape the tissue. |
@@ -365,7 +374,8 @@ The desktop check produced this message for the retired mode in an active record
 
 Use the existing immutable side and inflation records. Keep common amount, minimum,
 power and enabled settings. Add typed Direct Membrane values for edge width, peak,
-concentration, apex, section exponent and screen length. Give these quantities
+concentration, apex, section exponent, screen length, lobe separation, balance,
+spoke split and tilt. Give these quantities
 explicit units and bounds. Keep inactive **supported** values across a mode edit.
 Do not reinterpret the existing grid `boundary_band` or the four-station profile.
 The editor starts from a 10 mm band, centred peak and apex, concentration 4,
@@ -374,7 +384,7 @@ calibration is implied.
 
 Initialize both stored sides through [preset creation](../src/anthroforge/core/tissue_presets.py).
 Retain compatible constraints for Layer and Pouch. Remove the old four-station reset
-from Direct Membrane and keep it on eligible retained grids. Expose the four options
+from Direct Membrane and keep it on eligible retained grids. Expose the six options
 and relevant controls through the shared property catalogue, [inspector](../src/anthroforge/desktop/qml/TissueInspector.qml)
 and [selection summary](../src/anthroforge/desktop/qml/SelectionEssentials.qml).
 The inspector uses the source identity from tissue projection. The
@@ -396,7 +406,7 @@ width and does not require the artist's path itself to be geodesic.
 ## Implementation and release gates
 
 **Release together.** The development branch includes the writer, strict reader,
-commands, four laws, defaults and controls. Keep
+commands, six laws, defaults and controls. Keep
 legacy comparisons in tests or offline reports only. A partial release could write
 projects that the same application refuses to open.
 
@@ -404,7 +414,7 @@ projects that the same application refuses to open.
 |---|---|---|
 | 1. Specify admission | Start with failing manifest and session tests for the scope table. Add shared source policy, explicit decoding and the open error path. | Exercise retired, unknown, malformed, missing and wrong-source IDs, inactive B, inactive parts, three accepted slots, reversed object order, nested snapshots, ordinary and history packages. Verify no resource reads for unsupported IDs. Validate clean lock release, current document and undo, desktop message, CLI and assembly. Include valid retained `NORMAL`, Anchor, Fiber and a project without VCPs. |
 | 2. Prove the difficult geometry | Implement cross-section preparation and the screened operator against frozen sheets. | Compare a straight and bent strip, fork, hole, tied progress, reverse and mirror. Check width, orientation, missing data, convergence, irregular triangles, cancellation and no silent substitutions. |
-| 3. Bind all four | Extract shared preparation and side finishing. Replace both old Direct Membrane branches and any implicit default path. Keep retained construction separate. | Check the equations, units, holes, two-sided mixed laws, disabled A with a field, signed paint and erase, nonzero minimum, profile power, order, topology, FLOW and material identities. Characterize shared behaviour independently of changed depths. |
+| 3. Bind the baselines | Extract shared preparation and side finishing. Replace both old Direct Membrane branches and any implicit default path. Keep retained construction separate. | Check the equations, units, holes, two-sided mixed laws, disabled A with a field, signed paint and erase, nonzero minimum, profile power, order, topology, FLOW and material identities. Characterize shared behaviour independently of changed depths. |
 | 4. Connect all authors | Change creation, presets, inspector, commands, preview, reset, property and formula edits, retarget reviews, side copy, codecs and fixtures. | Draw without arrows. Create each preset. Exercise each law through preview and direct edit. Verify undo, a stale job, manual pending edits, accepted snapshots, save and reopen. Check the reader accepts every project the writer emits. |
 | 5. Qualify one release | Remove obsolete Direct Membrane strategy paths and update authoring docs. | Compare matched peak and matched volume with the [study](research/vcp_rest_inflation/pipeline.md). Inspect representative supplied geometry and desktop errors. Check downstream guide displacement, skin and main-only integrations. Document observed numerical and performance limits. |
 

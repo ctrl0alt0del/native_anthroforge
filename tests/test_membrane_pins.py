@@ -36,7 +36,10 @@ def test_all_baselines_preview_and_rest(session, strip):
     add(session, target)
     session.wait()
     for mode in DIRECT:
-        values = verify_preview(session, target, dict(mode=mode, minimum=.001))[0]
+        changes = dict(mode=mode, minimum=.001)
+        if mode == "MEDIAL_SPOKES":
+            changes.update(spoke_split=0., spoke_tilt=0.)
+        values = verify_preview(session, target, changes)[0]
         assert values.min() >= 1 - 1e-7
         assert values.max() <= 20 + 1e-7
         assert len(pins(session, target)) == 1

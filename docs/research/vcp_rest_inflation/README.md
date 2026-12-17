@@ -8,6 +8,10 @@ open. Preserve valid strategies on other sources. The [architecture](../../archi
 defines the target. The [implementation checks](qualification.md) compare the four new
 laws, performance and crossings. The 0.6.2 measurements below describe the previous implementation.
 
+**Follow-up implementation.** [Constrained Field, Implicit Lobes and Medial Spokes](field_and_volume_probes.md)
+extend the initial choices. Pins work with all six baselines. Crossings remain
+inspection findings and do not restrict inflation settings.
+
 **Start with a supported thickness field.** Establish where the deep surface belongs, then
 control how much space the tissue occupies and where it is fullest. For a Direct Membrane, keep
 the guide-bound outline, optional arrows, separate sides and signed paint. The first comparison

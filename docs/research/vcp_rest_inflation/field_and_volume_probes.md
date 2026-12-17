@@ -131,9 +131,9 @@ displacement rebuild. Neither 3D sample touched the scan limits. A sampled
 column can miss sub-step features. These are two choices of shape and threshold,
 not a general impossibility result. This probe does not extract an isosurface.
 
-**Recommendation.** Implement a fixed-footprint lobe profile next. Use explicit
-surface centres or direction branches in production. Test whether neighbouring
-slips keep their valleys before choosing the blend operator. The probe uses
+**Decision.** Use the fixed footprint with optional direction branches. The
+implemented level section below follows the strip study and preserves the
+user's outline. The probe uses
 automatic centres only for reproducibility. An unrestricted implicit shape would
 need a new decision about detached volumes, gaps and multiple occupied intervals.
 [Gourmel et al.](https://webhome.cs.uvic.ca/~blob/publications/TOG_gradient-blend-final.pdf)
@@ -162,9 +162,82 @@ These counts measure neither penetration depth nor the number of distinct
 contact regions. The one-sided +23° candidate also passed rest and final
 checks and the displacement rebuild.
 
-**Recommendation.** Keep the guide-facing surface attached by default.
-Test a one-sided tilt with a stable material tangent and a fold check before
-exposing it. A linked inward split needs measured clearance or a separate
-medial support. The free strip's 38% split is unsafe on this placement.
-All observations concern static geometry on one project. The two experimental
-models are absent from the production strategy list.
+**Decision.** Crossing counts are inspection results. The models allow the
+requested split and tilt, including inward placement. The initial experiment
+above established the consequences on one sheet. It does not impose a clearance
+test, a different default, or an automatic reduction in depth.
+
+## Production model checks
+
+Both models are Direct Membrane choices in **Shape → Inflation**. The four
+earlier choices remain available. Constrained Field is a modifier on all six.
+The [height laws](../../../src/anthroforge/application/membrane_strategies.py)
+feed the same smoothing, pin, paint, field and publication operations. The
+[placement operation](../../../src/anthroforge/application/membrane_placement.py)
+uses the existing paired material samples and native shell template.
+
+### Shape controls
+
+With no arrows, the [profile kernels](../../../src/anthroforge/native/membrane_profiles.py)
+derive the principal axis from the area moments of the material triangles. A
+locally refined patch therefore gets no extra weight from its vertex count.
+The first well-separated outer landmark orients the axis, including within a
+tied principal space. Project onto that axis and map the extrema to u = 0 and 1.
+A change in outline can change the automatic axis. Draw a direction for more
+control. Both models use E = √(x(2−x)), with x the distance to the closest rim
+divided by Rim width and limited to one.
+
+**Implicit Lobes** follows the [strip level section](pipeline.md#the-six-strip-experiments).
+For separation d, set c = (1−d)/2 and g(u) = exp(−3.25 ((u−c)/c)²).
+Let ρ(u) = g(u) + balance × g(1−u) and q(u) = log(ρ(u) / ((1−u)ρ(0) + uρ(1))).
+The factor is (E √max(0, q/peak)) raised to Profile power. Estimate peak on
+2,049 uniform stations plus both centres. Bound the result to the unit interval.
+This keeps the reference shape independent of which stations the mesh samples.
+Separation 0 merges the peaks. The default is 0.44 with a second weight of 0.8.
+With arrows, the same progress field as Beta supplies u along every branch.
+The lobe envelope varies thickness over the fixed material sheet. It leaves the
+outline intact and cannot generate detached components or overhangs.
+
+**Medial Spokes** uses ([4u(1−u)]^0.55 E) raised to Profile power. When arrows
+exist, the chord from the first arrow's root to its farthest node orients the
+axis. Reversing it reverses the lean. The transverse unit tangent t follows the
+cross product of the local normal and the length axis, with handedness from
+the ordered outline. The script reports a degenerate axis instead of using an
+unrelated direction.
+
+For side i, its fully edited perpendicular height hᵢ produces vector
+dᵢ = hᵢ (n + tan(θᵢ) t). Fraction sᵢ goes to the opposite panel. Ordinary
+models have θᵢ = sᵢ = 0. From the base sample X, place
+
+    front = X + (1 − sA) dA + sB dB
+    back  = X − sA dA − (1 − sB) dB
+
+Disabling the second side sets dB to zero. A split on A still moves the back
+panel. The projected thickness is hA + hB regardless of split or tilt. The
+actual segment can be longer. The starting split is 0.38 with tilt 23°.
+The inspector displays degrees and the API uses radians. The earlier probe
+leaned along the length axis. The shipped control leans across it as in the
+strip. Each side has its own angle. This construction makes no volume or
+collision guarantee.
+
+### Verification on the supplied geometry
+
+On isolated copies of the same 1,898-vertex serratus sheet, start each model
+at 3 mm depth and 0.1 mm minimum with no arrows. Add a −35% field pin with
+12 mm spread at the original Poisson maximum. Both saved projects reopened
+with their model, pin and rest positions intact. Rest and final results were
+ready. The next displacement checkpoint rebuilt successfully for each model.
+
+| Measurement | Implicit Lobes | Medial Spokes |
+|---|---:|---:|
+| Peak normal depth before pin | 3.000 mm | 3.000 mm |
+| Longest segment before pin | 3.000 mm | 3.259 mm |
+| Peak normal depth after pin | 3.000 mm | 2.992 mm |
+| Rest and final crossing findings per stage | 0 | 512, report limit reached |
+
+The [profile tests](../../../tests/test_membrane_profiles.py) exercise analytic
+values, reflections, parameter ranges, split endpoints, arrow reversal, mixed
+sides, preview, undo and saving. In the Windows desktop, both choices were
+selected and edited on the same strip. Opposite tilt signs changed the visible
+lean. These results cover a static rest construction. No terminal skin or
+dynamic simulation was qualified.

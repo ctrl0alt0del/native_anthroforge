@@ -41,7 +41,8 @@ this version.
 
 An arrow interrupted by a new boundary is marked in red. Move its nodes or edit
 the outline to repair it. Directional inflation keeps its last accepted result until
-the directions are valid. Edge Band and Screened Poisson work without arrows.
+the directions are valid. Edge Band and Screened Poisson ignore arrows. Implicit
+Lobes and Medial Spokes can infer the long axis when there are no arrows.
 
 ## Build Tissue
 
@@ -56,6 +57,15 @@ never reach that depth. Set the minimum independently.
 | **Beta** | Draw an arrow. Move Belly position toward 0 for the tail or 1 for the tips. Increase Concentration to shorten the full part. The same profile runs along each branch. |
 | **Superellipse** | Draw one unbranched arrow on a simple strip. Set Section exponent to 2 for an ellipse or raise it for a broader top. Side offset moves the crest across the strip. Profile power shapes the ends. The arrow endpoints define one straight axis. Holes, folds, and sections split by a cleft can prevent evaluation. |
 | **Screened Poisson** | Use the whole outline, including holes. A longer Screen length extends boundary influence farther inward. Profile power adjusts the flanks. |
+| **Implicit Lobes** | Adjust Lobe separation to move two peaks apart. Second lobe weight of 1 balances them. Increase it to favour the tip. With arrows, the profile follows their progress along the branches. |
+| **Medial Spokes** | Set Opposite side fraction to 0.38 to place 38% of this side's depth across the sheet. Spoke tilt leans the section across the long axis. The first arrow sets the axis when present. |
+
+For these two models, **Rim width** sets the distance over which the edge rounds
+off. **Profile power** shapes the combined profile. For Spokes, Depth and Minimum
+thickness refer to the total perpendicular contribution before splitting. Tilt
+changes the spoke length but preserves that perpendicular depth. Set the fraction
+and tilt to zero for straight, one-sided growth. Enabling side B adds a separate
+contribution. It is optional even for a split spoke.
 
 Use **Preview inflation** to try a shape. Dragging a number updates the candidate
 on release. **Accept** records the preview as one undo step. **Cancel** discards it.
@@ -64,17 +74,17 @@ Before enabling a side that uses Beta or Superellipse, restore its required dire
 **Paint thickness** uses the side shown in the Shape inspector and brush settings.
 Changing either selector changes the next stroke. Turning off the two-sided envelope
 returns the brush to A. **Copy side settings** transfers inflation and smoothing.
-Each side keeps its own painted corrections.
+Each side keeps its own painted corrections and [field pins](research/vcp_rest_inflation/field_and_volume_probes.md#using-pins).
+Use **Constrained field** with any of the six models for local lift and depressions.
 
 Paint a signed correction in millimetres. A +5 mm correction on a 20 mm baseline gives
 25 mm. Changing the baseline to 40 mm gives 45 mm. **Thickness → Erase** restores
 the procedural baseline. A minimum clamps the output while retaining the correction.
 
 Use **Check geometry** after changing the depth or direction on a tightly curved sheet.
-The check reports crossings without changing the shape. On the saved serratus sheet,
-all three applicable models produced crossings at 20 mm depth. Screened Poisson
-avoided them at 5 and 10 mm on that sheet. Check both rest and final geometry for
-your own outline. See [measurements and limits](research/vcp_rest_inflation/qualification.md).
+The check reports crossings without changing the shape or blocking model edits.
+Check both rest and final geometry for your own outline.
+See [model checks on serratus](research/vcp_rest_inflation/field_and_volume_probes.md#production-model-checks).
 
 Try the [forked sheet](../examples/muscle_paint.json) or the
 [stacked Tissue example](../examples/tissues.json) from the repository root.

@@ -1,7 +1,7 @@
 """Typed tissue strategies; anatomical labels never select numerical algorithms."""
 
 from dataclasses import dataclass, field
-from math import isfinite
+from math import isfinite, radians
 from uuid import uuid4
 
 from .guide_landmarks import GuideLandmark
@@ -72,6 +72,10 @@ class TissueInflation:
     apex: float = 0.0
     section_exponent: float = 2.0
     screen_length: float = 0.009
+    lobe_spacing: float = 0.44
+    lobe_balance: float = 0.80
+    spoke_split: float = 0.38
+    spoke_tilt: float = radians(23)
     boundary_strength: float = 1.0
     boundary_band: float = 0.1
     boundary_power: float = 1.0
@@ -102,6 +106,10 @@ def validate_inflation(item: TissueInflation) -> None:
 def validate_direct_parameters(item: TissueInflation) -> None:
     finite_range(item.edge_width, 1e-12, 1000, "Edge width")
     finite_range(item.screen_length, 1e-12, 1000, "Screen length")
+    finite_range(item.lobe_spacing, 0, 0.5, "Lobe separation")
+    finite_range(item.lobe_balance, 0.1, 2, "Second lobe weight")
+    finite_range(item.spoke_split, 0, 1, "Opposite side fraction")
+    finite_range(item.spoke_tilt, radians(-89), radians(89), "Spoke tilt in radians")
     finite_range(item.concentration, 1e-12, 1000, "Concentration")
     finite_range(item.section_exponent, 1, 1000, "Section exponent")
     if not 0 < item.peak < 1:

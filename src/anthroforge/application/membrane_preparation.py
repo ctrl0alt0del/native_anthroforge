@@ -5,7 +5,7 @@ from functools import cached_property
 
 import numpy as np
 
-from anthroforge.native import membrane_laws, membrane_sections
+from anthroforge.native import membrane_laws, membrane_profiles, membrane_sections
 from anthroforge.native.mesh import NativeCancellation
 
 from . import guide_correspondence, membrane_field, membrane_geometry
@@ -52,6 +52,31 @@ class Prepared:
         membrane_field.require_arrows(self.source)
         paths = membrane_field.samples(self.guide, self.source, self.cancel)
         return membrane_field.longitudinal(self.links, self.sheet, paths, self.cancel)
+
+    @cached_property
+    def outline(self):
+        return np.asarray([point.hit.position for point in self.source.loops[0]])
+
+    @cached_property
+    def axis(self):
+        if not self.source.arrows:
+            xyz, faces = self.sheet.array(0), self.sheet.array(3)
+            return membrane_profiles.principal_axis(xyz, faces, self.outline)
+        arrow = self.source.arrows[0]
+        if arrow.broken:
+            raise ValueError("Repair the first direction before using Medial Spokes.")
+        points = np.asarray([hit.position for hit in arrow.hits])
+        delta = points - points[0]
+        axis = delta[np.linalg.norm(delta, axis=1).argmax()]
+        return -axis if arrow.reversed else axis
+
+    @cached_property
+    def stations(self):
+        return membrane_profiles.stations(self.sheet.array(0), self.axis)
+
+    @cached_property
+    def lobe_stations(self):
+        return self.progress if self.source.arrows else self.stations
 
     @cached_property
     def sections(self):

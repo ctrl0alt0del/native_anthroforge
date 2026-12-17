@@ -1,6 +1,8 @@
 """Inflation identity and source capabilities shared by editing and archive admission."""
 
-DIRECT = ("EDGE_BAND", "BETA", "SUPERELLIPSE", "SCREENED_POISSON")
+DIRECT = (
+    "EDGE_BAND", "BETA", "SUPERELLIPSE", "SCREENED_POISSON", "IMPLICIT_LOBES", "MEDIAL_SPOKES"
+)
 DIRECTIONAL = frozenset(("BETA", "SUPERELLIPSE"))
 GRID = frozenset(("CTRL_POINT", "DISTRIBUTED", "SECTION_PROFILE"))
 SHELL = frozenset((*DIRECT, "NORMAL"))

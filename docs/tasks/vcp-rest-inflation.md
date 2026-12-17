@@ -5,6 +5,15 @@
 - Scope covers resting muscle and other tissues in one reference posture.
   The user approved merging into local main and building after a successful retest.
 
+## Follow-up after the first release
+
+Constrained Field in `39d26339` provides per-side pins. Implicit Lobes and
+Medial Spokes extend the Direct Membrane picker to six choices. Crossing
+reports remain advisory. [Equations and measured results](../research/vcp_rest_inflation/field_and_volume_probes.md#production-model-checks)
+cover the desktop strip and the downstream displacement checkpoint on a
+serratus copy. The original release approval applied to the first four models.
+The follow-up is on the task branch pending integration.
+
 ## Decisions and evidence
 
 Direct Membrane combines a common boundary field with optional longitudinal depth.

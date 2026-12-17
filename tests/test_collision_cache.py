@@ -86,3 +86,19 @@ def test_failed_scene_capture_releases_partial_world_and_recovers(session, assem
     session.engine.clear_caches()
     compare(session.engine, rows, meshes, frames)
     assert session.engine.collision_checks.bytes <= 128 * 1024 * 1024
+
+
+def test_concurrent_worlds_keep_independent_rows_and_survive_reuse(session, assembly):
+    from concurrent.futures import ThreadPoolExecutor
+
+    rows, meshes, frames = fixture(session, assembly)
+    engine = session.engine
+    compare(engine, rows, meshes, frames)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        work = [
+            pool.submit(compare, engine, rows * 64, meshes, frames[::direction])
+            for direction in (1, -1) * 8
+        ]
+        for task in work:
+            task.result()
+    compare(engine, rows, meshes, frames)

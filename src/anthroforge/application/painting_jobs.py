@@ -29,7 +29,7 @@ def create_job(session: Any, value: Any, options: Any, cached: Any) -> Job:
         frozenset((value.target,)) if value.finishing else frozenset(),
         partial(capture, session, value, options, cached),
         partial(compute, value.consumer, value.target, options),
-        partial(publish, session, value, value.sequence, options),
+        partial(publish, session, value, value.sequence),
         key="painting:" + value.consumer,
         kind="painting",
         writes=value.finishing,
@@ -47,16 +47,17 @@ def capture(session: Any, value: Any, options: Any, cached: Any, document: Any) 
 
 def compute(kind: str, target: str, options: Any, captured: Any, cancel: Any) -> Any:
     context, cached = captured
-    return (
-        cached
-        if cached is not None
-        else consumer(kind).compute(
-            inspection_context.prepare(context), target, options, cancel.handle
-        )
+    if cached is not None:
+        return cached["options"], cached
+    materialized = dict(options, samples=options["samples"].flatten())
+    output = consumer(kind).compute(
+        inspection_context.prepare(context), target, materialized, cancel.handle
     )
+    return materialized, output
 
 
-def publish(session: Any, value: Any, sequence: int, options: Any, output: Any) -> None:
+def publish(session: Any, value: Any, sequence: int, result: Any) -> None:
+    options, output = result
     if session.painting.values.get(value.consumer) is not value or value.sequence != sequence:
         raise ValueError("Painting candidate was superseded.")
     require_current(session, value)

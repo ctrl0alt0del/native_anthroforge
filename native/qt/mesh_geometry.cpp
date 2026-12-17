@@ -3,6 +3,19 @@
 #include <QtGui/QVector3D>
 #include "anthroforge/mesh.h"
 
+void MeshGeometry::setGeometrySource(const QVariantList& values) {
+    if(values.size()!=3) return;
+    const auto asset=values[0].toULongLong();
+    const auto chunk=values[1].toInt();
+    const auto reflected=values[2].toBool();
+    if(asset==m_asset&&chunk==m_chunk&&reflected==m_reflected) return;
+    m_asset=asset;
+    m_chunk=chunk;
+    m_reflected=reflected;
+    rebuild();
+    emit meshChanged();
+}
+
 void MeshGeometry::setAssetId(qulonglong value) {
     if(value==m_asset) return;
     m_asset=value; rebuild(); emit meshChanged();

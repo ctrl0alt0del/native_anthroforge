@@ -27,7 +27,7 @@ Node {
                 id: surface
                 objectName: "inspectionSurface_"+stageNode.geometryData.stage+"_"+item.chunk
                 visible: item.active && stageNode.geometryData.kind==="MESH"
-                geometry: MeshGeometry { assetId: stageNode.geometryData.kind==="MESH" ? item.handle : 0; chunk: item.chunk; reflected: stageNode.geometryData.trs[6]*stageNode.geometryData.trs[7]*stageNode.geometryData.trs[8] < 0 }
+                geometry: MeshGeometry { geometrySource: [stageNode.geometryData.kind==="MESH" ? item.handle : 0, item.chunk, stageNode.geometryData.trs[6]*stageNode.geometryData.trs[7]*stageNode.geometryData.trs[8] < 0] }
                 opacity: item.reference ? .3 : evidence.data.reference && evidence.data.mode==="Overlay" ? .7 : root.primaryOpacity
                 property Material original: PrincipledMaterial { baseColor: item.color; roughness: .65; cullMode: Material.NoCulling }
                 property Material cut: SectionMaterial { tint: item.color }
@@ -37,7 +37,7 @@ Node {
                 id: heat
                 objectName: "inspectionHeat_"+item.chunk
                 visible: item.active && stageNode.geometryData.kind==="HEAT"
-                geometry: InspectionGeometry { assetId: stageNode.geometryData.kind==="HEAT" ? item.handle : 0; chunk: item.chunk; reflected: stageNode.geometryData.trs[6]*stageNode.geometryData.trs[7]*stageNode.geometryData.trs[8] < 0 }
+                geometry: InspectionGeometry { geometrySource: [stageNode.geometryData.kind==="HEAT" ? item.handle : 0, item.chunk, stageNode.geometryData.trs[6]*stageNode.geometryData.trs[7]*stageNode.geometryData.trs[8] < 0] }
                 property Material original: PrincipledMaterial { baseColor: "white"; vertexColorsEnabled: true; roughness: .8; cullMode: Material.NoCulling }
                 property Material cut: SectionMaterial { vertexColor: true }
                 materials: stageNode.clipped ? cut : original

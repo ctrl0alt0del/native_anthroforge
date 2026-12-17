@@ -19,10 +19,20 @@ def local_path(value):
     return url.toLocalFile() if url.isLocalFile() else value
 
 
+def refresh_after(controller, operation):
+    from anthroforge.application.commands import resolve
+
+    command = resolve(operation)
+    numeric = getattr(controller, "numeric_edits", None)
+    if command.kind == "query" or (numeric and numeric.active and command.kind == "edit"):
+        return
+    controller.refresh()
+
+
 def run(controller, operation, arguments):
     try:
         result = invoke(controller, operation, arguments)
-        controller.refresh()
+        refresh_after(controller, operation)
         return qml(result)
     except Exception as error:
         if operation == "membrane.boundary" and isinstance(error, BoundaryCrossing):

@@ -114,13 +114,18 @@ static void cached(const AfCollisionPath* paths,int count,const World& world,Col
 int af_path_collisions_cached(uint64_t handle,const AfCollisionPath* paths,int count,
     const uint64_t* meshes,const double* matrices,int surfaces,int* output,double* tolerance,uint64_t* stats,uint64_t cancel) {
     try {
-        const auto cache=af::routing::collision_cache(handle);
-        std::lock_guard<std::mutex> lock(cache->mutex);
+        const auto store=af::routing::collision_cache(handle);
+        auto [ticket,cache]=store->acquire();
+        if(!cache) cache=std::make_unique<af::routing::CollisionCache>();
         try {
             af::routing::refresh_world(*cache,meshes,matrices,surfaces,cancel);
             af::routing::cached(paths,count,cache->world,*cache,meshes,surfaces,output,tolerance,stats,cancel);
-        } catch(...) { af::routing::bound_cache(*cache); throw; }
-        af::routing::bound_cache(*cache); return 0;
+        } catch(...) {
+            store->publish(ticket,std::move(cache));
+            throw;
+        }
+        store->publish(ticket,std::move(cache));
+        return 0;
     } catch(const std::exception& error) { af::set_error(error.what()); return 1; }
 }
 int af_path_collisions(const AfCollisionPath* paths,int count,const uint64_t* meshes,

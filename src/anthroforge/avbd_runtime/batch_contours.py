@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from . import worker
+from .parallelism import workers
 
 
 def memory_budget():
@@ -45,7 +46,7 @@ def spacing_for(settings, multiplier):
 
 def parallelism(jobs, settings):
     """Leave half the voxel and remeshing budget for the other independent part."""
-    if len(jobs) < 2:
+    if len(jobs) < 2 or workers(2) == 1:
         return 1
     budget = memory_budget() // 2
     for body, multiplier in jobs:

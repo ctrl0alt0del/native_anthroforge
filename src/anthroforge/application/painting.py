@@ -5,7 +5,7 @@ from dataclasses import replace
 from math import isfinite
 from typing import Any
 
-from anthroforge.core.painting import Provenance, StrokeInput, SurfaceReference, brush, samples
+from anthroforge.core.painting import Provenance, StrokeInput, SurfaceReference, brush
 
 from . import painting_consumers as consumers
 from .painting_state import Stroke, get, require_current
@@ -54,12 +54,12 @@ def make_stroke(
 def decode(options: Any) -> tuple[dict[str, Any], StrokeInput]:
     values = deepcopy(options)
     config = brush(values.pop("brush", None))
-    points = samples(values.pop("samples", ()))
+    points = values.pop("samples", ())
     view = tuple(float(v) for v in values.get("view", ()))
     if len(view) != 14 or any(not isfinite(v) for v in view):
         raise ValueError("Paint requires the existing 14-value finite camera definition.")
     values.update(view=view, stage=values.get("stage", "final"))
-    return values, StrokeInput(config, view, points)
+    return values, StrokeInput(config, view).appended(points)
 
 
 def provenance(session: Any, kind: str, target: str, options: Any) -> Provenance:
@@ -69,17 +69,14 @@ def provenance(session: Any, kind: str, target: str, options: Any) -> Provenance
 
 
 def append(session: Any, token: str, samples: Any) -> dict[str, Any]:
-    from anthroforge.core.painting import samples as decode_samples
-
     from .painting_jobs import request
 
     value = get(session, token)
     require_drawing(session, value)
     require_current(session, value)
-    points = decode_samples((*value.inputs.samples, *decode_samples(samples)))
-    value.inputs = replace(value.inputs, samples=points)
+    value.inputs = value.inputs.appended(samples)
     value.sequence += 1
-    if points:
+    if value.inputs.samples:
         request(session, value)
     return status(session, token)
 
@@ -138,7 +135,7 @@ def cancel(session: Any, token: str = "") -> None:
         if value.job and value.job in session.scheduler.registry.by_id:
             session.scheduler.cancel_job(value.job, obsolete=True, reason="painting_cancelled")
         value.asset, value.stamp, value.state, value.finishing = None, None, "cancelled", False
-        value.inputs = replace(value.inputs, samples=())
+        value.inputs = replace(value.inputs, samples=None)
         if session.painting.active == value.token:
             session.painting.active = ""
 

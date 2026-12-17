@@ -70,7 +70,8 @@ def outputs(data: Gathered, keys: tuple[str, ...], cancel: Any) -> tuple[Any, An
 
 
 def evaluate(data: Gathered, cancel: Any, plan: Any, backend: str | None = None) -> tuple[Any, Any]:
-    backend = backend or os.environ.get("ANTHROFORGE_ATTACHMENT_BACKEND", "cuda")
+    default = "cpu" if attachment_plans.inline_cpu.get() else "cuda"
+    backend = backend or os.environ.get("ANTHROFORGE_ATTACHMENT_BACKEND", default)
     buffers = packed(data, plan)
     if cancel.is_set():
         raise ValueError("Attachment execution cancelled.")

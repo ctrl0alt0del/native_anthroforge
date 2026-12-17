@@ -13,7 +13,7 @@ Repeater3D {
             id: surface
             objectName: "fiberDisplay_" + item.id + "_" + item.chunk
             visible: !App.shortcutComparison.before && item.active && item.visible && !(App.authoring.state.editing && App.selection.selectedId===item.id)
-            geometry: MeshGeometry { assetId: item.handle; chunk: item.chunk }
+            geometry: MeshGeometry { geometrySource: [item.handle, item.chunk, false] }
             instancing: AffineInstance {
                 frame: { const m=item.matrix; return [m[0],m[1],m[2],m[3],m[8],m[9],m[10],m[11],-m[4],-m[5],-m[6],-m[7],0,0,0,1]; }
             }

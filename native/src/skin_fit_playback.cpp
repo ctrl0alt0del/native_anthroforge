@@ -1,6 +1,7 @@
 #include "anthroforge/skin_fit.h"
 #include "skin_fit_validation.hpp"
 #include <Eigen/Geometry>
+#include <omp.h>
 
 namespace af::skin::fit {
 static Transform basis(const Vertices& points,const Eigen::VectorXd& weights) {
@@ -47,17 +48,52 @@ static void capture(const double* points,int count,const double* weights,int bon
         }
     }
 }
+static std::vector<Transform> pose(int bones,const double* bases,const double* channels,
+                                   int left,double t,uint64_t cancel) {
+    std::vector<Transform> result(bones);
+    for(int j=0;j<bones;++j) {
+        check_cancel(cancel);
+        const Transform b=Eigen::Map<const Transform>(bases+16*j);
+        const auto* first=channels+(int64_t(left)*bones+j)*10;
+        result[j]=b*local(first,first+int64_t(bones)*10,t)*b.inverse();
+    }
+    return result;
+}
+
+static Eigen::Vector3d blended(const std::vector<Transform>& transforms,
+                               const Eigen::Vector3d& point,const double* weights) {
+    Eigen::Vector3d sum=Eigen::Vector3d::Zero();
+    for(const auto& matrix:transforms) {
+        const auto vertex=matrix.topLeftCorner<3,3>()*point+matrix.topRightCorner<3,1>();
+        sum+=*weights++*vertex;
+    }
+    return sum;
+}
+
+static void apply_pose(const std::vector<Transform>& transforms,const double* points,
+                       int count,const double* weights,double* output,uint64_t cancel) {
+    const int workers=count<4096?1:std::min(4,omp_get_num_procs());
+    const auto* token=reinterpret_cast<const Cancellation*>(cancel);
+    #pragma omp parallel for schedule(static) num_threads(workers) if(workers>1)
+    for(int64_t start=0;start<count;start+=256) {
+        if(token&&token->cancelled.load(std::memory_order_relaxed)) continue;
+        for(auto i=start;i<std::min<int64_t>(count,start+256);++i) {
+            const Eigen::Vector3d point=Eigen::Map<const Eigen::Vector3d>(points+3*i);
+            Eigen::Map<Eigen::Vector3d>(output+3*i)=blended(transforms,point,weights+i*transforms.size());
+        }
+    }
+    check_cancel(cancel);
+}
+
 static void playback(const double* points,int count,const double* weights,int bones,const double* bases,
     const double* keys,const double* channels,int frames,double value,double* output,uint64_t cancel) {
-    validate_weights(weights,count,bones); auto [left,t]=interval(keys,frames,value);
-    Eigen::Map<const Vertices> rest(points,count,3); Eigen::Map<Vertices> result(output,count,3); result.setZero();
-    Eigen::Map<const Dense> w(weights,count,bones);
-    for(int j=0;j<bones;++j) {
-        check_cancel(cancel); Transform b=Eigen::Map<const Transform>(bases+16*j);
-        Transform m=b*local(channels+int64_t(left*bones+j)*10,channels+int64_t((left+1)*bones+j)*10,t)*b.inverse();
-        for(int i=0;i<count;++i) result.row(i)+=w(i,j)*(m.topLeftCorner<3,3>()*rest.row(i).transpose()+m.topRightCorner<3,1>()).transpose();
-    }
-    if(!result.allFinite()) throw std::runtime_error("Nonfinite fitted playback.");
+    check_cancel(cancel);
+    validate_weights(weights,count,bones);
+    auto [left,t]=interval(keys,frames,value);
+    const auto transforms=pose(bones,bases,channels,left,t,cancel);
+    apply_pose(transforms,points,count,weights,output,cancel);
+    if(!Eigen::Map<const Vertices>(output,count,3).allFinite())
+        throw std::runtime_error("Nonfinite fitted playback.");
 }
 }
 int af_skin_fit_channels(const double* vertices,int count,const double* weights,int bones,const double* matrices,

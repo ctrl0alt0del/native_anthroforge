@@ -1,5 +1,6 @@
 """Attachment buffers have explicit archive ownership, independent of evaluated results."""
 
+from collections.abc import Mapping
 from dataclasses import asdict, replace
 from typing import Any
 
@@ -40,7 +41,7 @@ def surface_hint(engine: Any, document: Any, resources: Any, target: Any) -> Any
         return (0.0,) * 16
 
 
-def write(archive: Any, assets: dict[str, AttachmentAsset]) -> None:
+def write(archive: Any, assets: Mapping[str, AttachmentAsset]) -> None:
     from .resource_storage import write_array
 
     for key, asset in assets.items():
@@ -67,7 +68,7 @@ def read(archive: Any, key: str, metadata: Any, engine: Any) -> AttachmentAsset:
     return AttachmentAsset(tuple(capture(row) for row in metadata["targets"]), field)
 
 
-def describe(assets: dict[str, AttachmentAsset]) -> dict[str, Any]:
+def describe(assets: Mapping[str, AttachmentAsset]) -> dict[str, Any]:
     return {
         key: dict(
             targets=[asdict(s) for s in asset.targets],

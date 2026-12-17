@@ -81,6 +81,7 @@ class TaskCoordinator:
         self.publication_deadline, self.publications, self.tick_cursor = float("inf"), 0, 0
 
     def _initialize_callbacks(self) -> None:
+        self.closing = False
         self.can_publish: Callable[[Job], bool] = lambda job: True
         self.service_tick: Callable[[], None] = lambda: None
         self.lifecycle: Callable[[Job, str], None] = lambda job, phase: None
@@ -103,6 +104,8 @@ class TaskCoordinator:
         return any(job.writes for job in self.registry.active.values())
 
     def submit(self, job: Job) -> str:
+        if self.closing:
+            raise RuntimeError("Cannot submit work to a closing session.")
         job.context = self.context
         self.annotate(job, self.current())
         self.observer(job, "requested")
@@ -315,19 +318,24 @@ class TaskCoordinator:
         return job.active and done and (cancelled or self.can_publish(job))
 
     def _dispatch(self) -> None:
-        running = [job for job in scheduling_context.all_active(self) if job.future is not None]
-        if len(running) >= self.workers:
-            return
-        reserved = set().union(*(j.outputs for j in running if j.context == self.context))
+        held = [j for j in self.all_active_jobs if j.future is not None]
+        reserved = set().union(*(j.outputs for j in held if j.context == self.context))
+        # Bound pending result storage separately from the executing team.
+        free = self.workers - sum(map(task_resources.computing, held))
+        slots = min(free, 2 * self.workers - len(held))
+        if slots > 0:
+            self._fill_slots(slots, reserved)
+
+    def _fill_slots(self, slots: int, reserved: set[str]) -> None:
         for job in self.queued():
-            if len(running) >= self.workers:
-                break
             if not self._ready(job, reserved):
                 continue
             self._start(job)
             if job.active and job.future is not None:
-                running.append(job)
                 reserved.update(job.outputs)
+                slots -= 1
+                if not slots:
+                    break
 
     def _ready(self, job: Job, reserved: set[str]) -> bool:
         return self._refresh_pending(job) and not (

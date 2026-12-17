@@ -12,18 +12,39 @@ from anthroforge.native import components, construction, scene
 from .workspace_projection import scene_key
 
 
-def synchronize(projection):
+def annotate(projection, document, sources):
+    if projection.annotated_rules is not document.mirror_rules:
+        projection.annotated_rules = document.mirror_rules
+        projection.boundaries = {}
+        for rule in document.mirror_rules:
+            for key in rule.scope:
+                projection.boundaries.setdefault(key, []).append(asdict(rule))
+        projection.annotated_rows = {}
+        projection.anatomy_cache = {}
+    for key, row in sources.items():
+        if projection.annotated_rows.get(key) is row:
+            continue
+        row["mirror_settings"] = asdict(document.mirrors.rules.get(key, MirrorRule(key)))
+        row["mirror_boundaries"] = projection.boundaries.get(key, [])
+    projection.annotated_rows = sources
+
+
+def annotated(projection):
     controller = projection.controller
     document = controller.session.document
     sources = projection.records | controller.construction.records
+    annotate(projection, document, sources)
+    return sources
+
+
+def synchronize(projection, sources):
+    controller = projection.controller
+    document = controller.session.document
     controller.mirror_records = {
         key: cached(controller, sources[value.source], value)
         for key, value in document.mirrors.instances.items()
         if value.source in sources
     }
-    for key, row in sources.items():
-        row["mirror_settings"] = asdict(document.mirrors.rules.get(key, MirrorRule(key)))
-        row["mirror_boundaries"] = [asdict(r) for r in document.mirror_rules if key in r.scope]
     publish_markers(controller, sources)
 
 

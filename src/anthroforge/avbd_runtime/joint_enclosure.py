@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from . import mirror_patches, root_seed, worker
+from .parallelism import workers
 
 
 def prepare(temp, run, index, first):
@@ -21,7 +22,7 @@ def prepare(temp, run, index, first):
 
 def prepare_pair(stage, run, indices):
     parent = worker.module("bubble_report").arrays(run.stages.parent / "validated")
-    with TemporaryDirectory(dir=stage) as temp, ThreadPoolExecutor(max_workers=2) as pool:
+    with TemporaryDirectory(dir=stage) as temp, ThreadPoolExecutor(max_workers=workers(2)) as pool:
         futures = [pool.submit(prepare, Path(temp), run, i, indices[0]) for i in indices]
         patches = [
             mirror_patches.capture(future.result(), parent, i)

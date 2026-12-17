@@ -110,6 +110,12 @@ ApplicationWindow {
         if ((App.runtime.state.dirty || App.meshFit.state.unfinished) && !closingConfirmed) {
             close.accepted = false
             closeDialog.open()
+            return
+        }
+        if (!App.project.prepareClose()) {
+            close.accepted = false
+            window.contentItem.enabled = false
+            window.title = "AnthroForge — Finishing background work…"
         }
     }
     Action { id: newAction; text: "New project"; enabled: !window.modalOpen; onTriggered: window.runTool(() => { viewport.forceActiveFocus(); App.project.newDocument(); }) }

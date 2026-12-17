@@ -14,6 +14,7 @@ from anthroforge.native.mesh import NativeCancellation
 from . import dependencies as dep
 from .construction_policy import revisions
 from .object_frames import Frames
+from .resource_table import ResourceTable
 
 if TYPE_CHECKING:
     from .session import Session
@@ -54,7 +55,7 @@ def request(session: "Session", control: str) -> str:
 
 def prepare(session: "Session", document: Document) -> Any:
     """The document, and the graph assets a hook following a graph control reads."""
-    return document, dict(session.assets)
+    return document, ResourceTable(session.assets)
 
 
 def workload(session: "Session", control: str, document: Document) -> Workload:

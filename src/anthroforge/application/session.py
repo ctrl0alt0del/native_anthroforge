@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import MutableMapping
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -132,7 +133,7 @@ class Session:
         self.initialize_scheduler()
 
     @property
-    def assets(self) -> dict[str, Asset]:
+    def assets(self) -> MutableMapping[str, Asset]:
         return self.resources.meshes
 
     @property

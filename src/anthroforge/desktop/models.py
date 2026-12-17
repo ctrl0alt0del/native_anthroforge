@@ -1,5 +1,7 @@
 """Stable render delegates with bounded creation of geometry chunks."""
 
+from collections import deque
+
 from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, Qt, Signal
 
 from anthroforge.profiling.spans import measured
@@ -22,7 +24,9 @@ class RenderModel(QAbstractListModel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.rows = []
-        self.pending = []
+        self.pending = deque()
+        self._staging = False
+        self._display_dirty = False
         self.wanted = {}
         self.leases = {}
         self.frame = 0
@@ -53,7 +57,8 @@ class RenderModel(QAbstractListModel):
         self._remove_missing(keep | self.wanted.keys())
         self._update_existing(self.wanted)
         present = {row["key"] for row in self.rows}
-        self.pending = [dict(row, active=False) for row in rows if row["key"] not in present]
+        self.pending = deque(dict(row, active=False) for row in rows if row["key"] not in present)
+        self._staging = self._display_dirty = True
         self._collect_leases()
 
     def _remove_missing(self, wanted):
@@ -74,7 +79,7 @@ class RenderModel(QAbstractListModel):
     @measured("publication", model_profiler)
     def drain(self):
         for _ in range(min(2, len(self.pending))):
-            row = self.pending.pop(0)
+            row = self.pending.popleft()
             index = len(self.rows)
             self.beginInsertRows(QModelIndex(), index, index)
             self.rows.append(row)
@@ -84,22 +89,30 @@ class RenderModel(QAbstractListModel):
     @measured("publication", model_profiler)
     def presented(self):
         self.frame += 1
-        self._record_displayed()
-        if self.pending or self.staged_frame >= self.frame:
+        if self._display_dirty:
+            self._record_displayed()
+        if not self._staging or self.pending or self.staged_frame >= self.frame:
             return
         if self.publication_group and not self.publication_group.ready():
             return
+        self._staging = False
+        self._activate()
+
+    def _activate(self):
         self._remove_missing(self.wanted)
         for index, row in enumerate(self.rows):
             if not row["active"]:
                 self.rows[index] = dict(row, active=True)
                 self.dataChanged.emit(self.index(index), self.index(index))
         self._collect_leases()
+        self._display_dirty = True
 
     def _record_displayed(self):
+        self._display_dirty = False
         rows = [row for row in self.rows if row["active"]]
         if rows != self.displayed:
             self.displayed = rows
+            self._collect_leases()
             self.activated.emit()
 
     def active_rows(self):
@@ -110,7 +123,7 @@ class RenderModel(QAbstractListModel):
         self.leases = {key: value for key, value in self.leases.items() if key in used}
 
     def memory_owners(self, owners):
-        staged = [row for row in self.rows if not row["active"]] + self.pending
+        staged = [row for row in self.rows if not row["active"]] + list(self.pending)
         for name, rows in (("viewport_displayed", self.displayed), ("viewport_staging", staged)):
             handles = {row["handle"] for row in rows}
             for key, value in self.leases.items():

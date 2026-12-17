@@ -90,6 +90,8 @@ def cleanup(controller, lock, state, error=""):
 
 
 def queue_document(controller, path):
+    for job in all_active(controller.session.scheduler):
+        job.require_cancellation("explicit_cancel")
     if controller.session.contexts.visible:
         controller.session.contexts.select("")
     controller.project_view.pending_document = path

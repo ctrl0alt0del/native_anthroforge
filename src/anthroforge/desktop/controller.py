@@ -69,6 +69,7 @@ class Controller(QObject):
         self._initialize_state()
         scene_projection.initialize(self)
         self.initialize_authoring()
+        self._panels_pending = True
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(16)
@@ -278,9 +279,16 @@ class Controller(QObject):
         self.pump_drawing()
         self.section_tools.synchronize()
         self.route_inspection.synchronize()
-        self.refresh_runtime_panels()
+        self.refresh_status()
+
+    def refresh_status(self):
         self.tick_count += 1
-        if self.tick_count % 15 == 0:
+        busy = bool(self.session.scheduler.all_active_jobs)
+        settled = self._panels_pending and not busy
+        self._panels_pending = busy
+        if busy or settled or self.tick_count % 15 == 0:
+            self.refresh_runtime_panels()
+        if settled or (self.tick_count % 15 == 0 and busy):
             self.notify()
 
     def pump_drawing(self):

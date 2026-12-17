@@ -107,9 +107,7 @@ def make_job(session: Any, stage: str, origin: int, intent: Any) -> Job:
         partial(publish, session, stage, origin, intent),
         key="skin-" + stage,
         kind="skin_envelope" if stage.startswith("layer_") else "skin_" + stage,
-        workload=partial(
-            skin_workloads.estimate, session.resources, builder=intent.configuration.builder
-        ),
+        workload=partial(skin_workloads.for_job, session.resources, stage, intent),
     )
 
 

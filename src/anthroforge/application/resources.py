@@ -1,6 +1,6 @@
 """Typed resource ownership; snapshots retain allocations independently of live catalogues."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, MutableMapping
 from dataclasses import dataclass, field
 
 from anthroforge.core.construction import Curve
@@ -20,6 +20,7 @@ from .attachment_assets import AttachmentAsset
 from .image_assets import ImageAsset
 from .path_assets import PathAsset
 from .reconstruction_resources import retain as retain_reconstruction
+from .resource_table import ResourceTable
 from .skin_assets import SkinAsset
 from .skin_assets import references as skin_references
 from .tissue_material_resources import retain as retain_materials
@@ -27,24 +28,26 @@ from .tissue_material_resources import retain as retain_materials
 
 @dataclass
 class Resources:
-    meshes: dict[str, Asset] = field(default_factory=dict)
-    paths: dict[str, PathAsset] = field(default_factory=dict)
-    images: dict[str, ImageAsset] = field(default_factory=dict)
-    attachments: dict[str, AttachmentAsset] = field(default_factory=dict)
-    bindings: dict[str, BindingBatch] = field(default_factory=dict)
-    skin: dict[str, SkinAsset] = field(default_factory=dict)
-    evidence: dict[str, bytes] = field(default_factory=dict)
+    meshes: MutableMapping[str, Asset] = field(default_factory=dict)
+    paths: MutableMapping[str, PathAsset] = field(default_factory=dict)
+    images: MutableMapping[str, ImageAsset] = field(default_factory=dict)
+    attachments: MutableMapping[str, AttachmentAsset] = field(default_factory=dict)
+    bindings: MutableMapping[str, BindingBatch] = field(default_factory=dict)
+    skin: MutableMapping[str, SkinAsset] = field(default_factory=dict)
+    evidence: MutableMapping[str, bytes] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        for kind in self.__dataclass_fields__:
+            setattr(self, kind, ResourceTable(getattr(self, kind)))
+
+    def versions(self) -> tuple[tuple[int, int], ...]:
+        return tuple(
+            (id(table), table.version)
+            for table in (getattr(self, name) for name in self.__dataclass_fields__)
+        )
 
     def snapshot(self) -> "Resources":
-        return Resources(
-            dict(self.meshes),
-            dict(self.paths),
-            dict(self.images),
-            dict(self.attachments),
-            dict(self.bindings),
-            dict(self.skin),
-            dict(self.evidence),
-        )
+        return Resources(**{kind: getattr(self, kind) for kind in self.__dataclass_fields__})
 
     def selected(self, document: Document) -> "Resources":
         keys = self.required_keys(document)

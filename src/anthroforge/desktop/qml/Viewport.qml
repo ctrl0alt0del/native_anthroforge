@@ -353,7 +353,7 @@ Item {
                             const bias = 4 * (orthoCamera.clipFar - orthoCamera.clipNear) / 16777216
                             return offset.plus(worldScene.mapDirectionFromScene(orthoCamera.forward).times(bias))
                         }
-                        geometry: MeshGeometry { assetId: item.handle; chunk: item.chunk; reflected: item.trs[6]*item.trs[7]*item.trs[8] < 0 }
+                        geometry: MeshGeometry { geometrySource: [item.handle, item.chunk, item.trs[6]*item.trs[7]*item.trs[8] < 0] }
                         readonly property bool ribbon: item.id.startsWith("muscle-paint:") || item.id.startsWith("fit-outline:")
                         readonly property bool fitMesh: item.id.startsWith("fit-source:")
                         opacity: ribbon ? item.opacity : item.context_dimmed ? .08 : App.shortcutComparison.state.mode === "Overlay" ? .65 : App.authoring.state.editing && item.id === App.selection.selectedId && ["LOFT","BODY"].indexOf(App.authoring.state.primitive?.kind) >= 0 ? .35 : !viewport.xray ? 1 : item.id === App.selection.selectedId ? .65 : item.id === App.selection.hoveredId ? .5 : .3
@@ -387,7 +387,7 @@ Item {
                             scale: meshNode.scale
                             // Each View3D owns its Qt geometry lifetime; both read the same native result.
                             // Sharing meshNode.geometry crashed after delete/recreate in Qt 6.12.
-                            geometry: MeshGeometry { assetId: item.handle; chunk: item.chunk; reflected: item.trs[6]*item.trs[7]*item.trs[8] < 0 }
+                            geometry: MeshGeometry { geometrySource: [item.handle, item.chunk, item.trs[6]*item.trs[7]*item.trs[8] < 0] }
                             property Material normalMaterial: DefaultMaterial { lighting: DefaultMaterial.NoLighting; diffuseColor: item.id === App.selection.selectedId ? "white" : "black"; cullMode: Material.NoCulling }
                             property Material clippedMaterial: SectionMaterial { tint: item.id === App.selection.selectedId ? "white" : "black"; unlit: true }
                             materials: App.sectionTools.state.enabled && App.sectionTools.state.cut && (App.sectionTools.state.wholeScene || App.sectionTools.state.target===item.id) ? clippedMaterial : normalMaterial

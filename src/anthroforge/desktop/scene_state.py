@@ -160,11 +160,9 @@ def picking_inputs(controller, rows):
     eligible = [row for row in inspected if row["surface_pickable"] and row["handle"]]
     controller.pick_rows = {row["id"]: row for row in eligible}
     controller.pick_ids = [row["id"] for row in eligible]
-    controller.pick_handles = np.array([row["handle"] for row in eligible], dtype=np.uint64)
-    matrices = [
-        controller.display_transforms.matrix(controller.session.engine, r) for r in eligible
-    ]
-    controller.pick_matrices = np.ascontiguousarray(matrices, dtype=np.float64)
+    controller.pick_handles, controller.pick_matrices = controller.display_transforms.batch(
+        "pick", controller.session.engine, eligible
+    )
     control_picking_inputs(controller)
 
 
@@ -179,10 +177,8 @@ def displayed_mesh(controller, row):
 def snapping_inputs(controller, rows):
     eligible = snapping_rows(controller.session.document, rows)
     controller.snap_ids = [row["id"] for row in eligible]
-    controller.snap_handles = np.array([row["handle"] for row in eligible], dtype=np.uint64)
-    controller.snap_matrices = np.ascontiguousarray(
-        [controller.display_transforms.matrix(controller.session.engine, row) for row in eligible],
-        dtype=np.float64,
+    controller.snap_handles, controller.snap_matrices = controller.display_transforms.batch(
+        "snap", controller.session.engine, eligible
     )
 
 

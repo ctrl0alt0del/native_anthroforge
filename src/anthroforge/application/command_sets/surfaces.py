@@ -13,7 +13,7 @@ from .. import (
     surface_preview,
     surface_sources,
 )
-from ..command_contracts import direct, edit
+from ..command_contracts import direct, edit, query
 
 COMMANDS = (
     edit("surface.snap.curves", snap_tasks.confirm),
@@ -39,7 +39,7 @@ COMMANDS = (
     edit("surface.preview.accept", surface_preview.accept),
     edit("surface.branch.add", surface_branch_operations.add),
     edit("surface.branch.remove", surface_branch_operations.remove),
-    direct("surface.source_ids", lambda session, **a: surface_sources.identities(session, **a)),
+    query("surface.source_ids", surface_sources.identities),
     direct("surface.preview", lambda session, **a: surface_preview.preview(session, **a)),
     direct("surface.grouping", lambda session, **a: surface_grouping.inspect(session, **a)),
     direct("surface.preview.status", lambda session: surface_preview.status(session)),

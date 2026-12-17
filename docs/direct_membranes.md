@@ -57,8 +57,16 @@ never reach that depth. Set the minimum independently.
 | **Superellipse** | Draw one unbranched arrow on a simple strip. Set Section exponent to 2 for an ellipse or raise it for a broader top. Side offset moves the crest across the strip. Profile power shapes the ends. The arrow endpoints define one straight axis. Holes, folds, and sections split by a cleft can prevent evaluation. |
 | **Screened Poisson** | Use the whole outline, including holes. A longer Screen length extends boundary influence farther inward. Profile power adjusts the flanks. |
 
-Select the Tissue to access **Paint thickness**. Paint a
-signed correction in millimetres. A +5 mm correction on a 20 mm baseline gives
+Use **Preview inflation** to try a shape. Dragging a number updates the candidate
+on release. **Accept** records the preview as one undo step. **Cancel** discards it.
+Before enabling a side that uses Beta or Superellipse, restore its required directions.
+
+**Paint thickness** uses the side shown in the Shape inspector and brush settings.
+Changing either selector changes the next stroke. Turning off the two-sided envelope
+returns the brush to A. **Copy side settings** transfers inflation and smoothing.
+Each side keeps its own painted corrections.
+
+Paint a signed correction in millimetres. A +5 mm correction on a 20 mm baseline gives
 25 mm. Changing the baseline to 40 mm gives 45 mm. **Thickness → Erase** restores
 the procedural baseline. A minimum clamps the output while retaining the correction.
 

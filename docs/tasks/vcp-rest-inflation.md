@@ -2,8 +2,8 @@
 
 - Task branch `codex/vcp-rest-inflation`, integration branch `main`.
 - Started on published 0.6.2 at `f1ce68f8`, 16 December 2026, Europe/Bucharest.
-- First implementation on the task branch, pending integration approval. Scope covers
-  resting muscle and other tissues in one reference posture.
+- Scope covers resting muscle and other tissues in one reference posture.
+  The user approved merging into local main and building after a successful retest.
 
 ## Decisions and evidence
 
@@ -152,3 +152,21 @@ findings on `3545581e` and compares them with the earlier `fdcf1ef4` code where
 possible. Prioritize the retained-loft save failure, paint side selection and
 preview drag transaction. Keep the archive rejection policy. This pass changed
 documentation only. No fixes, merge, build or publication.
+
+## 17 December fixes and integration checks
+
+Commit `50adf286` addresses the ten [QA findings](vcp-rest-inflation-qa.md).
+The closed-rail check now includes inactive sides. Activating a directional law
+requires its arrows. Copying settings preserves destination strokes and the brush
+uses the inspector side. Preview scrubs submit on release without opening a history
+transaction. Downstream evaluation preserves the side and error from the failed law.
+Automatic startup framing uses camera restoration. Manual framing still persists.
+
+The fixes branch passed 41 targeted tests. The combined tree with local main
+`7a65ea9f` passed 207 distinct checks across membrane construction and inflation,
+guide layers, skin updates, retained shapes, mesh fit, editing and camera behavior.
+One check initially lacked the captured unit-sphere tables in the isolated test
+directory. After extracting those files from the same tree, all 12 tissue shape
+checks passed. Both source desktop runs passed the ten reproductions. The
+numerical bounds guard and strict project admission remain in force. Use Branch
+Builds **Current branch** on merged main for the approved Quick build.

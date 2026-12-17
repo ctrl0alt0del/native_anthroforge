@@ -1,10 +1,38 @@
 # VCP rest inflation · manual QA
 
-**17 December 2026 · `codex/vcp-rest-inflation` · tested commit `3545581e`**
+**17 December 2026 · All ten reproductions passed after fixes in `50adf286`.**
 
-**Hold the merge.** The authoring API allowed an edit that blocked saving. The brush
-can also paint the opposite side from the one shown in the inspector. Fix those two
-first, then restore numeric dragging in Preview. All ten findings below remain open.
+## Retest
+
+Repeated the Windows Qt desktop checks on the fixes branch and on its combined
+source with local `main` at `7a65ea9f`. Used Qt Test mouse and keyboard input,
+the native guide strip and a retained closed-rail project. Inspected both the
+1440 × 900 and 1050 × 680 layouts. Commands covered API-only edits and measurements.
+
+| ID | Verified result |
+|---|---|
+| 01 | Closed rails offered Control Point, Distributed and Normal. Inactive B rejected Section Profile with unchanged history and document. Save As and reopen preserved both stored sides. |
+| 02 | After switching B to A, one stroke added 5 mm to A and 0 mm to B. Changing the brush selector also changed the inspector. Hiding B returned the active brush to A. |
+| 03 | Edge width, Depth, Belly position, Side offset and Screen length drags updated the candidate on release. Cancel kept history unchanged. Accept added one edit and matched the Screened Poisson preview vertices exactly. Undo and redo restored the corresponding lengths. |
+| 04 | Copying identical Screened Poisson settings changed measured thickness by 0 mm. Copying different settings preserved B’s 7 mm correction. Undo restored its previous model. |
+| 05 | Without arrows, rejected Beta and Superellipse choices reverted to Edge Band and Screened Poisson respectively. The controls matched the picker. |
+| 06 | Enabling B without its arrow left the box unchecked and added zero undo entries. After restoring the arrow, enabling B produced ready geometry. |
+| 07 | Forcing a bound violation at 1 mm retained the previous mesh. The desktop displayed the affected side and the Screened Poisson bounds error through final evaluation. |
+| 08 | The unfocused length fields displayed 0.000037 m and 0.000001 m. |
+| 09 | Three consecutive opens of brush settings produced no QML exceptions. |
+| 10 | Initial camera distances 4.0 and 4.25 both stayed at revision 80 with no close prompt. Manual framing still updated the saved camera. |
+
+All four unsupported projects left the live document, history, path and resources
+intact with zero temporary locks. The mixed Beta and Superellipse project retained
+its settings and measured heights. All four presets reached ready final output.
+The retained Anchor and Fiber pair reopened at 0.030 and 0.040 m. Supported
+open-rail records decoded for all four retained modes.
+
+The checks use a bounded fixture. Full character quality and production skin
+generation remain outside this pass. The numerical rejection described below
+remains intentional. The original observations and workarounds follow for reference.
+
+## Original findings on `3545581e`
 
 | ID | Priority | Finding | Comparison with `fdcf1ef4` |
 |---|---|---|---|

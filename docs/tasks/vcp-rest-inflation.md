@@ -57,8 +57,8 @@ or release packaging were needed.
 ## 17 December architecture draft
 
 The [design proposal](../architecture_vcp_inflation.md) keeps the shared rest path
-and isolates per-side scalar height laws on Direct Membrane. It records the SOLID
-review, phase ownership, topology and material contracts, and a parity-first migration.
+and isolates per-side scalar height laws on Direct Membrane. The original draft
+recommended a parity-first migration. The decision below supersedes that recommendation.
 The implementation remains unchanged. Two newer main-only integration details are
 called out for the mesh-fit handoff and paired welded panels.
 
@@ -75,9 +75,30 @@ test passed. The repository-wide function length test reported ten existing viol
 on this branch, all outside the changed files. No application build, GUI or numerical
 parity run was performed for the design draft.
 
+## 17 December release scope and readiness
+
+The user confirmed replacement of Direct Membrane Normal and Longitudinal with all
+four first-release models, Edge Band, Beta, Superellipse and Screened Poisson. Keep
+valid Anchor, Fiber and retained surface modes. Reject an unknown or unsupported
+strategy before adopting a project and identify the affected VCP to the user.
+No conversion or load fallback. Edge Band is the proposed arrow-free creation default.
+
+On a Direct Membrane fixture serialized through `storage.document_state`, the current
+decoder rejected `RADIAL` on authored A. The same edit on inactive B or in any of
+the three accepted material records passed. Removing the mode had the same outcomes
+because `TissueInflation` supplied `DISTRIBUTED`. An unknown ID failed generically.
+Desktop open also needs the specific reason in its failure message.
+
+The [offline check](../research/vcp_rest_inflation/experiment.md) covers a synthetic
+strip and five local footprints. All five screened solves passed the residual test.
+29 of 95 cuts lacked one open chain. This puts section correspondence ahead of
+further shape tuning. The provisional u values differ in origin from live arrows.
+All 22 selected existing tests passed. Ruff passed on the offline script. No production
+code, saved project, GUI build or packaging changed in this readiness review.
+
 ## Next action
 
-Review the proposed scalar-height boundary and integration against the target main revision.
-The first implementation would capture the current Direct Membrane results, extract
-preparation and baseline selection, and compare both interfaces on the same supplied
-geometry before changing any numerical law.
+Start with failing project admission tests and the shared source policy, then prove
+section correspondence on real Direct Membrane jobs. Integrate all four laws,
+reader, writer, presets, controls and preview together before releasing. See the
+[implementation sequence](../architecture_vcp_inflation.md) for the test matrix.

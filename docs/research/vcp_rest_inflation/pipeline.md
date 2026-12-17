@@ -21,8 +21,11 @@ A **skin edit** controls what the enclosing surface reveals. Several operations 
 solved together. A linear chain of six inflation models followed by another round of inflation
 would count the same mass more than once.
 
-The words *current*, *experiment* and *proposal* below distinguish the code path,
-reproducible observations and candidate behaviour. No new production modes are implied.
+The words *current*, *experiment* and *proposal* below distinguish the 0.6.2 code path,
+reproducible observations and candidate behaviour. The [first release design](../../architecture_vcp_inflation.md)
+replaces both Direct Membrane modes with Edge Band, Beta, Superellipse and Screened
+Poisson. Its production formulas specify the amplitude and boundary rules separately
+from the normalized examples below.
 
 ## Current path and preserved contracts
 
@@ -277,8 +280,8 @@ topology and checks once underlying forms are correct.
 
 ## Suggested test order
 
-1. Compare current Normal and Longitudinal against power, peak station and local
-   edge width on identical supports. Vary one control at a time. Use matched peak
+1. Compare archived Normal and Longitudinal results with all four replacement models
+   on identical supports. Vary one control at a time. Use matched peak
    and matched volume trials. Compare application output with analytic sections.
 2. Add one asymmetric section, one protected line and one independent slip. Test
    reversals, mirrors, extreme radii, changing triangulation, a hole and a fork.

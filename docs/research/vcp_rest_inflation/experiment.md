@@ -124,6 +124,44 @@ block results. Small rank differences well below one sampling step deserve littl
   budgets, explicit edge conditions and qualified backing before attributing the gain to a solver.
   The 3 mm diffusion length was chosen for this comparison. Its optimal value is unknown.
 
+## 3. Can the four planned models use these footprints?
+
+On 17 December, the [feasibility script](readiness.py) checked the four
+[first release calculations](../../architecture_vcp_inflation.md) on the common
+160 × 52 mm strip and tested their input requirements on the five stored surfaces.
+This checks numerical behaviour and the availability of sections. It measures
+neither anatomical accuracy nor the performance of the production evaluator.
+
+For each surface we cut the triangulation at u = 0.05, 0.10, …, 0.95. Each crossed
+triangle connects two crossed edges. A candidate section must form a single connected
+open chain with two rim endpoints. The test uses [connected components](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.sparse.csgraph.connected_components.html)
+and rejects a sample level through a vertex. None of these 95 levels hit a tie.
+The provisional progress comes from the saved probes. The actual arrow field needs
+its own test. A passing section still needs consistent orientation and a valid width.
+
+| Footprint | Single open chains out of 19 | Edge Band max | Beta max | Screened Poisson max |
+|---|---:|---:|---:|---:|
+| Sartorius | 19 | 1.0000 | 1.0000 | 0.7275 |
+| Serratus anterior | 6 | 1.0000 | 1.0000 | 0.9942 |
+| Extensor digitorum longus | 15 | 0.9949 | 0.9789 | 0.5827 |
+| Flexor digitorum profundus | 13 | 1.0000 | 1.0000 | 0.7979 |
+| Extensor digitorum | 13 | 1.0000 | 0.9702 | 0.6353 |
+
+The maxima are dimensionless factors before user edits. Use a 10 mm edge width and
+power 1, Beta peak 0.34 and concentration 4, and a 9 mm screen with power 0.5.
+No observed maximum was rescaled to 1. The relative interior residual of the
+screened solve was below 10⁻⁹ in all five cases. The strip checks cover a simple
+cut, a deliberately split cut, unit scaling, reversing Beta and mirroring the
+Superellipse apex. The parameter choices are diagnostic examples.
+
+**29 of 95 cuts failed the chain requirement.** Counting crossed boundary edges
+independently gave the same totals. One serratus level crossed 18 boundary edges.
+Longitudinal progress alone cannot identify the correct pair. A sleeve-like region
+can support the superelliptic calculation. A divided section needs an unambiguous
+branch assignment or a visible explanation. No Superellipse result was imputed
+for the saved samples. These tests cannot decide model eligibility across an entire
+surface from 19 levels or establish native mesh correspondence.
+
 ## Reproduction
 
 The local inputs are the existing `shape_FMA*.npz` measurements in
@@ -136,6 +174,7 @@ NumPy 1.26.4 and SciPy 1.15.3. The script prints the input SHA-256 and metrics. 
 ```powershell
 $env:OPENBLAS_NUM_THREADS = "1"
 python docs/research/vcp_rest_inflation/probe.py E:/development/anthroforge/build/mesh-vcp-footprint
+python docs/research/vcp_rest_inflation/readiness.py E:/development/anthroforge/build/mesh-vcp-footprint
 ```
 
 ```text
@@ -146,6 +185,8 @@ Flexor digitorum profundus 44eba0e937716c49c2704aa8b9ca16b0278ae3f58e13a7ef2be1f
 Extensor digitorum 3ffcc9545ac08df9478e0aa9dc2ef6cc0e5a9545a1c61f191cc263982eb02491
 ```
 
+The additional eligibility check used the project environment with Python 3.12,
+NumPy 1.26.4 and SciPy 1.15.3. Keep both scripts in the same directory.
 The calculation uses [SciPy shortest paths](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.csgraph.dijkstra.html),
 [nonnegative least squares](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.nnls.html)
 and [sparse direct solves](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.spsolve.html).

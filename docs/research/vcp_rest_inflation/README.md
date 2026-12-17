@@ -2,6 +2,11 @@
 
 **Research and prototype recommendation · 16–17 December 2026 · AnthroForge 0.6.2**
 
+**First release decision.** Replace Normal and Longitudinal on Direct Membrane with
+Edge Band, Beta, Superellipse and Screened Poisson. Reject unsupported strategies on
+open. Preserve valid strategies on other sources. The [architecture](../../architecture_vcp_inflation.md)
+defines the target. The 0.6.2 measurements below describe the previous implementation.
+
 **Start with a supported thickness field.** Establish where the deep surface belongs, then
 control how much space the tissue occupies and where it is fullest. For a Direct Membrane, keep
 the guide-bound outline, optional arrows, separate sides and signed paint. The first comparison
@@ -29,7 +34,7 @@ a different question about fitting supplied geometry.
 
 | Read or try | What it answers |
 |---|---|
-| [Architecture proposal](../../architecture_vcp_inflation.md) | Strategy boundary, shared lifecycle, SOLID review, dependencies and migration tests. |
+| [First release architecture](../../architecture_vcp_inflation.md) | Strategy boundary, shared lifecycle, SOLID review, project rejection and release tests. |
 | [Base models and complete processing order](pipeline.md) | Current evaluator, six strip equations and results, edge laws, protected planes, feature curves, paint, smoothing, volume, crop and guide transfer. |
 | [Stylized anatomy and skin](stylization.md) | Male and female studies, measured silhouette changes, regional recipes, surface fitting, closing, line protection and diagnosis. |
 | [Illustrated comparison and section test](style-study.html) | Compare front and back lineups and ten character studies. Vary tissue and visible skin separately. Publisher-hosted previews need internet access. The test works locally. |
@@ -108,7 +113,10 @@ Select a particular slip only to override the common profile. An optional volume
 perform one explicit constrained edit with measured feedback. Signed local paint remains local.
 No mandatory reference mesh, anatomical classification, pressure or volumetric simulation.
 
-## Prototype sequence and decisions
+## Original research sequence
+
+These experiments motivate the four selected models. They do not prescribe release
+order or retain retired IDs. The old modes remain useful as offline comparisons.
 
 1. **Instrument the current evaluator.** Use the exact retained base, normals, material IDs,
    direction field, outer and deep interfaces, contact masks and thickness strokes. Measure
@@ -147,7 +155,7 @@ paint and evaluated output distinguishable.
 
 | Change under test | Consumers and obligations |
 |---|---|
-| New height law, same vertices | [Settings](../../../src/anthroforge/core/tissue_settings.py), [edits](../../../src/anthroforge/application/tissue_operations.py), [inspector](../../../src/anthroforge/desktop/qml/TissueInspector.qml) and [preview](../../../src/anthroforge/application/tissue_preview.py) must agree. Retain prior modes, defaults, side copy, reversal, smoothing order and erase semantics. |
+| New height law, same vertices | [Settings](../../../src/anthroforge/core/tissue_settings.py), [edits](../../../src/anthroforge/application/tissue_operations.py), [inspector](../../../src/anthroforge/desktop/qml/TissueInspector.qml) and [preview](../../../src/anthroforge/application/tissue_preview.py) must agree. Replace both Direct Membrane modes together. Preserve side copy, reversal, smoothing order and erase semantics. |
 | New placement or direction | Recheck [guide contributions](../../../src/anthroforge/application/guide_contributions.py), backing constraints, both sides, mirror, applicable cropping and [flow lift](../../../src/anthroforge/application/membrane_flow.py). Automatic guidance samples corresponding outer vertices. Any operation that assumes normal displacement or a fixed backing needs explicit review. |
 | Different topology or component count | Preserve landmark provenance, retained references, field domains, picking, seams, mirror identities and downstream guide footprints. Define versioning or explicit unsupported-format behaviour before writing new data. |
 | Expensive fit or remesh | Workers consume owned inputs and a revision. Cancellation, superseded work, invalid arrows or failed geometry leave accepted results and undo history intact. A successful accepted change is one undo action. Never feed a tissue back into its own supporting guide. |
@@ -166,7 +174,7 @@ comparison. No package addition or native integration was tested.
 | Challenge | Independent evidence and failure cases |
 |---|---|
 | Analytic control | Plane, ellipse, constant-depth slab, spherical shell and curved strip. Verify volume, scalar units, cut areas, orientation, scale equivariance and convergence. Include impossible volume, nonzero rim, zero free material and self-intersecting examples. |
-| Locality | Alter only the widest lobe of a fork. Check central depth in a distant thin slip. Swap long and short arm order, reverse arrows and vary triangulation. Preserve a deliberate hole and cleft. An omitted direction should still allow Normal. |
+| Locality | Alter only the widest lobe of a fork. Check central depth in a distant thin slip. Swap long and short arm order, reverse arrows and vary triangulation. Preserve a deliberate hole and cleft. Edge Band and Screened Poisson work without a direction. |
 | Supplied references | Start with the digital extensor and deep flexor on reviewed supports. Use sartorius to test layer choice and serratus for hidden support and folded coverage. Include the project's oblique over the ilium for broad layers. The five saved cases are development cases. Reserve new supplied surfaces for final tests. |
 | Geometry | Compare both interfaces in both directions with area-weighted mean, p95 and worst region. Measure section area, centroid, width, depth, tilt, peak station, tip coverage, voids, overlaps, contact and disconnected parts. Report absolute mm and error relative to local scale. |
 | Visible result | Inspect matched views and actual cuts at attachments, belly, every fork, overhang and taper. Inspect guide displacement with neighbours present. Move and remove the top tissue, retaining the underlying contribution and checking unaffected material. |

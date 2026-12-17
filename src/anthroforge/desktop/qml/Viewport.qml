@@ -45,6 +45,8 @@ Item {
             "Remove hole":"Pick the edge of an opening.", Reverse:"Pick the arrow to reverse.",
             Grab:"Drag a handle. Adjust falloff in settings.", "Move node":"Drag a direction point.",
             Thickness:"Paint a correction on this Tissue.", "Erase thickness":"Brush to restore the profile.",
+            "Add pin":"Click inside the membrane. Adjust lift and spread in Inflation.",
+            "Move pin":"Drag a numbered pin.", "Remove pin":"Click a numbered pin to remove it.",
             "Delete arrow":"Pick the arrow to remove.", "Remove branch":"Pick the branch to remove.",
             Insert:"Click on the outline to insert a point.", Delete:"Pick a handle to remove.", Smooth:"Pick a corner to smooth."}
         return prompts[action] || "Brush along the outline."

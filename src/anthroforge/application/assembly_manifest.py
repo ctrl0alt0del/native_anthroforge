@@ -25,7 +25,7 @@ def records(scene: Any) -> Any:
 
 def inventory(scene: Any) -> list[dict[str, Any]]:
     return [dict(id=r["id"], name=r["name"], kind=k.upper(), parent=r.get("parent", ""),
-                 anatomy=g == "entities" or k in vcp_format.LEGACY or k == vcp_format.GUIDED)
+                 anatomy=g == "entities" or k in vcp_format.LEGACY or k in vcp_format.SUPPORTED)
             for g, k, r, _ in records(scene)]
 
 

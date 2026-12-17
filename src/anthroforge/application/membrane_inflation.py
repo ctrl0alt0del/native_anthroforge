@@ -4,7 +4,7 @@ import numpy as np
 
 from anthroforge.native import construction, tissue_shapes
 
-from . import membrane_field, membrane_strategies, membrane_thickness
+from . import membrane_field, membrane_pins, membrane_strategies, membrane_thickness
 from .membrane_geometry import normals
 from .membrane_preparation import prepare
 from .tissue_output import TissueOutput
@@ -35,6 +35,7 @@ def height(prepared, side):
         return np.zeros(prepared.base.counts[0])
     values = membrane_strategies.baseline(prepared, settings)
     heights = membrane_field.smooth(prepared, values, side.smoothing)
+    heights = membrane_pins.adjust(prepared, heights, side)
     if side.corrections:
         heights += membrane_thickness.corrections(prepared, side.corrections)
     return np.maximum(settings.minimum, heights)

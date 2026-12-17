@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from math import isfinite
+from uuid import uuid4
 
 from .guide_landmarks import GuideLandmark
 from .inflation_modes import ALL as INFLATION_MODES
@@ -139,10 +140,32 @@ class Correction:
 
 
 @dataclass(frozen=True, slots=True)
+class FieldPin:
+    hit: GuideLandmark
+    lift_percent: float = 25.0
+    spread_mm: float = 12.0
+    id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        if not isinstance(self.id, str) or not self.id:
+            raise ValueError("Field pin identity must not be empty.")
+        finite_range(self.lift_percent, -100, 1000, "Pin lift (%)")
+        finite_range(self.spread_mm, 0.001, 10000, "Pin spread (mm)")
+
+
+@dataclass(frozen=True, slots=True)
 class TissueSide:
     inflation: TissueInflation = field(default_factory=TissueInflation)
     smoothing: HeightSmoothing = field(default_factory=HeightSmoothing)
     corrections: tuple[Correction, ...] = ()
+    pins: tuple[FieldPin, ...] = ()
+
+    def __post_init__(self):
+        if len({pin.id for pin in self.pins}) != len(self.pins):
+            raise ValueError("Duplicate field pin on the same tissue side.")
+
+    def landmarks(self):
+        return (*self.corrections, *self.pins)
 
 
 @dataclass(frozen=True, slots=True)

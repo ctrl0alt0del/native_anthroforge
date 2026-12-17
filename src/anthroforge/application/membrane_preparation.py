@@ -77,8 +77,8 @@ class Prepared:
             self._screens[length] = values
         return self._screens[length]
 
-    def resolve_stroke(self, stroke):
-        hit = guide_correspondence.resolve(self.stage, self.resources, stroke.hit, self.cancel)
+    def resolve_landmark(self, mark):
+        hit = guide_correspondence.resolve(self.stage, self.resources, mark.hit, self.cancel)
         return hit.position
 
 

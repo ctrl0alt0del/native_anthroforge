@@ -2,12 +2,14 @@
 
 import numpy as np
 
-from anthroforge.application import guide_membranes, membrane_boundary, membrane_mcs
+from anthroforge.application import guide_membranes, membrane_boundary, membrane_mcs, membrane_pins
 from anthroforge.core.membranes import DirectMembrane
 from anthroforge.core.tissues import TissueVCP
 
 from . import membrane_marks
 from .values import qml
+
+PIN_TOOLS = ("Add pin", "Move pin", "Remove pin")
 
 
 class Editor:
@@ -46,10 +48,16 @@ class Editor:
             self.proposal_key = revision
             self.focus = dict(root=-1, edge=-1)
         return (item, tissue, self.tool.mode, stage.asset, revision, status["state"], self.action,
-                self.options.copy(), self.controller.selection)
+                self.options.copy(), self.controller.selection, self.side_pins(tissue))
+
+    def side_pins(self, tissue):
+        if not tissue or self.action not in PIN_TOOLS:
+            return ()
+        item = self.controller.session.document.object(tissue)
+        return getattr(item.parts[0], self.options["side"]).pins
 
     def sync_target(self, tissue):
-        if not tissue and self.action in ("Thickness", "Erase thickness"):
+        if not tissue and self.action in ("Thickness", "Erase thickness", *PIN_TOOLS):
             self.action = "Grab"
         if not tissue or not self.controller.session.document.object(tissue).both_sides:
             self.options["side"] = "a"
@@ -76,18 +84,25 @@ class Editor:
             info = guide_membranes.inspect(session, item.id, self.options["spacing_mm"])
             guide = session.assets[sheet.guide_interior.asset].mesh
             review = self.proposal(review, item)
-            marks = self.markings(guide, sheet, info, review["graph"])
+            marks = self.markings(guide, sheet, info, review["graph"], tissue)
             self.state = qml(dict(info, **marks, **self.options, target=item.id, tissue=tissue,
-                                  action=self.action, review=review, broken=any(a.broken for a in sheet.arrows)))
+                                  action=self.action, review=review,
+                                  broken=any(a.broken for a in sheet.arrows)))
         except (ValueError, KeyError) as error:
             self.state = dict(error=str(error))
 
-    def markings(self, guide, sheet, info, graph):
-        self.targets, marks = membrane_marks.markers(guide, sheet, info["loops"], graph, self.action)
+    def markings(self, guide, sheet, info, graph, tissue):
+        rows = info["loops"]
+        self.targets, marks = membrane_marks.markers(guide, sheet, rows, graph, self.action)
         if self.conflict and self.tool.mode:
             marks["tiles"].extend(membrane_marks.warning(guide, self.conflict, self.targets))
         if not self.tool.mode:
             marks["handles"] = []
+        elif self.side_pins(tissue):
+            session = self.controller.session
+            item = session.document.object(tissue)
+            pins = membrane_pins.positions(session, item, self.options["side"])
+            membrane_marks.pin_handles(guide, self.targets, marks, pins)
         return marks
 
     def proposal(self, review, item):
@@ -183,6 +198,8 @@ class Editor:
 def gesture(data, stroke, start, end):
     action = data["action"]
     base = dict(target=data["target"], generation=data["generation"])
+    if action in PIN_TOOLS:
+        return "tissue.pin", pin_gesture(data, stroke[-1], start)
     if action == "Thickness" or action == "Erase thickness":
         return "tissue.thickness", dict(target=data["tissue"], positions=stroke, side=data["side"],
                                         amount_mm=data["amount_mm"], radius_mm=data["radius_mm"],
@@ -190,6 +207,16 @@ def gesture(data, stroke, start, end):
     if action in ("Arrow", "Move node", "Reverse", "Remove branch", "Delete arrow"):
         return "membrane.direction", dict(base, **direction(data, stroke, start))
     return "membrane.boundary", dict(base, **boundary(data, stroke, start, end))
+
+
+def pin_gesture(data, point, start):
+    target = dict(target=data["tissue"], side=data["side"])
+    if data["action"] == "Add pin":
+        return dict(target, action="add", position=point)
+    key, _ = start.pick("pin", "Choose a numbered pin on this side.")
+    if data["action"] == "Remove pin":
+        return dict(target, action="remove", key=key)
+    return dict(target, action="update", key=key, position=point)
 
 
 def boundary(data, stroke, start, end):

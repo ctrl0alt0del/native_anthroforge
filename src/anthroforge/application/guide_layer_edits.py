@@ -39,7 +39,8 @@ def remap_corrections(item, hits):
         for key in ("a", "b"):
             side = getattr(part, key)
             strokes = tuple(replace(c, hit=next(values)) for c in side.corrections)
-            sides[key] = replace(side, corrections=strokes)
+            pins = tuple(replace(pin, hit=next(values)) for pin in side.pins)
+            sides[key] = replace(side, corrections=strokes, pins=pins)
         parts.append(replace(part, **sides))
     return replace(item, parts=tuple(parts))
 

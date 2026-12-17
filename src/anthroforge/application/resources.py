@@ -7,6 +7,7 @@ from anthroforge.core.construction import Curve
 from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP
 from anthroforge.core.fibers import AttachedCurve
+from anthroforge.core.guide_support import witnesses
 from anthroforge.core.object_registry import Authored
 from anthroforge.core.points import Point
 from anthroforge.core.reference_images import ReferenceImage
@@ -159,8 +160,7 @@ def binding_meshes(objects: Iterable[Authored]) -> set[str]:
     guides = {o.guide.asset for o in rows if isinstance(o, Point) and o.guide}
     guides.update(h.asset for item in rows if hasattr(item, "loops") for h in item.hits())
     guides.update(o.guide_interior.asset for o in rows if isinstance(o, Surface) and o.guide_interior)
-    guides.update(c.hit.asset for o in rows if isinstance(o, TissueVCP) for p in o.parts
-                  for s in (p.a, p.b) for c in s.corrections)
+    guides.update(h.asset for o in rows if isinstance(o, TissueVCP) for h in witnesses(o))
     guides.update(p.guide.asset for obj in rows if isinstance(obj, Curve) for p in obj.points if p.guide)
     return fields | pins | regions | guides
 

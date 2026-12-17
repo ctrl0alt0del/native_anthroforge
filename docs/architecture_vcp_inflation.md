@@ -193,8 +193,9 @@ Here the stored amplitude has the same meaning across all four choices.
 2. Select the law explicitly. Disabled sides contribute zero through the side step.
    Only Beta requests propagated progress. Superellipse uses the arrow chord. FLOW
    retains its own arrow requirement. A missing input never selects another strategy.
-3. Smooth the baseline, apply resolved signed strokes with continuation and erase,
-   then apply the side minimum. Convert millimetres once. Apply the separate BASE
+3. Smooth the baseline, apply the side's [constrained field](research/vcp_rest_inflation/field_and_volume_probes.md),
+   apply resolved signed strokes with continuation and erase, then apply the side
+   minimum. Convert millimetres once. Apply the separate BASE
    `INFLATION` field to A after this step, scaled by A's amount. Preserve the existing
    ordering even with A disabled. Validate the result without a second clamp.
 4. Keep the paired template, ordering, rim, winding and orientation even when A is
@@ -214,7 +215,8 @@ examples have different responsibilities.
 
 | Requested variation | Appropriate extension | What would disqualify it |
 |---|---|---|
-| Pinned field or tissue feature curve | A resolved correction, or a constraint consumed by a compatible solver. Assign one owner per constraint. | Applying the same adjustment in the solve and again as a displacement doubles it. |
+| Constrained field | Each side owns guide-bound pins. Apply a twice-screened relative correction after smoothing. | Baking pins into paint would apply the same correction twice and break independent editing. |
+| Tissue feature curve | A resolved correction, or a constraint consumed by a compatible solver. Assign one owner per constraint. | Applying the same adjustment in the solve and again as a displacement doubles it. |
 | Medial spokes | A parallel split along the current normal may fit two heights. Oblique independent directions require a separate placement and shell contract. | Misaligned columns change backing, guide displacement and FLOW correspondence. |
 | Implicit lobes | A sampled single interval can qualify only with verified correspondence and compatible support. | General isosurface extraction, detached intervals or multiple occupied runs require a new representation and topology review. |
 
@@ -243,7 +245,7 @@ rest or feed back into its own supporting guide.
 | Single responsibility | A law computes baseline shape. Authoring captures intent. The finisher orders shared edits. Phase owners publish. | A Poisson solver resolves a Qt selection, writes a project or starts a guide job. |
 | Open/closed | Bind supported laws explicitly in one composition function. New laws extend the set of eligible inputs and their own adapters. | Adding a law requires a new scheduler branch, separate preview algorithm or special case in every downstream stage. |
 | Liskov substitution | All bound laws satisfy the same sample, unit, ownership, cancellation and failure contract. Different requirements are checked before binding. | A strategy returns reordered vertices, substitutes a different law on failure or expects hidden direction data at evaluation time. |
-| Interface segregation | Edge Band consumes distances. Beta adds progress. Only Superellipse needs crosscuts. Only Poisson requires a linear system. | Every law must implement remeshing, painting, volume solving or access to the whole session. |
+| Interface segregation | Edge Band consumes distances. Beta adds progress. Only Superellipse needs crosscuts. Only Poisson requires a linear system for the baseline. Field pins request their own solve. | Every law must implement remeshing, painting, volume solving or access to the whole session. |
 | Dependency inversion | High-level rest processing calls a supplied numerical capability. Concrete wrappers own engine calls and native buffers. | Core records import SciPy, Qt or native handles, or each strategy finds a global session. |
 
 Use **Strategy** for interchangeable calculations, **composition** for compatible
@@ -321,7 +323,9 @@ material slot. The admission guard now checks all these slots.
 **Required behaviour.** The following sequence applies to ordinary and packed projects.
 
 1. Keep [archive version checks](../src/anthroforge/application/storage.py) and VCP kind
-   checks. The current reader accepts containers 16–25 and tissue kind `layered_vcp_3`.
+   checks. The reader accepts containers 16–25. Tissues without pins retain kind
+   `layered_vcp_3`. Authored or retained pins require `layered_vcp_4` so earlier
+   readers reject the file before losing pin data.
    Strategy support is an independent condition. Projects without affected VCPs remain
    eligible. Never infer a strategy from a container version, label or cached mesh.
 2. At `vcp_format.require`, scan each scene and every retained reconstruction snapshot
@@ -406,7 +410,8 @@ projects that the same application refuses to open.
 
 The [implementation checks](research/vcp_rest_inflation/qualification.md) record
 strip measurements, field agreement, timing, allocation peaks, cancellation latency
-and crossing counts on five saved footprints. Skin editing, volume targeting, pins
+and crossing counts on five saved footprints. The [field and volume study](research/vcp_rest_inflation/field_and_volume_probes.md)
+covers pins, lobes and spokes on a serratus sheet. Skin editing, volume targeting
 and new topology remain separate work.
 
 ### Test entry points

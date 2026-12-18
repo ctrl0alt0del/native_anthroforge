@@ -2,7 +2,7 @@
 
 - Task branch `codex/shortcut-fit-precomputation` targets `main`.
 - Documentation base `f1ce68f8` on origin/main. Measurements use local build `8ceeeb566616228cf23d18a6431015b99354a1ca` (AnthroForge 0.6.2).
-- Investigation complete, ready for integration on 2026-12-17, Europe/Bucharest. Desktop investigation of shortcut fitting.
+- Updated 2026-12-18, Europe/Bucharest. Desktop investigation of shortcut fitting.
 
 ## Outcome and acceptance
 
@@ -11,11 +11,14 @@ Preserve the [fitting contract](../skin_workflow.md#fit-a-shortcut-to-bones), di
 geometry, training and validation roles, replay, diagnostics and publication checks.
 This document reports experiments. The shipped application still uses the original code.
 
+**Latest result.** The [guide certificates and reduced-order study](shortcut-fit-methods.md)
+records a 167.22 s fit with the three optimizations below and two guide certificates.
+The run kept the full elastic solver. POD with Q-DEIM was a separate experiment.
+
 **Recommendation.** Build compact guide plans lazily during the first fit. Preserve a
-complete validated pose batch when comparing bone budgets. On this project the first
-fit with all serial changes took 232.86 s. A further four-bone compilation from the
-same samples took a median 1.87 s. Those operations have different scopes. See the
-[per-pose timings and validation measurements](evidence/shortcut-fit-precomputation.json).
+complete validated pose batch when comparing bone budgets. The earlier compact
+fit took 232.86 s. A further four-bone compilation from the same samples took a
+median 1.87 s. See the [earlier timings and measurements](evidence/shortcut-fit-precomputation.json).
 
 ## Current state and evidence
 
@@ -211,7 +214,7 @@ The discrepancy already exists upstream. These data do not identify the cause
 or rule out precomputing individual solver components. The test used saved
 positions from the compact run and required no new simulation.
 
-### Remaining cost
+### Remaining cost before the guide certificates
 
 In [guide correction](../../native/attachment_math/kinetic_bounds.cpp), moving flags,
 swept boxes and correction allowances depend on the actual transition and solver pass.
@@ -225,8 +228,8 @@ pair order, cancellation checks, budgets and final audits.
 The compact run spent 224.24 s in guide updates, including 132.73 s in guide
 correction (119.57 s inside the replay), 36.93 s publishing guide results and
 17.45 s auditing geometry. These are nested wall times. Reusing fixed connectivity
-alone cannot eliminate motion-dependent correction. Measure actual setup inside
-the native search before designing another cache.
+alone cannot eliminate motion-dependent correction. The [follow-up experiment](shortcut-fit-methods.md)
+measured the native search and tested reuse within a single converged milestone.
 
 ## Reproduction and next steps
 

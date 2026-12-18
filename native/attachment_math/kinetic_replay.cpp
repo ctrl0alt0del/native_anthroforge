@@ -58,7 +58,40 @@ struct Pass {
         : scene(s), stats(counters), capacity(limit), verification(verify), target(s.end,s.end+s.guides),
           allowance(s.guides,verify ? 0 : initial_allowance), peak(s.guides) {}
 
-    Result attempt() {
+    Flags changed_vertices() const {
+        Flags flags(scene.vertices);
+        for (int i = 0; i < scene.guides; ++i) {
+            if (!(peak[i] <= allowance[i])) return {};
+            flags[i] = different(scene.end[i],target[i]) || allowance[i] != initial_allowance;
+        }
+        return flags;
+    }
+
+    bool stable(const std::vector<Pair>& local) const {
+        if (local.empty()) return true;
+        std::vector<Vec> points(scene.end,scene.end+scene.vertices);
+        std::vector<double> maxima(scene.guides);
+        Scene trial = scene;
+        trial.end = points.data();
+        return constrain(trial,local,{scene.end,maxima.data()}) == Result::Stable;
+    }
+
+    // At convergence every retained pair has zero response. Only changed
+    // endpoints or allowances can affect membership in the next full pass.
+    bool recheck(const std::vector<Pair>& prior) {
+        if (prior.size() > capacity/2) return false;
+        auto flags = changed_vertices();
+        if (flags.empty()) return false;
+        std::vector<double> radii(scene.guides,initial_allowance);
+        auto local = changed_pairs(scene,radii.data(),capacity-prior.size(),flags);
+        if (!stable(local)) return false;
+        size_t count = local.size();
+        for (const auto& p : prior) if (!touches(p.id,4,flags)) ++count;
+        stats.peak_pairs = std::max<uint64_t>(stats.peak_pairs,count);
+        return true;
+    }
+
+    Result attempt(bool allow_recheck) {
         scene.check();
         std::copy(target.begin(),target.end(),scene.end);
         std::fill(peak.begin(),peak.end(),0.);
@@ -66,15 +99,18 @@ struct Pass {
         stats.peak_pairs = std::max<uint64_t>(stats.peak_pairs,pairs.size());
         if (verification) verify_step(scene,pairs);
         if (verification || pairs.empty()) return Result::Stable;
-        return constrain(scene,pairs,{target.data(),peak.data()});
+        auto result = constrain(scene,pairs,{target.data(),peak.data()});
+        if (!allow_recheck || result != Result::Corrected) return result;
+        try { return recheck(pairs) ? Result::Stable : result; }
+        catch (const std::length_error&) { return result; } // Full pass gets the entire pair budget.
     }
 
-    bool solve() {
+    bool solve(bool allow_recheck) {
         for (int retry=0; ; ++retry) {
             // Last attempt keeps all swept pairs, still subject to the same memory limit.
             if (retry == max_retries)
                 std::fill(allowance.begin(),allowance.end(),std::numeric_limits<double>::infinity());
-            Result result = attempt();
+            Result result = attempt(allow_recheck);
             if (!expand(allowance,peak)) return corrected(result);
             ++stats.retries;
         }
@@ -96,7 +132,7 @@ void run(Scene scene, bool verify, Statistics& stats) {
     scene.end = trial.data();
     size_t limit = verify ? max_workspace / pair_bytes : pair_limit(scene);
     for (int pass=0; pass<16; ++pass) {
-        if (Pass(scene,stats,limit,verify).solve()) continue;
+        if (Pass(scene,stats,limit,verify).solve(pass < 15)) continue;
         scene.check();
         if (!verify) std::copy_n(scene.end,scene.guides,destination);
         return;

@@ -1,5 +1,5 @@
 #pragma once
-#include "contact_geometry.hpp"
+#include "contact_separation.hpp"
 namespace af_ad {
 struct ContactTask {
     M reference,start,x; I faces; Eigen::VectorXi symmetry;P3 origin,normal;std::vector<ContactRow> rows;
@@ -12,9 +12,13 @@ inline void contact_check(ContactTask& s) {
     if(s.rows.size()*sizeof(ContactRow)>s.budget/4)s.limited=1;
 }
 inline void contact_pair(ContactTask& s,int a,int b) {
-    if(shared(s.faces,a,b))return; ++s.tested;
-    for(int k=0;k<3;++k){vertex_events(s.start,s.x,s.reference,s.faces,s.faces(a,k),b,s.tolerance,s.rows);
-        vertex_events(s.start,s.x,s.reference,s.faces,s.faces(b,k),a,s.tolerance,s.rows);}
+    if (shared(s.faces,a,b)) return;
+    ++s.tested;
+    if (SweptSeparation(s.start,s.x,s.faces,a,b,s.reach).apart()) return;
+    for (int k = 0; k < 3; ++k) {
+        vertex_events(s.start,s.x,s.reference,s.faces,s.faces(a,k),b,s.tolerance,s.rows);
+        vertex_events(s.start,s.x,s.reference,s.faces,s.faces(b,k),a,s.tolerance,s.rows);
+    }
     edge_events(s.start,s.x,s.reference,s.faces,a,b,s.tolerance,s.rows);
 }
 inline void refresh_contacts(ContactTask& s) {

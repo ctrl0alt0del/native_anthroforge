@@ -52,15 +52,44 @@ Feature feature(const Search& search, const int* ids, int count) {
 }
 
 struct Partition { Features guide, obstacle; };
-Partition features(const Search& search, const int* ids, int count, int width) {
-    Partition parts;
-    for (int i = 0; i < count; ++i) {
-        const int* row = ids ? ids + width*i : &i;
-        auto& list = row[0] < search.scene.guides ? parts.guide : parts.obstacle;
-        list.push_back(feature(search,row,width));
+
+Box swept(Scene s, const int* ids, int width) {
+    Box box = empty_box();
+    for (int k = 0; k < width; ++k) {
+        Vec a = s.start[ids[k]], b = s.end[ids[k]];
+        bg::expand(box,Point(a.x,a.y,a.z));
+        bg::expand(box,Point(b.x,b.y,b.z));
     }
-    return parts;
+    return box;
 }
+
+// A moving triangle or edge includes all its stationary corners, too.
+struct Region {
+    const Search& search;
+    const Flags& flags;
+    Box range = empty_box();
+
+    void include(const int* ids, int count, int width) {
+        for (int i = 0; i < count; ++i) {
+            if ((i & 32767) == 0) search.scene.check();
+            const int* row = ids ? ids + width*i : &i;
+            if (touches(row,width,flags)) bg::expand(range,swept(search.scene,row,width));
+        }
+    }
+
+    Partition features(const int* ids, int count, int width) const {
+        Partition parts;
+        for (int i = 0; i < count; ++i) {
+            if ((i & 32767) == 0) search.scene.check();
+            const int* row = ids ? ids + width*i : &i;
+            if (!bg::intersects(range,swept(search.scene,row,width))) continue;
+            auto& list = row[0] < search.scene.guides ? parts.guide : parts.obstacle;
+            list.push_back(feature(search,row,width));
+            list.back().moves = touches(row,width,flags);
+        }
+        return parts;
+    }
+};
 
 bool incident(const Feature& a, const Feature& b) {
     for (int i : a.ids) for (int j : b.ids) if (i >= 0 && i == j) return true;
@@ -191,16 +220,42 @@ void join(Search& out, const Features& a, const Features& b) {
     if (&a != &b) query(out,b,a,true);
 }
 
-std::vector<Pair> candidates(Scene scene, const double* allowance, size_t limit) {
-    Search out{scene,allowance,limit,{}};
-    auto points = features(out,nullptr,scene.vertices,1);
-    auto faces = features(out,scene.faces,scene.face_count,3);
-    auto edges = features(out,scene.edges,scene.edge_count,2);
+void assemble(Search& out, const Partition& points, const Partition& faces, const Partition& edges) {
     join(out,points.guide,faces.guide);
     join(out,points.guide,faces.obstacle);
     join(out,points.obstacle,faces.guide);
     join(out,edges.guide,edges.guide);
     join(out,edges.guide,edges.obstacle);
+}
+
+std::vector<Pair> regional(Scene scene, const double* allowance, size_t limit, const Flags& flags) {
+    Search out{scene,allowance,limit,{}};
+    Region region{out,flags};
+    region.include(nullptr,scene.vertices,1);
+    region.include(scene.faces,scene.face_count,3);
+    region.include(scene.edges,scene.edge_count,2);
+    if (bg::get<bg::min_corner,0>(region.range) > bg::get<bg::max_corner,0>(region.range)) return {};
+    auto points = region.features(nullptr,scene.vertices,1);
+    auto faces = region.features(scene.faces,scene.face_count,3);
+    auto edges = region.features(scene.edges,scene.edge_count,2);
+    assemble(out,points,faces,edges);
     return std::move(out.pairs);
+}
+
+std::vector<Pair> candidates(Scene scene, const double* allowance, size_t limit) {
+    Flags moving(scene.vertices);
+    for (int i = 0; i < scene.vertices; ++i) moving[i] = different(scene.start[i],scene.end[i]);
+    return regional(scene,allowance,limit,moving);
+}
+
+std::vector<Pair> changed_pairs(Scene scene, const double* allowance, size_t limit, const Flags& flags) {
+    auto local = regional(scene,allowance,limit,flags);
+    // A correction can return a formerly moving feature to its starting position.
+    auto stationary = [scene](const Pair& pair) {
+        for (int i : pair.id) if (different(scene.start[i],scene.end[i])) return false;
+        return true;
+    };
+    local.erase(std::remove_if(local.begin(),local.end(),stationary),local.end());
+    return local;
 }
 }

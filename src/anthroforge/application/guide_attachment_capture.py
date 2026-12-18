@@ -120,7 +120,7 @@ def capture(request: Any, mesh: Any, payload: Any, *, migrated=False) -> Any:
         arrays["rigidrbf_contributors"] = payload.arrays["face_contributors"]
         info.update(rigidrbf=1, contributor_keys=guide_correspondence.sources(payload.metadata))
     asset = skin_assets.create(arrays, info)
-    if request.guide_update == "HARMONIC":
+    if not migrated and request.guide_update == "HARMONIC":
         from .harmonic_guide import captured
         return captured(request, asset)
     return asset

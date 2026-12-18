@@ -15,6 +15,15 @@ import pytest
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 
 
+def test_portable_build_includes_rigidrbf_contact_predicates(monkeypatch):
+    monkeypatch.syspath_prepend(str(TOOLS))
+    import package_release
+    from igl.predicates import find_intersections
+
+    options = package_release.nuitka_options().split()
+    assert f"--include-module={find_intersections.__module__}" in options
+
+
 def test_staging_rejects_an_unidentified_candidate(monkeypatch):
     monkeypatch.syspath_prepend(str(TOOLS))
     import package_release

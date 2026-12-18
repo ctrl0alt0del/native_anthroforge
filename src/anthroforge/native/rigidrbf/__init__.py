@@ -35,7 +35,7 @@ class Proposal:
 
 
 class RigidRBF:
-    def __init__(self, target, sources, meters_per_unit=1.0, regions=None):
+    def __init__(self, target, sources, meters_per_unit=1.0, regions=None, cancel=check):
         require(bool(sources) and meters_per_unit > 0, "Missing driver or invalid scale")
         self.units = meters_per_unit
         self.original = np.array(target.points, dtype=float, copy=True)
@@ -43,12 +43,14 @@ class RigidRBF:
         self.keys = tuple(sorted(sources))
         self.sources = tuple(freeze(sources[k], self.units) for k in self.keys)
         self.radius = 0.035
-        self.weights = bind(self.target, self.sources, self.radius)
+        self.weights = bind(self.target, self.sources, self.radius, cancel)
         self.regions = self.region_indices(regions or {})
         self.plans = OrderedDict()
 
     def region_indices(self, regions):
         inverse = self.weights.tocsc()
+        unweighted = np.flatnonzero(np.diff(inverse.indptr) == 0)
+        self.unsupported = tuple(self.keys[i] for i in unweighted)
         rows = []
         for i, key in enumerate(self.keys):
             selected = regions.get(key)

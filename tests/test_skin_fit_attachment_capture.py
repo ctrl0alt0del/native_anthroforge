@@ -6,6 +6,7 @@ import pytest
 from anthroforge.application import construction_tasks, skin_fit_capture
 from anthroforge.core.skin_fitting import Settings
 from anthroforge.native.mesh import NativeCancellation
+from tests.guide_fixtures import legacy_guides
 from tests.shortcut_anchors import reference as property_reference
 from tests.test_skin_reference import build, quad_topology
 
@@ -13,6 +14,10 @@ pytestmark = pytest.mark.usefixtures("dense_box_guide")
 
 
 def reference(session):
+    first = session.document.guiding_surface.layers[0]
+    session.command("guide.checkpoint.build", checkpoint=first.id)
+    session.wait()
+    assert all(row["current"] for row in session.command("guide.inspect")["checkpoints"])
     quad_topology(session)
     build(session)
 
@@ -31,6 +36,8 @@ def driver(session, root, child):
 def configured(session, root, child):
     identity = driver(session, root, child)
     reference(session)
+    # Compare the same indexed transport used for Calculate Bones and pre-migration edits.
+    legacy_guides(session)
     return identity
 
 
@@ -45,6 +52,7 @@ def test_driver_sampling_matches_explicit_edit(session, assembly):
     assert session.document is before and error < 1e-6
     session.command("driver.value", driver=identity, value=0.1)
     session.wait()
+    assert session.document.skin.final.asset != before.skin.final.asset
     current = session.assets[session.document.skin.final.asset].mesh.array(0)
     np.testing.assert_allclose(arrays["targets"][-1], current, atol=1e-7)
     assert session.document.entity(child).attachment == before.entity(child).attachment

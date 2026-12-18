@@ -42,10 +42,11 @@ def positions(neutral, current, units):
     return x
 
 
-def distances(query, sources, h):
+def distances(query, sources, h, cancel):
     m = np.full((len(query), len(sources)), np.inf)
     near = cKDTree(np.vstack([s.points for s in sources])).query(query)[0][:, None] + h
     for j, obj in enumerate(sources):
+        cancel()
         v = obj.points
         use = ((query + near >= v.min(0)) & (query - near <= v.max(0))).all(1)
         if use.any():
@@ -79,9 +80,10 @@ def projections(x, f, sources):
     return seeds
 
 
-def relative_filter(graph, seeds, weights, h, nearest):
+def relative_filter(graph, seeds, weights, h, nearest, cancel):
     b = weights.tocsc(copy=True)
     for j in range(b.shape[1]):
+        cancel()
         sl = slice(*b.indptr[j : j + 2])
         rows = b.indices[sl]
         start = np.flatnonzero(seeds[:, j])
@@ -94,16 +96,16 @@ def relative_filter(graph, seeds, weights, h, nearest):
     return b
 
 
-def bind(target, sources, radius):
+def bind(target, sources, radius, cancel):
     x, faces = target.points, target.faces
-    weights = blend_matrix(distances(x, sources, radius), radius)
+    weights = blend_matrix(distances(x, sources, radius, cancel), radius)
     graph = lengths(x, faces)
     seeds = projections(x, faces, [s.points for s in sources])
     nearest = dijkstra(graph, indices=np.flatnonzero(seeds.any(1)), min_only=True)
     require(np.isfinite(nearest).all(), "Component without a source projection")
     offset = np.maximum(nearest - radius, 0.0)
-    result = relative_filter(graph, seeds, weights, radius, offset).tocsr()
+    result = relative_filter(graph, seeds, weights, radius, offset, cancel).tocsr()
     total = result.sum(axis=1).A1
-    require(np.all(total > 0.0), "No eligible local driver")
+    require(np.all(total > 0.0), "Full rebuild required. No eligible local driver.")
     result.data /= np.repeat(total, np.diff(result.indptr))
     return result

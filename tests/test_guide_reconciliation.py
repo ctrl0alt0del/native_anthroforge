@@ -127,6 +127,18 @@ def test_manual_evaluate_and_retry_never_upgrade_to_build(session, monkeypatch):
     assert len(calls) == 1 and stage(session) == prior
 
 
+def test_unrecognised_reference_cannot_silently_choose_another_transport(session, monkeypatch):
+    from dataclasses import replace
+
+    from anthroforge.application.guide_reconciliation import route
+
+    built(session, monkeypatch)
+    guide = session.document.guiding_surface
+    stale = replace(guide, layers=(replace(guide.layers[0], rigidrbf=False),))
+    doc = replace(session.document, guiding_surface=stale)
+    assert route(doc, session.resources).operation == "blocked"
+
+
 def test_worker_rejects_changed_route_before_evaluation(session, monkeypatch):
     from anthroforge.application import skin_job_intents
 
@@ -135,3 +147,28 @@ def test_worker_rejects_changed_route_before_evaluation(session, monkeypatch):
     session.command("guide.reconciliation.set", mode="FULL")
     with pytest.raises(ValueError, match="Full rebuild"):
         skin_job_intents.require_route(intent, session.document, session.resources)
+
+
+def test_paint_entry_cannot_replace_a_blocked_guide(session, monkeypatch):
+    from types import SimpleNamespace
+
+    from anthroforge.desktop.muscle_paint_entry import PaintEntry
+
+    root, calls = built(session, monkeypatch)
+    session.command("guide.reconciliation.set", mode="FULL")
+    move(session, root, .2)
+    tool = SimpleNamespace(controller=SimpleNamespace(session=session))
+    with pytest.raises(ValueError, match="Full rebuild"):
+        PaintEntry(tool).prepare()
+    assert len(calls) == 1
+
+
+def test_new_build_does_not_construct_old_preference_method(session, monkeypatch):
+    from anthroforge.application import harmonic_guide
+
+    session.preferences.update(guide_update="HARMONIC")
+    monkeypatch.setattr(harmonic_guide, "captured", lambda *_: pytest.fail("legacy capture"))
+    root, calls = built(session, monkeypatch)
+    move(session, root, .2)
+    row = session.command("guide.inspect")["checkpoints"][0]
+    assert row["route"] == "RigidRBF" and len(calls) == 1

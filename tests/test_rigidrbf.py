@@ -45,6 +45,24 @@ def test_invalid_domains():
         RigidRBF(twin, {"a": mesh})
 
 
+def test_no_local_driver_rejects_cross_sheet_weight_substitution():
+    upper = POINTS + [0, 0, .1]
+    target = Mesh(np.vstack((POINTS, upper)), np.vstack((FACES, FACES + 4)))
+    tiny = Mesh(POINTS * .01, FACES)
+    with pytest.raises(ValueError, match="No eligible local driver"):
+        RigidRBF(target, {"a": tiny, "b": Mesh(upper, FACES)})
+
+
+def test_unweighted_driver_is_reported_and_can_move_without_deforming():
+    mesh = Mesh(POINTS, FACES)
+    far = Mesh(POINTS + [0, 0, 2], FACES)
+    model = RigidRBF(mesh, {"near": mesh, "far": far})
+    assert model.unsupported == ("far",)
+    proposal = model.propose({"near": mesh, "far": Mesh(far.points + 1, FACES)})
+    assert not proposal.active.any()
+    assert proposal.points.tobytes() == mesh.points.tobytes()
+
+
 def test_folded_rotation_sign_alignment():
     from scipy.sparse import csr_matrix
 
@@ -53,3 +71,29 @@ def test_folded_rotation_sign_alignment():
     quats = np.array([[0., 0., 1., 0.001], [0., 0., -1., 0.001]])
     result = aligned_blend(csr_matrix([[0.5, 0.5]]), quats)
     assert abs(result[0, 2]) == 1
+
+
+def test_binding_observes_cancellation_between_sources():
+    mesh = Mesh(POINTS, FACES)
+    polls = []
+
+    def stop():
+        polls.append(True)
+        if len(polls) == 2:
+            raise InterruptedError()
+
+    with pytest.raises(InterruptedError):
+        RigidRBF(mesh, {"one": mesh, "two": mesh}, cancel=stop)
+
+
+def test_idle_binding_leases_are_exclusive_and_bounded():
+    from anthroforge.application.guide_rigidrbf import Bindings
+
+    mesh = Mesh(POINTS, FACES)
+    model = RigidRBF(mesh, {"one": mesh})
+    cache = Bindings(model.size())
+    cache.release("first", model)
+    cache.release("second", model)
+    assert cache.take("first") is None
+    assert cache.take("second") is model
+    assert cache.take("second") is None

@@ -21,7 +21,8 @@ def compatible(document, resources):
             asset = resources.skin.get(row.stage.attachment)
             if not asset or row.stage.data not in resources.skin:
                 return False
-            if row.rigidrbf and json.loads(asset.metadata).get("rigidrbf") != 1:
+            version = json.loads(asset.metadata).get("rigidrbf")
+            if version != (1 if row.rigidrbf else None):
                 return False
     return operation(document, resources) == "transport"
 

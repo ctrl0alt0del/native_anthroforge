@@ -16,11 +16,11 @@ The interview decisions in section 1 of the design supersede conflicting text in
 
 - Reviewed the local main source, guide contracts, supplied prototype evidence and three design skills. Cross-checked the documentation branch against local main. Its application differences are confined to AVBD memory recovery and failure reporting. Preserve that local work.
 - Windows source checks used `git diff --name-only 439e1c2c..9e3ea484` and focused import and call-site searches. An isolated CPython 3.12 probe verified the installed numerical versions and exercised the geometry and linear algebra APIs in the design.
-- Checked Markdown links, table structure, Q1–Q14 coverage, final explicit-only rule, machine-readable review counts and staged whitespace with `git diff --cached --check`. No app tests, GUI inspection, performance runs or packaging were performed. No runtime changes are included.
+- Checked Markdown links, table structure, Q1–Q14 coverage, final explicit-only rule, machine-readable review counts and staged whitespace with `git diff --cached --check`. That initial design checkpoint contained documentation only. Later implementation and verification are recorded below.
 
 ## Next actions and recovery inputs
 
-Implementation requested following design. On Windows the 0.6.3 bundled runtime and development Python passed all 29 baseline cases across guide attachment lifecycle, automatic pipeline, fit reuse and penetration margin. Next implement the explicit build boundary. Integration into main awaits approval.
+Implementation requested following design. On Windows the 0.6.3 bundled runtime and development Python passed all 29 baseline cases across guide attachment lifecycle, automatic pipeline, fit reuse and penetration margin. See the [candidate evidence](../review/rigidrbf-validation.md) for the implementation and limitations. Integration into main awaits approval.
 
 External inputs are `RigidRBF-Specification.md` Draft 0.2, `auto-region/rigidrbf.py`, `auto-permissions/feather.py`, the contact studies and retained test measurements under the supplied benchmark root. Draft SHA-256 `2f68ab135d3b35aec7f6cb6be0df809b3bf10427d60b39c2656385af5164a531`. Use an isolated copy for reproduction. Keep private review logs and benchmark assets out of Git.
 
@@ -35,3 +35,7 @@ Ported the standalone solver and the projected permission and taper experiments.
 ### Preserve pending guide structure and reject obsolete or partial updates
 
 A restore could hide a pending batch, a partial Full rebuild could publish over existing work and an isolated Update export could ignore a blocked guide. Reproduced all three, then checked the fixes alongside worker admission, Manual, retry and mixed prefix reuse. 217 focused cases passed in 70.59 s. Applied settings remain available to batch inspection and Calculate Bones. The offscreen Guide tray showed the stale checkpoint reason after Fast to Full and Undo restored Fast. A separate independent replay returned the same coordinates in all 34 cases. Full test suite still in progress. Integration remains pending.
+
+### Isolate legacy fits and verify cancellation and driver coverage
+
+Set source version to 0.6.4. No tag or portable release. Added cancellation during binding, zero-support reporting, agreement between retained reference and checkpoint kind, and an explicit predicates packaging check. The two-body fit fixture had a vertex without a permitted local driver. RigidRBF correctly rejected the live pose. The Calculate Bones comparison now uses a retained legacy reference on both sides and checks actual publication. The migrated isolated sampling test stays on the new reference. 37 related tests passed. Stopped the earlier repository-wide run at 65% because it loaded a superseded source tree and already had numerous failures. Next verify the final candidate with local main in a scratch tree.

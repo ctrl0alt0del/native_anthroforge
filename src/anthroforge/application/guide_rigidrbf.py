@@ -77,13 +77,13 @@ def regions(faces, labels, contributors, count):
     return results
 
 
-def bind(asset, keys, reference):
+def bind(asset, keys, reference, cancel):
     arrays = asset.arrays
     target = Mesh(arrays["vertices"], arrays["triangles"])
     contributors = json.loads(asset.metadata)["contributor_keys"]
     masks = regions(target.faces, arrays["rigidrbf_contributors"], contributors, len(target.points))
     raw = dict(zip(keys, indexed(reference)[::2], strict=True))
-    return RigidRBF(target, raw, regions=masks)
+    return RigidRBF(target, raw, regions=masks, cancel=cancel)
 
 
 def source_keys(request, asset):
@@ -136,10 +136,11 @@ def evaluate(request, asset, cancel):
     inputs = pose(reference, current, keys)
     cache = request.transport.bindings if request.transport else None
     model = cache.take(asset.digest) if cache else None
-    cancelled(cancel)
-    model = model or bind(asset, keys, reference)
-    audit = partial(audit_mesh, request, asset.arrays)
-    mesh, receipt = solve(model, inputs, audit, partial(cancelled, cancel))
+    check = partial(cancelled, cancel)
+    check()
+    model = model or bind(asset, keys, reference, check)
+    mesh, receipt = solve(model, inputs, partial(audit_mesh, request, asset.arrays), check)
+    receipt["unweighted_sources"] = model.unsupported
     if cache:
         cache.release(asset.digest, model)
     return mesh, receipt, current.points

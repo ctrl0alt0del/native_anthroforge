@@ -24,7 +24,11 @@ class Intent:
     reason: str = ""
 
     def project(self, document: Any) -> Any:
-        return builders.projected(document, self.configuration)
+        guide = document.guiding_surface
+        config = self.configuration
+        if guide.applied_draft and config == guide.applied_draft.configuration:
+            config = builders.for_guide(guide)
+        return builders.projected(document, config)
 
 
 def configuration(guide, stage, automatic):
@@ -61,6 +65,20 @@ def skeletal(session, intent, target=""):
         return replace(intent, operation=decision.operation, target=target, generation=generation)
     work = Transport(pipeline.follow_plans, pipeline.fit_only, pipeline.rigidrbf_bindings)
     return replace(intent, operation="transport", transport=work)
+
+
+def require_route(intent, doc, resources):
+    from .guide_reconciliation import route
+
+    fit = bool(intent.transport and intent.transport.fit_only)
+    decision = route(doc, resources, intent.target, fit)
+    if decision.reason:
+        raise ValueError(decision.reason)
+    operation = decision.operation
+    if operation in ("legacy", "rigidrbf"):
+        operation = "transport"
+    if operation != intent.operation:
+        raise ObsoleteInputs("Guide operation changed before execution.")
 
 
 def require(session: Any, intent: Intent, stage: str) -> None:

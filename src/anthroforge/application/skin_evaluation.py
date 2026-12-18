@@ -50,6 +50,8 @@ def publish_prefix(request, error):
 
     if not request.skeletal or not error.checkpoints:
         return
+    if request.target and request.document.guiding_surface.previously_built:
+        return
     steps = guide_instances.materialize(request, error.checkpoints)
     if steps and steps[-1].mesh is not None:
         last = steps[-1]

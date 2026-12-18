@@ -67,7 +67,8 @@ def test_physical_only_change_supplies_seeds():
     after[4:, 1] += .01
     faces = np.vstack((FACES, FACES))
     spans = np.array([[0, 0], [4, 2], [8, 4]])
-    pose = worker.pose(worker.Surfaces(before, faces, spans), worker.Surfaces(after, faces, spans), ["a"])
+    original = worker.Surfaces(before, faces, spans)
+    pose = worker.pose(original, worker.Surfaces(after, faces, spans), ["a"])
     assert pose.changed == {"a"} and len(pose.moved) == 2
     np.testing.assert_array_equal(pose.drivers["a"].points, POINTS)
 

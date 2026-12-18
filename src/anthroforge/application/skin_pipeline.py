@@ -40,7 +40,7 @@ def attach(session: Any) -> Service:
 
 
 def anatomy_key(document: Any) -> Any:
-    document = builders.projected(document, builders.automatic(document.guiding_surface))
+    document = builders.projected(document, builders.for_guide(document.guiding_surface))
     sources = skin_sources.contributors(document)
     from .skin_builder_registry import BUILDERS
 
@@ -63,10 +63,7 @@ def guide_inputs(document: Any, intent: skin_job_intents.Intent) -> Any:
 
 
 def structure(guide):
-    from .skin_builder_configuration import decode
-
-    config = decode(guide, "AVBD")
-    return tuple((b.id, b.members, b.passes, b.groups, b.chains) for b in config.batches if b.members)
+    return builders.structure(guide.draft_settings.configuration("AVBD"))
 
 
 def blocked_restart(doc):
@@ -206,7 +203,7 @@ class Pipeline:
     def request(self) -> None:
         from . import guide_layers, guiding_surface
 
-        config = self.pending_config or builders.automatic(self.session.document.guiding_surface)
+        config = self.pending_config or builders.for_guide(self.session.document.guiding_surface)
         doc = builders.projected(self.session.document, config)
         resources = self.session.resources
         due = guiding_surface.skeletal_sources(doc) and not guiding_surface.current(doc, resources)
@@ -342,7 +339,7 @@ class Pipeline:
 
     def retry(self) -> str:
         self.invalidate()
-        current = builders.automatic(self.session.document.guiding_surface)
+        current = builders.for_guide(self.session.document.guiding_surface)
         self.pending_config = self.retry_intent.configuration if self.retry_intent else current
         self.repair = self.failed_stage
         self.desired = self.transition = self.armed = self.dirty = True

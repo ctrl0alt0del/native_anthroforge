@@ -74,7 +74,8 @@ def inputs(doc: Any, target: str) -> set[Port]:
 def skeletal_inputs(doc, row):
     from .skin_avbd_capture import identity
 
-    if not row.sources:
+    terminal = next(r for r in reversed(doc.guiding_surface.layers) if r.enclosure)
+    if not row.sources or row.id == terminal.id:
         return guiding_surface.inputs(doc)
     selected = set(row.sources)
     sources = [s for s in guiding_surface.skeletal_sources(doc) if identity(s) in selected]

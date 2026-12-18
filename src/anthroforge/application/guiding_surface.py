@@ -75,7 +75,7 @@ def current(document: Any, resources: Any) -> bool:
 
 
 def prepare_consumers(session: Any, seeds: set[Port]) -> None:
-    from .skin_builder_configuration import automatic, projected
+    from .skin_builder_configuration import for_guide, projected
 
     doc = session.document
     guide = Port(str(doc.id), "skin_scp_guide")
@@ -84,7 +84,7 @@ def prepare_consumers(session: Any, seeds: set[Port]) -> None:
         return
     if any(guide in job.provides for job in session.scheduler.active_jobs):
         return
-    config = automatic(doc.guiding_surface)
+    config = for_guide(doc.guiding_surface)
     candidate = projected(doc, config)
     if skeletal_sources(candidate) and not current(candidate, session.resources):
         session.skin_pipeline.request_scp(candidate, config)
@@ -115,9 +115,9 @@ def stage_state(session: Any, name: str, ready: bool) -> dict[str, str]:
 
 
 def states(session: Any) -> dict[str, Any]:
-    from .skin_builder_configuration import automatic, projected
+    from .skin_builder_configuration import for_guide, projected
 
-    document = projected(session.document, automatic(session.document.guiding_surface))
+    document = projected(session.document, for_guide(session.document.guiding_surface))
     from . import guide_layers, guide_repair
     guide = document.guiding_surface
     rows, valid = [], True

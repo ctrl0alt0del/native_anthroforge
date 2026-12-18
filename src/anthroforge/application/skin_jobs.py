@@ -143,6 +143,8 @@ def compute(engine: Any, stage: str, intent: Any, payload: Any, cancel: Any) -> 
 
 def compute_outputs(engine: Any, stage: str, intent: Any, document: Any,
                     resources: Any, cancel: Any, options: Any) -> Any:
+    if stage == "scp_guide":
+        skin_job_intents.require_route(intent, document, resources)
     if stage == "scp_guide" and intent.operation == "transport":
         from .guide_attachment_transport import evaluate
 

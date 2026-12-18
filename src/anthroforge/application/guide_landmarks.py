@@ -17,7 +17,7 @@ from .object_frames import Frames
 
 
 def mesh(document: Any, resources: Any, layer: str = "") -> tuple[str, Any]:
-    projected = skin_builder_configuration.projected(document, skin_builder_configuration.automatic(document.guiding_surface))
+    projected = skin_builder_configuration.projected(document, skin_builder_configuration.for_guide(document.guiding_surface))
     from . import guide_layers
     layer = layer or document.guiding_surface.active
     if not guide_layers.current(projected, resources, layer):

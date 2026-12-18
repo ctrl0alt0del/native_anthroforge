@@ -9,6 +9,8 @@ from igl.predicates import find_intersections
 from .binding import Mesh, bind, freeze, positions, require
 from .patch import Patch, expand
 
+__all__ = ["Mesh", "RigidRBF"]
+
 
 def hits(points, faces, obstacles):
     if not obstacles:
@@ -70,7 +72,8 @@ class RigidRBF:
 
     def propose(self, drivers, changed=(), obstacles=(), cancel=check):
         require(set(self.keys) == set(drivers), "Source membership changed")
-        posed = [positions(s, drivers[k], self.units) for k, s in zip(self.keys, self.sources, strict=True)]
+        pairs = zip(self.keys, self.sources, strict=True)
+        posed = [positions(s, drivers[k], self.units) for k, s in pairs]
         cancel()
         active = self.active(posed, changed, obstacles)
         output = self.original.copy()

@@ -72,3 +72,66 @@ def test_unknown_mode_has_no_side_effect(session):
     with pytest.raises(ValueError):
         session.command("guide.reconciliation.set", mode="unknown")
     assert doc == session.document
+
+
+def test_pending_batch_survives_restore_and_blocks_later_pose(session, monkeypatch):
+    from tests.test_guide_batches import create
+
+    root, calls = built(session, monkeypatch)
+    prior = stage(session)
+    create(session, root)
+    session.command("guide.reconciliation.set", mode="FULL")
+    session.command("guide.reconciliation.set", mode="FAST")
+    assert not session.command("guide.inspect")["checkpoints"][0]["assignable"]
+    move(session, root, .2)
+    assert len(calls) == 1 and stage(session) == prior
+    assert "Full rebuild" in session.skin_pipeline.reason
+
+
+def test_partial_failure_cannot_replace_accepted_prefix(session, monkeypatch):
+    from types import SimpleNamespace
+
+    from anthroforge.application import guide_instances, skin_evaluation
+
+    built(session, monkeypatch)
+    monkeypatch.setattr(guide_instances, "materialize", lambda *_: pytest.fail("partial"))
+    request = SimpleNamespace(document=session.document, skeletal=True, target="root")
+    skin_evaluation.publish_prefix(request, SimpleNamespace(checkpoints=(object(),)))
+
+
+def test_update_export_cannot_build_blocked_guide(session, tmp_path, dense_box_guide):
+    from tests.test_skin_reference import build, topology
+
+    bone = topology(session)
+    build(session)
+    session.command("guide.reconciliation.set", mode="FULL")
+    session.command("update_mode", mode="MANUAL")
+    move(session, bone, .2)
+    path = tmp_path / "blocked.obj"
+    with pytest.raises(ValueError, match="Full rebuild"):
+        session.command("skin.export", path=str(path), policy="update", wait=True)
+    assert not path.exists()
+
+
+def test_manual_evaluate_and_retry_never_upgrade_to_build(session, monkeypatch):
+    root, calls = built(session, monkeypatch)
+    session.command("update_mode", mode="MANUAL")
+    session.command("guide.reconciliation.set", mode="FULL")
+    prior = stage(session)
+    move(session, root, .15)
+    session.command("evaluate")
+    session.wait()
+    session.skin_pipeline.retry()
+    session.wait()
+    assert "Full rebuild" in session.skin_pipeline.reason
+    assert len(calls) == 1 and stage(session) == prior
+
+
+def test_worker_rejects_changed_route_before_evaluation(session, monkeypatch):
+    from anthroforge.application import skin_job_intents
+
+    built(session, monkeypatch)
+    intent = skin_job_intents.capture(session, "scp_guide", automatic=True)
+    session.command("guide.reconciliation.set", mode="FULL")
+    with pytest.raises(ValueError, match="Full rebuild"):
+        skin_job_intents.require_route(intent, session.document, session.resources)

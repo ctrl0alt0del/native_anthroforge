@@ -73,6 +73,7 @@ def updated(document: Any, resources: Any, preferences: Any, cancel: Any) -> Any
     try:
         session.command("evaluate")
         isolated_execution.settle(session, cancel)
+        require_guide_update(session)
         rebuild = session.document.skin.construction_stale
         rebuild |= not session.skin_status.snapshot().operations["update"].available
         session.command("skin.build" if rebuild else "skin.evaluate")
@@ -80,6 +81,17 @@ def updated(document: Any, resources: Any, preferences: Any, cancel: Any) -> Any
         return completed_mesh(session)
     finally:
         session.close()
+
+
+def require_guide_update(session):
+    from . import guide_reconciliation, guiding_surface, skin_builder_configuration
+
+    config = skin_builder_configuration.for_guide(session.document.guiding_surface)
+    doc = skin_builder_configuration.projected(session.document, config)
+    if guiding_surface.skeletal_sources(doc) and not guiding_surface.current(doc, session.resources):
+        decision = guide_reconciliation.route(doc, session.resources)
+        if decision.reason:
+            raise ValueError(decision.reason)
 
 
 def completed_mesh(session: Any) -> Any:

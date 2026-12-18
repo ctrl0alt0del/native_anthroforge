@@ -19,7 +19,7 @@ def requested_stage(document, name):
 def evaluate(context: Any, port: Any) -> None:
     name = requested_stage(context.document, port.output.removeprefix("skin_"))
     document = context.document
-    config = skin_builder_configuration.automatic(document.guiding_surface)
+    config = skin_builder_configuration.for_guide(document.guiding_surface)
     projected = skin_builder_configuration.projected(document, config)
     if name == "scp_guide" and guiding_surface.current(projected, context.resources):
         return

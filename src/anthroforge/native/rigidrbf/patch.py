@@ -78,7 +78,8 @@ class Patch:
         gradients = aligned_gradients(self.x, self.faces, self.rows, rotation)
         rhs = (self.rest @ gradients).transpose(1, 0, 2).reshape(-1, 3)
         result = self.x.copy()
-        result[self.rows] += self.factor.solve(self.fade * displacements + 3 * (self.gradient.T @ rhs))
+        weighted = self.fade * displacements + 3 * (self.gradient.T @ rhs)
+        result[self.rows] += self.factor.solve(weighted)
         return result, rotation
 
     def lift(self, target, rotation, hit_faces):
@@ -92,7 +93,8 @@ class Patch:
         return self.factor.solve(0.00055 * strength * normal)
 
     def size(self):
-        arrays = [self.fade, self.faces, self.rows, self.rest, self.weights.data, self.gradient.data]
+        arrays = [self.fade, self.faces, self.rows, self.rest]
+        arrays.extend((self.weights.data, self.gradient.data))
         memory = sum(a.nbytes for a in arrays) + self.factor.nnz * 16
         for p in self.cache.values():
             memory += p.L[0].nbytes + p.H.nbytes + p.Z.nbytes + p.P.nbytes + 16 * p.B.nnz

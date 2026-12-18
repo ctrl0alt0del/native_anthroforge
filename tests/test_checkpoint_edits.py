@@ -16,6 +16,34 @@ def pair(session, dense_box_guide):
     return session.document.guiding_surface.layers
 
 
+def test_rebuild_tail_preserves_legacy_prefix(session, pair):
+    from dataclasses import replace
+
+    guide = session.document.guiding_surface
+    first = legacy_reference(session, pair[0])
+    session.replace_document(guiding_surface=replace(guide, layers=(first, pair[1])))
+    session.command("guide.checkpoint.build", checkpoint=pair[1].id)
+    session.wait()
+    rows = session.document.guiding_surface.layers
+    assert rows[0].id == first.id and rows[0].stage.attachment == first.stage.attachment
+    assert not rows[0].rigidrbf and rows[1].rigidrbf
+    assert rows[1].id != pair[1].id
+
+
+def legacy_reference(session, row):
+    import json
+    from dataclasses import replace
+
+    from anthroforge.application import skin_assets
+
+    asset = session.resources.skin[row.stage.attachment]
+    info = json.loads(asset.metadata)
+    info.pop("rigidrbf")
+    legacy = skin_assets.create(dict(asset.arrays), info)
+    session.resources.skin[legacy.digest] = legacy
+    return replace(row, rigidrbf=False, stage=replace(row.stage, attachment=legacy.digest))
+
+
 def test_intervening_tissue_requires_explicit_rebuild(session, pair):
     point = session.command("construction.point.create", guided=True, layer=pair[0].id,
                             position=[-.25, .1, 2])

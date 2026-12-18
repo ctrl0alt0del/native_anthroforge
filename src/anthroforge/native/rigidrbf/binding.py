@@ -24,7 +24,8 @@ def freeze(mesh, units):
     x = np.ascontiguousarray(mesh.points, dtype=float) * units
     f = np.asarray(mesh.faces)
     require(x.ndim == 2 and x.shape[1] == 3 and np.isfinite(x).all(), "Invalid coordinates")
-    require(f.ndim == 2 and f.shape[1] == 3 and f.size and f.dtype.kind in "iu", "Expected indexed triangles")
+    indexed = f.ndim == 2 and f.shape[1] == 3 and f.size and f.dtype.kind in "iu"
+    require(indexed, "Expected indexed triangles")
     require(f.min() >= 0 and f.max() < len(x), "Out-of-range triangle")
     f = f.astype(np.int64, copy=True, order="C")
     require(np.all(igl.doublearea(x, f) > 0), "Degenerate input")

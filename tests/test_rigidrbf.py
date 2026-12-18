@@ -46,8 +46,9 @@ def test_invalid_domains():
 
 
 def test_folded_rotation_sign_alignment():
-    from anthroforge.native.rigidrbf.motion import aligned_blend
     from scipy.sparse import csr_matrix
+
+    from anthroforge.native.rigidrbf.motion import aligned_blend
 
     quats = np.array([[0., 0., 1., 0.001], [0., 0., -1., 0.001]])
     result = aligned_blend(csr_matrix([[0.5, 0.5]]), quats)

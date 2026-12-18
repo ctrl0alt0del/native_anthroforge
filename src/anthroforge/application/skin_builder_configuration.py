@@ -55,6 +55,15 @@ def effective(skin: Any, owner: str, name: str) -> Any:
     return selected.effective(config, selected.contributor(config, owner), name)
 
 
+def structure(record):
+    from anthroforge.core import skin_avbd_settings
+
+    if record.builder != "AVBD":
+        return ()
+    batches = skin_avbd_settings.decode(record).batches
+    return tuple((b.id, b.members, b.passes, b.groups, b.chains) for b in batches if b.members)
+
+
 def automatic(skin: GuidingSurface) -> BuilderConfiguration:
     from .skin_builder_registry import BUILDERS
 
@@ -64,6 +73,14 @@ def automatic(skin: GuidingSurface) -> BuilderConfiguration:
     if previous is not None and previous.builder in BUILDERS:
         return previous
     return skin.draft_settings.configuration()
+
+
+def for_guide(skin: GuidingSurface) -> BuilderConfiguration:
+    applied = automatic(skin)
+    selected = skin.draft_settings.configuration()
+    if skin.prior_passes is not None or structure(applied) != structure(selected):
+        return selected
+    return applied
 
 
 def projected(document: Any, config: BuilderConfiguration) -> Any:

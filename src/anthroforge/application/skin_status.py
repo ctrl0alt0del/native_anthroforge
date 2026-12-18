@@ -198,7 +198,7 @@ class SkinStatusProvider:
 
         self.refresh_key()
         document = self.session.document
-        configuration = configuration or builders.automatic(document.guiding_surface)
+        configuration = configuration or builders.for_guide(document.guiding_surface)
         if self.pipeline_value is None or self.pipeline_configuration != configuration:
             projected = builders.projected(document, configuration)
             self.pipeline_value = skin_assessment.assess(projected, self.session.resources)

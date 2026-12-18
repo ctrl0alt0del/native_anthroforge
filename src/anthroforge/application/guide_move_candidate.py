@@ -86,7 +86,7 @@ def settle(context, destination=None):
 
 
 def build_step(context, step):
-    config = skin_builder_configuration.automatic(context.document.guiding_surface)
+    config = skin_builder_configuration.for_guide(context.document.guiding_surface)
     doc = skin_builder_configuration.projected(context.document, config)
     name = "scp_guide" if step.enclosure else step.output
     candidate_guides.build(context, doc, name, config)

@@ -11,6 +11,10 @@ QR-based discrete empirical interpolation (Q-DEIM) selected three coordinates to
 measure. Linear superposition turned those measurements into an approximate skin
 surface. We have no end-to-end timing for all six techniques together.
 
+The [guide transport experiment](shortcut-guide-transport.md) keeps the five
+measured optimizations and reduces work inside the guide update. It also tests
+how well low-rank modes reconstruct corrected guides on the held-out poses.
+
 ## Which work can be combined?
 
 | Stage | What the 167.22 s run did | Interaction with reduction |

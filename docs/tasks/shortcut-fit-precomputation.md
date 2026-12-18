@@ -11,9 +11,11 @@ Preserve the [fitting contract](../skin_workflow.md#fit-a-shortcut-to-bones), di
 geometry, training and validation roles, replay, diagnostics and publication checks.
 This document reports experiments. The shipped application still uses the original code.
 
-**Latest result.** The [guide certificates and reduced-order study](shortcut-fit-methods.md)
-records a 167.22 s fit with the three optimizations below and two guide certificates.
-The run kept the full elastic solver. POD with Q-DEIM was a separate experiment.
+The [guide certificate study](shortcut-fit-methods.md) recorded a 167.22 s fit
+with the three optimizations below and two guide certificates. The follow-up
+[guide transport study](shortcut-guide-transport.md) retains all five changes,
+measures two further reductions and tests a low-rank guide approximation.
+Every timed fit kept the full elastic solver.
 
 **Recommendation.** Build compact guide plans lazily during the first fit. Preserve a
 complete validated pose batch when comparing bone budgets. The earlier compact

@@ -1,0 +1,590 @@
+{
+  "version": "0.6.2",
+  "revision": "8ceeeb566616228cf23d18a6431015b99354a1ca",
+  "date": "2026-12-18",
+  "shortcut": "Right humerus scale Z",
+  "bones": 4,
+  "previous_five_s": 167.2174931000045,
+  "five_optimizations_in_all_runs": true,
+  "projected_state": [
+    "projected",
+    "active",
+    "confirm"
+  ],
+  "active_equations": [
+    "active",
+    "confirm"
+  ],
+  "runs": {
+    "five": {
+      "seconds": {
+        "Facade.replay": 59.73490819999961,
+        "KineticFacade.correct": 70.41343939999933,
+        "KineticFacade.predict": 14.136209399999188,
+        "Preparation.solve": 0.08846369999946546,
+        "Scene.bind": 36.611157700000604,
+        "contact": 0.9653944000010597,
+        "guide_attachment_audit.run": 17.540544099997533,
+        "guide_attachment_transport.gather": 2.5624052999992273,
+        "guide_attachment_transport.published_result": 37.80360229999951,
+        "guide_attachment_transport.transported": 13.519461799999135,
+        "guide_bone_following.followed": 11.915193600000748,
+        "guide_material_transfer.apply": 0.015166599999702157,
+        "guide_pose.transport_sequence": 163.80514129999983,
+        "guide_pose.transport_step": 163.62554739999905,
+        "guide_shape_quality.measured": 1.8494136999988768,
+        "isolated_execution.settle": 169.6637415999994,
+        "open": 5.9434142000000065,
+        "sample": 170.16573320000043,
+        "save": 8.395456700000068,
+        "skin.fit": 172.45052899999973,
+        "skin_assets.create": 0.6826266999964901,
+        "skin_deformation.cached": 0.1838777999996637,
+        "skin_deformation_evaluation.evaluate": 2.7750400000004447,
+        "skin_evaluation.prepare_scene": 4.4044036000013875,
+        "skin_final_diagnostics.geometry": 1.1502758999990874,
+        "skin_fit_capture.apply": 0.21995869999864226,
+        "skin_fit_capture.update_affected": 0.0076975999995738675,
+        "skin_fit_evaluation.compile_samples": 2.159191099999589,
+        "skin_guide_deformation.apply": 0.01712769999903685,
+        "skin_jobs.compute_outputs": 163.80545679999932,
+        "skin_support_capture.targets": 0.07983659999945303
+      },
+      "samples": [
+        21.725336100000277,
+        17.28195360000018,
+        16.910287900000185,
+        9.977745599999707,
+        15.369930899999872,
+        15.451828500000374,
+        16.67290890000004,
+        18.457652399999915,
+        19.72457039999972,
+        18.593518900000163
+      ],
+      "scales": [
+        0.7,
+        0.8,
+        0.9,
+        1.0,
+        1.1,
+        1.2,
+        1.3,
+        1.4,
+        1.5,
+        0.7
+      ],
+      "work": null,
+      "guide": {
+        "steps": 220,
+        "rounding": 40,
+        "rejected": 14,
+        "retries": 28,
+        "certified": 161,
+        "broadphase": 44.52333570000201,
+        "index": 20.013040199998613,
+        "bounds": 6.402900100000352
+      },
+      "layers": 40,
+      "quality": {
+        "rms_mm": 0.36829779218772346,
+        "maximum_mm": 2.6272625042590003,
+        "repeat_m": 6.661338147750939e-16,
+        "max_preview_difference_mm": 5.723568821728092e-09,
+        "matched_contact_calls": 10,
+        "absolute_deltas": {
+          "rmse": 5.650344016457087e-14,
+          "maximum": 2.975297959395551e-13,
+          "moving_p95_percent_height": 1.2557388462397512e-10,
+          "p95_percent_height": 7.269591872915981e-11
+        }
+      }
+    },
+    "projected": {
+      "seconds": {
+        "Facade.replay": 57.12869220000084,
+        "KineticFacade.correct": 67.25966099999869,
+        "KineticFacade.predict": 13.926681699999335,
+        "Preparation.solve": 0.08793010000044887,
+        "contact": 0.951982899999166,
+        "guide_attachment_audit.run": 17.247594200001913,
+        "guide_attachment_transport.gather": 2.4851173999986713,
+        "guide_attachment_transport.published_result": 0.9295863000011195,
+        "guide_attachment_transport.transported": 13.095903500000531,
+        "guide_bone_following.followed": 11.754334500001278,
+        "guide_material_transfer.apply": 0.014831299999514158,
+        "guide_pose.transport_sequence": 122.40563820000125,
+        "guide_pose.transport_step": 122.22999919999802,
+        "guide_shape_quality.measured": 1.6187167000011868,
+        "isolated_execution.settle": 128.1312300999998,
+        "open": 5.349496700000145,
+        "sample": 128.55574960000013,
+        "save": 7.955764199999976,
+        "skin.fit": 130.7888525000003,
+        "skin_assets.create": 0.4896488999979738,
+        "skin_deformation.cached": 0.18368129999953453,
+        "skin_deformation_evaluation.evaluate": 2.6946978000000854,
+        "skin_evaluation.prepare_scene": 4.283134299999347,
+        "skin_final_diagnostics.geometry": 1.1351973000000726,
+        "skin_fit_capture.apply": 0.2311827000003177,
+        "skin_fit_capture.update_affected": 0.007586699998682889,
+        "skin_fit_evaluation.compile_samples": 2.0927419999998165,
+        "skin_guide_deformation.apply": 0.01688360000071043,
+        "skin_jobs.compute_outputs": 122.4059255000002,
+        "skin_support_capture.targets": 0.06759119999969698
+      },
+      "samples": [
+        17.392045900000085,
+        13.28687280000031,
+        12.770361200000025,
+        6.119310499999756,
+        11.05249270000013,
+        11.192857399999866,
+        12.338993700000174,
+        14.070561199999702,
+        15.507945400000153,
+        14.824308799999926
+      ],
+      "scales": [
+        0.7,
+        0.8,
+        0.9,
+        1.0,
+        1.1,
+        1.2,
+        1.3,
+        1.4,
+        1.5,
+        0.7
+      ],
+      "work": null,
+      "guide": {
+        "steps": 220,
+        "rounding": 40,
+        "rejected": 14,
+        "retries": 28,
+        "certified": 161,
+        "broadphase": 41.906687500001226,
+        "index": 18.594269599988365,
+        "bounds": 5.639435800002957
+      },
+      "layers": 40,
+      "quality": {
+        "rms_mm": 0.3682977921743078,
+        "maximum_mm": 2.6272625039921667,
+        "repeat_m": 6.661338147750939e-16,
+        "max_preview_difference_mm": 2.932244978262079e-09,
+        "matched_contact_calls": 10,
+        "absolute_deltas": {
+          "rmse": 2.0849018041516065e-14,
+          "maximum": 5.414041610862785e-13,
+          "moving_p95_percent_height": 5.412285203343359e-11,
+          "p95_percent_height": 4.550950588599889e-11
+        }
+      }
+    },
+    "active": {
+      "seconds": {
+        "Facade.replay": 54.416024599998764,
+        "KineticFacade.correct": 64.54726600000095,
+        "KineticFacade.predict": 13.95127969999794,
+        "Preparation.solve": 0.08660210000016377,
+        "contact": 0.9466107999996893,
+        "guide_attachment_audit.run": 17.23939859999973,
+        "guide_attachment_transport.gather": 2.472442400000091,
+        "guide_attachment_transport.published_result": 0.944500799999787,
+        "guide_attachment_transport.transported": 13.167922999999973,
+        "guide_bone_following.followed": 11.786688499999855,
+        "guide_material_transfer.apply": 0.015002300000105606,
+        "guide_pose.transport_sequence": 119.84436659999938,
+        "guide_pose.transport_step": 119.66818910000075,
+        "guide_shape_quality.measured": 1.6142100999986724,
+        "isolated_execution.settle": 125.56382879999956,
+        "open": 5.179275400000279,
+        "sample": 125.97532579999915,
+        "save": 8.252359799999795,
+        "skin.fit": 128.13498309999977,
+        "skin_assets.create": 0.49119049999762865,
+        "skin_deformation.cached": 0.1799655999998322,
+        "skin_deformation_evaluation.evaluate": 2.6770936000011716,
+        "skin_evaluation.prepare_scene": 4.293835899997248,
+        "skin_final_diagnostics.geometry": 1.1304093999997349,
+        "skin_fit_capture.apply": 0.21350409999922704,
+        "skin_fit_capture.update_affected": 0.007701399999859859,
+        "skin_fit_evaluation.compile_samples": 2.0185411999996177,
+        "skin_guide_deformation.apply": 0.01695199999903707,
+        "skin_jobs.compute_outputs": 119.84484239999847,
+        "skin_support_capture.targets": 0.06670039999926303
+      },
+      "samples": [
+        17.120757599999706,
+        13.009715099999994,
+        12.467505000000074,
+        6.070837799999936,
+        10.930945200000224,
+        11.112436800000069,
+        12.219360799999777,
+        13.725994999999784,
+        14.998121799999808,
+        14.319650699999784
+      ],
+      "scales": [
+        0.7,
+        0.8,
+        0.9,
+        1.0,
+        1.1,
+        1.2,
+        1.3,
+        1.4,
+        1.5,
+        0.7
+      ],
+      "work": {
+        "unrestricted": 187571877,
+        "initial": 48774431,
+        "recomputed": 946278,
+        "skipped": 137851168,
+        "saved_fraction": 0.7349245004356384
+      },
+      "guide": {
+        "steps": 220,
+        "rounding": 40,
+        "rejected": 14,
+        "retries": 28,
+        "certified": 161,
+        "broadphase": 41.842780599999514,
+        "index": 18.562490599990724,
+        "bounds": 5.613237900002787
+      },
+      "layers": 40,
+      "quality": {
+        "rms_mm": 0.3682977921743006,
+        "maximum_mm": 2.6272625039034336,
+        "repeat_m": 6.661338147750939e-16,
+        "max_preview_difference_mm": 1.925757758096526e-09,
+        "matched_contact_calls": 10,
+        "absolute_deltas": {
+          "rmse": 2.1138283181135198e-14,
+          "maximum": 1.1078984951673476e-13,
+          "moving_p95_percent_height": 3.507078655262674e-11,
+          "p95_percent_height": 1.201798729977277e-11
+        }
+      },
+      "reopened_mm": {
+        "0.7": 1.1116315939048604e-12,
+        "1.5": 1.925757758096526e-09
+      }
+    },
+    "confirm": {
+      "seconds": {
+        "Facade.replay": 55.07392570000047,
+        "KineticFacade.correct": 65.26955940000335,
+        "KineticFacade.predict": 13.81241799999907,
+        "Preparation.solve": 0.08778239999946891,
+        "contact": 0.9531007999994472,
+        "guide_attachment_audit.run": 17.543167100000574,
+        "guide_attachment_transport.gather": 2.520557000000281,
+        "guide_attachment_transport.published_result": 0.9496112000001631,
+        "guide_attachment_transport.transported": 13.525540199999341,
+        "guide_bone_following.followed": 11.654797100001815,
+        "guide_material_transfer.apply": 0.01502209999898696,
+        "guide_pose.transport_sequence": 121.11356570000044,
+        "guide_pose.transport_step": 120.92572969999992,
+        "guide_shape_quality.measured": 1.634251600002699,
+        "isolated_execution.settle": 127.02751769999986,
+        "open": 5.153605900000002,
+        "sample": 127.44452600000068,
+        "save": 7.619184700000005,
+        "skin.fit": 129.81489490000013,
+        "skin_assets.create": 0.49570880000055695,
+        "skin_deformation.cached": 0.18075749999934487,
+        "skin_deformation_evaluation.evaluate": 2.7139689999999064,
+        "skin_evaluation.prepare_scene": 4.296561100000872,
+        "skin_final_diagnostics.geometry": 1.1454176000002008,
+        "skin_fit_capture.apply": 0.21944080000048416,
+        "skin_fit_capture.update_affected": 0.008255299999746057,
+        "skin_fit_evaluation.compile_samples": 2.226424599999973,
+        "skin_guide_deformation.apply": 0.017001999999592954,
+        "skin_jobs.compute_outputs": 121.11399359999996,
+        "skin_support_capture.targets": 0.07269779999933235
+      },
+      "samples": [
+        17.23201760000029,
+        12.960306700000274,
+        12.553928899999846,
+        6.127526799999941,
+        11.028124899999966,
+        11.138459499999954,
+        12.22812010000007,
+        13.860236800000166,
+        15.574771000000055,
+        14.741033700000116
+      ],
+      "scales": [
+        0.7,
+        0.8,
+        0.9,
+        1.0,
+        1.1,
+        1.2,
+        1.3,
+        1.4,
+        1.5,
+        0.7
+      ],
+      "work": {
+        "unrestricted": 187571877,
+        "initial": 48774431,
+        "recomputed": 946278,
+        "skipped": 137851168,
+        "saved_fraction": 0.7349245004356384
+      },
+      "guide": {
+        "steps": 220,
+        "rounding": 40,
+        "rejected": 14,
+        "retries": 28,
+        "certified": 161,
+        "broadphase": 42.37437140000429,
+        "index": 18.869820200008235,
+        "bounds": 5.713310600001478
+      },
+      "layers": 40,
+      "quality": {
+        "rms_mm": 0.36829779215370306,
+        "maximum_mm": 2.627262503498036,
+        "repeat_m": 6.661338147750939e-16,
+        "max_preview_difference_mm": 6.380391622158816e-09,
+        "matched_contact_calls": 10,
+        "absolute_deltas": {
+          "rmse": 4.06691553263977e-14,
+          "maximum": 5.760793318071444e-13,
+          "moving_p95_percent_height": 1.5061343838773666e-10,
+          "p95_percent_height": 3.178198502984397e-11
+        }
+      },
+      "reopened_mm": {
+        "0.7": 1.1116965617079552e-12,
+        "1.5": 6.380391622158816e-09
+      }
+    },
+    "repeat": {
+      "seconds": {
+        "Facade.replay": 58.11220440000034,
+        "KineticFacade.correct": 68.40727919999972,
+        "KineticFacade.predict": 14.042825200001062,
+        "Preparation.solve": 0.08939159999999902,
+        "Scene.bind": 36.75237409999954,
+        "contact": 0.9562116000001879,
+        "guide_attachment_audit.run": 17.718973700000333,
+        "guide_attachment_transport.gather": 2.5604882000011457,
+        "guide_attachment_transport.published_result": 37.91646859999901,
+        "guide_attachment_transport.transported": 13.389783300000545,
+        "guide_bone_following.followed": 11.83819960000028,
+        "guide_material_transfer.apply": 0.014971499999774096,
+        "guide_pose.transport_sequence": 161.98120320000044,
+        "guide_pose.transport_step": 161.7833286000009,
+        "guide_shape_quality.measured": 1.6552190000006703,
+        "isolated_execution.settle": 167.78349739999976,
+        "open": 5.173999000000094,
+        "sample": 168.19614860000092,
+        "save": 7.625385300000289,
+        "skin.fit": 170.42092709999997,
+        "skin_assets.create": 0.6491407000003164,
+        "skin_deformation.cached": 0.18373969999947803,
+        "skin_deformation_evaluation.evaluate": 2.7161393000005774,
+        "skin_evaluation.prepare_scene": 4.389899600001172,
+        "skin_final_diagnostics.geometry": 1.1484534000001076,
+        "skin_fit_capture.apply": 0.21449359999951412,
+        "skin_fit_capture.update_affected": 0.007701300000462652,
+        "skin_fit_evaluation.compile_samples": 2.090431399999943,
+        "skin_guide_deformation.apply": 0.016883000000689208,
+        "skin_jobs.compute_outputs": 161.98155240000006,
+        "skin_support_capture.targets": 0.06974969999964742
+      },
+      "samples": [
+        21.376654800000324,
+        17.03298500000028,
+        16.504049099999975,
+        9.958730999999716,
+        14.880183000000216,
+        15.149079799999981,
+        16.32953170000019,
+        18.065910499999973,
+        19.84078189999991,
+        19.05824180000036
+      ],
+      "scales": [
+        0.7,
+        0.8,
+        0.9,
+        1.0,
+        1.1,
+        1.2,
+        1.3,
+        1.4,
+        1.5,
+        0.7
+      ],
+      "work": null,
+      "guide": {
+        "steps": 220,
+        "rounding": 40,
+        "rejected": 14,
+        "retries": 28,
+        "certified": 161,
+        "broadphase": 42.87359749999541,
+        "index": 19.105732700006683,
+        "bounds": 5.927336400003242
+      },
+      "layers": 40,
+      "quality": {
+        "rms_mm": 0.3682977921613886,
+        "maximum_mm": 2.627262503743035,
+        "repeat_m": 6.661338147750939e-16,
+        "max_preview_difference_mm": 2.379358501008514e-09,
+        "matched_contact_calls": 10,
+        "absolute_deltas": {
+          "rmse": 1.5487855139009743e-14,
+          "maximum": 2.1843594641413056e-13,
+          "moving_p95_percent_height": 2.6928695384675905e-11,
+          "p95_percent_height": 7.349456807026478e-11
+        }
+      },
+      "reopened_mm": {
+        "0.7": 1.1162996113352146e-12,
+        "1.5": 1.146620069662967e-09
+      }
+    }
+  },
+  "comparison": {
+    "five_mean_s": 171.43572804999985,
+    "combined_mean_s": 128.97493899999995,
+    "additional_s": 42.4607890499999,
+    "additional_percent": 24.767759633870522,
+    "vs_prior_s": 38.242554100004554,
+    "vs_prior_percent": 22.869948227924674,
+    "vs_shipped_s": 629.2412365999987,
+    "vs_shipped_percent": 82.98968774994304
+  },
+  "geometry": {
+    "mesh_digest": "a6453fd2a82d020d65293c637dd5e6b98a7d668eabb79d9b3469b9c88d11b22c",
+    "audit_digest": "a82fb74e0be4bf0fa9e462a3be50c651cfa2cbc56032e4c786d362f1dfd3679c",
+    "max_turned": 41,
+    "layers_with_turns": 31
+  },
+  "guide_projection_by_rank": {
+    "1": {
+      "rms_mm": 0.7764738825839319,
+      "max_mm": 5.278558275068227,
+      "max_by_scale_mm": [
+        5.278558275068227,
+        0.0,
+        1.2132276535831017,
+        3.818645334366434
+      ]
+    },
+    "2": {
+      "rms_mm": 0.012735089514423483,
+      "max_mm": 1.3310414330014217,
+      "max_by_scale_mm": [
+        0.33906289316885235,
+        0.0,
+        1.3310414330014217,
+        1.2069993461264978
+      ]
+    },
+    "3": {
+      "rms_mm": 0.0055479478511839715,
+      "max_mm": 0.9291151868447818,
+      "max_by_scale_mm": [
+        0.7548437404022151,
+        0.0,
+        0.3178581813730154,
+        0.9291151868447818
+      ]
+    },
+    "4": {
+      "rms_mm": 0.0035728918547072693,
+      "max_mm": 0.7700244152722613,
+      "max_by_scale_mm": [
+        0.20513937764175466,
+        0.0,
+        0.33911791955541837,
+        0.7700244152722613
+      ]
+    },
+    "5": {
+      "rms_mm": 0.003326778772919182,
+      "max_mm": 0.7494320527808186,
+      "max_by_scale_mm": [
+        0.18679360779376017,
+        0.0,
+        0.254225259073608,
+        0.7494320527808186
+      ]
+    }
+  },
+  "synthetic": {
+    "cases": 600,
+    "rejected": 274,
+    "retry_steps": 148,
+    "changed": 185,
+    "certified": 185
+  },
+  "tests": "51 passed in 0.86s",
+  "audits": {
+    "held_out_layers": 16,
+    "matched_direct_audits": 16,
+    "projection": {
+      "3": {
+        "rejected": 3,
+        "failed_scales": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "failed_layer_indices": [
+          1,
+          2,
+          3
+        ],
+        "failed_self_pairs": [
+          7,
+          2,
+          2
+        ]
+      },
+      "5": {
+        "rejected": 3,
+        "failed_scales": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "failed_layer_indices": [
+          1,
+          2,
+          3
+        ],
+        "failed_self_pairs": [
+          9,
+          2,
+          2
+        ]
+      }
+    }
+  },
+  "saved_guide": {
+    "entries": 192,
+    "layers": 6,
+    "matching": [
+      "five",
+      "projected",
+      "active",
+      "confirm",
+      "repeat"
+    ]
+  }
+}

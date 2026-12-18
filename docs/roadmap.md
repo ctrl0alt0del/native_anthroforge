@@ -1,5 +1,10 @@
 # AnthroForge release roadmap
 
+- **0.6.4 candidate — Fast guide updates.** Compatible edits use RigidRBF
+  on newly built skeletal checkpoints. Only an explicit checkpoint action
+  can start a Full rebuild. [Source verification](review/rigidrbf-validation.md)
+  is separate from portable release qualification.
+
 - **0.6.3 — Faster shortcut fitting.** Calculate Bones keeps the full sample
   grid and collision checks. You can change the bone budget and reuse the last
   validated poses in the same session. See the

@@ -156,6 +156,7 @@ native algorithms and retained material-binding semantics. Final evidence is bel
 | A03 | Fiber attachment fields: retained surface captures and pins. Smooth Shape Preservation (default) uses regional transport, compact arc-length weights and direct sparse differential reconstruction; Local Surface Following retains the original local-frame algorithm (CH-078). Automatic skeletal supports exclude unrelated tissues; explicitly tissue-backed fields use selected parents (CH-036). Applies across curve engines. | [propagation policy](../src/anthroforge/application/fiber_deformation.py), [native reconstruction](../native/src/fiber_deformation_solve.cpp), [attachment fields](../src/anthroforge/native/attachment_fields.py), [support policy](../src/anthroforge/application/fiber_supports.py) | [propagation contracts](../tests/test_fiber_propagation.py), [dense objective oracle](../tests/test_fiber_reconstruction.py), [support policy](../tests/test_fiber_support_policy.py) |
 | A04 | Fiber resolution/editing: resolve its current attached shape with the captured propagation preference, edit authored controls, rebind edited endpoints using Current/Any eligible parent policy, preserve unedited pins, then evaluate its path engine. | [fiber bindings](../src/anthroforge/application/fiber_bindings.py), [fiber edit evaluation](../src/anthroforge/application/fiber_edit_evaluation.py), [path_editing.cpp](../native/src/path_editing.cpp) | [fiber editing](../tests/test_fiber_editing.py), [tissue fiber material](../tests/test_tissue_fiber_material.py), [propagation lifecycle](../tests/test_fiber_propagation.py) |
 | A05 | Automatic attached construction: native nearest-SCP capture for new Anchor/Fiber bindings, independent graph copies, preserved existing Fiber bindings, and native Membrane evaluation under one reserved worker job. One atomic publication/undo; Tissue evaluation remains downstream. | [creation plan](../src/anthroforge/application/attached_creation.py), [worker assembly](../src/anthroforge/application/attached_creation_compute.py), [lifecycle](../src/anthroforge/application/attached_creation_jobs.py) | [conversion](../tests/test_attached_creation.py), [lifecycle](../tests/test_attached_creation_lifecycle.py) |
+| A06 | Skeletal guide updates (CH-119). Choose an existing checkpoint's method by reference. Evaluate all changed sources together and stop once the independent whole-shell tolerance check passes. | [Routing](../src/anthroforge/core/guide_reconciliation.py), [RigidRBF](../src/anthroforge/native/rigidrbf), [application adapter](../src/anthroforge/application/guide_rigidrbf.py) | [Numerics](../tests/test_rigidrbf.py), [audit](../tests/test_rigidrbf_contacts.py), [workflow](../tests/test_guide_reconciliation.py) |
 
 ### Surfaces and membranes
 
@@ -314,6 +315,41 @@ with explicit numerical and performance evidence.
 ```
 
 ## Recorded approach changes
+
+### CH-119 — RigidRBF guide updates (0.6.4 candidate, 18 December 2026)
+
+A06 is implemented in the task branch. The baseline is local main
+`9e3ea484`. Routing, solver and lifecycle checkpoints are `e6716ffb`,
+`5276f481`, `6cda3627` and `2274f523`. CH-118 belongs to the local main AVBD work.
+
+Earlier pose edits followed retained point attachments and the selected
+contact method. A structural edit could schedule the builder. Skipping
+correspondence checks would make changed batch depth look like an unchanged
+pose. The supplied depth example has identical drivers but a 9.775 mm
+regional peak difference from its Full rebuild.
+
+Fast now uses a retained neutral reference, projected driver permissions,
+rigid motion with a radial basis residual and an active gradient solve.
+Masks use contributor regions, weight support for unlabelled instances and
+intersection seeds. Three expansion rings taper motion at the boundary.
+The independent native shell and obstacle checks run before any correction
+and after each lift. The existing inclusive 0.01 model-unit margin applies
+to raw and physical obstacles. Self-intersection and degeneracy still fail.
+Lifts stop at the first pass, with a limit of 32. Joint motion avoids
+source-order dependence. Label-only weights missed unlabelled drivers and
+an untapered region produced excessive boundary stretch in the study.
+
+Retain topology, inactive coordinates, undo, worker cancellation, input
+checks, accepted geometry on failure, native tissue displacement and
+isolated fit sample reuse. Older references retain their earlier method
+until rebuilt. Reject changed recipes and missing correspondence. A failed
+Fast update cannot switch algorithms or run Full rebuild. New bindings are
+derived in memory and leased exclusively to a worker.
+
+The [verification record](review/rigidrbf-validation.md) includes per-case
+hashes, timings and error measurements. The study covers one large
+checkpoint and the application timing covers a small box. These results
+establish neither portable release readiness nor a universal speedup.
 
 ### 2026-12-15 · Checkpoints between skeletal operations
 

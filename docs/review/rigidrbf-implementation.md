@@ -1,6 +1,8 @@
 # RigidRBF implementation design
 
-**Design only · 18 December 2026 · AnthroForge 0.6.3 · local main `9e3ea484`**
+**Design baseline · 18 December 2026 · AnthroForge 0.6.3 · local main `9e3ea484`**
+
+The [0.6.4 verification record](rigidrbf-validation.md) describes the implementation, measurements and outstanding qualification. The sequence below preserves the original design.
 
 The guide conciliator decides what can run for each checkpoint. The existing skin pipeline schedules it. RigidRBF proposes new positions for one skeletal checkpoint. The existing audit and publication machinery decide whether those positions become visible.
 

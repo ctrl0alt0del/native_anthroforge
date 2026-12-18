@@ -66,11 +66,22 @@ checks both stored sides, retained parts, accepted material settings and reconst
 snapshots. Unsupported or missing strategies block the entire open. There is no
 conversion. Wait for dependent geometry and check its status before using the result.
 
-## Guide checkpoints in 0.6.1
+## Guide checkpoints in 0.6.4
 
-`guide.inspect` returns `checkpoints`, `active`, `terminal`, `orphans`,
+Use `guide.reconciliation.set` with `mode="FAST"` (default) or `mode="FULL"`.
+The choice is undoable and saved with the project. Selecting Full waits
+for a request. Only `guide.checkpoint.build` addressed to a
+skeletal checkpoint requests a Full rebuild. An initial guide can still be
+created through ordinary evaluation. Retry, Final prerequisites, Paint and
+Update export must respect a blocked guide.
+
+`guide.inspect` returns `reconciliation`, `checkpoints`, `active`, `terminal`, `orphans`,
 `review` and `incomplete`. Each row reports its instance ID, construction
 kind, action, predecessor, physical count, members, readiness and warnings.
+Check `current`, `assignable`, `state` and `reason` before using a row.
+`reference` identifies RigidRBF or Legacy for accepted skeletal work.
+`route` identifies Built, RigidRBF, Legacy or Displacement. Missing
+skeletal results have empty route and reference values.
 Use `guide.checkpoint.select` or `guide.checkpoint.build` with a
 `checkpoint` ID obtained from inspection. Never infer an ID from an index.
 The retired `guide.layer.*` commands report the replacement operations.
@@ -1331,10 +1342,10 @@ Desktop and headless clients use the same saved mode and coordinator lifecycle:
 | --- | --- |
 | `skin.update_mode`, `mode="DRAFT"` or `"FINAL"` | One undoable target switch. Draft updates after committed anatomy edits; Final hands off through current Draft and then preserves compatible topology. |
 | `skin.status` | Read-only `pipeline` state: mode, phase, stage, reason, readiness conditions, `can_retry` and label. Polling does not submit work. |
-| `skin.retry` | Retry the failed stage and its captured builder configuration; newer pending parameter edits are not applied implicitly. |
+| `skin.retry` | Retry ordinary work using its captured configuration. A failed Full rebuild requires another explicit checkpoint request. |
 | `skin.build` | Select Final and explicitly build the full pipeline in one undo action. |
 | `skin.configure`, `section="draft_settings"`, `values={"backend":"AVBD"}` | AVBD is the active default. Builder parameter edits stay pending until successfully applied; legacy FIELD selection is no longer authorable. |
-| `skin.configure`, `section="draft_settings"`, `values={"root_vertices":802}` with AVBD selected | Sets the initial root sampling target (integer 4вЂ“500000, default 402). Apply with `skin.envelope.build`, then `wait`. It affects only the first envelope; later SCP/VCP stages can increase the mesh count. |
+| `skin.configure`, `section="draft_settings"`, `values={"root_vertices":802}` with AVBD selected | Sets the initial root sampling target (integer 4вЂ“500000, default 402). Apply to an existing guide with `guide.checkpoint.build` on its first skeletal checkpoint, then `wait`. It affects only the first envelope; later SCP/VCP stages can increase the mesh count. |
 | `guide.configure`, `values={"patch_remesh_density":1.25}` | Project-wide starting vertex multiplier for added Follow Geometry and limb patches. Default 1.0, positive finite number. Rebuild the skeletal guide to apply. |
 | `skin.contributor.configure`, `owner=<SCP source id>`, `values={"patch_remesh_density":2.0}` | Use this absolute multiplier for the SCP and its mirror instances. Pass `null` to inherit the project setting. Inspect authored and resolved values with `skin.contributor.inspect`. Earlier unaffected stage checkpoints remain reusable. |
 | `skin.configure`, `section="topology_settings"`, `values={"target_quads":8100}` | Sets the document's quad topology target, independently of Draft initialization. Subtree reservations draw from this total or their nearest explicit ancestor budget. |
@@ -1345,7 +1356,7 @@ Final follows project Live/On Release/Manual policy. Explicit evaluation can for
 update. Required producer outputs must be ready; a Manual prerequisite is not silently forced.
 Use `wait` to await admitted work, and inspect pipeline readiness for blocked prerequisites.
 
-Save/open accept `.anthroforge` and `.anthroforgex`. Both use schema 10 and retain accepted
-skin, saved target and pending/applied configuration; extended files also retain durable AVBD
-checkpoints. Opening starts no calculations. See [the skin workflow](skin_workflow.md) for
+Save/open accept `.anthroforge` and `.anthroforgex`. Guide versions 26 and 27
+retain the target and pending and applied configurations. Extended files
+also retain drawing instances and durable AVBD checkpoints. Opening starts no calculations. See [the skin workflow](skin_workflow.md) for
 builder/runtime requirements, parameter isolation and failure behavior.

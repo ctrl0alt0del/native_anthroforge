@@ -1,5 +1,23 @@
 # AnthroForge architecture
 
+## Skeletal guide updates in 0.6.4
+
+[Guide reconciliation](../src/anthroforge/core/guide_reconciliation.py)
+selects a permitted action. Application jobs capture project settings,
+checkpoint identity and generation. They recheck inputs before publication.
+Only a user request addressed to a skeletal checkpoint authorizes Full rebuild.
+
+[The adapter](../src/anthroforge/application/guide_rigidrbf.py) matches ordered
+source instances, leases a derived binding and submits each candidate to the
+independent whole-shell audit. [The solver](../src/anthroforge/native/rigidrbf)
+works on owned arrays. Its input is the retained construction reference.
+An accepted pose never becomes the next neutral reference. Intervening
+tissue still uses native displacement. Isolated Calculate Bones sampling
+keeps its existing path and sample reuse.
+
+See the [implementation design](review/rigidrbf-implementation.md) and
+[measured evidence](review/rigidrbf-validation.md).
+
 ## VCP rest inflation rework
 
 The [first release design](architecture_vcp_inflation.md) replaces Direct Membrane

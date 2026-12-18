@@ -28,7 +28,7 @@ The first query computes joint positions in the background.
    For a custom position, drag a handle in the diagram, move the slider or
    enter a percentage of the distance along the chain. A single bone starts
    at 50%. A chain has one position shared by both adjoining fills.
-5. **Apply** records a single undoable edit. Automatic mode schedules the affected checkpoints. In manual mode choose **Rebuild**.
+5. **Apply** records a single undoable edit. Choose **Rebuild** on the affected skeletal checkpoint to apply a changed chain to an existing guide.
    Reopen a member to edit the saved paths. **Auto-detect** restores suggestions
    in the editor. **Cancel** discards local edits. **Clear fill** removes the
    bridges and leaves the group as a regular batch.
@@ -59,9 +59,10 @@ existing format unless another saved configuration still contains bridges.
 3. Use **Passes** to combine SCPs into a Qhull pass. Use **Remesh** to assign
    a whole hull to a group. At narrow widths, switch views with the selector
    below the rebuild status.
-4. Automatic mode applies structural edits on commit. Choose **Rebuild** for
-   pending numerical settings or in manual mode. A failed action keeps its
-   previous instance. A successful replacement detaches its dependent work.
+4. Choose **Rebuild** to apply structural edits or pending numerical settings
+   to an existing guide. A failed action keeps its previous instance. A
+   successful replacement detaches its dependent work. See the
+   [guide workflow](skin_workflow.md#choose-how-an-existing-guide-follows-edits).
 
 A batch includes each chosen owner and its generated mirrors. New children stay
 outside the batch until explicitly added. They can inherit ordinary Follow

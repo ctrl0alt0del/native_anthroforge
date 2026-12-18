@@ -1,8 +1,8 @@
-# RigidRBF implementation design
+# RigidRBF guide implementation
 
 - Task branch `codex/rigidrbf-design`, integration branch `main`
 - Review baseline local `main` at `9e3ea484`. Documentation branch starts at published `439e1c2c` to keep unrelated local work private.
-- 0.6.4 implementation in progress · 2026-12-18 UTC+02 · Desktop design session
+- 0.6.4 source candidate · 2026-12-18 UTC+02 · Integration pending
 
 ## Outcome and acceptance
 
@@ -39,3 +39,7 @@ A restore could hide a pending batch, a partial Full rebuild could publish over 
 ### Isolate legacy fits and verify cancellation and driver coverage
 
 Set source version to 0.6.4. No tag or portable release. Added cancellation during binding, zero-support reporting, agreement between retained reference and checkpoint kind, and an explicit predicates packaging check. The two-body fit fixture had a vertex without a permitted local driver. RigidRBF correctly rejected the live pose. The Calculate Bones comparison now uses a retained legacy reference on both sides and checks actual publication. The migrated isolated sampling test stays on the new reference. 37 related tests passed. Stopped the earlier repository-wide run at 65% because it loaded a superseded source tree and already had numerous failures. Next verify the final candidate with local main in a scratch tree.
+
+### Record 0.6.4 RigidRBF behavior and validation evidence
+
+Implementation checkpoint `2274f523` combined cleanly with local main `9e3ea484` in a private integration tree. The [verification record](../review/rigidrbf-validation.md) includes the 288 passing test selection, the earlier interrupted broad suite, baseline failures and the [34-case replay plus depth control](../review/rigidrbf-cases.csv). A desktop offscreen run verified explicit replacement and both undo steps. Python function lengths, local links, source versions and whitespace were checked. No merge, main publication, release tag or package. Await approval before integration. Keep local AVBD changes intact. Run portable qualification against the correct published main release when authorized.

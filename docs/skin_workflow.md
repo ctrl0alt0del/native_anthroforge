@@ -14,18 +14,36 @@ independently of the drawing choice.
 
 A standalone combined hull creates one checkpoint. Hulls grouped inside a
 batch share its checkpoint. [Batched Follow Geometry](guide_batches.md)
-explains those controls. Automatic mode queues structural edits on commit.
-Manual mode waits for **Rebuild**. A checkpoint pending removal can still
-be inspected. Use an unaffected current checkpoint for new work.
+explains those controls. A checkpoint pending removal can still be inspected.
+Use an unaffected current checkpoint for new work.
+
+## Choose how an existing guide follows edits
+
+The first guide can still build automatically. Under **Guide surface**, the
+project's **Guide reconciliation** setting controls later skeletal edits.
+
+- **Fast update** is the default. A compatible edit uses RigidRBF on newly
+  built checkpoints. Older checkpoints keep their existing method until you
+  rebuild them. The app selects the method separately for each checkpoint.
+- **Full rebuild** marks approximate or changed results as waiting. Select
+  **Rebuild** on the skeletal checkpoint to start the work. Changing the
+  setting, opening Paint, evaluating, retrying or exporting cannot start a
+  Full rebuild. Manual mode still waits for an explicit evaluation.
+
+A change to membership, a connected chain's depth or the construction order
+can require a Full rebuild even if no bone moved. A failed update leaves
+the previous accepted result in place. Check the reason in the Guide tray.
+Use **Rebuild** on the first affected skeletal checkpoint. Earlier matching
+checkpoints can be reused. Undo restores the previous project state.
 
 ## Move an existing tissue
 
 Select the tissue and choose a destination under **Guide surface**. Choose
 **Move tissue**, wait for the preview, then choose **Place**. A displacement
-that would disappear when the tissue leaves is unavailable. For a later
-skeletal destination, the preview may show a rebuilt checkpoint with the
-same name. Check the surface and the number of other objects that will detach
-before choosing **Confirm placement**. Cancel preserves the original project.
+that would disappear when the tissue leaves is unavailable. If the move
+invalidates a later skeletal step, that step waits for a Full rebuild.
+Check the surface and the number of other objects that will detach before
+choosing **Confirm placement**. Cancel preserves the original project.
 
 ## When a support changes
 
@@ -50,7 +68,7 @@ extension keeps earlier accepted checkpoints available.
 
 Under **Preferences → Computation**, **Minimum SCP enclosure thickness** controls how thin skeletal shapes contribute to the next guide build. The default is 0.01 metres (10 mm). Choose **Rebuild** on a skeletal checkpoint to apply a change immediately. An open sheet gets a closed rim and half the thickness on each side for this calculation. The authored shape remains available for editing.
 
-If an SCP collapses to a line or point, the guide identifies the shape and waits. Its last complete guide stays visible if one exists. Editing the SCP back into a surface restarts the build automatically.
+If an SCP collapses to a line or point, the guide identifies the shape and waits. Its last complete guide stays visible if one exists. Restoring a surface allows the app to reassess the edit under the project's reconciliation setting.
 
 For existing projects, opening a file containing older VCPs identifies the unsupported record and scope. To reuse its skeleton, choose **Import Anatomy from Project** and select the bones. When importing current-format muscles, choose the lower supporting anatomy or explicitly map source guides and review the proposed footprint.
 
@@ -209,8 +227,11 @@ same operations used by the desktop.
 
 ### Full-history project storage
 
-The queue format uses version 24 for ordinary storage and 25 for extended
-storage. Extended projects retain drawing instances and durable restart bundles.
+The guide format uses version 26 for ordinary storage and 27 for extended
+storage. Both remember the project setting and whether a guide has already
+been built. Extended projects retain drawing instances and durable restart
+bundles. Opening a project without its previous reference can require an
+explicit Full rebuild.
 Each bundle records its builder version, prefix and checksums. Raw restart
 files share independently compressed Zstandard frames by SHA-256 digest.
 Existing projects with multiple legacy guide layers need a separate rebuild.

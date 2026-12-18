@@ -1,6 +1,11 @@
 # Automatic skin pipeline — Draft and Final modes
 
-**Status: Implemented and qualified; see the evidence and limits below.**
+**0.6.4 change to the earlier qualification.** The automatic pipeline can
+create a first guide. An existing skeletal checkpoint requires an explicit
+`guide.checkpoint.build` for Full rebuild, including when Final needs a
+prerequisite or an update fails. Compatible Fast updates retain their
+construction reference. This rule supersedes earlier automatic replacement
+language. See the [guide contract](review/rigidrbf-implementation.md).
 
 Confirmed by the user on **2026-11-27** after the refinement and grilling interview
 through Q30. This document is the durable specification of that agreement. The requirements

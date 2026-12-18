@@ -81,9 +81,21 @@ def renew(job: Job, document: Any, inputs: Any) -> None:
 
 
 def retry_callback(session: Any, stage: str, origin: int, intent: Any) -> Any:
+    if stage.startswith("layer_"):
+        return partial(retry_layer, session, stage, origin, intent)
     if intent.automatic:
         return session.skin_pipeline.retry
     return partial(enqueue, session, stage, origin, intent)
+
+
+def retry_layer(session, stage, origin, intent):
+    from . import guide_layers
+
+    # Retrying a displacement must never redirect the request to a skeletal rebuild.
+    doc = intent.project(session.document)
+    target = stage.removeprefix("layer_")
+    guide_layers.require_predecessor(doc, session.resources, target)
+    return enqueue(session, stage, origin, intent)
 
 
 def make_job(session: Any, stage: str, origin: int, intent: Any) -> Job:
@@ -95,9 +107,7 @@ def make_job(session: Any, stage: str, origin: int, intent: Any) -> Job:
         partial(publish, session, stage, origin, intent),
         key="skin-" + stage,
         kind="skin_envelope" if stage.startswith("layer_") else "skin_" + stage,
-        workload=partial(
-            skin_workloads.estimate, session.resources, builder=intent.configuration.builder
-        ),
+        workload=partial(skin_workloads.for_job, session.resources, stage, intent),
     )
 
 
@@ -317,8 +327,16 @@ def merge(
 
 
 def merge_stages(skin: Any, stages: Any, error: str) -> Any:
-    stages = {name: value for name, value in stages.items() if name not in ("envelope", "scp_guide") and not name.startswith("layer_")}
+    from . import skin_avbd
+
+    skeletal = "scp_guide" in stages
+    stages = {
+        name: value for name, value in stages.items()
+        if name not in ("envelope", "scp_guide") and not name.startswith("layer_")
+    }
     if not stages and not error:
+        if skeletal and skin_avbd.worker_failure(skin.build_error):
+            return replace(skin, build_error="")
         return skin
     stale = bool(skin.reference if "topology" in stages else skin.topology.asset)
     return replace(skin, **stages, construction_stale=stale, build_error=error)

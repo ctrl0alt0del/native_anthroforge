@@ -51,8 +51,8 @@ class Autosave:
             return
         if session.waiting_save:
             return
-        snapshot = committed(session)
-        if snapshot.revision in (session.saved_revision, self.last_revision):
+        revision = context_saves.committed_revision(session)
+        if revision in (session.saved_revision, self.last_revision):
             return
         self.due = self.clock() + self.interval
         self.submit(session)

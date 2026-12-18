@@ -6,6 +6,7 @@ import QtQuick.Dialogs
 
 ApplicationWindow {
     id: window
+    MeshFitImport {}
     width: 1440; height: 900; minimumWidth: 1050; minimumHeight: 680
     visible: true
     title: "AnthroForge — " + App.project.documentName + (App.runtime.state.dirty ? " *" : "")
@@ -24,6 +25,7 @@ ApplicationWindow {
     property bool activityOpen: false
     property bool issuesOpen: false
     property string stage: "SCP"
+    onStageChanged: App.meshFit.setEditing(stage === "VCP")
     property string skeletonPage: "Shape"
     property string tissuePage: ""
     readonly property string stagePage: stage === "Skin" ? "Skin" : stage === "VCP" ? tissuePage : skeletonPage
@@ -105,7 +107,16 @@ ApplicationWindow {
     }
     onClosing: function(close) {
         if (App.feedback.state.busy || App.reportBrowser.state.busy || reportsDialog.editingDescription) { close.accepted=false; return; }
-        if (App.runtime.state.dirty && !closingConfirmed) { close.accepted = false; closeDialog.open(); }
+        if ((App.runtime.state.dirty || App.meshFit.state.unfinished) && !closingConfirmed) {
+            close.accepted = false
+            closeDialog.open()
+            return
+        }
+        if (!App.project.prepareClose()) {
+            close.accepted = false
+            window.contentItem.enabled = false
+            window.title = "AnthroForge — Finishing background work…"
+        }
     }
     Action { id: newAction; text: "New project"; enabled: !window.modalOpen; onTriggered: window.runTool(() => { viewport.forceActiveFocus(); App.project.newDocument(); }) }
     Action { id: openAction; text: "Open project…"; enabled: !window.modalOpen; onTriggered: window.runTool(() => { viewport.forceActiveFocus(); openDialog.open(); }) }
@@ -232,6 +243,12 @@ ApplicationWindow {
                             visible: window.stage === "VCP"
                             onTriggered: window.runTool(() => App.drawingTools.begin("GUIDE_PAINT"))
                         }
+                        UiMenuItem {
+                            text: "Membrane from mesh…"
+                            visible: window.stage === "VCP"
+                            enabled: guideLayers.canImportMesh
+                            onTriggered: window.runTool(() => App.meshFit.request())
+                        }
                         UiMenuItem { text: "Fiber from selected geodesic"; visible: window.stage === "VCP" && App.selection.selectedData.kind === "CURVE" && App.selection.selectedData.engine === "GEODESIC"; onTriggered: window.runTool(() => App.construction.createConstruction("fiber.create",{curve:App.selection.selectedId})) }
                         UiMenuItem { text: "Anchor from selected point"; visible: App.selection.selectedData.kind === "POINT" && !!App.selection.selectedData.guide; onTriggered: window.runTool(() => App.construction.createConstruction("anchor.create",{source:App.selection.selectedId})) }
                         UiMenuItem { objectName: "createPrimitive"; visible: window.stage === "SCP"; text:"Add an SCP…"; onTriggered:window.runTool(() => createMenu.popup()) }
@@ -325,6 +342,7 @@ ApplicationWindow {
                     SplitView.fillHeight: true; SplitView.minimumHeight: 96
                     Viewport {
                         id: viewport; objectName: "viewport"; anchors.fill: parent
+                        fittingEnabled: window.stage === "VCP"
                         toolMode: window.activeTool; keyboard: keyboard; toolSwitchPending: !!toolStrip.pending
                         onImportRequested: importAction.trigger()
                         onOpenRequested: openAction.trigger()
@@ -367,6 +385,7 @@ ApplicationWindow {
                     id: overviewScroll; objectName: "pinnedOverview"
                     Layout.fillWidth: true
                     Layout.minimumHeight: 0
+                    visible: !App.meshFit.state.active
                     Layout.preferredHeight: overview.implicitHeight ? Math.min(overview.implicitHeight + 2 * Theme.inset, inspectorPane.height * 0.37) : 0
                     paneInset: Theme.inset; topPadding: Theme.inset; bottomPadding: Theme.inset
                     contentHeight: overview.implicitHeight
@@ -377,8 +396,18 @@ ApplicationWindow {
                         selected: inspector.selected; body: inspector.body; tissue: inspector.tissue
                     }
                 }
-                InspectorNavigation { id: propertyNav; inspector: inspector; tissueStage: window.stage === "VCP" }
+                InspectorNavigation { id: propertyNav; inspector: inspector; tissueStage: window.stage === "VCP"; visible: !App.meshFit.state.active }
+                MeshFitInspector {
+                    visible: App.meshFit.state.active && window.stage === "VCP"
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                }
+                UiButton {
+                    visible: App.meshFit.state.active && window.stage === "SCP"
+                    text: "Edit mesh in Tissue · VCP"; Layout.fillWidth: true
+                    onClicked: window.switchStage("VCP")
+                }
                 Inspector {
+                    visible: !App.meshFit.state.active
                     id: inspector; objectName: "inspector"; category: inspectorHeader.category; componentPage: propertyNav.currentTopic
                     Layout.fillWidth: true; Layout.fillHeight: true; paneInset: Theme.inset
                     topPadding: Theme.gap; bottomPadding: Theme.inset
@@ -497,6 +526,11 @@ ApplicationWindow {
         id: discardDialog; objectName: "discardDialog"; title: "Unsaved changes"; modal: true; anchors.centerIn: parent
         ColumnLayout {
             Label { text: "Save the current project before replacing it, or discard its changes."; width: 330; wrapMode: Text.WordWrap }
+            Label {
+                visible: !!App.meshFit.state.unfinished
+                text: "Unfinished imported meshes will be lost even if you save. Cancel to finish them."
+                Layout.maximumWidth: 320; wrapMode: Text.WordWrap; color: Theme.accent
+            }
             UiButton { text: "Save and continue"; Layout.fillWidth: true; onClicked: { discardDialog.close(); App.project.afterSave(window.replacementPath); window.saveProject(); } }
             UiButton { text: "Discard and continue"; Layout.fillWidth: true; onClicked: { discardDialog.close(); App.project.replaceDocument(window.replacementPath); } }
             UiButton { text: "Cancel"; Layout.fillWidth: true; onClicked: discardDialog.close() }
@@ -504,8 +538,14 @@ ApplicationWindow {
     }
     UiDialog {
         id: closeDialog; title: "Close with unsaved changes?"; modal: true; anchors.centerIn: parent
+        width: 395
         standardButtons: Dialog.Save | Dialog.Discard | Dialog.Cancel
-        Label { text: "Save your project to keep these changes." }
+        Label {
+            width: 340; wrapMode: Text.WordWrap
+            text: App.meshFit.state.unfinished
+                ? "Unfinished imported meshes will be lost even if you save. Cancel to finish them."
+                : "Save your project to keep these changes."
+        }
         onAccepted: { App.project.afterSave("@close"); window.saveProject(); }
         onDiscarded: { window.closingConfirmed = true; window.close(); }
     }

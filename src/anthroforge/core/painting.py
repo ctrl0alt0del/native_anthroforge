@@ -38,11 +38,35 @@ def samples(values: Any) -> tuple[tuple[float, float], ...]:
     return result  # type: ignore[return-value]
 
 
+@dataclass(frozen=True, slots=True, eq=False)
+class SampleBatch:
+    previous: "SampleBatch | None"
+    points: tuple[tuple[float, float], ...]
+    count: int
+
+    def flatten(self) -> tuple[tuple[float, float], ...]:
+        batches = []
+        current: SampleBatch | None = self
+        while current is not None:
+            batches.append(current.points)
+            current = current.previous
+        return tuple(point for batch in reversed(batches) for point in batch)
+
+
 @dataclass(frozen=True)
 class StrokeInput:
     brush: Brush
     view: tuple[float, ...]
-    samples: tuple[tuple[float, float], ...] = ()
+    samples: SampleBatch | None = None
+
+    def appended(self, values: Any) -> "StrokeInput":
+        points = samples(values)
+        count = (self.samples.count if self.samples else 0) + len(points)
+        if count > 4096:
+            raise ValueError("A stroke requires at most 4,096 two-dimensional samples.")
+        if not points:
+            return self
+        return StrokeInput(self.brush, self.view, SampleBatch(self.samples, points, count))
 
 
 @dataclass(frozen=True)

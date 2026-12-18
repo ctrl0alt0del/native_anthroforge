@@ -1,5 +1,6 @@
 """Owned read-only inputs allow inspection workers to outlive document edits."""
 
+from collections.abc import MutableMapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -38,7 +39,7 @@ class InspectionContext:
     fiber_propagation: str = "SMOOTH_SHAPE"
 
     @property
-    def assets(self) -> dict[str, Asset]:
+    def assets(self) -> MutableMapping[str, Asset]:
         return self.resources.meshes
 
 

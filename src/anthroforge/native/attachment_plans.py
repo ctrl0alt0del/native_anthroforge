@@ -2,6 +2,7 @@
 
 import ctypes as c
 from collections import OrderedDict
+from contextvars import ContextVar
 from threading import RLock
 from typing import Any
 
@@ -11,6 +12,7 @@ from . import attachment_sums
 
 _plans: OrderedDict[Any, Any] = OrderedDict()
 _lock = RLock()
+inline_cpu = ContextVar("inline_cpu", default=False)
 
 
 def identity(data: Any) -> Any:
@@ -27,20 +29,27 @@ def consumer_identity(row: Any) -> Any:
 
 
 def acquire(data: Any) -> Any:
+    if inline_cpu.get():
+        return Plan(data)
     key = identity(data)
     with _lock:
-        plan = _plans.pop(key, None)
-        if plan is None:
-            plan = Plan(data)
-        _plans[key] = plan
-        if len(_plans) > 4:
-            _plans.popitem(last=False)
-        return plan
+        if key in _plans:
+            _plans.move_to_end(key)
+            return _plans[key]
+    built = Plan(data)
+    with _lock:
+        plan = _plans.setdefault(key, built)
+        _plans.move_to_end(key)
+        evicted = _plans.popitem(last=False) if len(_plans) > 4 else None
+    del evicted  # A resident CUDA stream must be released outside the cache lock.
+    return plan
 
 
 def clear() -> None:
     with _lock:
+        retained = list(_plans.values())
         _plans.clear()
+    del retained
 
 
 class Plan:

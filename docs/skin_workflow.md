@@ -113,9 +113,9 @@ remain available. **Update skin** explicitly evaluates the current anatomy again
 retained reference. A typed incompatibility can request required construction through the
 same pipeline; compatible evaluation preserves topology.
 
-Preferences chooses the tissue surface used by new references: **Finished** is the
-default and follows cropping, relaxation and stacking; **Inflated rest** uses uncropped
-inflation before relaxation and stacking. Both inflated sides contribute. Existing
+Preferences selects the tissue surface for new references. **Finished** is the
+default and follows any applicable relaxation, constraints and material crop.
+**Inflated rest** uses the earlier uncropped inflation. Both inflated sides contribute. Existing
 references retain their captured choice until explicitly rebuilt.
 
 The deformation controls select Linear Elasticity or FAST and their settings. Proxy

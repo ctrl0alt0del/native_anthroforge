@@ -200,10 +200,11 @@ offset to zero. Middle-click preserves the active edit. The offset carries acros
 targets within the gesture and resets when the gesture finishes or is canceled.
 
 Numeric fields accept `0.25` or `0,25` regardless of the system locale. Click a value
-to type, or hold and drag horizontally to adjust it. Document values update live and
-the whole drag is one undo action; Escape cancels it. Drawing drafts and workspace
-settings apply on release. Integer settings move in whole-number steps. Click first
-to enter text mode when you need to select or replace digits.
+to select its digits. Press Enter or move to another field to apply a valid edit.
+Leaving an empty or incomplete entry restores the previous value. Press Escape to
+cancel an edit. Drag horizontally to adjust a value in one undo step. Drawing drafts,
+inflation previews and workspace settings apply on release. Integer settings move
+in whole-number steps.
 
 Curves are purple, control points gold, and handle points/links blue. Selected and hovered
 components retain their type colors with larger markers. The help menu lists the defaults;

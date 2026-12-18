@@ -10,6 +10,7 @@ from anthroforge.core.tissue_constraints import TissueConstraint, TissueField
 from anthroforge.core.tissue_diagnostics import TissueDiagnostic
 from anthroforge.core.tissue_settings import (
     Correction,
+    FieldPin,
     HeightSmoothing,
     SectionProfile,
     TissueCrop,
@@ -34,22 +35,27 @@ def point(kind: str, state: dict[str, Any]) -> Point:
 
 
 def inflation(data: dict[str, Any]) -> TissueInflation:
+    if "mode" not in data:
+        raise ValueError("Missing tissue inflation strategy.")
     state = tuples(data)
     state["profile"] = SectionProfile(**tuples(state.get("profile", {})))
     return TissueInflation(**state)
 
 
-def correction(row):
+def landmark(row, record):
     from anthroforge.core.guide_landmarks import GuideLandmark
 
-    return Correction(**(row | dict(hit=GuideLandmark(**tuples(row["hit"])))))
+    if record is FieldPin and set(row) != {"id", "hit", "spread_mm", "lift_percent"}:
+        raise ValueError("Incomplete or unsupported constrained field pin.")
+    return record(**(row | dict(hit=GuideLandmark(**tuples(row["hit"])))))
 
 
 def side(data: dict[str, Any]) -> TissueSide:
     return TissueSide(
         inflation(data.get("inflation", {})),
         HeightSmoothing(**data.get("smoothing", {})),
-        tuple(correction(row) for row in data.get("corrections", ())),
+        tuple(landmark(row, Correction) for row in data.get("corrections", ())),
+        tuple(landmark(row, FieldPin) for row in data.get("pins", ())),
     )
 
 

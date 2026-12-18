@@ -7,6 +7,7 @@ name = "anthroforge-standalone"
 version = "0.6.2"
 source = { editable = "." }
 dependencies = [
+    { name = "libigl" },
     { name = "manifold3d" },
     { name = "numpy" },
     { name = "pillow" },
@@ -19,7 +20,6 @@ desktop = [
     { name = "pyside6" },
 ]
 numerics = [
-    { name = "libigl" },
     { name = "pyinstantmeshes" },
     { name = "pytetwild", extra = ["all"] },
     { name = "scikit-image" },
@@ -50,7 +50,7 @@ qt-sdk = [
 
 [package.metadata]
 requires-dist = [
-    { name = "libigl", marker = "extra == 'numerics'", specifier = "==2.6.3" },
+    { name = "libigl", specifier = "==2.6.3" },
     { name = "manifold3d", specifier = "==3.5.5" },
     { name = "numpy", specifier = "==1.26.4" },
     { name = "pillow", specifier = "==12.3.0" },

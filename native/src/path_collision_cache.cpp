@@ -4,13 +4,26 @@
 namespace af::routing {
 static std::mutex registry_mutex;
 static uint64_t next_cache=1;
-static std::unordered_map<uint64_t,std::shared_ptr<CollisionCache>> caches;
-std::shared_ptr<CollisionCache> collision_cache(uint64_t handle) {
+static std::unordered_map<uint64_t,std::shared_ptr<CollisionStore>> caches;
+std::shared_ptr<CollisionStore> collision_cache(uint64_t handle) {
     std::lock_guard<std::mutex> lock(registry_mutex);
     const auto found=caches.find(handle);
     if(found==caches.end()) throw std::runtime_error("Unknown collision cache.");
     return found->second;
 }
+std::pair<uint64_t,std::unique_ptr<CollisionCache>> CollisionStore::acquire() {
+    std::lock_guard lock(mutex);
+    return {++generation,std::move(available)};
+}
+
+void CollisionStore::publish(uint64_t ticket,std::unique_ptr<CollisionCache> state) {
+    bound_cache(*state);
+    std::lock_guard lock(mutex);
+    if(ticket!=generation) return;
+    bytes=state->bytes;
+    available=std::move(state);
+}
+
 std::string collision_key(const AfCollisionPath& input) {
     std::string key(reinterpret_cast<const char*>(&input.path),sizeof(input.path));
     key.append(reinterpret_cast<const char*>(input.world),sizeof(input.world));
@@ -83,7 +96,7 @@ void commit_cache(CollisionCache& cache,std::map<std::string,std::vector<int>> r
 uint64_t af_collision_cache_create(void) {
     std::lock_guard<std::mutex> lock(af::routing::registry_mutex);
     const auto handle=af::routing::next_cache++;
-    af::routing::caches.emplace(handle,std::make_shared<af::routing::CollisionCache>()); return handle;
+    af::routing::caches.emplace(handle,std::make_shared<af::routing::CollisionStore>()); return handle;
 }
 void af_collision_cache_release(uint64_t handle) {
     std::lock_guard<std::mutex> lock(af::routing::registry_mutex); af::routing::caches.erase(handle);

@@ -27,6 +27,10 @@ def threads(row: ResourceDemand, capacity: int) -> int:
     return min(capacity, row.threads or capacity)
 
 
+def computing(job: Job) -> bool:
+    return job.future is not None and not job.future.done()
+
+
 class Admission:
     def __init__(
         self,
@@ -36,16 +40,15 @@ class Admission:
         self.cpus, self.memory = cpus, memory
 
     def waiting(self, job: Job, active: Iterable[Job]) -> str:
-        running = [other for other in active if other is not job and other.future is not None]
-        if not running:
+        held = [other for other in active if other is not job and other.future is not None]
+        if not held:
             return ""
         capacity = max(1, self.cpus() or 1)
-        claims = [demand(other) for other in running]
         needed = demand(job)
-        used = sum(threads(row, capacity) for row in claims)
+        used = sum(threads(demand(other), capacity) for other in held if computing(other))
         if used + threads(needed, capacity) > capacity:
             return "Waiting for compute capacity"
-        free = self.memory()
-        if sum(row.memory_bytes for row in claims) + needed.memory_bytes > max(0, free):
+        retained = sum(demand(other).memory_bytes for other in held)
+        if retained + needed.memory_bytes > max(0, self.memory()):
             return "Waiting for estimated working memory"
         return ""

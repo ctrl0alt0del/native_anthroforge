@@ -1,6 +1,5 @@
 """One AVBD checkpoint for a set of independently remeshed hull groups."""
 
-import os
 import shutil
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +16,7 @@ from . import (
     hull_patch,
     joint_enclosure,
     mixed,
+    parallelism,
     root_seed,
     worker,
 )
@@ -50,7 +50,7 @@ def prepare_hulls(run, node, stage):
         with TemporaryDirectory(dir=stage) as temp:
             return padded(run, patch.slots, Path(temp))
 
-    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+    with ThreadPoolExecutor(max_workers=parallelism.workers(8)) as pool:
         values = list(pool.map(build, node.patches))
     return assemble(run, node, values)
 

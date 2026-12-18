@@ -4,6 +4,7 @@ import pytest
 from PySide6.QtCore import QCoreApplication
 
 from anthroforge.desktop.controller import Controller
+from tests.test_direct_membrane import draw
 from tests.test_tissue_workflow import assembly
 
 
@@ -15,6 +16,23 @@ def controller():
     yield controller
     controller.close()
     assert app
+
+
+def test_ready_inflation_preview_replaces_only_its_accepted_surface(controller):
+    session = controller.session
+    target = session.command("tissue.create", source=draw(session))
+    session.wait(30)
+    controller.refresh()
+    before = {r["id"] for r in controller._render_rows}
+    assert target in before
+    session.command("tissue.preview", target=target, changes=dict(amount=.001))
+    session.wait(20)
+    controller.refresh()
+    visible = {r["id"] for r in controller._render_rows}
+    assert visible == (before - {target}) | {"preview:" + session.tissue_preview.token}
+    session.command("tissue.preview.cancel")
+    controller.refresh()
+    assert {r["id"] for r in controller._render_rows} == before
 
 
 def test_tissue_is_anatomy_with_mesh_and_no_transform(controller):

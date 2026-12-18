@@ -17,6 +17,7 @@ An author can keep a Membrane without Tissue or directions.
 | `membrane.mcs.status` | After `wait`, read `ready`, `graph`, `terminals` within the graph and any error. |
 | `membrane.mcs.review` | Pass `token` and `action`. Use `cut` with edge `index` and a `root` to keep, `restore` for the original graph or `reset` for the initial proposal. Read the new indices after each change. |
 | `membrane.mcs.accept` | Pass `token` and starting terminal index `root` to replace the arrows. `membrane.mcs.cancel` discards a proposal. |
+| `tissue.pin` | Pass Tissue `target`, `side`, and `action`. Add with `action="add"` and one world `position`. Update or remove by pin ID in `key`. Updates take a new position or `changes` with `lift_percent` or `spread_mm`. |
 | `tissue.thickness` | Pass Tissue `target`, `side` (a or b), signed `amount_mm` or `erase=True`, and `indices` on Base or world `positions` with `radius_mm`. |
 
 For `move` or `grab` pass `position`. Local falloff uses `radius_mm` (default 40).
@@ -32,9 +33,38 @@ For arrows, `move` takes a `node` index and a single point in `positions`.
 `shaft=True` and put the junction first in `positions`. `remove_branch` removes a node
 and its descendants. `reverse` and `delete` apply to a whole arrow tree.
 
-Direct sheet Tissue supports `NORMAL` and `LONGITUDINAL` inflation. Longitudinal
-requires complete directions. Each enabled side shares its profile across all tips.
-Wait for dependent geometry before consuming the updated results.
+Direct Membrane supports these `tissue.inflation` and `tissue.preview` changes on
+either side. Set `mode` explicitly to switch. Lengths use metres. All six accept
+`enabled`, `amount`, `minimum` and `power`. Keep 0 ≤ minimum ≤ amount and power positive.
+
+| Mode | Additional keys and initial values | Direction |
+|---|---|---|
+| `EDGE_BAND` (creation default) | `edge_width=0.010` | Optional |
+| `BETA` | `edge_width=0.010`, `peak=0.5`, `concentration=4` | Required. Progress runs from the tail to each tip. |
+| `SUPERELLIPSE` | `apex=0`, `section_exponent=2` | One unbranched arrow on a simple strip. Its endpoints define the projection axis. |
+| `SCREENED_POISSON` | `screen_length=0.009` | Optional |
+| `IMPLICIT_LOBES` | `lobe_spacing=0.44`, `lobe_balance=0.8`, `edge_width=0.010` | Uses arrow progress or the sheet's long axis without arrows. |
+| `MEDIAL_SPOKES` | `spoke_split=0.38`, `spoke_tilt=0.4014257279586958`, `edge_width=0.010` | Uses the first arrow or the sheet's long axis without arrows. |
+
+Lobe spacing is a length fraction in [0, 0.5]. Balance is a relative Gaussian
+weight in [0.1, 2]. Spoke split is a fraction in [0, 1] allocated to the opposite
+face. Tilt is in **radians** for commands and formulas. The inspector displays
+degrees from −89 to 89 and starts at 23°. A second side contributes independently.
+Pins and paint change the perpendicular height before the split.
+
+Widths, screen length and concentration must be positive. Use 0 < peak < 1,
+−1 < apex < 1 and section_exponent ≥ 1. For example, the following edit moves
+the belly toward the arrow tail.
+
+```json
+{"operation":"tissue.inflation","arguments":{"target":"$muscle","changes":{"mode":"BETA","peak":0.35,"concentration":6}}}
+```
+
+Direct Membrane rejects the old `NORMAL` and `LONGITUDINAL` modes and station
+profile edits. Other supported sources keep their own strategies. Opening a project
+checks both stored sides, retained parts, accepted material settings and reconstruction
+snapshots. Unsupported or missing strategies block the entire open. There is no
+conversion. Wait for dependent geometry and check its status before using the result.
 
 ## Guide checkpoints in 0.6.1
 
@@ -422,7 +452,7 @@ serve continues scheduling between requests. Ending the process does not save.
 | update_mode | mode; optional entity | LIVE, ON_RELEASE, MANUAL; per-SCP also INHERIT |
 | begin / commit / cancel | none | One editing transaction |
 | undo / redo | none | Navigate authored history |
-| evaluate | optional entities=[SCP IDs] | Evaluate selected construction, required prerequisites and attachments; omission selects all |
+| evaluate | optional entities=[SCP IDs] | Explicit IDs request fresh construction, prerequisites and attachments. Omit IDs for a whole-project refresh that reuses current skeletal meshes, Direct Membranes and their up-to-date tissues. Pending geometry, other surfaces and attachments still evaluate. |
 | tick | none | One scheduler dispatch/publication pass |
 | wait | optional timeout in seconds | Drain running and queued jobs |
 | job.cancel | job_id | Request cooperative cancellation |
@@ -831,9 +861,10 @@ part and side. Inactive mode settings remain authored. First Section Profile act
 initializes from the effective amount unless explicit profile settings are supplied.
 `tissue.profile.reset` and `tissue.control.reset` accept the same target/part/side keys.
 `tissue.side.copy(target, source, destination, part="main", all_parts=False)` copies the
-entire inflation and height-smoothing side between opposite `a`/`b` sides. The selected
-part must be accepted; all_parts includes current parts, preserves inactive historical
-parts and does not alter connectors or construction. Shared topology/capability policies
+inflation and height-smoothing settings between opposite `a`/`b` sides. Each side
+keeps its own painted thickness corrections. The selected part must be accepted.
+`all_parts` includes current parts and preserves inactive historical parts, connectors
+and construction. Shared topology/capability policies
 apply. `tissue.profile.scale(target, factor, part="main", side="a")` proportionally scales
 four depths through the native parameter adapter; factor is finite/nonnegative and all
 results must remain within 0..10 m. Other profile settings are preserved. Both commands

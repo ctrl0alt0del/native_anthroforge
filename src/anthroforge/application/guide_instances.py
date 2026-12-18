@@ -115,8 +115,9 @@ def installed(sequence, reads, revision):
         if snapshot.mesh is not None:
             stage = replace(row.stage, inputs=reads, authored_revision=revision)
             row = replace(row, stage=stage, predecessor=rows[-1].id if rows else "")
+        elif row.enclosure:
+            # Every reused prefix matched the current skeletal inputs by content.
+            # Displacements in the chain have their own independent tissue reads.
+            row = replace(row, stage=replace(row.stage, inputs=reads))
         rows.append(row)
-    index = max(i for i, row in enumerate(rows) if row.enclosure)
-    terminal = rows[index]
-    rows[index] = replace(terminal, stage=replace(terminal.stage, inputs=reads))
     return tuple(rows)

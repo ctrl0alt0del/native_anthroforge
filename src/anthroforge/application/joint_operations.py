@@ -5,6 +5,7 @@ Both read the graph frames of the document snapshot the job captured, through th
 `GraphSkinCache`, so a control edit reuses every cached layer and pays for the frames alone.
 """
 
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -28,7 +29,7 @@ from .graph_joints import JointFrames
 FRAMES = graph_skin_cache.GraphSkinCache(64)
 
 
-def frames(engine: GeometryEngine, entity: SCP, assets: dict[str, Asset]) -> JointFrames:
+def frames(engine: GeometryEngine, entity: SCP, assets: Mapping[str, Asset]) -> JointFrames:
     source = getattr(entity.primitive, "source", "")
     if entity.construction is None or source not in assets:
         raise ValueError(f"{entity.name} needs its graph asset for its joint.")
@@ -52,7 +53,7 @@ def capture_child(
     engine: GeometryEngine,
     child: SCP,
     parent: SCP,
-    assets: dict[str, Asset],
+    assets: Mapping[str, Asset],
     cancel: int = 0,
     reflection: Any = None,
 ) -> SCP:
@@ -63,7 +64,7 @@ def capture_child(
 
 
 def capture(
-    engine: GeometryEngine, child: SCP, parent: SCP, assets: dict[str, Asset], reflection: Any
+    engine: GeometryEngine, child: SCP, parent: SCP, assets: Mapping[str, Asset], reflection: Any
 ) -> SCP:
     parent = reflected_parent(engine, child, parent, reflection)
     worlds = world(parent), world(child)
@@ -96,7 +97,7 @@ def world(entity: SCP) -> NDArray[Any]:
 
 
 def inputs(
-    engine: GeometryEngine, entities: Any, assets: dict[str, Asset], active: set[str]
+    engine: GeometryEngine, entities: Any, assets: Mapping[str, Asset], active: set[str]
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Per jointed child: its parent's published frame points and its kernel record."""
     lookup, cache = {item.id: item for item in entities}, dict[str, JointFrames]()
@@ -133,7 +134,7 @@ def dispatched(engine: Any, child: SCP, parent: SCP, assets: Any, cache: dict[st
     return sides[0].points(), record
 
 
-def located(engine: GeometryEngine, child: SCP, parent: SCP, assets: dict[str, Asset]) -> SCP:
+def located(engine: GeometryEngine, child: SCP, parent: SCP, assets: Mapping[str, Asset]) -> SCP:
     """The child with its binding as the kernel reads it, the joint's anchor in child-local
     coordinates at 18–20, for operations on that layout such as the origin move."""
     record = dispatched(engine, child, parent, assets, {})[1]

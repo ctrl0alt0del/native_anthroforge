@@ -19,10 +19,20 @@ def local_path(value):
     return url.toLocalFile() if url.isLocalFile() else value
 
 
+def refresh_after(controller, operation):
+    from anthroforge.application.commands import resolve
+
+    command = resolve(operation)
+    numeric = getattr(controller, "numeric_edits", None)
+    if command.kind == "query" or (numeric and numeric.active and command.kind == "edit"):
+        return
+    controller.refresh()
+
+
 def run(controller, operation, arguments):
     try:
         result = invoke(controller, operation, arguments)
-        controller.refresh()
+        refresh_after(controller, operation)
         return qml(result)
     except Exception as error:
         if operation == "membrane.boundary" and isinstance(error, BoundaryCrossing):
@@ -156,18 +166,24 @@ def new_document(controller):
 
 
 def frame(controller):
+    controller.frameRequested.emit(selection_frame(controller))
+
+
+def selection_frame(controller):
     selected = controller.selection_view.selectedData
     if not selected:
-        controller.frameRequested.emit([0.0, 0.0, 0.0, 4.0])
-        return
+        return [0.0, 0.0, 0.0, 4.0]
     if selected.get("is_control"):
-        controller.frameRequested.emit([*selected["trs"][:3], 1.0])
-        return
+        return [*selected["trs"][:3], 1.0]
     center, radius = selected_bounds(controller.session, selected)
-    controller.frameRequested.emit([*center, max(0.02, radius * 2.5)])
+    return [*center, max(0.02, radius * 2.5)]
 
 
 def selected_bounds(session, selected):
+    if selected.get("kind") == "IMPORTED_MESH":
+        from .mesh_fit_scene import bounds
+
+        return bounds(session.mesh_fit.get(selected["id"]))
     identity = selected.get("mirror_source", selected["id"])
     center, radius = frame_bounds(session, session.document.object(identity), selected["trs"][6:])
     if selected.get("mirror_source"):

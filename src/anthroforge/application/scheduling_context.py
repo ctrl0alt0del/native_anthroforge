@@ -77,12 +77,20 @@ def tick_order(coordinator: Any) -> tuple[str, ...]:
     return keys[start:] + keys[:start]
 
 
-def close(coordinator: Any) -> None:
+def begin_shutdown(coordinator: Any) -> None:
+    if coordinator.closing:
+        return
+    coordinator.closing = True
     coordinator.service_tick = lambda: None
     for key in tuple(coordinator.scheduling_contexts):
         with coordinator.context_scope(key):
             for job in coordinator.active_jobs:
                 coordinator.cancel_job(job.id, reason="session_closed")
+    coordinator.pool.shutdown(wait=False, cancel_futures=True)
+
+
+def close(coordinator: Any) -> None:
+    begin_shutdown(coordinator)
     coordinator.pool.shutdown(wait=True, cancel_futures=True)
     coordinator.publication_budget_ms = None
     coordinator.tick()

@@ -31,16 +31,22 @@ def reverse(edges: Edges) -> dict[Port, set[Port]]:
 
 
 def unresolved(edges: Edges, consumers: Edges) -> frozenset[Port]:
+    return traversal(edges, consumers)[0]
+
+
+def traversal(edges: Edges, consumers: Edges) -> tuple[frozenset[Port], Mapping[Port, int]]:
+    order: dict[Port, int] = {}
     remaining = {node: len(inputs) for node, inputs in edges.items()}
     ready = deque(node for node, count in remaining.items() if not count)
     while ready:
         node = ready.popleft()
+        order[node] = len(order)
         del remaining[node]
         for consumer in consumers[node]:
             remaining[consumer] -= 1
             if not remaining[consumer]:
                 ready.append(consumer)
-    return frozenset(remaining)
+    return frozenset(remaining), MappingProxyType(order)
 
 
 def frozen(edges: Edges) -> Mapping[Port, frozenset[Port]]:
@@ -55,6 +61,7 @@ class DependencyGraph(Mapping[Port, frozenset[Port]]):
     cycles: tuple[frozenset[Port], ...] = ()
     routing_excluded: Mapping[str, frozenset[str]] = field(default_factory=dict)
     routing_scene: tuple[str, ...] = ()
+    order: Mapping[Port, int] = field(default_factory=dict, compare=False, repr=False)
 
     def __getitem__(self, key: Port) -> frozenset[Port]:
         return self.inputs[key]
@@ -185,13 +192,12 @@ def indexed(
 ) -> DependencyGraph:
     result.update(mirror_edges(result))
     consumers = reverse(result)
+    blocked, order = traversal(result, consumers)
     return DependencyGraph(
-        frozen(result),
-        frozen(consumers),
-        unresolved(result, consumers),
-        cycles(result, consumers),
-        MappingProxyType(excluded or {}),
-        signature,
+        frozen(result), frozen(consumers), blocked, cycles(result, consumers),
+        routing_excluded=MappingProxyType(excluded or {}),
+        routing_scene=signature,
+        order=order,
     )
 
 

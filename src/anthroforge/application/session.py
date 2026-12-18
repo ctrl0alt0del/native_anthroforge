@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import MutableMapping
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -84,6 +85,7 @@ class Session:
     tissue_preview = ContextField[Preview[TissueCandidate]]("tissue_preview")
     guide_move = ContextField[Any]("guide_move")
     muscle_paint = ContextField[Any]("muscle_paint")
+    mesh_fit = ContextField[Any]("mesh_fit")
     membrane_review = ContextField[Any]("membrane_review")
     guide_paint = ContextField[Any]("guide_paint")
     skin_fit_preview = ContextField[Preview[Any]]("skin_fit_preview")
@@ -131,7 +133,7 @@ class Session:
         self.initialize_scheduler()
 
     @property
-    def assets(self) -> dict[str, Asset]:
+    def assets(self) -> MutableMapping[str, Asset]:
         return self.resources.meshes
 
     @property

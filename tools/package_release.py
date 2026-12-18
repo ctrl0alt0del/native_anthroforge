@@ -31,6 +31,7 @@ DIST = (
 PACKAGES = (
     "numpy",
     "scipy",
+    "libigl",
     "zstandard",
     "manifold3d",
     "pyinstantmeshes",
@@ -106,7 +107,8 @@ def nuitka_options():
     return (
         "--noinclude-qt-translations --windows-console-mode=attach --mingw64 --jobs=4 "
         "--output-filename=AnthroForge.exe --output-folder-name=AnthroForge "
-        "--include-module=PySide6.QtQuick3D --include-module=scipy.spatial._ckdtree --nofollow-import-to=pytest,matplotlib,IPython "
+        "--include-module=PySide6.QtQuick3D --include-module=scipy.spatial._ckdtree --include-module=igl.pyigl_core "
+        "--nofollow-import-to=pytest,matplotlib,IPython "
         "--include-distribution-metadata=numpy --include-distribution-metadata=PySide6 "
         "--assume-yes-for-downloads --report=compilation-report.xml"
         f" --product-name=AnthroForge --product-version={__version__} --file-version={__version__}"

@@ -1,13 +1,11 @@
 """Typed tissue strategies; anatomical labels never select numerical algorithms."""
 
 from dataclasses import dataclass, field
-from math import isfinite
+from math import isfinite, radians
+from uuid import uuid4
 
 from .guide_landmarks import GuideLandmark
-
-INFLATION_MODES = frozenset(
-    ("CTRL_POINT", "DISTRIBUTED", "SECTION_PROFILE", "RADIAL", "PROFILE", "NORMAL", "LONGITUDINAL")
-)
+from .inflation_modes import ALL as INFLATION_MODES
 
 
 def finite_range(value: float, low: float, high: float, label: str) -> None:
@@ -68,6 +66,16 @@ class TissueInflation:
     falloff: str = "SMOOTH"
     falloff_radius: float = 1.0
     direction_depth: float = 0.0
+    edge_width: float = 0.010
+    peak: float = 0.5
+    concentration: float = 4.0
+    apex: float = 0.0
+    section_exponent: float = 2.0
+    screen_length: float = 0.009
+    lobe_spacing: float = 0.44
+    lobe_balance: float = 0.80
+    spoke_split: float = 0.38
+    spoke_tilt: float = radians(23)
     boundary_strength: float = 1.0
     boundary_band: float = 0.1
     boundary_power: float = 1.0
@@ -80,8 +88,9 @@ class TissueInflation:
 
 
 def validate_inflation(item: TissueInflation) -> None:
-    if item.mode not in INFLATION_MODES:
-        raise ValueError("Unsupported tissue inflation mode.")
+    if not isinstance(item.mode, str) or item.mode not in INFLATION_MODES:
+        raise ValueError(f"Unsupported tissue inflation mode {item.mode!r}.")
+    validate_direct_parameters(item)
     if item.falloff not in ("GAUSSIAN", "LINEAR", "SMOOTH", "SMOOTHSTEP"):
         raise ValueError("Unsupported inflation falloff.")
     vector(item.scale, 3, "Radial scale")
@@ -92,6 +101,21 @@ def validate_inflation(item: TissueInflation) -> None:
         raise ValueError("Minimum thickness exceeds maximum thickness.")
     if item.control:
         vector(item.control, 3, "Inflation control")
+
+
+def validate_direct_parameters(item: TissueInflation) -> None:
+    finite_range(item.edge_width, 1e-12, 1000, "Edge width")
+    finite_range(item.screen_length, 1e-12, 1000, "Screen length")
+    finite_range(item.lobe_spacing, 0, 0.5, "Lobe separation")
+    finite_range(item.lobe_balance, 0.1, 2, "Second lobe weight")
+    finite_range(item.spoke_split, 0, 1, "Opposite side fraction")
+    finite_range(item.spoke_tilt, radians(-89), radians(89), "Spoke tilt in radians")
+    finite_range(item.concentration, 1e-12, 1000, "Concentration")
+    finite_range(item.section_exponent, 1, 1000, "Section exponent")
+    if not 0 < item.peak < 1:
+        raise ValueError("Peak must be strictly between 0 and 1.")
+    if not -1 < item.apex < 1:
+        raise ValueError("Apex must be strictly between -1 and 1.")
 
 
 def validate_inflation_values(item: TissueInflation) -> None:
@@ -124,10 +148,32 @@ class Correction:
 
 
 @dataclass(frozen=True, slots=True)
+class FieldPin:
+    hit: GuideLandmark
+    lift_percent: float = 25.0
+    spread_mm: float = 12.0
+    id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self):
+        if not isinstance(self.id, str) or not self.id:
+            raise ValueError("Field pin identity must not be empty.")
+        finite_range(self.lift_percent, -100, 1000, "Pin lift (%)")
+        finite_range(self.spread_mm, 0.001, 10000, "Pin spread (mm)")
+
+
+@dataclass(frozen=True, slots=True)
 class TissueSide:
     inflation: TissueInflation = field(default_factory=TissueInflation)
     smoothing: HeightSmoothing = field(default_factory=HeightSmoothing)
     corrections: tuple[Correction, ...] = ()
+    pins: tuple[FieldPin, ...] = ()
+
+    def __post_init__(self):
+        if len({pin.id for pin in self.pins}) != len(self.pins):
+            raise ValueError("Duplicate field pin on the same tissue side.")
+
+    def landmarks(self):
+        return (*self.corrections, *self.pins)
 
 
 @dataclass(frozen=True, slots=True)

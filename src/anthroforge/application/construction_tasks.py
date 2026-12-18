@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from anthroforge.core.document import Document
 from anthroforge.core.jobs import Job
+from anthroforge.core.membranes import DirectMembrane
 from anthroforge.core.scheduling import Workload
 from anthroforge.core.surfaces import Surface
 from anthroforge.native.mesh import NativeCancellation
@@ -17,6 +18,7 @@ from .construction_policy import mode, revisions
 from .construction_scheduling import stages
 from .curve_sources import source as source_curve
 from .evaluation_results import accepted_result as accepted_result
+from .evaluation_results import reusable_mesh
 
 if TYPE_CHECKING:
     from .session import Session
@@ -148,10 +150,18 @@ def edited(session: "Session", targets: set[str]) -> None:
     changed(session, {dep.Port(key, "geometry") for key in targets}, published=False)
 
 
+def refresh_geometry(session: "Session", item: Any) -> bool:
+    # Publishing an unchanged mesh would invalidate every dependent guide.
+    if isinstance(item, Surface) and not isinstance(item, DirectMembrane):
+        return True
+    return not reusable_mesh(session, dep.Port(item.id, "geometry"), item.result)
+
+
 def evaluate(session: "Session", entities: list[str] | None = None) -> list[str]:
     from .path_tasks import prerequisites
 
-    eligible = {e.id for e in geometry_outputs.items(session.document)}
+    items = geometry_outputs.items(session.document)
+    eligible = {i.id for i in items if entities is not None or refresh_geometry(session, i)}
     targets = set(entities) & eligible if entities is not None else eligible
     for entity in tuple(targets):
         prerequisites(session, entity, explicit=True)

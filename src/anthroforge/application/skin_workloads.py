@@ -11,6 +11,7 @@ from anthroforge.core.scheduling import Workload
 @dataclass(frozen=True)
 class SkinWorkload(Workload):
     worker_threads: int = 0
+    reuse: bool = False
 
 
 def native_threads(workload: Workload) -> int:
@@ -44,7 +45,18 @@ def sizes_for(resources: Any, document: Any, sources: Any, builder: str) -> Any:
     return sizes
 
 
-def estimate(resources: Any, document: Any, builder: str = "") -> Workload:
+def for_job(resources: Any, stage: str, intent: Any, document: Any) -> Workload:
+    from dataclasses import replace
+
+    if stage == "envelope":
+        return SkinWorkload(worker_threads=1, reuse=True)
+    estimate_for_builder = estimate(resources, document, intent.configuration.builder)
+    if stage == "scp_guide" and intent.operation == "transport":
+        return replace(estimate_for_builder, worker_threads=4)
+    return estimate_for_builder
+
+
+def estimate(resources: Any, document: Any, builder: str = "") -> SkinWorkload:
     from .skin_builder_registry import BUILDERS
 
     builder = builder or document.guiding_surface.draft_settings.backend

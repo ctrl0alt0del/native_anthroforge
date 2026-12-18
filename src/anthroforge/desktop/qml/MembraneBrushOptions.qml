@@ -25,6 +25,7 @@ ColumnLayout {
         onEdited: value => App.drawingTools.membraneAction("", {radius_mm:value})
     }
     UiCombo {
+        objectName: "membraneBrushSide"
         Layout.fillWidth: true
         visible: brush.thickness && !!App.selection.selectedData.tissue_settings?.both_sides
         model: ["Side A", "Side B"]

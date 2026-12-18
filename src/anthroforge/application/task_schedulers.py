@@ -284,12 +284,14 @@ class SkinFitTaskScheduler(MeasuredTaskScheduler):
 class SkinFitPreviewTaskScheduler(MeasuredTaskScheduler):
     def plan(self, workload: Workload, interactive: bool) -> Schedule:
         cost = 0.2 + workload.candidates * 0.0003
+        workers = 4 if workload.candidates >= 4096 else 1
         return Schedule(
             "worker",
             cost,
             delay_ms=min(16, cost) if interactive else 0,
             max_wait_ms=MAX_INTERACTIVE_WAIT_MS,
             reason="Stored bone-channel skin playback",
+            resources=ResourceDemand(workers, workload.candidates * 24),
         )
 
 
@@ -308,9 +310,11 @@ class SkinDeformationTaskScheduler(MeasuredTaskScheduler):
 
 class SkinEnvelopeTaskScheduler(MeasuredTaskScheduler):
     def plan(self, workload: Workload, interactive: bool) -> Schedule:
-        from .skin_workloads import native_threads
+        from .skin_workloads import SkinWorkload, native_threads
         from .worker_memory import budget
 
+        if isinstance(workload, SkinWorkload) and workload.reuse:
+            return Schedule(reason="Reuse the validated terminal guide")
         return Schedule(
             "worker",
             reason="Native tiled skin fields, envelope and source bindings",

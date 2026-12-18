@@ -75,7 +75,13 @@ def propagate(
     reflections: Any = None,
     joints: Any = None,
 ) -> list[SCP]:
-    """joints: a callable from the active set to (per-child graph joint inputs, failures)."""
+    return resolve_poses(entities, active, cancel, reflections, joints)
+
+
+def resolve_poses(
+    entities: list[SCP], active: set[str], cancel: Event, reflections: Any, joints: Any
+) -> list[SCP]:
+    """Evaluate captured frame bindings with optional per-child graph joint inputs."""
     active = attachment_provenance.required(entities, active, reflections)
     if not active or cancel.is_set():
         return entities

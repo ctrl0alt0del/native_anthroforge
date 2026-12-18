@@ -22,6 +22,15 @@ def scene(session: Any, key: str, checkpoints: bool) -> Document:
     return cast(Document, current)
 
 
+def committed_revision(session: Any) -> int:
+    contexts = {key: scene(session, key, True) for key in session.contexts.states}
+    return project_revision(session, contexts)
+
+
+def project_revision(session: Any, contexts: Any) -> int:
+    return min(historical_revisions(session, contexts), default=session.serial)
+
+
 def project(session: Any, checkpoints: bool = False) -> Document:
     contexts = {key: scene(session, key, checkpoints) for key in session.contexts.states}
     accepted = contexts[""]
@@ -30,11 +39,10 @@ def project(session: Any, checkpoints: bool = False) -> Document:
     for variant in state.variants:
         if variant.id in contexts:
             snapshots[variant.current] = SceneSnapshot(bare(contexts[variant.id]), variant.current)
-    historical = historical_revisions(session, contexts)
     return replace(
         accepted,
         reconstruction=replace(state, snapshots=tuple(snapshots.values())),
-        revision=min(historical, default=session.serial),
+        revision=project_revision(session, contexts),
     )
 
 

@@ -3,6 +3,19 @@
 #include "anthroforge/inspection.h"
 #include <QtGui/QVector3D>
 
+void InspectionGeometry::setGeometrySource(const QVariantList& values) {
+    if(values.size()!=3) return;
+    const auto asset=values[0].toULongLong();
+    const auto chunk=values[1].toInt();
+    const auto reflected=values[2].toBool();
+    if(asset==asset_&&chunk==chunk_&&reflected==reflected_) return;
+    asset_=asset;
+    chunk_=chunk;
+    reflected_=reflected;
+    rebuild();
+    emit changed();
+}
+
 void InspectionGeometry::setAssetId(qulonglong value) {
     if(value==asset_) return;
     asset_=value; rebuild(); emit changed();

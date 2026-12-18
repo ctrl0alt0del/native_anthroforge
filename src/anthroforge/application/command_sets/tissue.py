@@ -1,7 +1,8 @@
 """Tissue operation declarations; common execution lives in command_execution."""
 
 from .. import (
-    membrane_inflation,
+    membrane_pins,
+    membrane_thickness,
     replacement_status,
     tissue_crop_view,
     tissue_field_operations,
@@ -43,7 +44,8 @@ COMMANDS = (
     edit("tissue.configure", tissue_operations.configure),
     edit("tissue.preset.apply", tissue_preset_operations.apply),
     edit("tissue.source.replace.apply", tissue_retarget.apply),
-    edit("tissue.thickness", membrane_inflation.paint),
+    edit("tissue.thickness", membrane_thickness.paint),
+    edit("tissue.pin", membrane_pins.edit),
     edit("tissue.inflation", tissue_operations.inflation),
     direct(
         "tissue.source.replace.assess", lambda session, **a: tissue_retarget.assess(session, **a)

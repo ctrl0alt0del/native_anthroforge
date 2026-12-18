@@ -84,6 +84,15 @@ def dots(guide, marks, records):
     return handles
 
 
+def pin_handles(guide, targets, marks, pins):
+    records = (("pin", key, point, "curvePointColor", False) for key, point in pins)
+    handles = dots(guide, targets, records)
+    marks["handles"].extend(handles)
+    marks["tags"] = [
+        dict(point=h["point"], number=i, root=False) for i, h in enumerate(handles, 1)
+    ]
+
+
 def reviewed(guide, review, marks):
     points = np.asarray(review["positions"])
     a, b = np.asarray(review["edges"]).T

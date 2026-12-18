@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
 from .. import controller_actions as actions
 from .. import project_actions
@@ -29,6 +29,36 @@ class ProjectView(QObject):
         controller.extendedSaveRequested.connect(self.extendedSaveRequested)
         controller.discardRequested.connect(self.discardRequested)
         controller.closeReady.connect(self.closeReady)
+        self._draining = False
+
+    @Slot(result=bool)
+    def prepareClose(self) -> bool:
+        from anthroforge.application.scheduling_context import begin_shutdown
+
+        if not self._draining:
+            self._draining = True
+            self.controller.timer.stop()
+            for jobs in self.editor_jobs():
+                jobs.timer.stop()
+            begin_shutdown(self.controller.session.scheduler)
+        if self.work_complete():
+            return True
+        QTimer.singleShot(25, self.poll_shutdown)
+        return False
+
+    def editor_jobs(self) -> tuple[Any, Any]:
+        return self.controller.graph_editor.jobs, self.controller.skin_panel.chain_editor.jobs
+
+    def work_complete(self) -> bool:
+        tasks = self.controller.session.scheduler.all_active_jobs
+        futures = [job.future for job in (*tasks, *self.editor_jobs())]
+        return all(future is None or future.done() for future in futures)
+
+    def poll_shutdown(self) -> None:
+        if self.work_complete():
+            self.closeReady.emit()
+        else:
+            QTimer.singleShot(25, self.poll_shutdown)
 
     @Property(str, notify=changed)
     def documentName(self) -> str:
@@ -70,14 +100,21 @@ class ProjectView(QObject):
 
     @Slot(str)
     def requestDocument(self, path: Any) -> Any:
-        if self.controller.session.document.revision != self.controller.session.saved_revision:
+        from anthroforge.application.mesh_fit.service import unfinished
+
+        session = self.controller.session
+        if session.document.revision != session.saved_revision or unfinished(session):
             self.controller.discardRequested.emit(path)
         else:
             self.replaceDocument(path)
 
     @Slot(str)
     def replaceDocument(self, path: Any) -> Any:
-        project_actions.queue_document(self.controller, path)
+        try:
+            project_actions.queue_document(self.controller, path)
+        except ValueError as error:
+            self.controller.message = str(error)
+            self.controller.notify()
 
     @Slot()
     def newDocument(self) -> None:

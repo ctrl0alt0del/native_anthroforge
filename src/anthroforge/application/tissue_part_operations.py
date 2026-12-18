@@ -37,9 +37,16 @@ def copied_sides(item: Any, source: str, destination: str, part: str, all_parts:
         raise ValueError("Copy requires opposite sides A/B and a Boolean all_parts flag.")
     selected(item, part)
     return tuple(
-        replace(p, **{destination: getattr(p, source)}) if all_parts or p.id == part else p
+        copy_settings(p, source, destination) if all_parts or p.id == part else p
         for p in tissue_parts.active(item)
     )
+
+
+def copy_settings(part, source, destination):
+    settings = getattr(part, source)
+    current = getattr(part, destination)
+    updated = replace(current, inflation=settings.inflation, smoothing=settings.smoothing)
+    return replace(part, **{destination: updated})
 
 
 def connector(session: Any, target: str, part: str, width: float, fullness: float) -> None:
@@ -61,7 +68,7 @@ def profile_value(session: Any, depth: float) -> dict[str, Any]:
 def initialize(session: Any, item: Any, changes: Any, part: str, side: str) -> Any:
     current = getattr(selected(item, part), side).inflation
     if (
-        changes.get("mode") in ("SECTION_PROFILE", "LONGITUDINAL")
+        changes.get("mode") == "SECTION_PROFILE"
         and not current.profile.initialized
         and "profile" not in changes
     ):
@@ -106,6 +113,7 @@ def control_reset(session: Any, target: str, part: str = "main", side: str = "a"
 
 def control_value(session: Any, item: Any, part: str) -> Any:
     selected(item, part)
+    tissue_operations.require_settings(session.document.object(item.source), ("control",))
     index = item.base_state.parts.index(part)
     chart = item.base_state.chart or item.base_result.asset
     return native.default_control(session.assets[chart].mesh, index)

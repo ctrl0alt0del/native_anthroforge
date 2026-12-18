@@ -5,7 +5,6 @@
 
 namespace af::routing {
 struct CollisionCache {
-    std::mutex mutex;
     std::map<std::string,std::vector<int>> rows;
     std::vector<std::string> surfaces;
     double tolerance=0;
@@ -14,7 +13,16 @@ struct CollisionCache {
     std::vector<uint64_t> handles;
     std::vector<std::string> world_keys;
 };
-std::shared_ptr<CollisionCache> collision_cache(uint64_t handle);
+// One retained world. Concurrent calls own separate scratch until publication.
+struct CollisionStore {
+    std::mutex mutex;
+    std::unique_ptr<CollisionCache> available;
+    uint64_t generation=0;
+    uint64_t bytes=0;
+    std::pair<uint64_t,std::unique_ptr<CollisionCache>> acquire();
+    void publish(uint64_t ticket,std::unique_ptr<CollisionCache> state);
+};
+std::shared_ptr<CollisionStore> collision_cache(uint64_t handle);
 std::string collision_key(const AfCollisionPath& input);
 std::vector<std::string> surface_keys(const World& world,const uint64_t* handles);
 void refresh_world(CollisionCache& cache,const uint64_t* handles,const double* matrices,int count,uint64_t cancel);

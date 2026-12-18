@@ -95,12 +95,16 @@ class SelectionView(QObject):
         return (
             self.controller.scene_projection.records.get(target)
             or self.controller.construction.records.get(target)
+            or self.controller.mesh_fit.records().get(target)
             or self.controller.mirror_records.get(target, {})
         )
 
     @Slot(str, str, str)
     def rename(self, target: str, name: str, operation: str) -> None:
         row = self.objectRecord(target)
+        if row.get("kind") == "IMPORTED_MESH":
+            self.controller.run("mesh_fit.edit", dict(mesh=target, action="name", value=name))
+            return
         document = self.controller.session.document
         if not row or row.get("readonly") or target not in document.registry.records:
             return

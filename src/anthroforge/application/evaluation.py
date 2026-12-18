@@ -1,5 +1,6 @@
 """SCP calculations reserve complete output sets and publish coherent results."""
 
+from collections.abc import Mapping
 from dataclasses import replace
 from functools import partial
 from threading import Event
@@ -9,8 +10,8 @@ from anthroforge.core.document import Document
 from anthroforge.core.entities import SCP, descendants
 from anthroforge.core.jobs import Job
 from anthroforge.core.results import Port
-from anthroforge.native.attachments import ordered, propagate
-from anthroforge.native.mesh import GeometryEngine, Mesh, NativeCancellation
+from anthroforge.native.attachments import ordered, resolve_poses
+from anthroforge.native.mesh import GeometryEngine, NativeCancellation
 
 from . import (
     dependencies,
@@ -26,8 +27,9 @@ if TYPE_CHECKING:
     from .session import Session
 
 from .assets import Asset
+from .resource_table import ResourceTable
 
-Payload = tuple[Document, dict[str, Mesh], dict[str, Asset]]
+Payload = tuple[Document, Mapping[str, Asset]]
 
 
 def request(
@@ -89,9 +91,9 @@ def renew_contract(job: Job, document: Document, targets: set[str], captures: se
     job.accepted_inputs_key = contract_key(document, targets, captures)
 
 
-def payload(document: Document, assets: dict[str, Asset]) -> Payload:
-    """The job's inputs: the document snapshot, asset meshes and the assets graph joints read."""
-    return document, {key: asset.mesh for key, asset in assets.items()}, dict(assets)
+def payload(document: Document, assets: Mapping[str, Asset]) -> Payload:
+    """Retain the graph assets alongside the immutable document for joint evaluation."""
+    return document, ResourceTable(assets)
 
 
 def create_job(session: "Session", targets: set[str], captures: set[str]) -> Job:
@@ -142,7 +144,7 @@ def compute_poses(
     recaptures: set[str],
     cancel: Event,
 ) -> list[SCP]:
-    document, _, assets = payload
+    document, assets = payload
     retained = shortcut_attachment_evaluation
     entities = retained.prepare(document, ordered(document.entities), targets)
     protected = retained.protected(document, targets)
@@ -154,7 +156,7 @@ def captured(
     engine: GeometryEngine,
     document: Document,
     entities: list[SCP],
-    assets: dict[str, Asset],
+    assets: Mapping[str, Asset],
     recaptures: set[str],
     cancel: Event,
 ) -> list[SCP]:
@@ -189,10 +191,10 @@ def hooked_propagation(
 ) -> list[SCP]:
     """Propagates the hooked graphs, so joints and pose receipts read the hooks' motion, then
     gives every SCP its authored construction back."""
-    document, meshes, assets = payload
+    document, assets = payload
     hooked = graph_hooks.hooked_all(engine, document, entities, assets)
     joints = partial(joint_operations.inputs, engine, hooked, assets)
-    result = propagate(engine, hooked, meshes, active, cancel, frames, joints)
+    result = resolve_poses(hooked, active, cancel, frames, joints)
     return graph_hooks.authored(result, entities)
 
 
@@ -213,7 +215,7 @@ def cycle_failures(entities: list[SCP], blocked: set[str]) -> list[SCP]:
 def capture_all(
     engine: GeometryEngine,
     entities: list[SCP],
-    assets: dict[str, Asset],
+    assets: Mapping[str, Asset],
     recaptures: set[str],
     cancel: Event,
     reflections: Any = None,
@@ -238,7 +240,7 @@ def capture_safely(
     engine: GeometryEngine,
     item: SCP,
     parent: SCP,
-    assets: dict[str, Asset],
+    assets: Mapping[str, Asset],
     cancel: int = 0,
     reflection: Any = None,
 ) -> SCP:

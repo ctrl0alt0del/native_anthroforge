@@ -15,7 +15,7 @@ Repeater3D {
             id: mesh
             visible: item.active && geometryData.kind === "MESH"
             pickable: false; opacity: overlay ? .25 : 1
-            geometry: MeshGeometry { assetId: geometryData.kind === "MESH" ? item.handle : 0; chunk: item.chunk; reflected: geometryData.trs[6]*geometryData.trs[7]*geometryData.trs[8] < 0 }
+            geometry: MeshGeometry { geometrySource: [geometryData.kind === "MESH" ? item.handle : 0, item.chunk, geometryData.trs[6]*geometryData.trs[7]*geometryData.trs[8] < 0] }
             materials: service.state.plane ? clipped : ordinary
             SectionMaterial { id: clipped; equation: service.state.plane || [0,0,0,0]; tint: geometryData.color }
             PrincipledMaterial {

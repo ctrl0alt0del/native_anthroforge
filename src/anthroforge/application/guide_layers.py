@@ -166,6 +166,12 @@ def build_terminal(session: Any) -> str:
     return build(session, session.document.guiding_surface.layers[-1].id)
 
 
+def require_predecessor(doc, resources, layer):
+    support = parent(doc, layer)
+    if not current(doc, resources, support.id):
+        raise ValueError(f"Rebuild the preceding checkpoint first ({label(doc, support)}).")
+
+
 def build(session: Any, layer: str, contact_cache_slots: int | None = None) -> str:
     from . import skin_jobs
 
@@ -173,8 +179,7 @@ def build(session: Any, layer: str, contact_cache_slots: int | None = None) -> s
     row = doc.guiding_surface.layer(layer)
     if row.enclosure:
         return skin_jobs.build(session, "scp_guide", contact_cache_slots)
-    if not current(doc, session.resources, parent(doc, layer).id):
-        raise ValueError("Wait for the preceding checkpoint to finish.")
+    require_predecessor(doc, session.resources, layer)
     if contact_cache_slots is not None:
         raise ValueError("The contact cache applies to the skeletal guide.")
     return skin_jobs.build(session, doc.guiding_surface.layer(layer).output, contact_cache_slots)

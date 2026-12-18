@@ -56,7 +56,7 @@ def control_relationships_changed(changes):
     )
 
 
-def anatomy_rows(document, records):
+def anatomy_rows(document, records, cached=None):
     anatomy = document.registry.anatomy
     children = {}
     for key in anatomy:
@@ -67,9 +67,16 @@ def anatomy_rows(document, records):
     result = []
     while pending:
         row, depth = pending.pop()
-        result.append(dict(row, depth=depth))
+        result.append(anatomy_row(row, depth, cached))
         pending.extend((child, depth + 1) for child in reversed(children.get(row["id"], ())))
     return result
+
+
+def anatomy_row(row, depth, cached):
+    last = cached.get(row["id"]) if cached else None
+    if last and last[0] is row and last[1]["depth"] == depth:
+        return last[1]
+    return dict(row, depth=depth)
 
 
 class SceneProjection:
@@ -81,10 +88,17 @@ class SceneProjection:
         self.records, self.keys, self.order = {}, {}, []
         self.view, self.selected = PropertyProjection(controller), PropertyProjection(controller)
         self.browser_objects = []
+        self.imports = ()
+        self.reset_projection_cache()
         self.view.synchronize(dict(rows=[], parents=[], browserObjects=self.browser_objects))
         self.selection = ()
         self._parent_key, self._parents = None, []
         self.construction_changes = ConstructionChanges()
+
+    def reset_projection_cache(self):
+        self.annotated_rules = None
+        self.render_cache = {}
+        self.anatomy_cache = {}
 
     def synchronize(self):
         session = self.controller.session
@@ -97,8 +111,9 @@ class SceneProjection:
         self.prune_records()
         self.synchronize_objects(changes, full)
         self.remember(session)
+        sources = mirror_scene.annotated(self)
         self.publish_records(browser_tree.changed(changes, full))
-        mirror_scene.synchronize(self)
+        mirror_scene.synchronize(self, sources)
         self.synchronize_selection()
 
     def require_context(self, session):
@@ -106,6 +121,7 @@ class SceneProjection:
             return
         self.journal = session.changes
         self.context, self.cursor, self.workspace = session._editing.key, -1, None
+        self.reset_projection_cache()
         self.keys.clear()
         self.controller.construction.keys.clear()
         self.construction_changes = ConstructionChanges()
@@ -142,14 +158,29 @@ class SceneProjection:
 
     def publish_records(self, update_browser=False):
         rows = [self.records[key] for key in self.order]
-        anatomy = anatomy_rows(self.controller.session.document, self.records)
+        anatomy = anatomy_rows(self.controller.session.document, self.records, self.anatomy_cache)
+        self.anatomy_cache = {row["id"]: (self.records[row["id"]], row) for row in anatomy}
         if update_browser:
             document = self.controller.session.document
             records = self.controller.construction.records
             self.browser_objects = browser_tree.references(document, records)
-        fields = dict(rows=anatomy, parents=self.parents(), browserObjects=self.browser_objects)
+        self.imports = self.controller.session.mesh_fit.drafts
+        objects = [*self.browser_objects, *self.controller.mesh_fit.records().values()]
+        fields = dict(rows=anatomy, parents=self.parents(), browserObjects=objects)
         self.view.synchronize(fields)
         self.controller.rows = rows
+
+    def render_records(self, originals):
+        updated = {}
+        rows = []
+        for row in mirror_scene.rows(self.controller, originals):
+            last = self.render_cache.get(row["id"])
+            if last is None or last[0] is not row:
+                last = (row, render_record(row))
+            updated[row["id"]] = last
+            rows.append(last[1])
+        self.render_cache = updated
+        return rows
 
     def prune_records(self):
         document = self.controller.session.document
@@ -206,6 +237,7 @@ class SceneProjection:
     def synchronize_selection(self):
         controller = self.controller
         records = self.records | controller.construction.records | controller.mirror_records
+        records.update(controller.mesh_fit.records())
         controller.selection_view.objects.retain(records)
         self.selected.synchronize(selection_record(controller, records))
         if self.selection != tuple(controller.selection_view.objects.items):
@@ -233,6 +265,8 @@ def selection_record(controller, records):
     row = records.get(controller.selection, {})
     if not row:
         return {}
+    if row.get("kind") == "IMPORTED_MESH":
+        return row
     if row.get("mirror_source"):
         return dict(row, transformable=False, transform_reason="Mirrored instances are read-only.")
     session = controller.session
@@ -268,8 +302,9 @@ def refresh(controller):
 def publish(controller):
     from .inspection_visibility import records
     originals = [*controller.rows, *surface_scene.records(controller)]
-    rows = [render_record(row) for row in mirror_scene.rows(controller, originals)]
+    rows = controller.scene_projection.render_records(originals)
     rows = drawing_context(controller, rows)
+    rows = surface_scene.with_tissue_preview(controller, rows)
     rows.extend(auxiliary_rows(controller))
     rows = records(controller, rows)
     if rows != controller._render_rows:
@@ -286,9 +321,9 @@ def auxiliary_rows(controller):
 
     return [
         *surface_scene.preview_rows(controller),
-        *surface_scene.tissue_preview_rows(controller),
         *skin_scene.rows(controller),
         *controller.drawing_tools.muscle.scene.rows(controller),
+        *controller.mesh_fit.scene.rows(),
     ]
 
 
@@ -305,14 +340,22 @@ def render_record(row):
 
 
 def drawing_context(controller, rows):
+    doc = controller.session.document
+    guide = doc.guiding_surface
+    fit = controller.mesh_fit.editing_draft
+    key = fit.target.checkpoint if fit else guide.active
+    visible = fit or controller.drawing_tools.uses_guide
+    if not visible or not any(r.id == key for r in guide.layers):
+        return rows
+    return checkpoint_rows(doc, rows, key)
+
+
+def checkpoint_rows(doc, rows, key):
     from anthroforge.core import guide_support
     from anthroforge.core.tissues import TissueVCP
 
-    doc = controller.session.document
     guide = doc.guiding_surface
-    if not controller.drawing_tools.uses_guide or not guide.active:
-        return rows
-    prefix = guide.layers[:guide.index(guide.active)+1]
+    prefix = guide.layers[:guide.index(key)+1]
     bones = next(r for r in reversed(prefix) if r.enclosure)
     earlier = {r.id for r in prefix[:-1]}
     tissues = (o for o in doc.objects if isinstance(o, TissueVCP))

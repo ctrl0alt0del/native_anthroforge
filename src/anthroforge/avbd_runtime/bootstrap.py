@@ -23,6 +23,7 @@ def isolate_bundle() -> None:
 
 
 isolate_bundle()
+importlib.import_module("avbd_runtime.parallelism").configure()
 worker = importlib.import_module("avbd_runtime.worker")
 
 if __name__ == "__main__":

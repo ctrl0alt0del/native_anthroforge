@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from anthroforge.core.document import Document
 
-from .resources import referenced
+from .resources import Resources, referenced
 
 if TYPE_CHECKING:
     from .session import Session
@@ -33,7 +33,10 @@ def retained_documents(session: "Session") -> list[Document]:
 
 def collect(session: "Session") -> None:
     session.contexts.prune()
-    references = session.reachability.references(retained_documents(session))
+    documents = retained_documents(session)
+    if session.reachability.unchanged(documents, session.resources):
+        return
+    references = session.reachability.references(documents)
     groups = session.resources.__dataclass_fields__
     retained = {kind: set().union(*(keys[kind] for keys in references)) for kind in groups}
     for kind, used in session.resources.retain_dependencies(retained).items():
@@ -41,6 +44,7 @@ def collect(session: "Session") -> None:
         for key in tuple(catalogue):
             if key not in used:
                 del catalogue[key]
+    session.reachability.remember(session.resources)
 
 
 class Reachability:
@@ -48,6 +52,18 @@ class Reachability:
 
     def __init__(self) -> None:
         self.documents: dict[int, tuple[Document, dict[str, set[str]]]] = {}
+        self._versions: tuple[tuple[int, int], ...] = ()
+        self._owners: set[int] = set()
+
+    def remember(self, resources: "Resources") -> None:
+        self._versions = resources.versions()
+        self._owners = set(self.documents)
+
+    def unchanged(self, documents: list[Document], resources: "Resources") -> bool:
+        return (
+            self._versions == resources.versions()
+            and self._owners == {id(doc) for doc in documents}
+        )
 
     def references(self, documents: list[Document]) -> list[dict[str, set[str]]]:
         current = {id(document): document for document in documents}

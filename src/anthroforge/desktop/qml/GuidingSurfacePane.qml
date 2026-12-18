@@ -6,6 +6,7 @@ import QtQuick.Layouts
 UiScrollView {
     id: pane
     required property bool tissueStage
+    readonly property bool canImportMesh: paintAction.enabled && !pane.tool.guide_active && !App.meshFit.state.busy
     readonly property var state: App.skinPanel.state
     readonly property var tool: App.drawingTools.state
     property string lastGuideMode: ""
@@ -56,6 +57,13 @@ UiScrollView {
             text: "Draw Membrane"
             enabled: !App.runtime.state.waiting && !!drawingLayer.selected.assignable
             onClicked: App.drawingTools.begin("GUIDE_PAINT")
+        }
+        UiButton {
+            objectName: "meshFitEntry"; Layout.fillWidth: true
+            text: "Membrane from mesh…"; glyph: "import"
+            visible: paintAction.visible
+            enabled: pane.canImportMesh
+            onClicked: App.meshFit.request()
         }
         GuideLayerActions { visible: pane.tissueStage && !pane.tool.guide_active; state: pane.state; selectedLayer: drawingLayer.selected }
 

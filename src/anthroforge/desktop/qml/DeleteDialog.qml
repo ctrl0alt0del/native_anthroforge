@@ -20,6 +20,10 @@ UiDialog {
     function request(entity) {
         const row = App.selection.objectRecord(entity);
         if (!row || row.readonly || App.runtime.state.waiting) return;
+        if (row.kind === "IMPORTED_MESH") {
+            App.runtime.run("mesh_fit.edit", {mesh:entity, action:"delete"})
+            return
+        }
         const blockers=App.runtime.run("mirror.source.removal.inspect",{target:entity});
         if (blockers?.length) { affected.show(blockers); return; }
         const plan = App.runtime.run("object.delete.inspect",{target:entity});

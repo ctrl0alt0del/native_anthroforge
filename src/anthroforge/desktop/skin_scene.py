@@ -68,6 +68,8 @@ def displayed(session):
 
 def rows(controller):
     session = controller.session
+    if draft := controller.mesh_fit.editing_draft:
+        return fit_support(session, draft)
     drawing_guide = controller.drawing_tools.uses_guide
     preview = None if drawing_guide else fitted_preview(session)
     result = [preview_row(session, preview)] if preview is not None else []
@@ -79,6 +81,15 @@ def rows(controller):
     return result + paint_preview(session) + move_preview(session)
 
 
+def fit_support(session, draft):
+    for step in session.document.guiding_surface.layers:
+        if step.id == draft.target.checkpoint and step.stage.asset in session.assets:
+            mesh = session.assets[step.stage.asset].mesh
+            base = record(session.document, step.stage, mesh)
+            return [base | dict(id="drawing-guide:" + step.id, color="#86a5ab")]
+    return []
+
+
 def guide_record(session, stage, name, drawing_guide, secondary):
     row = record(session.document, stage, session.assets[stage.asset].mesh)
     if drawing_guide and name == "scp_guide":
@@ -87,7 +98,14 @@ def guide_record(session, stage, name, drawing_guide, secondary):
         row["id"] = name + ":" + str(session.document.id)
     if name in GUIDES:
         row["color"] = GUIDES[name][1]
+        row["membrane_parent"] = supports_membrane(session.document, stage.asset)
     return row
+
+
+def supports_membrane(document, asset):
+    parents = {step.id for step in document.guiding_surface.layers if step.stage.asset == asset}
+    return any(getattr(item, "support_layer", None) in parents and getattr(item, "loops", ())
+               for item in document.objects)
 
 
 def move_preview(session):

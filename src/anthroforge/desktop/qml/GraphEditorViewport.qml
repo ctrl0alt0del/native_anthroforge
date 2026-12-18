@@ -89,7 +89,7 @@ Item {
                     required property var modelData
                     readonly property string role: modelData.role
                     objectName: "graphEditorMesh_" + role + "_" + modelData.chunk
-                    geometry: MeshGeometry { assetId: modelData.handle; chunk: modelData.chunk }
+                    geometry: MeshGeometry { geometrySource: [modelData.handle, modelData.chunk, false] }
                     opacity: role === "plane" ? 0.16 : role === "reflection" ? 0.32 : viewport.stage === "Graph" && viewport.xray ? 0.42 : 1
                     materials: role === "bone" ? boneMaterial : role === "plane" ? planeMaterial : reflectionMaterial
                 }

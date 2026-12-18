@@ -1,13 +1,14 @@
 """Checksummed skin buffers in the ordinary project archive."""
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from . import packed_project
 from .skin_assets import SkinAsset, create
 
 
-def describe(assets: dict[str, SkinAsset]) -> dict[str, Any]:
+def describe(assets: Mapping[str, SkinAsset]) -> dict[str, Any]:
     return {
         key: {
             "digest": item.digest,
@@ -18,7 +19,7 @@ def describe(assets: dict[str, SkinAsset]) -> dict[str, Any]:
     }
 
 
-def write(archive: Any, assets: dict[str, SkinAsset]) -> None:
+def write(archive: Any, assets: Mapping[str, SkinAsset]) -> None:
     from .resource_storage import write_array
 
     for key, asset in assets.items():

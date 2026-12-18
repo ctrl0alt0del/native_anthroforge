@@ -44,6 +44,10 @@ def retain_settings(document: Any, changes: dict[str, Any]) -> dict[str, Any]:
 
 
 def retained_rules(rules: Any, live: set[str]) -> tuple[Any, ...]:
+    if isinstance(rules, tuple) and all(
+        key in live for rule in rules for key in (rule.scope or (rule.target,))
+    ):
+        return rules
     return tuple(
         replace(r, scope=tuple(k for k in r.scope if k in live)) if r.scope else r
         for r in rules

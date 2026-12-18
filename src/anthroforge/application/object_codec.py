@@ -40,11 +40,12 @@ KINDS = {
 
 def encode(item: Authored) -> dict[str, Any]:
     state = asdict(item)
-    return {"kind": KINDS[type(item)], "state": state}
+    kind = vcp_format.tissue_kind(state) if isinstance(item, TissueVCP) else KINDS[type(item)]
+    return {"kind": kind, "state": state}
 
 
 def decode(data: dict[str, Any]) -> Authored:
-    vcp_format.require({"objects": [data]}, "construction record")
+    vcp_format.require_kind(data, "construction record")
     kind, state = str(data["kind"]), tuples(data["state"])
     state["result"] = EvaluationResult(**result_fields(state.get("result", {})))
     if kind in ("curve", "attached_curve", "guide_fiber"):
@@ -53,7 +54,7 @@ def decode(data: dict[str, Any]) -> Authored:
         return decode_surface(kind, state)
     if kind in ("point", "guide_anchor"):
         return tissue_codec.point(kind, state)
-    if kind == vcp_format.GUIDED:
+    if kind in vcp_format.SUPPORTED:
         return tissue_codec.tissue(state)
     if kind == "reference_image":
         return decode_image(state)

@@ -77,7 +77,7 @@ def continue_after_save(controller):
         controller.session.waiting_save = True
 
 
-def cleanup(controller, lock, state):
+def cleanup(controller, lock, state, error=""):
     if lock in controller.project_view.temporary_locks:
         controller.project_view.temporary_locks.remove(lock)
     if lock is not controller.session.file_lock:
@@ -85,11 +85,13 @@ def cleanup(controller, lock, state):
     if state != "succeeded":
         controller.session.waiting_save = False
         controller.project_view.pending_save, controller.project_view.after_save = "", None
-        controller.message = "File operation did not complete. See Activity for the error."
+        controller.message = error or "File operation did not complete. See Activity for the error."
         controller.notify()
 
 
 def queue_document(controller, path):
+    for job in all_active(controller.session.scheduler):
+        job.require_cancellation("explicit_cancel")
     if controller.session.contexts.visible:
         controller.session.contexts.select("")
     controller.project_view.pending_document = path
@@ -133,8 +135,12 @@ def open_job(controller, target, lock):
         kind="project_open",
         workload=partial(task_workloads.source_file, target),
     )
-    job.cleanup = lambda state: cleanup(controller, lock, state)
+    job.cleanup = lambda state: cleanup(controller, lock, state, open_error(job))
     return job
+
+
+def open_error(job):
+    return f"Cannot open project. {job.error}" if job.error else ""
 
 
 def opened(controller, path, lock, result):

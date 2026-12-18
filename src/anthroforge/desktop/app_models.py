@@ -19,6 +19,7 @@ from .inspection_export import InspectionExport
 from .inspection_panel import InspectionPanel
 from .inspection_tools import InspectionTools
 from .issue_panel import IssuePanel
+from .mesh_fit_panel import MeshFitPanel
 from .mesh_replacement_panel import MeshReplacementPanel
 from .neighborhood_tools import NeighborhoodTools
 from .numeric_edits import NumericEdits
@@ -59,6 +60,7 @@ TYPES = (
     ShortcutComparisonView,
     TissueRetargetPanel,
     MeshReplacementPanel,
+    MeshFitPanel,
     AssemblyPanel,
     SkeletonPanel,
     ReconstructionPanel,
@@ -138,6 +140,10 @@ class App(QObject):
     @Property(TissueRetargetPanel, constant=True)
     def tissueRetarget(self):
         return self.controller.tissue_retarget
+
+    @Property(MeshFitPanel, constant=True)
+    def meshFit(self):
+        return self.controller.mesh_fit
 
     @Property(MeshReplacementPanel, constant=True)
     def meshReplacement(self):

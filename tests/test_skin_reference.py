@@ -20,6 +20,11 @@ def topology(session):
     """A graph bone with a quad cube as its skin topology: bone fitting requires quads, and a
     graph SCP's skinned mesh is triangles. The engine reads the cube as plain geometry."""
     key = add_graph(session, "box")
+    quad_topology(session)
+    return key
+
+
+def quad_topology(session):
     mesh = session.engine.import_mesh(CUBE, 1, False)
     session.assets[QUADS] = Asset(mesh, "generated", "", 1.0, False)
     data = skin_assets.create({}, dict(sources=[asdict(r) for r in contributors(session.document)]))
@@ -28,7 +33,6 @@ def topology(session):
     settings = replace(skin.deformation_settings, proxy_resolution=8)
     stage = SkinStage(asset=QUADS, data=data.digest)
     session.replace_document(skin=replace(skin, topology=stage, deformation_settings=settings))
-    return key
 
 
 def build(session):

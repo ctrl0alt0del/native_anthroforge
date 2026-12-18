@@ -14,22 +14,11 @@ BLEND = 0.003  # Metres: how far past the nearest bone another bone still takes 
 RIDGE = 1e-2  # Pulls a poorly spread fit toward a pure translation.
 
 
-def followed(guide: Any, reference: Any, current: Any, parts: Any, allowed: Any) -> Any:
-    """guide: captured guide points; reference/current: bone points at capture and now; parts: one
-    slice per source; allowed: (points, sources) mask of each point's captured contributors."""
-    from scipy.spatial import cKDTree  # Loaded on first use: the headless server must start lean.
+def followed(guide, reference, current, parts, allowed, plans=None):
+    """Use captured raw bone slices and contributor masks in the guide frame."""
+    from .guide_follow_plans import Plans
 
-    trees = [cKDTree(reference[part]) for part in parts]
-    distances = np.stack([tree.query(guide)[0] for tree in trees], 1)
-    owner = np.where(allowed, distances, np.inf).min(1, keepdims=True)
-    near = allowed | (distances < owner)  # Captured bones, and any bone at least as close.
-    near &= distances - np.where(near, distances, np.inf).min(1, keepdims=True) < 3 * BLEND
-    moved = np.zeros((*distances.shape, 3))
-    for b, (part, tree) in enumerate(zip(parts, trees, strict=True)):
-        rows = np.flatnonzero(near[:, b])
-        if len(rows):
-            moved[rows, b] = fitted(guide[rows], reference[part], current[part], tree)
-    return blended(np.where(near, distances, np.inf), moved)
+    return (plans or Plans(0)).predict(guide, reference, current, parts, allowed)
 
 
 def contributors(arrays: Any, points: int, sources: int) -> Any:
@@ -40,11 +29,6 @@ def contributors(arrays: Any, points: int, sources: int) -> Any:
     allowed[np.asarray(arrays["point_ids"]), np.asarray(arrays["targets"])] = True
     allowed[~allowed.any(1)] = True  # A point without a record may follow any bone.
     return allowed
-
-
-def fitted(guide: Any, reference: Any, current: Any, tree: Any) -> Any:
-    near = tree.query(guide, k=min(NEIGHBOURS, len(reference)))[1].reshape(len(guide), -1)
-    return affine(guide, reference, current, near)
 
 
 def affine(guide: Any, reference: Any, current: Any, near: Any) -> Any:
@@ -65,10 +49,3 @@ def similarity(x: Any, y: Any, cross: Any) -> Any:
     u[:, :, 2] *= flip[:, None]
     scale = np.sqrt((y**2).sum((1, 2)) / np.maximum((x**2).sum((1, 2)), 1e-30))
     return scale[:, None, None] * (u @ vt)
-
-
-def blended(distances: Any, moved: Any) -> Any:
-    excess = distances - distances.min(1, keepdims=True)
-    weights = np.exp(-((excess / BLEND) ** 2))
-    weights /= weights.sum(1, keepdims=True)
-    return np.einsum("vb,vbi->vi", weights, moved)

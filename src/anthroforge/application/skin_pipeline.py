@@ -1,6 +1,7 @@
 """One skin-domain planner, using the existing coordinator for every execution."""
 
 from dataclasses import replace
+from functools import cached_property
 from typing import Any
 
 from anthroforge.core import skin_sources
@@ -77,6 +78,15 @@ def blocked_restart(doc):
 
 
 class Pipeline:
+    fit_only = False
+    fit_samples: Any = None
+
+    @cached_property
+    def follow_plans(self):
+        from .guide_follow_plans import Plans
+
+        return Plans()
+
     def __init__(self, session: Any) -> None:
         self.session, self.epoch = session, 0
         self.armed = self.desired = self.transition = self.manual = False
@@ -370,5 +380,7 @@ class Pipeline:
         self.transition = False
 
     def close(self) -> None:
+        self.fit_samples = None
+        self.__dict__.pop("follow_plans", None)
         self.epoch += 1
         self.desired = self.armed = False

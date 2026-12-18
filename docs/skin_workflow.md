@@ -156,7 +156,14 @@ stale but keep its saved preview usable. Refitting is explicit; removal is undoa
 The summary includes the number of active fitted bones and held-out error in the moving
 region, alongside the whole-mesh error. This separates fit accuracy from unaffected anatomy.
 
-For timings, sample-count comparisons and proposed optimizations, see the
+To compare bone budgets, refit the same shortcut with a different bone count.
+The session can reuse its last successful pose set, including the return to the
+first sample. A new fit still solves for bones and measures accuracy. Changing
+the range, samples, other fit settings, preferences or anatomy requires a new
+capture. Larger pose sets may exceed the cache limit. Saved projects include
+the fitted results and their reports. Reopening starts with an empty pose cache.
+
+See the [0.6.3 measurements](tasks/shortcut-fit-release.md) and the
 [Calculate Bones investigation](tasks/shortcut-fit-precomputation.md).
 
 ## Save and export

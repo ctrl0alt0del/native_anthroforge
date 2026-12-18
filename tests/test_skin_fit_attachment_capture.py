@@ -1,29 +1,19 @@
 """Sampled skin follows real drivers and attached construction in isolation."""
 
-from dataclasses import replace
-
 import numpy as np
+import pytest
 
-from anthroforge.application import construction_tasks, skin_assets, skin_fit_capture
-from anthroforge.core.skin import SkinStage
+from anthroforge.application import construction_tasks, skin_fit_capture
 from anthroforge.core.skin_fitting import Settings
 from anthroforge.native.mesh import NativeCancellation
 from tests.shortcut_anchors import reference as property_reference
-from tests.test_skin_reference import build
+from tests.test_skin_reference import build, quad_topology
+
+pytestmark = pytest.mark.usefixtures("dense_box_guide")
 
 
-def reference(session, bone):
-    mesh = session.document.entity(bone).result.asset
-    data = skin_assets.create({}, {})
-    session.resources.skin[data.digest] = data
-    skin = session.document.skin
-    session.replace_document(
-        skin=replace(
-            skin,
-            topology=SkinStage(asset=mesh, data=data.digest),
-            deformation_settings=replace(skin.deformation_settings, proxy_resolution=8),
-        )
-    )
+def reference(session):
+    quad_topology(session)
     build(session)
 
 
@@ -40,7 +30,7 @@ def driver(session, root, child):
 
 def configured(session, root, child):
     identity = driver(session, root, child)
-    reference(session, root)
+    reference(session)
     return identity
 
 
@@ -62,7 +52,7 @@ def test_driver_sampling_matches_explicit_edit(session, assembly):
 
 def test_pose_only_sampling_does_not_reconstruct_providers(session, assembly, monkeypatch):
     root, _ = assembly
-    reference(session, root)
+    reference(session)
     ref = dict(target=root, path=["transform", "position"], component=1)
     identity = session.command("shortcut.expose", reference=ref)
     calls = []

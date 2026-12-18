@@ -9,7 +9,8 @@
 Keep a recoverable record of the optimization experiments and identify reusable work.
 Preserve the [fitting contract](../skin_workflow.md#fit-a-shortcut-to-bones), direct
 geometry, training and validation roles, replay, diagnostics and publication checks.
-This document reports experiments. The shipped application still uses the original code.
+This document reports experiments against 0.6.2. See the
+[0.6.3 implementation and measurements](shortcut-fit-release.md) for the shipped subset.
 
 The [guide certificate study](shortcut-fit-methods.md) recorded a 167.22 s fit
 with the three optimizations below and two guide certificates. The follow-up

@@ -164,11 +164,40 @@ def kinetic_update(request: Any, asset: Any, cancel: Any) -> tuple[Any, Any, Any
     return mesh, dict(audit, shape=shape), facade
 
 
+def temporary_enclosure(request, asset):
+    """Only the isolated fit with no tissue consumers may discard per-vertex bindings."""
+    from .guide_material_transfer import fingerprint
+
+    work = request.transport
+    doc = request.document
+    if not work or not work.fit_only or doc.objects or not request.checkpoint_stage:
+        return False
+    if request.guide_update != "KINETIC" or asset.digest != request.support_stage.attachment:
+        return False
+    if not doc.skin.reference or not all(row.enclosure for row in doc.guiding_surface.layers):
+        return False
+    reference = request.resources.skin[doc.skin.reference].arrays
+    edits = reference.get("guide_edits")
+    return "guide_origins" in reference and np.array_equal(edits, fingerprint([]))
+
+
+def transported_arrays(request, asset, previous, mesh, facade):
+    from anthroforge.native.skin_gaps import binding_buffers
+
+    arrays = dict(previous.arrays)
+    if temporary_enclosure(request, asset):
+        if facade.cancel.is_set():
+            raise ValueError("Guide transport cancelled.")
+        for key in binding_buffers(0):
+            arrays.pop(key, None)
+        return arrays | skin_evaluation.binding_data({}, request.capture)
+    bindings = request.scene.bind(mesh, request.cancel)
+    return arrays | skin_evaluation.binding_data(bindings, request.capture)
+
+
 def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
                      audit: Any, facade: Any) -> ComputedStage:
-    arrays = dict(previous.arrays) | skin_evaluation.binding_data(
-        request.scene.bind(mesh, request.cancel), request.capture
-    )
+    arrays = transported_arrays(request, asset, previous, mesh, facade)
     metadata = json.loads(previous.metadata) | skin_evaluation.metadata(request.capture)
     metadata.update(
         guide_frame=skin_evaluation.root_frame(request.document), attachment_audit=audit,
@@ -177,21 +206,27 @@ def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
     # Older readers pair this collider snapshot with the accepted guide and contact_frame.
     arrays["contact_latest"] = facade.current
     stage = request.support_stage
+    generation = stage.construction_generation or stage.attachment or stage.asset
     return ComputedStage(mesh, skin_assets.create(arrays, metadata), attachment=asset,
-                         construction_generation=stage.construction_generation or stage.attachment or stage.asset)
+                         construction_generation=generation)
 
 
 def evaluate(engine: Any, document: Any, resources: Any, cancel: Any, minimum: float,
-             guide_update: str = "KINETIC") -> Any:
+             guide_update: str = "KINETIC", work: Any = None) -> Any:
     if document.guiding_surface.layers[0].prefix:
         from .guide_pose import transport_sequence
-        return transport_sequence(engine, document, resources, cancel, minimum, guide_update)
+        return transport_sequence(engine, document, resources, cancel, minimum, guide_update, work)
+    return single_guide(engine, document, resources, cancel, minimum, guide_update, work)
+
+
+def single_guide(engine, document, resources, cancel, minimum, guide_update, work):
     asset = definition(document, resources)
     capture = guiding_surface.capture(engine, document, resources, cancel.handle)
     scene = skin_evaluation.prepare_scene(engine, capture.geometry, cancel.handle)
     try:
         request = DraftRequest(
-            engine, document, resources, cancel.handle, capture, scene, True, minimum, guide_update
+            engine, document, resources, cancel.handle, capture, scene, True, minimum, guide_update,
+            transport=work
         )
         return {"scp_guide": result(request, asset, cancel)}
     finally:

@@ -8,6 +8,7 @@ from anthroforge.core.results import Port
 from anthroforge.core.skin_draft import BuilderConfiguration
 
 from . import skin_builder_configuration as builders
+from .guide_follow_plans import Transport
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class Intent:
     automatic: bool = False
     operation: str = "build"
     contact_cache_slots: int = 0
+    transport: Transport | None = None
 
     def project(self, document: Any) -> Any:
         return builders.projected(document, self.configuration)
@@ -40,9 +42,12 @@ def capture(session: Any, stage: str, automatic: bool = False, config: Any = Non
     from .guide_attachment_transport import operation
 
     document = builders.projected(session.document, config)
-    action = operation(document, session.resources) if automatic and stage == "scp_guide" else "build"
+    update = automatic and stage == "scp_guide"
+    action = operation(document, session.resources) if update else "build"
     slots = session.preferences.value.contact_cache_slots
-    return Intent(config, session.skin_pipeline.epoch, automatic, action, slots)
+    pipeline = session.skin_pipeline
+    work = Transport(pipeline.follow_plans, pipeline.fit_only) if action == "transport" else None
+    return Intent(config, pipeline.epoch, automatic, action, slots, work)
 
 
 def require(session: Any, intent: Intent, stage: str) -> None:

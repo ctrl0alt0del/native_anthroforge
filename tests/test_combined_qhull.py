@@ -79,7 +79,7 @@ def test_reparent_and_undo(session, assembly):
     assert current(session, member) == p
 
 
-@pytest.mark.parametrize("suffix,version", [("anthroforge", 24), ("anthroforgex", 25)])
+@pytest.mark.parametrize("suffix,version", [("anthroforge", 26), ("anthroforgex", 27)])
 def test_project_formats(session, assembly, tmp_path, suffix, version):
     root, member = assembly
     p = session.command("guide.pass.create", parent=root)
@@ -309,7 +309,7 @@ def test_snapshot_alone_requires_new_format(session, assembly, tmp_path):
     path = tmp_path / "snapshot.anthroforge"
     storage.atomic_save(path, doc, session.resources)
     saved, _ = storage.read_package(path, session.engine)
-    assert storage.project_version(saved) == storage.QUEUE_VERSION
+    assert storage.project_version(saved) == storage.GUIDE_VERSION
     assert saved.reconstruction.snapshot(scene.id).guiding_surface.combined_passes[0].id == p
 
 
@@ -332,9 +332,18 @@ def test_edit_during_build_publishes_only_latest_group(session, assembly, monkey
     mock_builder(monkeypatch, delayed_build(start, release, observed))
     before = session.document.guiding_surface.layers[0].stage.revision
     assign(session, child, p)
+    session.command("guide.checkpoint.build", checkpoint="root")
     wait_until(session, start.is_set)
     assign(session, other, p)
     release.set()
+    session.wait()
+    verify_explicit_group(session, observed, child, other, before)
+
+
+def verify_explicit_group(session, observed, child, other, before):
+    assert observed == [(child,)]
+    assert session.document.guiding_surface.layers[0].stage.revision == before
+    session.command("guide.checkpoint.build", checkpoint="root")
     session.wait()
     assert observed == [(child,), (child, other)]
     assert session.document.guiding_surface.layers[0].stage.revision == before + 1
@@ -350,6 +359,7 @@ def test_failure_retains_prior_guide_and_attachments(session, assembly, monkeypa
 
     mock_builder(monkeypatch, fail)
     assign(session, child, p)
+    session.command("guide.checkpoint.build", checkpoint="root")
     session.wait()
     latest = session.document.guiding_surface.layers[0].stage
     assert (latest.asset, latest.attachment) == (prior.asset, prior.attachment)

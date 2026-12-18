@@ -57,15 +57,22 @@ def enqueue_requested(session: Any, stage: str, origin: int, intent: Any) -> str
 
 def enqueue(session: Any, stage: str, origin: int, intent: Any = None) -> str:
     intent = intent or skin_job_intents.capture(session, stage)
+    if intent.reason:
+        raise ValueError(intent.reason)
     intent = replace(intent, epoch=session.skin_pipeline.epoch)
     job = make_job(session, stage, origin, intent)
     job.cancel = NativeCancellation(session.engine)
     job.retry = retry_callback(session, stage, origin, intent)
     job.restart_on_input_change = not intent.automatic and not intent.target
-    job.user_cancelable = not (intent.automatic and (stage.startswith("layer_") or stage in ("envelope", "scp_guide")))
+    job.user_cancelable = user_cancelable(intent, stage)
     job.cleanup = partial(session.skin_pipeline.completed, job, intent)
     configure(job, session, stage, intent)
     return str(session.scheduler.submit(job))
+
+
+def user_cancelable(intent, stage):
+    guide = stage.startswith("layer_") or stage in ("envelope", "scp_guide")
+    return not (intent.automatic and guide)
 
 
 def configure(job: Job, session: Any, stage: str, intent: Any) -> None:

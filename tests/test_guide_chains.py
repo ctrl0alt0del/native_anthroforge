@@ -136,7 +136,7 @@ def test_command_is_atomic_persistent_and_compiled(session, fan, tmp_path):
     recipe = capture_recipe(session, tmp_path)
     node = GuideBuildTree.read(recipe).nodes[-1]
     assert len(node.bridges) == 1 and len(node.slots) == 2
-    assert storage.project_version(session.document) == storage.QUEUE_VERSION
+    assert storage.project_version(session.document) == storage.GUIDE_VERSION
     check_reopen(session, tmp_path)
 
 
@@ -189,7 +189,7 @@ def test_clear_keeps_batch_and_uses_queue_version(session, fan):
     assert selected(session) == replace(before, chains=())
     record = session.document.guiding_surface.draft_settings.configuration("AVBD")
     assert "chains" not in record.values()["batches"][0]
-    assert storage.project_version(session.document) == storage.QUEUE_VERSION
+    assert storage.project_version(session.document) == storage.GUIDE_VERSION
     session.command("undo")
     assert selected(session) == before
 

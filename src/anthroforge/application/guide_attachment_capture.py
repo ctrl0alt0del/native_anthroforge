@@ -16,17 +16,18 @@ from . import (
 from .skin_avbd_capture import identity
 
 
-def structure(document: Any) -> list[Any]:
+def structure(document: Any, *, chains=True) -> list[Any]:
     from .guiding_surface import skeletal_sources
 
     tree = [[e.id, e.parent] for e in document.entities]
     instances = sorted(identity(row) for row in skeletal_sources(document))
-    from anthroforge.core import guide_passes
-    from anthroforge.core import skin_avbd_settings
+    from anthroforge.core import guide_passes, skin_avbd_settings
+
     guide = document.guiding_surface
     passes = guide_passes.signature(guide)
     config = skin_avbd_settings.decode(guide.draft_settings.configuration("AVBD"))
     passes += tuple((b.id, b.members, b.passes, b.groups) for b in config.batches if b.members)
+    passes += tuple((b.id, b.chains) for b in config.batches if chains and b.chains)
     return [tree, instances, repr(passes)] if passes else [tree, instances]
 
 
@@ -108,15 +109,16 @@ def configuration(document: Any) -> Any:
     return encoded_record(document.guiding_surface.draft_settings.configuration())
 
 
-def capture(request: Any, mesh: Any, payload: Any) -> Any:
+def capture(request: Any, mesh: Any, payload: Any, *, migrated=False) -> Any:
     rows = dict(sorted((identity(row.identity), row) for row in request.capture.sources))
     names = ("vertices", "corners", "offsets", "triangles", "polygons")
     arrays = {name: mesh.array(i) for i, name in enumerate(names)}
-    arrays["rigidrbf_contributors"] = payload.arrays["face_contributors"]
     arrays.update(records(request, mesh, payload, rows))
     arrays.update(guide_contact_surfaces.Surfaces.capture(request).arrays())
     info = metadata(request, rows)
-    info.update(rigidrbf=1, contributor_keys=guide_correspondence.sources(payload.metadata))
+    if migrated:
+        arrays["rigidrbf_contributors"] = payload.arrays["face_contributors"]
+        info.update(rigidrbf=1, contributor_keys=guide_correspondence.sources(payload.metadata))
     asset = skin_assets.create(arrays, info)
     if request.guide_update == "HARMONIC":
         from .harmonic_guide import captured

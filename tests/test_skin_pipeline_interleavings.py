@@ -29,6 +29,8 @@ def hold_repair(monkeypatch):
 def start_repair(session, entered, previous):
     parent = session.document.entities[0].id
     session.command("import", path=str(graph_path("box")), parent=parent)
+    session.wait()
+    request_rebuild(session)
     for _ in range(100):
         session.scheduler.tick()
         if entered.wait(0.05):
@@ -76,18 +78,28 @@ def verify_target_after_repair(session, change, previous, old_guide):
         assert pipeline_jobs(session)[-1].state == "succeeded"
 
 
+def request_rebuild(session):
+    assert "Full rebuild" in session.skin_pipeline.reason
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+
+
+def after_structural_edit(session):
+    session.wait()
+    request_rebuild(session)
+    session.wait()
+    return session.document.skin
+
+
 def test_contributor_add_and_remove_request_required_construction(session, monkeypatch):
     owner, _ = ready_final(session, monkeypatch)
     previous = session.document.skin
     _, release = hold_repair(monkeypatch)
     release.set()
     child = add_graph(session, "box", parent=owner)
-    session.wait()
-    added = session.document.skin
+    added = after_structural_edit(session)
     assert added.reference != previous.reference and added.update_mode == "FINAL"
     session.command("scp.delete", entity=child)
-    session.wait()
-    assert session.document.skin.reference != added.reference
+    assert after_structural_edit(session).reference != added.reference
     assert session.document.skin.update_mode == "FINAL"
     assert previous.final.asset in session.assets and added.final.asset in session.assets
 

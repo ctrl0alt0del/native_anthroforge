@@ -21,6 +21,7 @@ class Intent:
     transport: Transport | None = None
     target: str = ""
     generation: str = ""
+    reason: str = ""
 
     def project(self, document: Any) -> Any:
         return builders.projected(document, self.configuration)
@@ -53,12 +54,12 @@ def skeletal(session, intent, target=""):
     pipeline = session.skin_pipeline
     decision = route(doc, session.resources, target, pipeline.fit_only)
     if decision.reason:
-        raise ValueError(decision.reason)
+        return replace(intent, operation="blocked", reason=decision.reason)
     if decision.operation in ("initial", "full"):
         stage = doc.guiding_surface.layer(target).stage if target else None
         generation = stage.construction_generation if stage else ""
         return replace(intent, operation=decision.operation, target=target, generation=generation)
-    work = Transport(pipeline.follow_plans, pipeline.fit_only)
+    work = Transport(pipeline.follow_plans, pipeline.fit_only, pipeline.rigidrbf_bindings)
     return replace(intent, operation="transport", transport=work)
 
 

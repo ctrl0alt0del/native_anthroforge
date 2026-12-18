@@ -130,3 +130,4 @@ class Plans:
 class Transport:
     plans: Plans
     fit_only: bool = False
+    bindings: Any = None

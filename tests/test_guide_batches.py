@@ -67,7 +67,7 @@ def test_persistence(session, assembly, tmp_path):
     create(session, child)
     guide = session.document.guiding_surface
     assert not guide.combined_passes and guide.prior_passes[0].id == p
-    assert storage.project_version(session.document) == storage.QUEUE_VERSION
+    assert storage.project_version(session.document) == storage.GUIDE_VERSION
     path = tmp_path / "batches.anthroforge"
     session.command("save", path=str(path), blocked_policy="wait")
     loaded, _ = storage.read_package(path, session.engine)
@@ -191,4 +191,4 @@ def test_slots_preserved_on_retry(session, assembly):
     runtime.pending_config = intent.configuration
     runtime.failed_stage = "scp_guide"
     retried = runtime.dispatch_intent("scp_guide", intent.configuration)
-    assert retried.contact_cache_slots == 65536 and retried.operation == "build"
+    assert retried.contact_cache_slots == 65536 and retried.operation == "blocked"

@@ -51,7 +51,8 @@ def imported(session, monkeypatch):
 
 
 def build(session):
-    key = session.command("skin.envelope.build")
+    target = session.document.guiding_surface.layers[-1].id
+    key = session.command("guide.checkpoint.build", checkpoint=target)
     session.wait()
     job = session.scheduler.registry.by_id[key]
     assert job.state == "succeeded", job.error

@@ -92,7 +92,7 @@ def fail_builder(request):
 def request_failed_rebuild(session, monkeypatch):
     mock_builder(monkeypatch, fail_builder)
     session.command("skin.configure", section="draft_settings", values=dict(root_vertices=802))
-    session.command("skin.envelope.build")
+    session.command("guide.checkpoint.build", checkpoint="root")
     session.wait()
 
 

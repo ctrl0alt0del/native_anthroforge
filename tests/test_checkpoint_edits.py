@@ -11,14 +11,31 @@ from tests.test_guide_layer_lifecycle import point_tissue
 def pair(session, dense_box_guide):
     first = add_graph(session, "box")
     add_graph(session, "small_box", parent=first)
+    session.command("guide.checkpoint.build", checkpoint=session.document.guiding_surface.layers[0].id)
+    session.wait()
     return session.document.guiding_surface.layers
 
 
-@pytest.mark.parametrize("origin", [0, 1])
-def test_move_across_skeletal_checkpoint(session, pair, origin):
-    key = point_tissue(session, "moving", pair[origin].id, -.25)
+def test_intervening_tissue_requires_explicit_rebuild(session, pair):
+    point = session.command("construction.point.create", guided=True, layer=pair[0].id,
+                            position=[-.25, .1, 2])
+    anchor = session.command("anchor.create", source=point)["object_id"]
+    session.command("tissue.create", name="moving", source=anchor, layer=pair[0].id,
+                    preset="CLOSED_BULK")
+    session.wait()
+    rows = session.command("guide.inspect")["checkpoints"]
+    assert [r["current"] for r in rows] == [True, True, False]
+    assert "Full rebuild" in rows[-1]["reason"]
+    assert session.document.guiding_surface.layers[-1].stage == pair[-1].stage
+    session.command("guide.checkpoint.build", checkpoint=pair[-1].id)
+    session.wait()
+    assert all(row["current"] for row in session.command("guide.inspect")["checkpoints"])
+
+
+def test_move_across_skeletal_checkpoint(session, pair):
+    key = point_tissue(session, "moving", pair[1].id, -.25)
     before = session.document.guiding_surface
-    destination = before.layers[0 if origin else -1].id
+    destination = before.layers[0].id
     session.command("guide.move.begin", target=key, checkpoint=destination)
     session.wait()
     session.command("guide.move.place")
@@ -40,7 +57,9 @@ def verify_commit(session, key, destination):
     assert support(session.document, session.document.object(key)) == destination
     assert guide.layers[guide.index(destination) + 1].predecessor == destination
     assert len(guide.layers) == 3
-    assert all(r["current"] for r in session.command("guide.inspect")["checkpoints"])
+    rows = session.command("guide.inspect")["checkpoints"]
+    assert [row["current"] for row in rows] == [True, True, False]
+    assert "Full rebuild" in rows[-1]["reason"]
 
 
 def test_repair_attached_polyline_without_retired_surface(session, dense_box_guide):

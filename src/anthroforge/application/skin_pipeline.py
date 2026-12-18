@@ -66,7 +66,7 @@ def structure(guide):
     from .skin_builder_configuration import decode
 
     config = decode(guide, "AVBD")
-    return tuple((b.id, b.members, b.passes, b.groups) for b in config.batches)
+    return tuple((b.id, b.members, b.passes, b.groups, b.chains) for b in config.batches if b.members)
 
 
 def blocked_restart(doc):
@@ -80,6 +80,12 @@ def blocked_restart(doc):
 class Pipeline:
     fit_only = False
     fit_samples: Any = None
+
+    @cached_property
+    def rigidrbf_bindings(self):
+        from .guide_rigidrbf import Bindings
+
+        return Bindings()
 
     @cached_property
     def follow_plans(self):
@@ -146,12 +152,12 @@ class Pipeline:
         from anthroforge.core.guide_passes import signature
 
         lost = lost_scp_mirrors(self.before, current)
-        regrouped = signature(guide, applied=True) != signature(previous, applied=True)
+        regrouped = signature(guide) != signature(previous)
         batches = structure(guide) != structure(previous) and not lost
         if not (batches or regrouped or lost):
             return
         self.invalidate()
-        self.pending_config = guide.draft_settings.configuration() if batches else None
+        self.pending_config = guide.draft_settings.configuration() if batches or regrouped else None
         self.armed = self.desired = self.dirty = True
         self.clear_failure()
 
@@ -295,7 +301,7 @@ class Pipeline:
         intent = skin_job_intents.capture(self.session, stage, True, config)
         retry = self.retry_intent
         if retry and self.pending_config == retry.configuration and stage == self.failed_stage:
-            return replace(intent, contact_cache_slots=retry.contact_cache_slots, operation=retry.operation)
+            return replace(intent, contact_cache_slots=retry.contact_cache_slots)
         return intent
 
     def completed(self, job: Any, intent: Any, state: str) -> None:
@@ -387,5 +393,6 @@ class Pipeline:
     def close(self) -> None:
         self.fit_samples = None
         self.__dict__.pop("follow_plans", None)
+        self.__dict__.pop("rigidrbf_bindings", None)
         self.epoch += 1
         self.desired = self.armed = False

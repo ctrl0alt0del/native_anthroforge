@@ -42,7 +42,7 @@ def prefix_result(request, bundle, rows, table):
     metadata.update(construction=dict(enclosures=rows),
         guide_frame=skin_evaluation.root_frame(request.document))
     asset = skin_assets.create(dict(face_contributors=labels), metadata)
-    definition = guide_attachment_capture.capture(replace(request, capture=capture), mesh, asset)
+    definition = guide_attachment_capture.capture(replace(request, capture=capture), mesh, asset, migrated=True)
     return mesh, asset, definition
 
 

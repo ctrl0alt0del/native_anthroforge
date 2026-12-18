@@ -30,7 +30,41 @@ def test_fast_is_default_and_reuses_reference(session, monkeypatch):
     move(session, root, 0.3)
     assert stage(session).asset != prior.asset and stage(session).attachment == prior.attachment
     assert session.command("guide.inspect")["checkpoints"][0]["route"] == "RigidRBF"
+    data = session.resources.skin[stage(session).data]
+    assert b'"method":"RigidRBF"' in data.metadata
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("extension", ["anthroforge", "anthroforgex"])
+def test_saved_guide_cannot_become_new_after_reopen(session, monkeypatch, tmp_path, extension):
+    from anthroforge.application import guide_reconciliation, storage
+
+    built(session, monkeypatch)
+    session.command("guide.reconciliation.set", mode="FULL")
+    path = tmp_path / ("test." + extension)
+    storage.atomic_save(path, session.document, session.resources)
+    doc, resources = storage.read_package(path, session.engine)
+    assert doc.guiding_surface.reconciliation == "FULL"
+    assert doc.guiding_surface.previously_built
+    assert guide_reconciliation.route(doc, resources).operation == "blocked"
+    assert bool(doc.guiding_surface.layers[0].stage.asset) == (extension == "anthroforgex")
+
+
+def test_failed_rigidrbf_never_calls_legacy_or_builder(session, monkeypatch):
+    from anthroforge.application import guide_attachment_transport as transport
+    from anthroforge.application import guide_rigidrbf
+
+    root, calls = built(session, monkeypatch)
+    before = stage(session)
+    monkeypatch.setattr(transport, "legacy_update", lambda *args: pytest.fail("legacy"))
+    monkeypatch.setattr(guide_rigidrbf, "solve", lambda *args: failure())
+    move(session, root, .25)
+    assert "Rejected candidate" in session.skin_pipeline.reason
+    assert before == stage(session) and len(calls) == 1
+
+
+def failure():
+    raise ValueError("Rejected candidate")
 
 
 def test_unknown_mode_has_no_side_effect(session):

@@ -14,7 +14,12 @@ from . import skeletal_volumes, skin_avbd_capture
 
 
 class ContainmentError(ValueError):
-    """The candidate missed a physical surface; any correction needs a complete new audit."""
+    """A confirmed depth excess can be corrected and independently audited again."""
+
+    def __init__(self, message, side=0, correctable=False):
+        super().__init__(message)
+        self.side = side
+        self.correctable = correctable
 
 
 class Fold(ValueError):
@@ -28,7 +33,9 @@ class Fold(ValueError):
 def rejection(folder, name, report, detail):
     message = f"Transported guide failed {name} validation: {detail}"
     if detail["outside"] or detail["crossings"]:
-        return ContainmentError(message)
+        valid_shell = report.get("closed") and not (detail["self"] or detail["degenerate"])
+        excess = detail.get("depth_exceeded") and not detail.get("depth_unresolved")
+        return ContainmentError(message, int(name == "obstacles"), bool(valid_shell and excess))
     count = report.get("intersection_pairs", 0)
     path = folder / name / "intersection-pairs.bin"
     if name == "bones" and report.get("closed") and detail["self"] and not detail["degenerate"]:

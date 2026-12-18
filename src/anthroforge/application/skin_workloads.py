@@ -52,8 +52,22 @@ def for_job(resources: Any, stage: str, intent: Any, document: Any) -> Workload:
         return SkinWorkload(worker_threads=1, reuse=True)
     estimate_for_builder = estimate(resources, document, intent.configuration.builder)
     if stage == "scp_guide" and intent.operation == "transport":
-        return replace(estimate_for_builder, worker_threads=4)
+        extra = binding_workspace(resources, document, intent)
+        return replace(estimate_for_builder, worker_threads=4, bytes=estimate_for_builder.bytes + extra)
     return estimate_for_builder
+
+
+def binding_workspace(resources, document, intent):
+    if intent.transport and intent.transport.fit_only:
+        return 0
+    rows = [row for row in document.guiding_surface.layers if row.rigidrbf]
+    if not rows:
+        return 0
+    sources = [s for s in skin_sources.contributors(document) if s.kind == "SCP"]
+    sizes = [counts(resources, document, source)[0] for source in sources]
+    points = max((resources.meshes[r.stage.asset].mesh.counts[0] for r in rows
+                  if r.stage.asset in resources.meshes), default=0)
+    return 24 * max(sizes, default=0) ** 2 + 32 * points * len(sizes)
 
 
 def estimate(resources: Any, document: Any, builder: str = "") -> SkinWorkload:

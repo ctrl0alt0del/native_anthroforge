@@ -167,7 +167,12 @@ def select(session: Any, layer: str) -> None:
 
 
 def build_terminal(session: Any) -> str:
-    return build(session, session.document.guiding_surface.layers[-1].id)
+    from . import skin_jobs
+
+    row = session.document.guiding_surface.layers[-1]
+    if row.enclosure:
+        return skin_jobs.build(session, "scp_guide")
+    return build(session, row.id)
 
 
 def require_predecessor(doc, resources, layer):

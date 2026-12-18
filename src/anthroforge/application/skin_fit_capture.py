@@ -1,6 +1,6 @@
 """Sample actual shortcut operations in a worker-owned document with fixed skin identities."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any
 
 import numpy as np
@@ -71,6 +71,10 @@ def capture(
     try:
         eligible(session, identity)
         session.skin_pipeline.fit_only = True
+        # Disposable sample poses always use the existing indexed fit transport.
+        if document.guiding_surface.reconciliation == "FULL":
+            guide = replace(session.document.guiding_surface, reconciliation="FAST")
+            session.document = replace(session.document, guiding_surface=guide)
         return collect(session, identity, settings, cancel)
     finally:
         session.close()

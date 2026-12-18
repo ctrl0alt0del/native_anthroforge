@@ -63,4 +63,4 @@ def upgraded(request: Any, asset: Any, data: Any) -> Any:
     minimum = json.loads(data.metadata).get("scp_minimum_thickness", request.minimum_thickness)
     capture = replace(previous, geometry=geometry)
     baseline = replace(request, capture=capture, minimum_thickness=minimum)
-    return guide_attachment_capture.capture(baseline, shell, data)
+    return guide_attachment_capture.capture(baseline, shell, data, migrated=False)

@@ -62,7 +62,7 @@ def constructed(request: Any, output: Any, asset: Any) -> ComputedStage:
     from .guide_attachment_capture import capture
     from .guide_instances import materialize
 
-    definition = capture(request, output.mesh, asset) if request.skeletal else None
+    definition = capture(request, output.mesh, asset, migrated=True) if request.skeletal else None
     triple = output.mesh, asset, definition
     sequence = materialize(request, output.checkpoints, triple) if request.skeletal else ()
     return ComputedStage(output.mesh, asset, checkpoints=output.checkpoints,

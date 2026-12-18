@@ -1,6 +1,7 @@
 """Evaluate retained canonical guide points through the shared attachment executor."""
 
 import json
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -42,7 +43,7 @@ def operation(document: Any, resources: Any) -> str:
     pairs = zip(guide.layers, guide.layers[1:], strict=False)
     if guide.incomplete or any(b.enclosure and b.predecessor != a.id for a, b in pairs):
         return "build"
-    stage = guide.layers[0].stage
+    stage = next(r.stage for r in reversed(guide.layers) if r.enclosure)
     if not stage.asset or (not stage.attachment and grouped(document.guiding_surface)):
         return "build"
     if not stage.attachment:
@@ -53,7 +54,7 @@ def operation(document: Any, resources: Any) -> str:
 def attached_operation(document, resources, stage):
     if stage.attachment:
         info = json.loads(resources.skin[stage.attachment].metadata)
-        if info["structure"] != guide_attachment_capture.structure(document):
+        if not matches_structure(document, info):
             return "build"
         if info["schema"] < 4 and not guide_capture_upgrade.available(resources.skin[stage.data]):
             return "build"
@@ -61,6 +62,18 @@ def attached_operation(document, resources, stage):
     if applied and applied.configuration != document.guiding_surface.draft_settings.configuration():
         return "build"
     return "transport"
+
+
+def matches_structure(document, info):
+    expected = guide_attachment_capture.structure(document)
+    if expected == info["structure"]:
+        return True
+    if "rigidrbf" in info or "configuration" not in info:
+        return False
+    # Before migration, captures stored chain rules only in the applied configuration.
+    if info["configuration"] != guide_attachment_capture.configuration(document):
+        return False
+    return info["structure"] == guide_attachment_capture.structure(document, chains=False)
 
 
 def definition(document: Any, resources: Any) -> Any:
@@ -140,6 +153,24 @@ def resolved(request: Any, asset: Any, cancel: Any, gathered: Any) -> Any:
 
 def result(request: Any, asset: Any, cancel: Any) -> ComputedStage:
     previous = request.resources.skin[request.support_stage.data]
+    from .guide_reconciliation import transport_method
+
+    if transport_method(request, asset) == "rigidrbf":
+        from .guide_rigidrbf import evaluate as propose
+        mesh, audit, points = propose(request, asset, cancel)
+        contacts = ContactState(np.eye(4), points)
+    else:
+        asset, mesh, audit, contacts = legacy_update(request, asset, previous, cancel)
+    return published_result(request, asset, previous, mesh, audit, contacts, cancel)
+
+
+@dataclass(frozen=True)
+class ContactState:
+    frame: Any
+    current: Any
+
+
+def legacy_update(request, asset, previous, cancel):
     asset = guide_capture_upgrade.upgraded(request, asset, previous)
     if request.guide_update == "HARMONIC":
         from .harmonic_guide import HarmonicUpdate, captured
@@ -149,7 +180,7 @@ def result(request: Any, asset: Any, cancel: Any) -> ComputedStage:
         mesh, audit = facade.audited(resolved(request, asset, cancel, facade.gather()))
     else:
         mesh, audit, facade = kinetic_update(request, asset, cancel)
-    return published_result(request, asset, previous, mesh, audit, facade)
+    return asset, mesh, audit, ContactState(facade.frame, facade.current)
 
 
 def kinetic_update(request: Any, asset: Any, cancel: Any) -> tuple[Any, Any, Any]:
@@ -181,12 +212,12 @@ def temporary_enclosure(request, asset):
     return "guide_origins" in reference and np.array_equal(edits, fingerprint([]))
 
 
-def transported_arrays(request, asset, previous, mesh, facade):
+def transported_arrays(request, asset, previous, mesh, cancel):
     from anthroforge.native.skin_gaps import binding_buffers
 
     arrays = dict(previous.arrays)
     if temporary_enclosure(request, asset):
-        if facade.cancel.is_set():
+        if cancel.is_set():
             raise ValueError("Guide transport cancelled.")
         for key in binding_buffers(0):
             arrays.pop(key, None)
@@ -196,15 +227,15 @@ def transported_arrays(request, asset, previous, mesh, facade):
 
 
 def published_result(request: Any, asset: Any, previous: Any, mesh: Any,
-                     audit: Any, facade: Any) -> ComputedStage:
-    arrays = transported_arrays(request, asset, previous, mesh, facade)
+                     audit: Any, contacts: ContactState, cancel: Any) -> ComputedStage:
+    arrays = transported_arrays(request, asset, previous, mesh, cancel)
     metadata = json.loads(previous.metadata) | skin_evaluation.metadata(request.capture)
     metadata.update(
         guide_frame=skin_evaluation.root_frame(request.document), attachment_audit=audit,
-        contact_frame=facade.frame.tolist(), scp_minimum_thickness=request.minimum_thickness,
+        contact_frame=contacts.frame.tolist(), scp_minimum_thickness=request.minimum_thickness,
     )
     # Older readers pair this collider snapshot with the accepted guide and contact_frame.
-    arrays["contact_latest"] = facade.current
+    arrays["contact_latest"] = contacts.current
     stage = request.support_stage
     generation = stage.construction_generation or stage.attachment or stage.asset
     return ComputedStage(mesh, skin_assets.create(arrays, metadata), attachment=asset,

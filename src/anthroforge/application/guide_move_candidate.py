@@ -68,7 +68,7 @@ def reviewed_destination(guide, requested):
     raise ValueError(guide_layer_edits.LOST_DESTINATION)
 
 
-def settle(context):
+def settle(context, destination=None):
     from .skin_pipeline import blocked_restart
 
     progress = -1
@@ -78,6 +78,8 @@ def settle(context):
             raise ValueError("Could not complete the checkpoint sequence for this placement.")
         progress = index
         context.check_cancelled()
+        if destination and step.enclosure and index > context.document.guiding_surface.index(destination):
+            return
         if step.enclosure and blocked_restart(context.document):
             raise ValueError("Pose retained. Rebuild to restart the later steps.")
         build_step(context, step)
@@ -98,7 +100,7 @@ def place(value: Candidate, corrections: Any, cancel: Any) -> Candidate:
     updates = {key: placed_source(candidate, key, points, corrections.get(key, {}))
                for key, points in value.positions.items()}
     apply_sources(candidate, updates)
-    settle(context)
+    settle(context, value.destination)
     guide_layers.require_assignable(context.document, context.resources, value.destination)
     return candidate
 

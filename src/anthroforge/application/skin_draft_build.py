@@ -26,6 +26,7 @@ class DraftRequest:
     guide_update: str = "KINETIC"
     contact_cache_slots: int = 0
     checkpoint_stage: Any = None
+    transport: Any = None
 
     @property
     def support_stage(self):

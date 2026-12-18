@@ -9,10 +9,11 @@ from .skin_draft_build import DraftRequest
 from .skin_results import ComputedStage
 
 
-def transport_sequence(engine, doc, resources, cancel, minimum, method):
+def transport_sequence(engine, doc, resources, cancel, minimum, method, work=None):
     capture = guiding_surface.capture(engine, doc, resources, cancel.handle)
     table = {skin_avbd_capture.identity(r.identity): r for r in capture.sources}
-    base = DraftRequest(engine, doc, resources, cancel.handle, capture, None, True, minimum, method)
+    base = DraftRequest(engine, doc, resources, cancel.handle, capture, None, True, minimum, method,
+                        transport=work)
     snapshots = []
     for row in doc.guiding_surface.layers:
         if row.enclosure and not skin_assessment.current(doc, row.stage,

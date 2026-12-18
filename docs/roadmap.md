@@ -1,5 +1,11 @@
 # AnthroForge release roadmap
 
+- **0.6.3 — Faster shortcut fitting.** Calculate Bones keeps the full sample
+  grid and collision checks. You can change the bone budget and reuse the last
+  validated poses in the same session. See the
+  [workflow](skin_workflow.md#fit-a-shortcut-to-bones) and
+  [implementation measurements](tasks/shortcut-fit-release.md).
+
 - **0.6.2 — Direct Membranes.** Draw a sheet on a guide checkpoint with clicks
   and freehand strokes. Refine its boundary with handles or brushes. Draw
   branching arrows or review directions generated from the sheet. Curve and

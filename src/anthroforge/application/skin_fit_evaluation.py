@@ -6,18 +6,18 @@ from typing import Any
 
 from anthroforge.native import skin_fit, skin_fit_playback, topology
 
-from . import skin_assets, skin_fit_capture
+from . import skin_assets
 from .skin_results import ComputedStage
 
 
-def evaluate(engine: Any, payload: Any, cancel: Any) -> ComputedStage:
-    document, resources, preferences, identity, settings = payload
+def evaluate(engine: Any, payload: Any, cancel: Any, sampling: Any) -> ComputedStage:
+    document, _, _, identity, settings = payload
     started = perf_counter()
-    samples, repeat = skin_fit_capture.capture(
-        document, resources, preferences, identity, settings, cancel
-    )
+    samples, repeat = sampling.obtain(engine, payload, cancel)
     solved = compile_samples(engine, samples, settings, cancel.handle)
     info = metadata(document, identity, settings, repeat, perf_counter() - started)
+    info["reused_samples"] = sampling.reused
+    info["sample_revision"] = sampling.batch.revision if sampling.batch else document.revision
     info.update(shortcut_description(document, identity))
     info["rows"] = solved.pop("report")
     data = skin_assets.create(solved, info)

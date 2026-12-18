@@ -9,6 +9,8 @@ from tests.test_skin_reference import build, topology
 
 
 def setup(session):
+    # The smooth graph box needs the denser hull used by dense_box_guide.
+    session.command("skin.configure", section="draft_settings", values=dict(root_vertices=802))
     bone = topology(session)
     build(session)
     ref = dict(target=bone, path=["transform", "position"], component=1)

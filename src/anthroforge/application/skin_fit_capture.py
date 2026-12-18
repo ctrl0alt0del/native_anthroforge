@@ -70,6 +70,7 @@ def capture(
     session = isolated_execution.create(document, resources, preferences, cancel)
     try:
         eligible(session, identity)
+        session.skin_pipeline.fit_only = True
         return collect(session, identity, settings, cancel)
     finally:
         session.close()
@@ -116,14 +117,29 @@ def update_affected(session: Any, item: Any) -> None:
         evaluation.request(session, bones)
 
 
+def fresh_final(session, previous):
+    from anthroforge.core.skin_pipeline import Condition
+
+    from . import skin_assessment
+
+    skin = session.document.skin
+    if skin.update_mode != "FINAL" or skin.final.revision <= previous:
+        return False
+    status = skin_assessment.assess(session.document, session.resources)
+    stages = status.sources, status.draft, status.reference
+    return status.final_current and all(stage.condition == Condition.READY for stage in stages)
+
+
 def sample(session: Any, identity: str, value: float, initial: Any, cancel: Any) -> Any:
     if cancel.is_set():
         raise ValueError("Calculation cancelled.")
+    previous = session.document.skin.final.revision
     item = apply(session, identity, value)
     update_affected(session, item)
     isolated_execution.settle(session, cancel)
-    session.command("skin.evaluate")
-    isolated_execution.settle(session, cancel)
+    if not fresh_final(session, previous):
+        session.command("skin.evaluate")
+        isolated_execution.settle(session, cancel)
     session.skin_status.require("fit")
     current = session.assets[session.document.skin.final.asset].mesh
     if not topology.same_topology(initial, current, cancel.handle):

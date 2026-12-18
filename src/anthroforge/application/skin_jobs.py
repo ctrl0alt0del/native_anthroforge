@@ -137,7 +137,8 @@ def compute_outputs(engine: Any, stage: str, intent: Any, document: Any,
     if stage == "scp_guide" and intent.operation == "transport":
         from .guide_attachment_transport import evaluate
 
-        return evaluate(engine, document, resources, cancel, options.scp_minimum_thickness, options.guide_update)
+        return evaluate(engine, document, resources, cancel, options.scp_minimum_thickness,
+                        options.guide_update, intent.transport)
     return skin_stages.policy(stage).compute(engine, document, resources, cancel, options)
 
 

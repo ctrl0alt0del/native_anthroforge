@@ -83,4 +83,13 @@ constexpr size_t pair_bytes = sizeof(Pair) + sizeof(Response) + 4 * sizeof(int);
 size_t pair_limit(Scene scene);
 Result constrain(Scene scene, const std::vector<Pair>& pairs, Correction correction);
 std::vector<Pair> candidates(Scene scene, const double* allowance, size_t limit);
+using Flags = std::vector<unsigned char>;
+inline bool different(Vec a, Vec b) {
+    return a.x != b.x || a.y != b.y || a.z != b.z;
+}
+inline bool touches(const int* ids, int width, const Flags& flags) {
+    for (int k = 0; k < width; ++k) if (flags[ids[k]]) return true;
+    return false;
+}
+std::vector<Pair> changed_pairs(Scene scene, const double* allowance, size_t limit, const Flags& flags);
 }

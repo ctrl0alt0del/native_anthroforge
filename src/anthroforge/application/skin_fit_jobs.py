@@ -17,6 +17,7 @@ from . import (
     skin_fit_capture,
     skin_fit_evaluation,
     skin_fit_results,
+    skin_fit_samples,
     skin_update_tasks,
     skin_workloads,
 )
@@ -91,17 +92,20 @@ def make_job(session: Any, shortcut: str, settings: Settings, identity: str, ori
 
 
 def capture(session: Any, shortcut: str, settings: Settings, document: Any) -> Any:
-    return document, session.resources.snapshot(), session.preferences.value, shortcut, settings
+    payload = document, session.resources.snapshot(), session.preferences.value, shortcut, settings
+    return payload, skin_fit_samples.Sampling(session.skin_pipeline.fit_samples)
 
 
-def compute(engine: Any, payload: Any, cancel: Any) -> Any:
+def compute(engine: Any, captured: Any, cancel: Any) -> Any:
+    payload, sampling = captured
     document, resources, *_ = payload
     reads = revisions(document, captured_inputs(resources, document))
-    return payload, skin_fit_evaluation.evaluate(engine, payload, cancel), reads
+    output = skin_fit_evaluation.evaluate(engine, payload, cancel, sampling)
+    return payload, output, reads, sampling.batch
 
 
 def publish(session: Any, identity: str, origin: int, result: Any) -> None:
-    payload, output, reads = result
+    payload, output, reads, batch = result
     document, _, _, shortcut, settings = payload
     restart = partial(enqueue, session, shortcut, settings, identity, origin)
     proof = Capture(reads, restart, definitions(document))
@@ -112,6 +116,7 @@ def publish(session: Any, identity: str, origin: int, result: Any) -> None:
     session.resources.skin[output.data.digest] = output.data
     item = fitted(document, identity, shortcut, asset, output.data.digest, proof.reads)
     authored_jobs.publish(session, origin, partial(append, item=item), proof)
+    session.skin_pipeline.fit_samples = batch
 
 
 def append(document: Any, item: FittedShortcut) -> Any:

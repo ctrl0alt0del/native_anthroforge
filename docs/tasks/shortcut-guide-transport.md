@@ -7,6 +7,11 @@ earlier 167.22 s measurement.** Most of the gain came from dropping unused guide
 bindings in the isolated fit. The direct skin and corrected guide geometry matched
 the control. A low-rank reconstruction missed local motion and was excluded.
 
+The [displacement field study](shortcut-field-rom.md) follows up on that
+failure. It predicts the smooth motion before contact and solves small local
+contact problems for interactive preview. It also measures a skin-only model
+that takes the shortcut value as its sole input.
+
 Every timed run included the [three original optimizations](shortcut-fit-precomputation.md)
 and [both guide certificates](shortcut-fit-methods.md), the same four-bone budget,
 nine direct samples and a fresh return from 1.5 to 0.7. All ten poses used the full

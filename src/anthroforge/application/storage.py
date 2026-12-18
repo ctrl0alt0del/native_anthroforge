@@ -48,11 +48,14 @@ CHAIN_VERSION = 22
 CHAIN_HISTORY_VERSION = 23
 QUEUE_VERSION = 24
 QUEUE_HISTORY_VERSION = 25
+GUIDE_VERSION = 26
+GUIDE_HISTORY_VERSION = 27
 HISTORY_VERSIONS = (
+    GUIDE_HISTORY_VERSION,
     QUEUE_HISTORY_VERSION,
     FULL_HISTORY_VERSION, PASS_HISTORY_VERSION, BATCH_HISTORY_VERSION, CHAIN_HISTORY_VERSION
 )
-READ_VERSIONS = (QUEUE_VERSION, VERSION, PASS_VERSION, BATCH_VERSION, CHAIN_VERSION,
+READ_VERSIONS = (GUIDE_VERSION, QUEUE_VERSION, VERSION, PASS_VERSION, BATCH_VERSION, CHAIN_VERSION,
     *HISTORY_VERSIONS)
 LAST_READER = "0.5.1"  # The last build that opens projects saved before version 16.
 STATE_RECORDS = (
@@ -113,7 +116,7 @@ def manifest(document: Document, resources: Resources) -> dict[str, Any]:
 
 
 def project_version(document: Document) -> int:
-    return QUEUE_VERSION
+    return GUIDE_VERSION
 
 
 def require_version(data: dict[str, Any]) -> None:
@@ -303,6 +306,8 @@ def decode_guiding_surface(data: dict[str, Any]) -> GuidingSurface:
         layers=decode_checkpoints(state), active=state.get("active", ROOT),
         orphans=tuple(decode_orphan(r) for r in state.get("orphans", ())),
         incomplete=state.get("incomplete", False),
+        reconciliation=state.get("reconciliation", "FAST"),
+        previously_built=state.get("previously_built", bool(config.get("applied_draft"))),
         combined_passes=decode_passes(state),
         prior_passes=None if state.get("prior_passes") is None else decode_passes(state, "prior_passes"),
         checkpoints=tuple(Checkpoint(**row) for row in config.get("checkpoints", ())),

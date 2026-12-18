@@ -39,6 +39,15 @@ UiScrollView {
     ColumnLayout {
         width: pane.availableWidth
         spacing: Theme.gap * 2
+        PreferenceChoice {
+            visible: !pane.tissueStage
+            controlName: "guideReconciliation"
+            label: "Guide reconciliation"
+            choices: ["Fast update", "Full rebuild"]
+            selected: pane.state.guides?.reconciliation === "FULL" ? 1 : 0
+            hint: "Fast update preserves guide topology. Full rebuild waits for you to choose Rebuild."
+            onChosen: index => App.runtime.run("guide.reconciliation.set", {mode: index ? "FULL" : "FAST"})
+        }
         GuideLayersSurface {
             id: drawingLayer; objectName: "drawingGuideLayer"
             layers: pane.state.guides?.checkpoints || []; activeLayer: pane.state.guides?.active || ""

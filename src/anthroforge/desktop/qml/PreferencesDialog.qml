@@ -64,12 +64,6 @@ UiDialog {
                 }
                 ColumnLayout {
                     visible: dialog.category === 1; Layout.fillWidth: true; spacing: Theme.gap
-                    PreferenceChoice {
-                        controlName: "guideUpdateMethod"; label: "Skeletal guide updates"
-                        choices: ["Kinetic Facade", "Harmonic tracing (experimental)"]; selected: App.preferences.state.guide_update === "HARMONIC" ? 1 : 0
-                        onChosen: index => App.preferences.setGuideUpdate(index === 1 ? "HARMONIC" : "KINETIC")
-                        hint: "Applies to the next skeletal guide update."
-                    }
                     NumericSetting {
                         objectName: "scpMinimumThickness"
                         label: "Minimum SCP enclosure thickness"

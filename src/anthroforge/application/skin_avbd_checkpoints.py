@@ -16,7 +16,7 @@ VERSION = 11
 
 def prepare(folder: Path, request: Any, root: Path) -> tuple[Any, ...]:
     prefixes = identity.prefixes(folder, identity.runtime(root))
-    records = request.document.guiding_surface.checkpoints
+    records = reusable_records(request)
     recipe = json.loads((folder / "recipe.json").read_text())
     from . import guide_continuation
     prefixes = guide_continuation.prepare(folder, request, recipe, prefixes[0]), prefixes[1]
@@ -29,6 +29,16 @@ def prepare(folder: Path, request: Any, root: Path) -> tuple[Any, ...]:
     kept = (*skeletal, *((tissue,) if tissue else ()))
     save_resume(folder, request, skeletal, tissue, recipe)
     return prefixes, restored_bundles(kept, request.resources.skin)
+
+
+def reusable_records(request):
+    guide = request.document.guiding_surface
+    target = getattr(request, "target", "")
+    if not target:
+        return guide.checkpoints
+    before = guide.layers[:guide.index(target)]
+    prefixes = {row.prefix for row in before if row.enclosure and not row.transported}
+    return tuple(record for record in guide.checkpoints if record.prefix in prefixes)
 
 
 def restored_bundles(records, resources):

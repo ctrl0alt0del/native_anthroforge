@@ -27,10 +27,6 @@ class PreferenceControls(QObject):
     def setFiberPropagation(self, value):
         self.set_preference(fiber_propagation=value)
 
-    @Slot(str)
-    def setGuideUpdate(self, value):
-        self.set_preference(guide_update=value)
-
     @Slot(float)
     def setScpMinimumThickness(self, value):
         self.set_preference(scp_minimum_thickness=value)

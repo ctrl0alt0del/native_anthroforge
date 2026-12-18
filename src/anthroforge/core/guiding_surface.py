@@ -25,6 +25,7 @@ class GuideCheckpoint:
     predecessor: str = ""
     first: bool = False
     transported: bool = False
+    rigidrbf: bool = False
 
     @property
     def enclosure(self) -> bool:
@@ -54,8 +55,12 @@ class GuidingSurface:
     checkpoints: tuple[Checkpoint, ...] = ()
     combined_passes: tuple[CombinedPass, ...] = ()
     prior_passes: tuple[CombinedPass, ...] | None = None
+    reconciliation: str = "FAST"
+    previously_built: bool = False
 
     def __post_init__(self) -> None:
+        if self.reconciliation not in ("FAST", "FULL"):
+            raise ValueError("Guide reconciliation must be FAST or FULL.")
         ids = tuple(row.id for row in self.layers)
         if not ids or len(set(ids)) != len(ids) or (self.active and self.active not in ids):
             raise ValueError("Invalid guide checkpoint order or drawing checkpoint.")

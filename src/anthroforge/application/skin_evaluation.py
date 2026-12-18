@@ -14,7 +14,7 @@ from .skin_results import ComputedStage
 
 def evaluate(engine: Any, document: Any, resources: Any, cancel: int, skeletal: bool = False,
              minimum_thickness: float = DEFAULT_SCP_THICKNESS, guide_update: str = "KINETIC",
-             contact_cache_slots: int = 0) -> ComputedStage:
+             contact_cache_slots: int = 0, target: str = "") -> ComputedStage:
     from . import guiding_surface
 
     capture_inputs = guiding_surface.capture if skeletal else skin_capture.capture
@@ -22,7 +22,7 @@ def evaluate(engine: Any, document: Any, resources: Any, cancel: int, skeletal: 
     scene = prepare_scene(engine, capture.geometry, cancel)
     try:
         return build(DraftRequest(engine, document, resources, cancel, capture, scene, skeletal,
-                                  minimum_thickness, guide_update, contact_cache_slots))
+                                  minimum_thickness, guide_update, contact_cache_slots, target=target))
     finally:
         scene.close()
 

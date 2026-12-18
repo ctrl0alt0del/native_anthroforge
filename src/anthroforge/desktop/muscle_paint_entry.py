@@ -32,8 +32,13 @@ class PaintEntry:
         missing = next((row for row in layers[:index + 1] if not row["current"]), None)
         if not missing:
             return True
-        job_id = self.tool.controller.run("guide.checkpoint.build", dict(checkpoint=missing["id"]))
-        return self.await_build(job_id)
+        return self.request_update(session)
+
+    def request_update(self, session):
+        job = session.skin_pipeline.evaluate()
+        if not job:
+            raise ValueError(session.skin_pipeline.reason or "The drawing checkpoint is not ready.")
+        return self.await_build(job)
 
     def await_build(self, job_id):
         self.pending = (self.context(), job_id) if job_id else None

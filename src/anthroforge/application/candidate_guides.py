@@ -42,7 +42,11 @@ def compute(context: Any, document: Any, name: str, policy: Any) -> Any:
     from . import guide_attachment_transport
 
     options = context.preferences or Preferences()
-    if name == "scp_guide" and guide_attachment_transport.operation(document, context.resources) == "transport":
+    from .guide_reconciliation import route
+    decision = route(document, context.resources) if name == "scp_guide" else None
+    if decision and decision.reason:
+        raise ValueError(decision.reason)
+    if decision and decision.operation != "initial":
         return guide_attachment_transport.evaluate(context.engine, document, context.resources,
                                                    context.cancel, options.scp_minimum_thickness, options.guide_update)
     return policy.compute(context.engine, document, context.resources, context.cancel, options)

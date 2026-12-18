@@ -112,9 +112,12 @@ def capture(request: Any, mesh: Any, payload: Any) -> Any:
     rows = dict(sorted((identity(row.identity), row) for row in request.capture.sources))
     names = ("vertices", "corners", "offsets", "triangles", "polygons")
     arrays = {name: mesh.array(i) for i, name in enumerate(names)}
+    arrays["rigidrbf_contributors"] = payload.arrays["face_contributors"]
     arrays.update(records(request, mesh, payload, rows))
     arrays.update(guide_contact_surfaces.Surfaces.capture(request).arrays())
-    asset = skin_assets.create(arrays, metadata(request, rows))
+    info = metadata(request, rows)
+    info.update(rigidrbf=1, contributor_keys=guide_correspondence.sources(payload.metadata))
+    asset = skin_assets.create(arrays, info)
     if request.guide_update == "HARMONIC":
         from .harmonic_guide import captured
         return captured(request, asset)

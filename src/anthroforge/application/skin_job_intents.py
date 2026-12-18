@@ -16,9 +16,11 @@ class Intent:
     configuration: BuilderConfiguration
     epoch: int
     automatic: bool = False
-    operation: str = "build"
+    operation: str = "ordinary"
     contact_cache_slots: int = 0
     transport: Transport | None = None
+    target: str = ""
+    generation: str = ""
 
     def project(self, document: Any) -> Any:
         return builders.projected(document, self.configuration)
@@ -36,21 +38,35 @@ def configuration(guide, stage, automatic):
     return selected
 
 
-def capture(session: Any, stage: str, automatic: bool = False, config: Any = None) -> Intent:
+def capture(session, stage, automatic=False, config=None, target="") -> Intent:
     skin = session.document.guiding_surface
     config = config or configuration(skin, stage, automatic)
-    from .guide_attachment_transport import operation
-
-    document = builders.projected(session.document, config)
-    update = automatic and stage == "scp_guide"
-    action = operation(document, session.resources) if update else "build"
     slots = session.preferences.value.contact_cache_slots
+    intent = Intent(config, session.skin_pipeline.epoch, automatic, contact_cache_slots=slots)
+    return skeletal(session, intent, target) if stage == "scp_guide" else intent
+
+
+def skeletal(session, intent, target=""):
+    from .guide_reconciliation import route
+
+    doc = intent.project(session.document)
     pipeline = session.skin_pipeline
-    work = Transport(pipeline.follow_plans, pipeline.fit_only) if action == "transport" else None
-    return Intent(config, pipeline.epoch, automatic, action, slots, work)
+    decision = route(doc, session.resources, target, pipeline.fit_only)
+    if decision.reason:
+        raise ValueError(decision.reason)
+    if decision.operation in ("initial", "full"):
+        stage = doc.guiding_surface.layer(target).stage if target else None
+        generation = stage.construction_generation if stage else ""
+        return replace(intent, operation=decision.operation, target=target, generation=generation)
+    work = Transport(pipeline.follow_plans, pipeline.fit_only)
+    return replace(intent, operation="transport", transport=work)
 
 
 def require(session: Any, intent: Intent, stage: str) -> None:
+    if intent.target:
+        row = session.document.guiding_surface.layer(intent.target)
+        if row.stage.construction_generation != intent.generation:
+            raise ObsoleteInputs("The requested guide generation changed.")
     if intent.epoch != session.skin_pipeline.epoch:
         raise ObsoleteInputs("Skin target intent changed before publication.")
     if not stage.startswith("layer_") and stage not in ("scp_guide", "envelope") and session.document.skin.update_mode != "FINAL":

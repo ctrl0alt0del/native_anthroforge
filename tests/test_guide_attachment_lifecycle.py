@@ -66,10 +66,14 @@ def assert_coordinates(session, expected):
     np.testing.assert_allclose(session.assets[stage(session).asset].mesh.array(0), expected)
 
 
-def test_tree_change_reconstructs_and_new_definition_records_added_source(session, monkeypatch):
+def test_tree_change_waits_for_explicit_full_rebuild(session, monkeypatch):
     root, calls = built(session, monkeypatch)
     previous = stage(session)
     add_graph(session, "small_box", parent=root)
+    session.wait()
+    assert len(calls) == 1 and stage(session) == previous
+    assert "Full rebuild" in session.skin_pipeline.reason
+    session.command("guide.checkpoint.build", checkpoint="root")
     session.wait()
     assert len(calls) == 2
     assert guide_layers.current(session.document, session.resources, "root")

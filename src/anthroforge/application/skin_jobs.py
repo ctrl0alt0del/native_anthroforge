@@ -27,12 +27,13 @@ from .skin_draft_build import CheckpointFailure
 from .skin_results import IncompleteBuild
 
 
-def build(session: Any, stage: str = "construction", contact_cache_slots: int | None = None) -> str:
+def build(session: Any, stage: str = "construction", contact_cache_slots: int | None = None,
+          *, target: str = "") -> str:
     if not stage.startswith("layer_") and stage not in skin_stages.POLICIES:
         raise ValueError("Unknown skin build stage.")
     if not stage.startswith("layer_"):
         session.skin_status.require("build" if stage == "construction" else stage)
-    intent = skin_job_intents.capture(session, stage)
+    intent = skin_job_intents.capture(session, stage, target=target)
     if contact_cache_slots is not None:
         validate_cache_slots(contact_cache_slots)
         intent = replace(intent, contact_cache_slots=contact_cache_slots)
@@ -47,7 +48,8 @@ def enqueue_requested(session: Any, stage: str, origin: int, intent: Any) -> str
     if stage in ("construction", "envelope", "topology", "reference"):
         for row in doc.guiding_surface.layers:
             if not guide_layers.current(doc, session.resources, row.id):
-                enqueue(session, "scp_guide" if row.enclosure else row.output, origin, intent)
+                work = skin_job_intents.skeletal(session, intent) if row.enclosure else intent
+                enqueue(session, "scp_guide" if row.enclosure else row.output, origin, work)
                 if row.enclosure:
                     break
     return enqueue(session, stage, origin, intent)
@@ -59,7 +61,7 @@ def enqueue(session: Any, stage: str, origin: int, intent: Any = None) -> str:
     job = make_job(session, stage, origin, intent)
     job.cancel = NativeCancellation(session.engine)
     job.retry = retry_callback(session, stage, origin, intent)
-    job.restart_on_input_change = not intent.automatic
+    job.restart_on_input_change = not intent.automatic and not intent.target
     job.user_cancelable = not (intent.automatic and (stage.startswith("layer_") or stage in ("envelope", "scp_guide")))
     job.cleanup = partial(session.skin_pipeline.completed, job, intent)
     configure(job, session, stage, intent)
@@ -83,7 +85,7 @@ def renew(job: Job, document: Any, inputs: Any) -> None:
 def retry_callback(session: Any, stage: str, origin: int, intent: Any) -> Any:
     if stage.startswith("layer_"):
         return partial(retry_layer, session, stage, origin, intent)
-    if intent.automatic:
+    if intent.automatic or stage == "scp_guide":
         return session.skin_pipeline.retry
     return partial(enqueue, session, stage, origin, intent)
 
@@ -139,6 +141,11 @@ def compute_outputs(engine: Any, stage: str, intent: Any, document: Any,
 
         return evaluate(engine, document, resources, cancel, options.scp_minimum_thickness,
                         options.guide_update, intent.transport)
+    if stage == "scp_guide":
+        if intent.operation == "full" and intent.target:
+            return skin_stages.skeletal(engine, document, resources, cancel, options, intent.target)
+        if intent.operation != "initial" or document.guiding_surface.previously_built:
+            raise ValueError("Full rebuild required. Select a skeletal checkpoint.")
     return skin_stages.policy(stage).compute(engine, document, resources, cancel, options)
 
 
@@ -312,11 +319,26 @@ def pending(document: Any, reads: Any) -> tuple[str, ...]:
     )
 
 
+def updated_guide(document, stages, update):
+    before = document.guiding_surface
+    guide = update(document) if update else before.published(stages)
+    if "scp_guide" not in stages:
+        return guide
+    if not update:
+        row = guide.layers[0]
+        old = before.layers[0]
+        generation = row.stage.construction_generation
+        moved = bool(generation and generation == old.stage.construction_generation)
+        row = replace(row, transported=moved, rigidrbf=old.rigidrbf if moved else True)
+        guide = replace(guide, layers=(row, *guide.layers[1:]))
+    return replace(guide, previously_built=True)
+
+
 def merge(
     document: Any, stages: Any, final: Any = None, error: str = "",
     applied: Any = None, checkpoints: Any = (), update: Any = None,
 ) -> Any:
-    guide = update(document) if update else document.guiding_surface.published(stages)
+    guide = updated_guide(document, stages, update)
     skin = merge_stages(document.skin, stages, error)
     guide = skin_checkpoint_assets.retained(guide, checkpoints)
     if applied is not None:

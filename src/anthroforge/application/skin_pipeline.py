@@ -129,6 +129,8 @@ class Pipeline:
             return
         current = self.session.document
         self.structural_edits(current)
+        if current.guiding_surface.reconciliation != self.before.guiding_surface.reconciliation:
+            self.restored()
         changed = anatomy_key(current) != anatomy_key(self.before)
         self.armed |= changed or self.new_source_work()
         self.desired |= changed
@@ -236,8 +238,11 @@ class Pipeline:
         self.dispatch(stage, config)
 
     def request_scp(self, document: Any, config: Any) -> None:
-        if blocked_restart(document):
-            self.reason = "Pose preserved. Rebuild to replace incompatible solver state."
+        from .guide_reconciliation import route
+
+        decision = route(document, self.session.resources, fitting=self.fit_only)
+        if decision.reason:
+            self.reason = decision.reason
             self.desired = False
             return
         self.schedule_scp(document, config)

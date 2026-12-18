@@ -92,6 +92,10 @@ def current(doc: Any, resources: Any, layer: str) -> bool:
 
 
 def valid_step(doc, resources, i, row):
+    from .guide_reconciliation import needs_full
+
+    if needs_full(doc.guiding_surface, row):
+        return False
     if i and row.action and row.predecessor != doc.guiding_surface.layers[i-1].id:
         return False
     if row.stage.asset not in resources.meshes or row.stage.data not in resources.skin:
@@ -178,7 +182,7 @@ def build(session: Any, layer: str, contact_cache_slots: int | None = None) -> s
     doc = session.document
     row = doc.guiding_surface.layer(layer)
     if row.enclosure:
-        return skin_jobs.build(session, "scp_guide", contact_cache_slots)
+        return skin_jobs.build(session, "scp_guide", contact_cache_slots, target=layer)
     require_predecessor(doc, session.resources, layer)
     if contact_cache_slots is not None:
         raise ValueError("The contact cache applies to the skeletal guide.")
@@ -188,7 +192,8 @@ def build(session: Any, layer: str, contact_cache_slots: int | None = None) -> s
 def describe(session, doc, row, number, ready=None):
     if ready is None:
         ready = current(doc, session.resources, row.id)
-    state = checkpoint_state(session, row, ready)
+    from .guide_reconciliation import description
+    state = checkpoint_state(session, row, ready) | description(row)
     data = session.resources.skin.get(row.stage.data)
     shared = number > 0 and doc.guiding_surface.layers[number - 1].stage.data == row.stage.data
     warnings = layer_warnings(data.metadata) if data and not shared else ()

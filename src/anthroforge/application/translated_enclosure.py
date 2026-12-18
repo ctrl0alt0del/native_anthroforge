@@ -17,7 +17,7 @@ def eligible(request: Any) -> bool:
     from .skin_builder_registry import BUILDERS
 
     guide = request.document.guiding_surface
-    if guide.layers[0].prefix:
+    if getattr(request, "target", "") or guide.layers[0].prefix:
         return False
     if not request.skeletal or not guide.applied_draft or not guide.layers[0].stage.asset:
         return False

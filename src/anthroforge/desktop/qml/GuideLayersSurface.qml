@@ -77,7 +77,9 @@ Pane {
                             Layout.fillWidth: true; wrapMode: Text.Wrap
                             text: surface.emptySkeleton && row.modelData.number === 0 && !row.modelData.asset && row.modelData.state === "waiting" && !row.modelData.reason
                                 ? "Create a skeleton primitive to build this checkpoint."
-                                : (row.modelData.pending_removal ? "Pending removal" : row.status) + (row.modelData.revision ? " · r" + row.modelData.revision : "")
+                                : (row.modelData.pending_removal ? "Pending removal" : row.status)
+                                  + (row.modelData.route ? " · " + row.modelData.route : "")
+                                  + (row.modelData.revision ? " · r" + row.modelData.revision : "")
                             color: row.modelData.current ? "#acd8ca" : Theme.accent
                         }
                         Label { Layout.fillWidth: true; wrapMode: Text.Wrap; visible: !!text; text: row.details; color: Theme.text }

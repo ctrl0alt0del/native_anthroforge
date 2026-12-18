@@ -58,7 +58,7 @@ def fresh(bundle, state, first, triple, warnings):
     sources = tuple(r["entity"] for r in state["rows"])
     record = bundle.checkpoint
     step = GuideCheckpoint(identity, stage, record.source, state["construction"], record.prefix,
-                           len(sources), sources, first=first)
+                           len(sources), sources, first=first, rigidrbf=True)
     return Snapshot(step, mesh, data, attachment)
 
 
@@ -110,12 +110,13 @@ def retain(session, sequence):
 
 def installed(sequence, reads, revision):
     rows = []
+    transferring = any(s.mesh is not None and s.checkpoint.transported for s in sequence)
     for snapshot in sequence:
         row = snapshot.checkpoint
         if snapshot.mesh is not None:
             stage = replace(row.stage, inputs=reads, authored_revision=revision)
             row = replace(row, stage=stage, predecessor=rows[-1].id if rows else "")
-        elif row.enclosure:
+        elif row.enclosure and not transferring:
             # Every reused prefix matched the current skeletal inputs by content.
             # Displacements in the chain have their own independent tissue reads.
             row = replace(row, stage=replace(row.stage, inputs=reads))

@@ -2,11 +2,11 @@
 
 - Task branch `codex/rigidrbf-design`, integration branch `main`
 - Review baseline local `main` at `9e3ea484`. Documentation branch starts at published `439e1c2c` to keep unrelated local work private.
-- Design complete, awaiting integration decision · 2026-12-18 UTC+02 · Desktop design session
+- 0.6.4 implementation in progress · 2026-12-18 UTC+02 · Desktop design session
 
 ## Outcome and acceptance
 
-The [implementation design](../review/rigidrbf-implementation.md) defines checkpoint decisions, the numerical contract, lifecycle, clients and eight test-first increments. The [pattern review](../review/2026-12-18-anthroforge-pattern-review.md) maps those choices to existing components, risks and alternatives. The repository changes are documentation only.
+The [implementation design](../review/rigidrbf-implementation.md) defines checkpoint decisions, the numerical contract, lifecycle, clients and eight test-first increments. The [pattern review](../review/2026-12-18-anthroforge-pattern-review.md) maps those choices to existing components, risks and alternatives. The design checkpoint is `89b12e2b`.
 
 ## Decisions and relevant files
 
@@ -20,6 +20,10 @@ The interview decisions in section 1 of the design supersede conflicting text in
 
 ## Next actions and recovery inputs
 
-Integration into main awaits approval. The first implementation task is to characterize current transport and test the explicit build boundary with a recording builder. Implementation requires a separate request.
+Implementation requested following design. On Windows the 0.6.3 bundled runtime and development Python passed all 29 baseline cases across guide attachment lifecycle, automatic pipeline, fit reuse and penetration margin. Next implement the explicit build boundary. Integration into main awaits approval.
 
 External inputs are `RigidRBF-Specification.md` Draft 0.2, `auto-region/rigidrbf.py`, `auto-permissions/feather.py`, the contact studies and retained test measurements under the supplied benchmark root. Draft SHA-256 `2f68ab135d3b35aec7f6cb6be0df809b3bf10427d60b39c2656385af5164a531`. Use an isolated copy for reproduction. Keep private review logs and benchmark assets out of Git.
+
+### Route guide updates through explicit checkpoint decisions
+
+One-shot addressed build, migration metadata, paired versions 26/27, project setting and ordinary job admission in place. Three failures before changes, 32 focused tests now pass. The adapter still uses existing transport until the numerical step is wired, so the interim route label does not verify numerical execution. Nine unrelated baseline function-length failures remain. Next port and test the numerical engine and independent correction loop.

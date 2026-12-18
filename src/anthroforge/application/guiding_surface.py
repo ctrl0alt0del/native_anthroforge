@@ -65,6 +65,10 @@ def current(document: Any, resources: Any) -> bool:
     from .skin_assessment import current as reads_current
 
     guide = document.guiding_surface
+    from .guide_reconciliation import needs_full
+
+    if any(needs_full(guide, row) for row in guide.layers):
+        return False
     stage = next(r.stage for r in reversed(guide.layers) if r.enclosure)
     return not guide.incomplete and stage.asset in resources.meshes and reads_current(document,
         stage, inputs(document))
@@ -120,7 +124,7 @@ def states(session: Any) -> dict[str, Any]:
     for i, row in enumerate(guide.layers):
         valid = valid and guide_layers.valid_step(document, session.resources, i, row)
         rows.append(guide_layers.describe(session, document, row, i, valid))
-    return dict(active=guide.active, checkpoints=rows, orphans=guide_repair.describe(document),
+    return dict(reconciliation=guide.reconciliation, active=guide.active, checkpoints=rows, orphans=guide_repair.describe(document),
                 review=guide_repair.status(session), incomplete=guide.incomplete,
                     terminal=guide.layers[-1].id)
 

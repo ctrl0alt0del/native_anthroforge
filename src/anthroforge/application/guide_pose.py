@@ -3,7 +3,7 @@ from dataclasses import replace
 from uuid import uuid4
 
 from . import guide_attachment_transport as transport
-from . import guide_layers, guiding_surface, skin_assessment, skin_avbd_capture, skin_evaluation
+from . import guide_layers, guiding_surface, skin_avbd_capture, skin_evaluation
 from .guide_instances import Snapshot
 from .skin_draft_build import DraftRequest
 from .skin_results import ComputedStage
@@ -14,15 +14,24 @@ def transport_sequence(engine, doc, resources, cancel, minimum, method, work=Non
     table = {skin_avbd_capture.identity(r.identity): r for r in capture.sources}
     base = DraftRequest(engine, doc, resources, cancel.handle, capture, None, True, minimum, method,
                         transport=work)
-    snapshots = []
-    for row in doc.guiding_surface.layers:
-        if row.enclosure and not skin_assessment.current(doc, row.stage,
-            guide_layers.skeletal_inputs(doc, row)):
-            snapshots.append(transport_step(base, table, row, cancel))
-        else:
-            snapshots.append(Snapshot(row, None, None, None))
+    snapshots = ordered_steps(base, table, cancel)
     result = terminal_result(snapshots, resources)
     return {"scp_guide": result}
+
+
+def ordered_steps(base, table, cancel):
+    doc = base.document
+    snapshots = []
+    waiting = changed = False
+    for i, row in enumerate(doc.guiding_surface.layers):
+        if not row.enclosure:
+            waiting |= changed or not guide_layers.valid_step(doc, base.resources, i, row)
+        if row.enclosure and not waiting and not guide_layers.valid_step(doc, base.resources, i, row):
+            snapshots.append(transport_step(base, table, row, cancel))
+            changed = True
+        else:
+            snapshots.append(Snapshot(row, None, None, None))
+    return snapshots
 
 
 def terminal_result(snapshots, resources):

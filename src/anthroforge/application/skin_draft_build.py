@@ -27,6 +27,7 @@ class DraftRequest:
     contact_cache_slots: int = 0
     checkpoint_stage: Any = None
     transport: Any = None
+    target: str = ""
 
     @property
     def support_stage(self):

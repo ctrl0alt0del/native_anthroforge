@@ -76,8 +76,10 @@ Use `guide.checkpoint.select` or `guide.checkpoint.build` with a
 The retired `guide.layer.*` commands report the replacement operations.
 
 For a skeletal build, `contact_cache_slots=0` chooses automatic sizing. If the
-skeletal worker reports an out-of-memory error for a specific guide extension,
-the job can resume once from validated checkpoints with 2,097,152 slots.
+worker reports an allocation failure or an exceeded CUDA storage budget for
+a specific guide extension, the job can resume once from validated checkpoints
+with 2,097,152 slots. The collision search uses spare space in the existing
+contact page. It runs the ordinary search whenever that space is unavailable.
 Explicit nonzero slot counts remain fixed. The retry leaves preferences
 unchanged. Cancellation and geometry failures do not trigger this retry.
 

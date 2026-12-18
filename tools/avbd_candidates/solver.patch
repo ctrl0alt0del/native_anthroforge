@@ -1,0 +1,217 @@
+--- a/tools/experiments/avbd_envelope/cuda_graph_contacts.cuh
++++ b/tools/experiments/avbd_envelope/cuda_graph_contacts.cuh
+@@ -92,18 +92,45 @@
+     if(at<f.candidate_capacity)f.candidates[at]={id,node};else atomicExch(f.d.error,6);
+ }
+-__device__ inline void candidate_query(Data f,int id) {
+-    Device d=f.d; Query q=d.queries[id]; Vec lo=d.old[q.first],hi=lo;
+-    if(q.second>=0) { lo=low(lo,d.old[q.second]); hi=high(hi,d.old[q.second]); }
+-    int node=q.root,end=f.escape[node]; unsigned long long visits=0;
++struct CandidateBox {
++    Vec lo,hi;
++    double radius2;
++    double lower=1e50;
++    __device__ CandidateBox(Device d,Query q):lo(d.old[q.first]),hi(lo) {
++        if(q.second>=0) {
++            lo=low(lo,d.old[q.second]);
++            hi=high(hi,d.old[q.second]);
++        }
++        double radius=query_radius(d.radius);
++        radius2=radius*radius;
++    }
++};
++
++__device__ inline int visit_candidate(Data f,int id,int node,CandidateBox& box) {
++    const Node& n=f.d.nodes[node];
++    double gap=box_distance(box.lo,box.hi,n);
++    if(gap>box.radius2) box.lower=fmin(box.lower,gap);
++    else if(n.primitive<0) return node+1;
++    else {
++        save_candidate(f,id,node);
++        box.lower=0;
++    }
++    return f.escape[node];
++}
++
++// The pruned nodes cover the whole tree on a miss. A hit cannot certify a skip.
++__device__ inline double candidate_query(Data f,int id) {
++    Query q=f.d.queries[id];
++    CandidateBox box(f.d,q);
+     const auto* live=fixed_subtrees(f,q);
+-    while(node<end) {
+-        if(live && !live[node]){node=f.escape[node];continue;}
+-        const Node& n=d.nodes[node]; ++visits;
+-        if(box_distance(lo,hi,n)>query_radius(d.radius)*query_radius(d.radius)) { node=f.escape[node]; continue; }
+-        if(n.primitive<0) { ++node; continue; }
+-        save_candidate(f,id,node);
+-        node=f.escape[node];
++    unsigned long long visits=0;
++    for(int node=q.root;node<f.escape[q.root];) {
++        if(live && !live[node]) node=f.escape[node];
++        else {
++            ++visits;
++            node=visit_candidate(f,id,node,box);
++        }
+     }
+     atomicAdd(reinterpret_cast<unsigned long long*>(&f.state->visits),visits);
++    return box.lower;
+ }
+ __global__ void candidate_queries(Data f) {
+--- a/tools/experiments/avbd_envelope/contact_batch_store.cuh
++++ b/tools/experiments/avbd_envelope/contact_batch_store.cuh
+@@ -1,5 +1,5 @@
+ #pragma once
+ #include "cuda_memory.cuh"
+-#include "contact_batch_kernels.cuh"
++#include "candidate_page.cuh"
+ #include <limits>
+ #include <fstream>
+@@ -33,5 +33,5 @@
+ struct ContactBatches {
+     Memory& memory; const Host& host; int budget,cache_capacity; cudaStream_t stream;
+-    Buffer<ContactRecord> device; Buffer<QueryCursor> cursors; Buffer<QueryPage> query;
++    ContactPage device; Buffer<QueryCursor> cursors; Buffer<QueryPage> query;
+     Buffer<Local> totals; OrderedContactWorkspace ordered;
+     ContactRecord* staging=nullptr; QueryPage* status=nullptr;
+@@ -75,8 +75,8 @@
+     void synchronize() { check(cudaStreamSynchronize(stream)); ++synchronizations; }
+     void upload(int count) {
+-        check(cudaMemcpyAsync(device.data,staging,count*sizeof(ContactRecord),cudaMemcpyHostToDevice,stream));
++        check(cudaMemcpyAsync(device.records(),staging,count*sizeof(ContactRecord),cudaMemcpyHostToDevice,stream));
+     }
+     void download(int count) {
+-        check(cudaMemcpyAsync(staging,device.data,count*sizeof(ContactRecord),cudaMemcpyDeviceToHost,stream));
++        check(cudaMemcpyAsync(staging,device.records(),count*sizeof(ContactRecord),cudaMemcpyDeviceToHost,stream));
+         synchronize();
+     }
+@@ -90,5 +90,5 @@
+         for(size_t offset=0;offset<records.size();offset+=budget) {
+             int count=int(std::min(size_t(budget),records.size()-offset));
+-            batch_export<<<blocks(count),128,0,stream>>>(f,device.data,count,offset);
++            batch_export<<<blocks(count),128,0,stream>>>(f,device.records(),count,offset);
+             download(count); std::copy_n(staging,count,records.begin()+offset);
+         }
+@@ -101,5 +101,5 @@
+     bool query_round(Data f) {
+         batch_candidates<<<query_workers/128,128,0,stream>>>(f,cursors.data,query.data);
+-        batch_narrow<<<blocks(budget),128,0,stream>>>(f,query.data,device.data);
++        batch_narrow<<<blocks(budget),128,0,stream>>>(f,query.data,device.records());
+         check(cudaMemcpyAsync(status,query.data,sizeof(QueryPage),cudaMemcpyDeviceToHost,stream));
+         synchronize(); download(status->count);
+@@ -164,5 +164,5 @@
+         for(size_t offset=0;offset<records.size();offset+=budget) {
+             int count=load(offset);
+-            batch_import<<<blocks(count),128,0,stream>>>(f,device.data,count,offset);
++            batch_import<<<blocks(count),128,0,stream>>>(f,device.records(),count,offset);
+             synchronize();
+         }
+@@ -181,5 +181,5 @@
+                 upload(int(page.records.size())); ++consumer_pages;
+             }
+-            ordered.execute(f,page,device.data,local_page,totals.data,parity,stream);
++            ordered.execute(f,page,device.records(),local_page,totals.data,parity,stream);
+             parity=1-parity;
+             if(!local_page)synchronize();
+@@ -188,9 +188,9 @@
+     void limits(Data f) {
+         if(local_page){
+-            int count=int(records.size());batch_limits<<<blocks(count),128,0,stream>>>(f,device.data,count);
++            int count=int(records.size());batch_limits<<<blocks(count),128,0,stream>>>(f,device.records(),count);
+             return;
+         }
+         for(size_t offset=0;offset<records.size();offset+=budget) {
+-            int count=load(offset); batch_limits<<<blocks(count),128,0,stream>>>(f,device.data,count);
++            int count=load(offset); batch_limits<<<blocks(count),128,0,stream>>>(f,device.records(),count);
+             synchronize();
+         }
+@@ -198,9 +198,9 @@
+     void update_dual(Data f) {
+         if(local_page){
+-            int count=int(records.size());batch_dual<<<blocks(count),128,0,stream>>>(f,device.data,count);
++            int count=int(records.size());batch_dual<<<blocks(count),128,0,stream>>>(f,device.records(),count);
+             changed_page=true;return;
+         }
+         for(size_t offset=0;offset<records.size();offset+=budget) {
+-            int count=load(offset); batch_dual<<<blocks(count),128,0,stream>>>(f,device.data,count);
++            int count=load(offset); batch_dual<<<blocks(count),128,0,stream>>>(f,device.records(),count);
+             download(count); std::copy_n(staging,count,records.begin()+offset);
+         }
+@@ -209,5 +209,5 @@
+         if(local_page){
+             int count=int(records.size());
+-            batch_page_warm<<<blocks(count),128,0,stream>>>(device.data,count,host.avbd.alpha,host.avbd.gamma);
++            batch_page_warm<<<blocks(count),128,0,stream>>>(device.records(),count,host.avbd.alpha,host.avbd.gamma);
+             changed_page=true;return;
+         }
+--- a/tools/experiments/avbd_envelope/contact_batch_runtime.cuh
++++ b/tools/experiments/avbd_envelope/contact_batch_runtime.cuh
+@@ -119,10 +119,10 @@
+     if(batches->local_page){
+         int count=int(batches->records.size());
+-        batch_measure<<<blocks(count),128,0,stream>>>(f,batches->device.data,count,measures.data);
++        batch_measure<<<blocks(count),128,0,stream>>>(f,batches->device.records(),count,measures.data);
+         return;
+     }
+     for(size_t offset=0;offset<batches->records.size();offset+=batches->budget) {
+         int count=batches->load(offset);
+-        batch_measure<<<blocks(count),128,0,stream>>>(f,batches->device.data,count,measures.data);
++        batch_measure<<<blocks(count),128,0,stream>>>(f,batches->device.records(),count,measures.data);
+         batches->synchronize();
+     }
+@@ -146,8 +146,8 @@
+     if(!batches) return; const auto& b=*batches;
+     std::ofstream out(std::string(folder)+"/contact-batches.csv",frame==1?std::ios::out:std::ios::app);
+-    if(frame==1) out<<"frame,cache_slots,contacts,resident,query_pages,consumer_pages,refreshes,reused,reset,gpu_peak,host_record_peak,pinned_bytes,synchronizations,page_slots,spills,estimated_contacts\n";
++    if(frame==1) out<<"frame,cache_slots,contacts,resident,query_pages,consumer_pages,refreshes,reused,reset,gpu_peak,host_record_peak,pinned_bytes,synchronizations,page_slots,spills,estimated_contacts,certificate_refreshes\n";
+     out<<frame<<','<<capacity<<','<<b.records.size()<<','<<b.resident<<','<<b.query_pages<<','<<b.consumer_pages;
+     out<<','<<b.refreshes<<','<<b.reused<<','<<b.reset<<','<<memory.peak<<','<<b.host_peak;
+     out<<','<<b.budget*sizeof(ContactRecord)+sizeof(QueryPage)<<','<<b.synchronizations;
+-    out<<','<<b.budget<<','<<b.spills<<','<<estimated_contacts<<'\n';
++    out<<','<<b.budget<<','<<b.spills<<','<<estimated_contacts<<','<<b.device.certificate_refreshes()<<'\n';
+ }
+--- a/tools/experiments/avbd_envelope/envelope_batched_runtime.cu
++++ b/tools/experiments/avbd_envelope/envelope_batched_runtime.cu
+@@ -432,5 +432,8 @@
+ void Pipeline::query_contacts() {
+     if constexpr (AF_QUERY_TWO_PASS) {
+-        candidate_queries<<<blocks(f.d.query_count),128,0,stream>>>(f);
++#ifndef AF_VCP_CLEARANCE
++        if(!batches || !batches->device.search(f,batches->resident,stream))
++#endif
++            candidate_queries<<<blocks(f.d.query_count),128,0,stream>>>(f);
+         if constexpr (AF_QUERY_SPLIT_PROFILE) { end_phase(); begin_phase("query_narrow"); }
+         candidate_contacts<<<256,128,0,stream>>>(f);
+--- a/tools/experiments/avbd_envelope/recovery_work_runtime.cuh
++++ b/tools/experiments/avbd_envelope/recovery_work_runtime.cuh
+@@ -14,7 +14,16 @@
+ }
+ #ifdef AF_RECOVERY_TRIAL
++#if CUDART_VERSION < 13000
++constexpr auto capture_info=cudaStreamGetCaptureInfo_v3;
++constexpr auto add_graph_node=cudaGraphAddNode_v2;
++constexpr auto update_dependencies=cudaStreamUpdateCaptureDependencies_v2;
++#else
++constexpr auto capture_info=cudaStreamGetCaptureInfo;
++constexpr auto add_graph_node=cudaGraphAddNode;
++constexpr auto update_dependencies=cudaStreamUpdateCaptureDependencies;
++#endif
+ inline cudaGraph_t work_capture_graph(cudaStream_t stream) {
+     cudaStreamCaptureStatus status; cudaGraph_t graph;
+-    check(cudaStreamGetCaptureInfo(stream,&status,nullptr,&graph,nullptr,nullptr,nullptr));
++    check(capture_info(stream,&status,nullptr,&graph,nullptr,nullptr,nullptr));
+     if(status!=cudaStreamCaptureStatusActive) throw std::runtime_error("Work control requires active capture");
+     return graph;
+@@ -29,10 +38,10 @@
+ inline void work_attach_condition(Pipeline& p,cudaGraphConditionalHandle handle,bool loop) {
+     cudaStreamCaptureStatus status; cudaGraph_t graph; const cudaGraphNode_t* dependencies=nullptr; size_t count=0;
+-    check(cudaStreamGetCaptureInfo(p.stream,&status,nullptr,&graph,&dependencies,nullptr,&count));
++    check(capture_info(p.stream,&status,nullptr,&graph,&dependencies,nullptr,&count));
+     cudaGraphNodeParams params{}; params.type=cudaGraphNodeTypeConditional;
+     params.conditional.handle=handle; params.conditional.type=loop?cudaGraphCondTypeWhile:cudaGraphCondTypeIf;
+     params.conditional.size=1; cudaGraphNode_t node;
+-    check(cudaGraphAddNode(&node,graph,dependencies,nullptr,count,&params));
+-    check(cudaStreamUpdateCaptureDependencies(p.stream,&node,nullptr,1,cudaStreamSetCaptureDependencies));
++    check(add_graph_node(&node,graph,dependencies,nullptr,count,&params));
++    check(update_dependencies(p.stream,&node,nullptr,1,cudaStreamSetCaptureDependencies));
+     work_capture_body(p,params.conditional.phGraph_out[0],loop);
+ }

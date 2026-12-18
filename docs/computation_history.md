@@ -14,6 +14,8 @@ See CH-107 for batch generation and CH-106 for numerical behavior and validation
 CH-116 covers [Connect chains](guide_batches.md#connect-chains), which adds
 clipped bridge volumes to those batches. CH-117 covers the graph inputs
 used to locate joints and the scheduling of independent contour work.
+CH-118 covers resident collision candidate searches, contact page ownership
+and recovery when a skeletal extension runs out of GPU workspace.
 
 Initial inventory: **0.2.2**, source `a93b5149e853eefd71a7875a3885a3a68a1d4a3a`,
 2026-10-20. The historical entries below are backfilled from identified implementation
@@ -5265,3 +5267,78 @@ The [rest height checks](research/vcp_rest_inflation/qualification.md) found ide
 heights across 369,936 samples on five supplied footprints. The comparison also found
 crossings on tightly curved material. Retain the on-demand geometry check and preserve
 authored depth. Reducing depth alone did not consistently eliminate crossings.
+
+## CH-118 — AVBD collision candidate certificates and retry (18 December 2026)
+
+The resident fixed-bone solver used to walk the bounding volume hierarchy
+for every point and edge at every contact refresh. The prototype cached
+empty searches in a separate allocation. That saved 3.47 seconds of GPU
+search work across the two Humerus scale Z commands in a paired experiment,
+but added up to 130 MiB. One run failed at Hands. Free memory observed at
+setup cannot guarantee capacity for subsequent work. A later run reproduced
+the same budget error under contention without any extra certificate allocation.
+
+### Conservative empty searches
+
+The [candidate traversal](../tools/avbd_candidates/solver.patch) keeps the
+smallest box gap among the subtrees pruned during an empty search. Those
+subtrees cover every leaf, so the gap bounds the distance to every possible
+candidate from below. A reached leaf sets the bound to zero. Let T accumulate
+1.733 times the largest absolute component of shell displacement per refresh
+plus a small numerical margin. Each box coordinate can move by at most that
+component and 1.733 exceeds the square root of three. For a bound L recorded
+at i, skip a search at j only when
+
+    L > current_radius + k * (T[j] - T[i]) + 1e-9
+
+Use k = 2 for self-collision and 1 against fixed obstacles. Equality, a
+positive result or a depleted margin requires traversal. The original
+adaptive radius, refit, narrow phase, multipliers and validation stay in force.
+This argument covers the discrete refresh states. It assumes the same tree
+membership and query order within one solver instance.
+
+### Storage and restart
+
+The [contact page](../tools/avbd_candidates/candidate_page.cuh) owns the
+existing spill allocation. While contacts are resident it lends space for
+the motion counter, previous positions and one double per query. The solver
+checks the complete byte requirement before use. Small pages and moving
+obstacles use the ordinary search. Every page access for contact records
+invalidates the bounds before reading or writing the page on the solver
+stream. The next eligible search initializes the storage and traverses all
+queries. No bounds survive an export, spill or restart. Contact capacity,
+the 10 GiB solver limit and the 256 MiB device reserve are unchanged.
+
+The [one automatic retry](../src/anthroforge/application/skin_avbd_memory.py)
+now also recognizes the exact owned-storage budget error with matching
+failed-node evidence. A retry restores the accepted prefix with 2,097,152
+contact slots. Each restored bundle retains its origin within the user
+command. A prefix built before the interruption still gets fresh attachments,
+even if the open project has an older layer with the same prefix. Explicit
+cache sizes, cancellations and geometry errors retain their previous behavior.
+
+### Verification
+
+I compared the 0.6.3 solver with the updated resident solver on the same
+right humerus project using an RTX 4080. A fresh build withheld all restart
+records. After changing scale Z from 1.0 to 1.1, rebuilding Arms and shoulders
+reused Torso and Head. The ordinary configuration used the certificate on
+498 fresh and 364 rebuild refreshes. Solver-owned GPU peaks matched the
+original at 9,524,762,348 and 9,528,161,004 bytes respectively.
+
+For a controlled failure I used a 10,000-record page and injected the exact
+budget error at Pelvis and legs after four validated checkpoints. The
+automatic retry used the standard page and spilled twice. It finished in
+about 130 seconds including the interrupted attempt. The subsequent small-page
+rebuild ran all 364 refreshes without certificates. Geometry, attachments,
+Final Skin and binary restart arrays matched the corresponding stock results
+byte for byte. All recorded radius rows matched. Final topology checks passed
+with zero self-intersections, outside vertices or intersecting bone triangles.
+The [CUDA tests](../tools/avbd_candidates/test_candidate_page.cu) also cover
+exact capacity, insufficient space, motion, radius changes and overwritten
+contact storage.
+
+These checks cover one project, one edit and a discrete contact policy.
+GPU contention varied during the runs. The earlier paired timings describe
+the prototype and do not establish a fixed speedup for this implementation.
+The retry can still fail if the required contact workspace itself cannot fit.

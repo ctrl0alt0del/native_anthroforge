@@ -73,5 +73,24 @@ Source runs can select the same directory with ANTHROFORGE_AVBD_RUNTIME.
 The builder verifies the base archive, applies the tracked CUDA patch,
 compiles the two executables, archives the actual sources and hashes all staged
 files. The manifest retains the upstream revision and records the patch digest.
-Keep the bundle and build inputs outside Git. Reuse a verified 0.5.4 bundle
-on subsequent portable updates.
+Keep the bundle and build inputs outside Git.
+
+## Resident guide collision search
+
+Quick and Full packaging use [guide_candidates.py](../tools/guide_candidates.py)
+to upgrade an existing batched guide bundle in a staging directory. The first
+build verifies the bundle, applies the tracked [solver patch](../tools/avbd_candidates/solver.patch)
+and [page implementation](../tools/avbd_candidates/candidate_page.cuh), and
+compiles the resident solver with the release CUDA toolkit. The replacement
+archive contains the actual solver inputs. The manifest records their patch
+digest in `candidate_patch`. Subsequent builds reuse a verified matching bundle.
+For a different patch revision supply the original batched runtime through
+`AF_AVBD_BUNDLE`. Packaging leaves the input runtime unchanged.
+
+To run the CUDA regression test from an x64 MSVC developer prompt, set
+`AVBD_HEADERS` to the updated archive's extracted
+`avbd/tools/experiments/avbd_envelope` directory. Run these commands from
+the repository root with the CUDA toolkit and compiler on the path.
+
+    nvcc -arch=sm_89 -std=c++17 -DAF_DYNAMIC_RADIUS -DAF_QUERY_TWO_PASS=1 -DAF_CUDA_MIXED=0 -DNOMINMAX "-I%AVBD_HEADERS%" tools/avbd_candidates/test_candidate_page.cu -o build/page_test.exe
+    build\page_test.exe

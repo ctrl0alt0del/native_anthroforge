@@ -256,16 +256,21 @@ def failed_extension_job(session, monkeypatch, reason, slots):
     return attempts, job.error, session.document.entity(owner).name
 
 
-def test_automatic_guide_retries_only_one_exhausted_enclosure(session, monkeypatch):
-    attempts, error, name = failed_extension_job(session, monkeypatch, "out of memory", 0)
+@pytest.mark.parametrize("reason", ["out of memory", "CUDA owned-storage budget exceeded"])
+def test_automatic_guide_retries_only_one_exhausted_enclosure(session, monkeypatch, reason):
+    attempts, error, name = failed_extension_job(session, monkeypatch, reason, 0)
     assert attempts == [0, 2097152], error
+    assert reason in error
     assert "memory" in error and name in error and "retry" in error.lower()
 
 
-@pytest.mark.parametrize("reason,slots", [("folded shell", 0), ("out of memory", 65536)])
+@pytest.mark.parametrize("reason,slots", [
+    ("folded shell", 0), ("out of memory", 65536), ("CUDA owned-storage budget exceeded", 65536),
+    ("CUDA owned-storage budget exceeded during validation", 0),
+])
 def test_geometry_failure_and_manual_cache_skip_retry(session, monkeypatch, reason, slots):
     attempts, error, _ = failed_extension_job(session, monkeypatch, reason, slots)
-    assert attempts == [slots] and reason in error.lower()
+    assert attempts == [slots] and reason.lower() in error.lower()
 
 
 def interrupted(session):
@@ -287,6 +292,22 @@ def test_retry_only_restores_accepted_checkpoints_in_a_private_snapshot(session)
     assert saved.checkpoint.resource not in request.resources.skin
     slots = output.details["construction"]["cache_retry"]["slots"]
     assert slots == resumed.contact_cache_slots == 2097152
+
+
+def test_retry_does_not_publish_new_layers_as_preexisting(session):
+    request, error = interrupted(session)
+    fresh, = error.checkpoints
+    existing = replace(bundle("ENCLOSURE", "b", "b" * 64), reused=True)
+    pending = skin_avbd_memory.Exhausted(ValueError("memory"), (existing, fresh))
+    restored = (existing, replace(fresh, reused=True))
+    last = bundle("ENCLOSURE", "c", "c" * 64)
+    attempt = Mock(return_value=DraftOutput(None, dict(construction={}), (*restored, last)))
+    output = skin_avbd_memory.retry(request, pending, attempt)
+    assert output.checkpoints == (existing, fresh, last)
+    attempt.side_effect = CheckpointFailure(ValueError("stopped"), restored)
+    with pytest.raises(CheckpointFailure) as failed:
+        skin_avbd_memory.retry(request, pending, attempt)
+    assert failed.value.checkpoints == (existing, fresh)
 
 
 def test_retry_startup_failure_preserves_first_checkpoints(session):

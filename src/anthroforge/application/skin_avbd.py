@@ -106,7 +106,8 @@ def run_build(request: DraftRequest, folder: Path, installed: Any, prepared: Any
 def failed_build(request, folder, prepared, error):
     checkpoints = skin_avbd_checkpoints.collect(folder, prepared, False)
     if request.skeletal and (key := skin_avbd_memory.exhausted_node(folder / "output")):
-        return skin_avbd_memory.failure(request, key, checkpoints)
+        context = describe_failure(request.document, folder, error)
+        return skin_avbd_memory.failure(request, key, checkpoints, context)
     return CheckpointFailure(describe_failure(request.document, folder, error), checkpoints)
 
 

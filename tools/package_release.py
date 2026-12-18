@@ -14,6 +14,7 @@ from attachment_bundle import copy_notices as attachment_notices
 from attachment_bundle import copy_runtime as copy_attachments
 from avbd_bundle import stage as stage_avbd
 from boolean_dependencies import copy_notices
+from guide_candidates import upgrade as upgrade_guide
 from harmonic_bundle import install as install_harmonic
 from release_paths import staging_path
 from tetrahedral_bundle import copy_runtime as copy_tetrahedral
@@ -72,9 +73,7 @@ def runtime_input():
     installed = os.environ.get("AF_PORTABLE_INSTALLED_AVBD")
     bundle = Path(installed) if installed else stage_avbd(Path(mkdtemp(prefix="avbd-", dir=STAGE.parent)) / "runtime")
     source = ROOT / "src/anthroforge/avbd_runtime/batch_enclosure.py"
-    if source.is_file() and json.loads((bundle / "manifest.json").read_bytes()).get("guide_runtime") != 1:
-        raise ValueError("Use AF_AVBD_BUNDLE built by tools/guide_runtime.py for Batched Follow Geometry.")
-    return bundle
+    return upgrade_guide(bundle, STAGE.parent) if source.is_file() else bundle
 
 
 def stage_sources():

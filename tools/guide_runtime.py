@@ -38,14 +38,19 @@ def extract(base, work):
     return source
 
 
-def compile_native(work, source, includes):
-    nvcc = Path(os.environ["CUDA_PATH"]) / "bin/nvcc.exe"
+def compile_solver(work, source):
+    nvcc = Path(os.environ.get("AF_CUDA_ROOT") or os.environ["CUDA_PATH"]) / "bin/nvcc.exe"
     out = work / "cuda"
     setup = ["cmake", "-G", "Ninja", "-S", source / CUDA, "-B", out, "-DAF_TRIAL_CUDA=ON",
              "-DBUILD_TESTING=OFF", "-DCMAKE_CUDA_ARCHITECTURES=89", "-DCMAKE_BUILD_TYPE=Release",
              f"-DCMAKE_CUDA_COMPILER={nvcc}"]
     subprocess.run(setup, check=True)
     subprocess.run(["cmake", "--build", out, "--target", Path(SOLVER).stem, "-j", "4"], check=True)
+    return out
+
+
+def compile_native(work, source, includes):
+    out = compile_solver(work, source)
     args = ["cl", "/nologo", "/EHsc", "/bigobj", "/O2", "/std:c++20", "/DNDEBUG",
             "/DCGAL_DISABLE_GMP=1", "/DCGAL_NO_GMP=1", "/permissive-", "/Zc:__cplusplus",
             f"/I{includes}/CGAL-6.1.1/include", f"/I{includes}/boost_1_89_0",

@@ -217,6 +217,10 @@ two-sided table build took 44.43 s and is excluded from that sum.
 
 ## Scope of reuse
 
+The [shared field experiment](shortcut-shared-fields.md) tests two controls
+and their combinations, a common set of anatomical inputs and separate
+compilation of the single-slider predictions into a four-bone rig.
+
 The offline package evaluates this one slider on one unchanged project.
 A different rest geometry, guide edit, topology, coupled parameter, obstacle
 or solver setting needs fresh training and validation. New contact patterns

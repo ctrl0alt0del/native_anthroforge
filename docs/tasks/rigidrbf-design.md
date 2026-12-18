@@ -2,20 +2,24 @@
 
 - Task branch `codex/rigidrbf-design`, integration branch `main`
 - Review baseline local `main` at `9e3ea484`. Documentation branch starts at published `439e1c2c` to keep unrelated local work private.
-- In progress · 2026-12-18 UTC+02 · Desktop design session
+- Design complete, awaiting integration decision · 2026-12-18 UTC+02 · Desktop design session
 
 ## Outcome and acceptance
 
-Define the implementation and verification sequence for the agreed RigidRBF guide update. Scope covers the route decision, numerical work, binding and job lifetime, validation, storage and necessary client changes. The change is documentation only.
+The [implementation design](../review/rigidrbf-implementation.md) defines checkpoint decisions, the numerical contract, lifecycle, clients and eight test-first increments. The [pattern review](../review/2026-12-18-anthroforge-pattern-review.md) maps those choices to existing components, risks and alternatives. The repository changes are documentation only.
 
 ## Decisions and relevant files
 
-The latest interview answers take precedence over RigidRBF Draft 0.2. Only an explicit user action may trigger Full rebuild. Preserve the current Calculate Bones optimizations, tolerance and checkpoint behavior outside the new route. See [guide workflow](../skin_workflow.md) and [shortcut fitting](shortcut-fit-release.md).
+The interview decisions in section 1 of the design supersede conflicting text in RigidRBF Draft 0.2. Only an explicit user action may trigger Full rebuild. Keep the [current workflow](../skin_workflow.md) outside that change and preserve [Calculate Bones](shortcut-fit-release.md). In particular, test that opening Paint cannot initiate an implicit Full rebuild.
 
 ## Current state and verification
 
-Verified the two Git revisions and inspected the working trees. The source application remains unchanged. No executable validation or builds are planned for this documentation task.
+- Reviewed the local main source, guide contracts, supplied prototype evidence and three design skills. Cross-checked the documentation branch against local main. Its application differences are confined to AVBD memory recovery and failure reporting. Preserve that local work.
+- Windows source checks used `git diff --name-only 439e1c2c..9e3ea484` and focused import and call-site searches. An isolated CPython 3.12 probe verified the installed numerical versions and exercised the geometry and linear algebra APIs in the design.
+- Checked Markdown links, table structure, Q1–Q14 coverage, final explicit-only rule, machine-readable review counts and staged whitespace with `git diff --cached --check`. No app tests, GUI inspection, performance runs or packaging were performed. No runtime changes are included.
 
 ## Next actions and recovery inputs
 
-Write the implementation design and scoped pattern review, then verify references, decision coverage and Markdown. The supplied Draft 0.2 and prototype measurements live outside Git. Keep local assets and private review artifacts out of the branch.
+Integration into main awaits approval. The first implementation task is to characterize current transport and test the explicit build boundary with a recording builder. Implementation requires a separate request.
+
+External inputs are `RigidRBF-Specification.md` Draft 0.2, `auto-region/rigidrbf.py`, `auto-permissions/feather.py`, the contact studies and retained test measurements under the supplied benchmark root. Draft SHA-256 `2f68ab135d3b35aec7f6cb6be0df809b3bf10427d60b39c2656385af5164a531`. Use an isolated copy for reproduction. Keep private review logs and benchmark assets out of Git.

@@ -5,6 +5,9 @@
 The [criteria](../../tasks/guide-support-criteria.md) apply to each use of a pattern.
 These are proposed inputs, update rules and cost estimates for design review.
 They do not assert that every recipe has an editor or a production evaluator.
+See [reconciliation](reconciliation.md) for the calculation from an edited
+parent to a dependent VCP, and [timed replays](measurements.md) for the
+cost of evaluating the field, resolving contact and checking the result.
 
 ## What the author has to do
 

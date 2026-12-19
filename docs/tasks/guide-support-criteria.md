@@ -6,6 +6,10 @@ its cost. Compare alternatives at the same required level of shape quality.
 
 The [anatomical support study](../research/guide_support/README.md) applies
 these criteria to the supplied projects and proposes reusable representations.
+Its [worked examples](../research/guide_support/entities.md),
+[reconciliation rules](../research/guide_support/reconciliation.md) and
+[measured costs](../research/guide_support/measurements.md) are design
+evidence. The criteria below remain the basis for evaluating an application change.
 
 ## Agreed direction
 

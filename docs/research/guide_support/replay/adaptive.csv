@@ -1,0 +1,22 @@
+support,target,edit,route,rows,max_fresh_error_mm,resolve_ms,endpoint,upper_rows,before_gap_mm,after_gap_mm,past_entry_mm
+38934,38928,rest,follow,426,0.0,0.0146,screened,711,11.7852575,1.6100755,0.0039511
+38934,38928,move,follow,426,0.0,0.0141,screened,,,,
+38934,38928,scale,follow,426,0.0,0.0135,screened,,,,
+38934,38928,widen,recast,426,0.0,7.6109,screened,,,,
+38934,38928,slide,recast,422,0.0,8.382,screened,711,11.7852575,1.3568926,0.0515333
+38934,38928,twist,current index,426,0.0,64.9012,screened,,,,
+38934,38928,return,follow,426,0.0,0.0132,screened,711,11.7852575,1.6100755,0.0039511
+22332,22330,rest,follow,184,0.0,0.0133,screened,679,5.3053614,0.992298,0.0130541
+22332,22330,move,follow,184,0.0,0.0137,screened,,,,
+22332,22330,scale,follow,184,0.0,0.0139,screened,,,,
+22332,22330,widen,recast,184,0.0,4.6028,screened,,,,
+22332,22330,slide,recast,175,0.0,4.4177,screened,679,5.3053614,1.5527418,0.0023803
+22332,22330,twist,current index,184,0.0,63.9265,screened,,,,
+22332,22330,return,follow,184,0.0,0.0161,screened,679,5.3053614,0.992298,0.0130541
+9756,13398,rest,follow,727,0.0,0.0128,screened,1441,1.1345424,0.9269942,0.0019942
+9756,13398,move,follow,727,0.0,0.0133,screened,,,,
+9756,13398,scale,follow,727,0.0,0.0158,screened,,,,
+9756,13398,widen,recast,727,0.0,19.0609,screened,,,,
+9756,13398,slide,recast,763,0.0,19.7061,screened,1441,1.1345424,1.1019133,0.0
+9756,13398,twist,current index,727,0.0,976.6821,screened,,,,
+9756,13398,return,follow,727,0.0,0.0142,screened,1441,1.1345424,0.9269942,0.0019942

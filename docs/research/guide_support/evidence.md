@@ -121,7 +121,7 @@ layer. No inferred material was inserted into the project.
 
 | Right target | Usable area | Mean gap, mm | Occupied | Continuous | Surplus | Largest single contribution |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Serratus anterior | 95.2% | 1.14 | 21.8% | 18.4% | 0.8% | External intercostals 21.8% |
+| Serratus anterior | 95.2% | 1.135 | 21.8% | 18.4% | 0.8% | External intercostals 21.8% |
 | Rectus abdominis | 97.0% | 1.85 | 30.3% | 10.8% | 12.1% | Internal oblique 26.0% |
 | External oblique | 90.0% | 8.51 | 49.2% | 8.4% | 25.6% | Internal oblique 21.6% |
 | Gluteus maximus | 87.9% | 11.36 | 15.3% | 13.3% | 0.5% | Gluteus medius 15.3% |

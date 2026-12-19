@@ -6,6 +6,9 @@
 for the [inventory](structures.csv). They do not introduce new document types.
 One structure can serve several roles. For instance, a tendon can contribute
 volume as a cord, pass through a protected tunnel and slide in a sheath.
+The [worked calculations](entities.md) give the parameter fits, numerical
+examples and edit rules. Use the [reconciliation algorithm](reconciliation.md)
+to turn their results into a checkpoint proposal.
 
 ## Choosing a representation
 

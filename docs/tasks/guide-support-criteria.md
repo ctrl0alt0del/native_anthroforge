@@ -4,6 +4,9 @@ Use **C1–C4** and **A1–A5** to decide whether representing an underlying
 structure improves a [guided VCP](guiding-surface-vcps.md) enough to justify
 its cost. Compare alternatives at the same required level of shape quality.
 
+The [anatomical support study](../research/guide_support/README.md) applies
+these criteria to the supplied projects and proposes reusable representations.
+
 ## Agreed direction
 
 Design for any species whose anatomy can be decomposed into structures.

@@ -1,0 +1,70 @@
+group,muscle,checkpoint,source_code,review,outward_area_pct,inward_only_pct,miss_pct,ambiguous_pct,gap_area_pct,mean_gap_mm
+1,Right Pectoralis major,Arms and shoulders,01-0,Repair shell,89.08,0.61,9.47,0.84,57.25,13.152
+1,Left Pectoralis major,Arms and shoulders,01-L,Repair shell,88.97,0.7,9.29,1.03,57.26,13.307
+2,Right Serratus anterior,Head,02-0,Review neighbors,95.21,1.3,3.46,0.02,61.18,1.134
+3,Right Rectus abdominis,Head,03-0,Review neighbors,96.96,0.03,3.01,0.0,57.83,1.852
+3,Left Rectus abdominis,Head,03-L,Review neighbors,97.5,0.08,2.42,0.0,57.79,1.835
+4,Right External oblique,Head,04-0,Review neighbors,89.96,1.66,8.37,0.0,71.13,8.513
+4,Left External oblique,Head,04-L,Review neighbors,89.71,1.81,8.48,0.0,69.87,8.4
+5,Right Trapezius,Arms and shoulders,05-0,Repair shell,86.47,1.97,4.44,7.12,77.85,11.235
+5,Left Trapezius,Arms and shoulders,05-L,Repair shell,86.46,1.84,4.79,6.91,77.86,11.086
+6,Right Latissimus dorsi,Arms and shoulders,06-0,Repair shell,85.26,0.13,6.54,8.06,77.85,15.579
+7,Right Deltoid,Arms and shoulders,07-0,Review neighbors,63.03,16.71,19.96,0.31,41.16,4.913
+8,Right Infraspinatus,Arms and shoulders,08-0,Review neighbors,83.56,14.22,2.22,0.0,0.67,0.009
+9,Right Teres major,Arms and shoulders,09-0,Review neighbors,38.82,0.75,60.43,0.0,23.51,9.122
+10,Right Lumbar erector spinae,Head,10-0,Review shape,77.32,18.29,4.24,0.15,21.7,1.532
+10,Left Lumbar erector spinae,Head,10-L,Review shape,76.73,18.76,4.33,0.18,22.59,1.482
+11,Right Sternocleidomastoid,Arms and shoulders,11-0,Repair shell,80.24,1.31,18.45,0.0,59.87,8.043
+11,Left Sternocleidomastoid,Arms and shoulders,11-L,Repair shell,81.64,1.63,16.73,0.0,61.44,8.351
+12,Right Masseter,Head,12-0,Review support,11.09,82.98,5.92,0.0,0.0,0.0
+13,Right Temporalis,Head,13-0,Review support,11.2,87.98,0.82,0.0,0.0,0.0
+14,Right Biceps brachii,Arms and shoulders,14-0,Review neighbors,76.98,4.45,18.58,0.0,9.03,0.539
+15,Right Triceps brachii,Arms and shoulders,15-0,Review neighbors,86.34,4.14,7.36,2.16,21.2,0.724
+16,Right Brachialis,Arms and shoulders,16-0,Review neighbors,52.64,44.52,2.84,0.0,0.68,0.018
+17,Right Brachioradialis,Arms and shoulders,17-0,Review neighbors,77.47,1.08,21.45,0.0,59.28,4.186
+18,Right Pronator teres,Arms and shoulders,18-0,Review neighbors,96.74,0.27,1.8,1.19,57.2,1.449
+19,Right Flexor carpi radialis,Arms and shoulders,19-0,Review neighbors,98.41,0.0,1.59,0.0,98.41,9.745
+20,Right Flexor carpi ulnaris,Arms and shoulders,20-0,Review shape,82.65,2.97,13.77,0.61,59.18,6.451
+21,Right Extensor carpi radialis longus,Arms and shoulders,21-0,Review neighbors,83.29,1.66,15.05,0.0,69.08,4.89
+22,Right Extensor digitorum,Arms and shoulders,22-0,Review neighbors,98.88,0.13,0.99,0.0,96.14,3.558
+23,Right Extensor carpi ulnaris,Arms and shoulders,23-0,Review shape,91.49,4.48,4.03,0.0,24.68,0.384
+24,Right Extensor carpi radialis brevis,Arms and shoulders,24-0,Review neighbors,94.63,2.58,2.79,0.0,30.61,0.173
+25,Right Abductor pollicis longus,Arms and shoulders,25-0,Review neighbors,55.23,37.5,7.27,0.0,17.64,0.381
+26,Right Extensor pollicis brevis,Arms and shoulders,26-0,Review neighbors,63.48,19.31,17.21,0.0,12.02,0.175
+27,Right Abductor pollicis brevis,Hands,27-0,Review neighbors,95.0,0.88,4.12,0.0,84.67,2.78
+28,Right Abductor digiti minimi of hand,Hands,28-0,Repair shell,40.55,2.54,56.91,0.0,32.65,4.242
+29,Right Flexor pollicis brevis,Hands,29-0,Review neighbors,93.57,2.22,4.22,0.0,89.68,3.115
+30,Right Flexor digiti minimi brevis of hand,Hands,30-0,Repair shell,52.22,3.39,44.4,0.0,41.95,1.871
+31,Right Dorsal interosseous of hand I,Hands,31-1,Review support,8.53,68.8,22.67,0.0,0.0,0.0
+31,Right Dorsal interosseous of hand II,Hands,31-2,Review support,0.0,90.37,9.63,0.0,0.0,
+31,Right Dorsal interosseous of hand III,Hands,31-3,Review support,0.0,85.32,14.68,0.0,0.0,
+31,Right Dorsal interosseous of hand IV,Hands,31-4,Review support,0.0,77.19,22.81,0.0,0.0,
+32,Right Opponens pollicis,Hands,32-0,Review neighbors,95.58,1.69,2.73,0.0,10.79,0.023
+33,Right Opponens digiti minimi of hand,Hands,33-0,Repair shell,97.93,2.07,0.0,0.0,72.04,1.393
+34,Right Adductor pollicis,Hands,34-0,Review support,0.0,95.46,4.54,0.0,0.0,
+35,Right Gluteus maximus,Pelvis and legs,35-0,Repair shell,87.88,10.33,1.79,0.0,70.93,11.363
+36,Right Gluteus medius,Pelvis and legs,36-0,Repair shell,90.25,9.03,0.72,0.0,46.48,5.305
+37,Right Tensor fasciae latae,Pelvis and legs,37-0,Repair shell,76.26,4.02,19.73,0.0,66.86,11.525
+38,Right Rectus femoris,Pelvis and legs,38-0,Review neighbors,97.22,2.13,0.65,0.0,67.4,11.785
+39,Right Vastus lateralis,Pelvis and legs,39-0,Review neighbors,76.07,21.39,2.54,0.0,20.81,3.655
+40,Right Vastus medialis,Pelvis and legs,40-0,Review neighbors,95.55,4.13,0.32,0.0,10.1,0.687
+41,Right Sartorius,Pelvis and legs,41-0,Review neighbors,85.09,0.49,14.42,0.0,83.4,14.612
+42,Right Adductor longus,Pelvis and legs,42-0,Review neighbors,88.03,5.15,6.82,0.0,56.93,6.285
+43,Right Gracilis,Pelvis and legs,43-0,Review neighbors,95.34,0.03,4.63,0.0,94.93,16.339
+44,Right Biceps femoris,Pelvis and legs,44-0,Review neighbors,75.43,17.18,6.69,0.7,1.86,0.075
+45,Right Semitendinosus,Pelvis and legs,45-0,Review neighbors,76.4,0.0,23.6,0.0,72.87,8.028
+46,Right Semimembranosus,Pelvis and legs,46-0,Review neighbors,98.35,0.0,1.65,0.0,19.51,0.758
+47,Right Gastrocnemius medial head,Pelvis and legs,47-1,Review neighbors,88.78,9.78,1.45,0.0,41.36,4.492
+47,Right Gastrocnemius lateral head,Pelvis and legs,47-2,Review neighbors,93.56,5.65,0.79,0.0,89.64,10.786
+48,Right Soleus,Pelvis and legs,48-0,Review neighbors,93.18,6.82,0.0,0.0,17.22,0.309
+49,Right Tibialis anterior,Pelvis and legs,49-0,Review shape,47.87,46.6,5.53,0.0,0.0,0.0
+50,Right Extensor digitorum longus,Pelvis and legs,50-0,Review support,0.0,95.12,4.88,0.0,0.0,
+51,Right Fibularis longus,Pelvis and legs,51-0,Review shape,90.42,8.46,1.12,0.0,0.16,0.0
+52,Right Fibularis brevis,Pelvis and legs,52-0,Review support,5.52,90.94,3.54,0.0,0.0,0.0
+53,Right Abductor hallucis,Feet,53-0,Review neighbors,66.28,0.0,33.72,0.0,62.88,5.26
+54,Right Abductor digiti minimi of foot,Feet,54-0,Review neighbors,45.11,11.44,43.46,0.0,33.62,1.788
+55,Right Extensor digitorum brevis,Feet,55-0,Repair shell,69.04,8.13,21.15,1.67,9.42,0.174
+56,Right Dorsal interosseous of foot I,Feet,56-1,Review support,23.0,70.24,6.77,0.0,0.0,0.0
+56,Right Dorsal interosseous of foot II,Feet,56-2,Review support,0.0,91.07,8.93,0.0,0.0,
+56,Right Dorsal interosseous of foot III,Feet,56-3,Review support,0.0,76.02,23.98,0.0,0.0,
+56,Right Dorsal interosseous of foot IV,Feet,56-4,Review support,0.0,52.3,47.7,0.0,0.0,

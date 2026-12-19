@@ -1,0 +1,92 @@
+# What should support a VCP?
+
+**Recommendation.** Keep the current VCP as the first choice for a muscle
+that can be represented as one thickness interval on its support. Start with
+a lower muscle where there is evidence for it. Add geometric patterns for
+shared supports when repeatedly drawing that lower layer would be costly.
+The first new pattern worth testing is a **sheet spanning an ordered set of
+rails**. Leave healthy bursae implicit by default.
+
+The [guide support criteria](../../tasks/guide-support-criteria.md) govern this
+comparison. The measurements below are observations. The proposed recipes,
+controls and priority order are design recommendations.
+
+| Question | Reference |
+| --- | --- |
+| What anatomy may be missing? | [Regional review of all 56 groups, additional tissues and nonhuman cases](anatomy.md) |
+| What is actually in the example? | [Project audit and measurement method](evidence.md) · [937 indexed source records](structures.csv) · [69 editable placement records](placements.csv) |
+| How can each family be represented? | [Equations, selection rules and limits](patterns.md) |
+| What must the author do, and what runs on every edit? | [Authoring, construction, customization and failure handling](workflow.md) |
+| How can the gap observations be repeated? | [30 measurement rows](gap_samples.csv) · [Read-only diagnostic](gap_probe.py) · [Run instructions](evidence.md#reproduce-and-interpret) |
+
+## Where to start
+
+The supplied 56-group project contains an intestinal envelope and 69
+editable Membranes. It has no accepted muscle tissue objects. Treating a
+footprint as already supplied muscle volume would obscure the first choice
+available to the author.
+
+The [measurement](evidence.md#which-structures-occupy-a-measured-gap) samples
+the distance from a saved footprint to the first forward entry into the
+target muscle. Percentages below describe the share of that **area-weighted
+gap length** intersected by another supplied mesh. They do not measure final
+shape accuracy, actual tissue volume or direct contact.
+
+| Priority | Observation on the supplied right side | Design decision to test |
+| --- | --- | --- |
+| 1 · Deep muscle | Vastus intermedius occupies 89.3% beneath rectus femoris. Gluteus minimus occupies 81.5% beneath gluteus medius | Add each missing belly as a lower M using the existing VCP path. Compare the upper result against omission and a hand-authored lower support |
+| 2 · Multiple contributors | Adductor magnus occupies 72.3% beneath gracilis. The tested set occupies 88.4%. No single tested structure reaches 23% beneath sartorius | Share lower masses between consumers where order permits. Keep independent controls where motion or size differs. Review the corridor before combining anything |
+| 3 · Repeated span | External intercostals occupy 21.8% beneath serratus. Mean sampled gap is 1.14 mm. Tested costal cartilage adds no measured length on these rays | Compare one S family spanning selected ribs against the existing guide. Keep holes and attachment regions. Omit spans that do not improve the completed shape |
+| 4 · Regional core | Tested tissues occupy 49.2% beneath external oblique. Only 8.4% is continuous from the guide along the sampled rays | Inspect the existing V envelope, its relation to pelvis and lower ribs, then the transverse and internal oblique layers. Filling to the farthest tested surface would add 25.6% of gap length outside the tested union |
+| Hold · unexplained space | Gluteus maximus has an 11.36 mm mean gap. The tested candidates occupy just 15.3% | Check alignment, attachment, footprint and missing compartments. The residual is unassigned. It supplies no reason to invent a pad or a bursa |
+| Hold · insufficient support evidence | The tibialis anterior sample has no positive gap and only 47.9% usable area. Eight of the 69 prior placements lack usable outward samples altogether | Check the chosen checkpoint and sampling first. Adding outward bulk can make burial worse |
+
+**Serratus is a useful counterexample.** A hard surface extraction problem can
+coexist with a small measured mean separation. Our earlier side selection
+could keep a valid mesh while retaining wall material. The new measurements
+ask which structures occupy the intervening space. Neither result verifies
+that a pure deep surface was extracted or that the full target has been
+reproduced. Compare whole reinflated shapes before adopting a new layer.
+
+**The deltoid needs a separate check.** The project includes infraspinatus
+as a reference. The other cuff members are available among unselected sources.
+The upper-arm pose differs from the original reference. Register the cuff,
+deltoid and underlying bones together before attributing a gap to any one
+member. The thigh measurements cannot predict the outcome at the shoulder.
+
+## How a pattern earns its place
+
+A pattern should reduce recurring decisions, propagate through edits and
+preserve exceptions. The author supplies intent. For example, one ordered
+selection, a side and a shared profile could generate several intercostal
+spans. For n selected adjacent rails there are at most n−1 consecutive
+intervals. A single authoring operation can still incur work in every interval.
+A local edit to an internal rail touches two adjacent spans directly and can
+invalidate many later consumers. Time the full update.
+
+| If the feature primarily changes… | Start with… |
+| --- | --- |
+| The position of a hard boundary | R · structural solid or shell, or J · spacer between facing parts |
+| A repeated bridge between neighbors | S · span or sheet |
+| Thickness over known material | M · ordinary deeper muscle, or P · pad |
+| A narrow path through the body | T · swept cord, ribbon or bundle |
+| The extent of a compartment | V · core or chamber |
+| Contact or permitted relative motion | I · interface or restraint |
+| An opening, tunnel or inside surface | X · preserve the void or construction order |
+| Nothing a current consumer uses | D · omit or retain as reference |
+
+## Limits and next comparison
+
+This catalog covers every supplied source-index entry and organizes additional
+anatomy by what it contributes. It does not presume a finite list of species.
+Authors retain direct control of exceptions. A free wing web, an internal
+exoskeletal surface and multiple intervals along one normal can exceed the
+current outside-guide representation.
+
+The first comparison should be **rectus femoris with and without an earlier
+vastus intermedius VCP**, followed by the analogous gluteal pair and an
+independent rib-span case. In each case compare scratch authoring and mesh
+reconstruction at matched shape quality. Record what the author must decide
+and repair, the additional build cost, the full accepted customization latency
+and any failed checkpoint. No proposed support has been installed or timed
+in the application. No numerical overhead budget has been approved.

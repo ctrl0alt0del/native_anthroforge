@@ -1,0 +1,938 @@
+source_id,anatomical_label,source_status,shortlist_group,original_group,suggested_pattern
+FMA7163_right_leg_isolated,FMA7163_right_leg_isolated,derived mesh,,,D
+FMA7163_right_leg_isolated_remesh_25k,FMA7163_right_leg_isolated_remesh_25k,derived mesh,,,D
+FMA7163_right_leg_isolated_remesh_50k,FMA7163_right_leg_isolated_remesh_50k,derived mesh,,,D
+FMA12519,atlas,graph source,,,R
+FMA12520,axis,graph source,,,R
+FMA7487,body of sternum,graph source,,,R
+FMA32650,distal phalanx of right big toe,graph source,,,R
+FMA32656,distal phalanx of right fourth toe,graph source,,,R
+FMA24460,distal phalanx of right index finger,graph source,,,R
+FMA24463,distal phalanx of right little finger,graph source,,,R
+FMA32658,distal phalanx of right little toe,graph source,,,R
+FMA24461,distal phalanx of right middle finger,graph source,,,R
+FMA24462,distal phalanx of right ring finger,graph source,,,R
+FMA32652,distal phalanx of right second toe,graph source,,,R
+FMA32654,distal phalanx of right third toe,graph source,,,R
+FMA24459,distal phalanx of right thumb,graph source,,,R
+FMA9991,eighth thoracic vertebra,graph source,,,R
+FMA10059,eleventh thoracic vertebra,graph source,,,R
+FMA52740,ethmoid,graph source,,,R
+FMA12523,fifth cervical vertebra,graph source,,,R
+FMA13076,fifth lumbar vertebra,graph source,,,R
+FMA9922,fifth thoracic vertebra,graph source,,,R
+FMA13072,first lumbar vertebra,graph source,,,R
+FMA9165,first thoracic vertebra,graph source,,,R
+FMA12522,fourth cervical vertebra,graph source,,,R
+FMA13075,fourth lumbar vertebra,graph source,,,R
+FMA9248,fourth thoracic vertebra,graph source,,,R
+FMA52734,frontal bone,graph source,,,R
+FMA52749,hyoid bone,graph source,,,R
+FMA52748,mandible,graph source,,,R
+FMA7486,manubrium,graph source,,,R
+FMA32646,middle phalanx of right fourth toe,graph source,,,R
+FMA24455,middle phalanx of right index finger,graph source,,,R
+FMA24458,middle phalanx of right little finger,graph source,,,R
+FMA230986,middle phalanx of right little toe,graph source,,,R
+FMA24456,middle phalanx of right middle finger,graph source,,,R
+FMA24457,middle phalanx of right ring finger,graph source,,,R
+FMA32642,middle phalanx of right second toe,graph source,,,R
+FMA32644,middle phalanx of right third toe,graph source,,,R
+FMA24500,navicular bone of right foot,graph source,,,R
+FMA10014,ninth thoracic vertebra,graph source,,,R
+FMA52735,occipital bone,graph source,,,R
+FMA43253,proximal phalanx of right big toe,graph source,,,R
+FMA32638,proximal phalanx of right fourth toe,graph source,,,R
+FMA24451,proximal phalanx of right index finger,graph source,,,R
+FMA24454,proximal phalanx of right little finger,graph source,,,R
+FMA32640,proximal phalanx of right little toe,graph source,,,R
+FMA24452,proximal phalanx of right middle finger,graph source,,,R
+FMA24453,proximal phalanx of right ring finger,graph source,,,R
+FMA32634,proximal phalanx of right second toe,graph source,,,R
+FMA32636,proximal phalanx of right third toe,graph source,,,R
+FMA24450,proximal phalanx of right thumb,graph source,,,R
+FMA24497,right calcaneus,graph source,,,R
+FMA24446,right capitate,graph source,,,R
+FMA13322,right clavicle,graph source,,,R
+FMA24528,right cuboid bone,graph source,,,R
+FMA8283,right eighth rib,graph source,,,R
+FMA8531,right eleventh rib,graph source,,,R
+FMA24474,right femur,graph source,,,R
+FMA24480,right fibula,graph source,,,R
+FMA24472,right fifth metacarpal bone,graph source,,,R
+FMA24515,right fifth metatarsal bone,graph source,,,R
+FMA8066,right fifth rib,graph source,,,R
+FMA24464,right first metacarpal bone,graph source,,,R
+FMA24507,right first metatarsal bone,graph source,,,R
+FMA7857,right first rib,graph source,,,R
+FMA24470,right fourth metacarpal bone,graph source,,,R
+FMA24513,right fourth metatarsal bone,graph source,,,R
+FMA7957,right fourth rib,graph source,,,R
+FMA24448,right hamate,graph source,,,R
+FMA16586,right hip bone,graph source,,,R
+FMA23130,right humerus,graph source,,,R
+FMA54737,right inferior nasal concha,graph source,,,R
+FMA24523,right intermediate cuneiform bone,graph source,,,R
+FMA53645,right lacrimal bone,graph source,,,R
+FMA24525,right lateral cuneiform bone,graph source,,,R
+FMA24437,right lunate,graph source,,,R
+FMA53649,right maxilla,graph source,,,R
+FMA24521,right medial cuneiform bone,graph source,,,R
+FMA53647,right nasal bone,graph source,,,R
+FMA8364,right ninth rib,graph source,,,R
+FMA53655,right palatine bone,graph source,,,R
+FMA52788,right parietal bone,graph source,,,R
+FMA24486,right patella,graph source,,,R
+FMA24441,right pisiform,graph source,,,R
+FMA23464,right radius,graph source,,,R
+FMA24435,right scaphoid,graph source,,,R
+FMA13395,right scapula,graph source,,,R
+FMA24466,right second metacarpal bone,graph source,,,R
+FMA24509,right second metatarsal bone,graph source,,,R
+FMA7882,right second rib,graph source,,,R
+FMA8229,right seventh rib,graph source,,,R
+FMA8175,right sixth rib,graph source,,,R
+FMA24482,right talus,graph source,,,R
+FMA52738,right temporal bone,graph source,,,R
+FMA8445,right tenth rib,graph source,,,R
+FMA24468,right third metacarpal bone,graph source,,,R
+FMA24511,right third metatarsal bone,graph source,,,R
+FMA7909,right third rib,graph source,,,R
+FMA24477,right tibia,graph source,,,R
+FMA24443,right trapezium,graph source,,,R
+FMA23725,right trapezoid,graph source,,,R
+FMA24439,right triquetral,graph source,,,R
+FMA8533,right twelfth rib,graph source,,,R
+FMA23467,right ulna,graph source,,,R
+FMA52892,right zygomatic bone,graph source,,,R
+FMA16202,sacrum,graph source,,,R
+FMA13073,second lumbar vertebra,graph source,,,R
+FMA9187,second thoracic vertebra,graph source,,,R
+FMA45097,sesamoid bone of right foot,graph source,,,R
+FMA12525,seventh cervical vertebra,graph source,,,R
+FMA9968,seventh thoracic vertebra,graph source,,,R
+FMA12524,sixth cervical vertebra,graph source,,,R
+FMA9945,sixth thoracic vertebra,graph source,,,R
+FMA52736,sphenoid bone,graph source,,,R
+FMA10037,tenth thoracic vertebra,graph source,,,R
+FMA12521,third cervical vertebra,graph source,,,R
+FMA13074,third lumbar vertebra,graph source,,,R
+FMA9209,third thoracic vertebra,graph source,,,R
+FMA10081,twelfth thoracic vertebra,graph source,,,R
+FMA9710,vomer,graph source,,,R
+FMA7488,xiphoid process,graph source,,,R
+FMA61961,anterior commissure,index only,,,D
+FMA3862nsn,"anterior interventricular branch of left coronary artery, nsn",index only,,,T
+FMA72909,anterior limb of left internal capsule,index only,,,D
+FMA72908,anterior limb of right internal capsule,index only,,,D
+FMA7260,anterior papillary muscle of right ventricle,index only,,,D
+FMA72801,anterior part of left superior temporal gyrus,index only,,,D
+FMA72800,anterior part of right superior temporal gyrus,index only,,,D
+FMA14542,appendix,index only,,,V
+FMA3768,arch of aorta,index only,,,T
+FMA3736,ascending aorta,index only,,,T
+FMA3932nsn,"brachiocephalic artery, nsn",index only,,,T
+FMA73464,brachium of left inferior colliculus,index only,,,D
+FMA73462,brachium of left superior colliculus,index only,,,D
+FMA73463,brachium of right inferior colliculus,index only,,,D
+FMA73461,brachium of right superior colliculus,index only,,,D
+FMA7409,bronchus,index only,,,T
+FMA50737,celiac artery,index only,,,T
+FMA78497,central canal of spinal cord,index only,,,D
+FMA67944,cerebellum,index only,,,D
+FMA78467,cerebral aqueduct,index only,,,D
+FMA274029,choroid plexus of left cerebral hemisphere,index only,,,D
+FMA274027,choroid plexus of right cerebral hemisphere,index only,,,D
+FMA3895,circumflex branch of left coronary artery,index only,,,T
+FMA14543nsn,"colon, nsn",index only,,,V
+FMA61970,commissure of fornix of forebrain,index only,,,D
+FMA14771,common hepatic artery,index only,,,T
+FMA4706,coronary sinus,index only,,,T
+FMA86464,corpus callosum,index only,,,D
+FMA19618,corpus cavernosum of penis,index only,,,P
+FMA19617nsn,"corpus spongiosum of penis, nsn",index only,,,P
+FMA3784,descending aorta,index only,,,T
+FMA7206,duodenum,index only,,,V
+FMA7131,esophagus,index only,,,V
+FMA78469,fourth ventricle,index only,,,D
+FMA76893,free taenia,index only,,,D
+FMA7202,gallbladder,index only,,,V
+FMA18247,glans penis,index only,,,P
+FMA4707,great cardiac vein,index only,,,T
+FMA62032,habenula,index only,,,D
+FMA62008nsn,"hypothalamus, nsn",index only,,,D
+FMA7208,ileum,index only,,,V
+FMA14750,inferior mesenteric artery,index only,,,T
+FMA10951,inferior vena cava,index only,,,T
+FMA83740,interpeduncular fossa,index only,,,D
+FMA75351,interventricular foramen,index only,,,D
+FMA7207,jejunum,index only,,,V
+FMA59815nsn,"labial part of mouth, nsn",index only,,,P
+FMA61975,lamina terminalis,index only,,,D
+FMA72702,left accessory short gyrus,index only,,,D
+FMA15630,left adrenal gland,index only,,,V
+FMA72833,left amygdala,index only,,,D
+FMA72670,left angular gyrus,index only,,,D
+FMA4761,left brachiocephalic vein,index only,,,T
+FMA72827,left caudate nucleus,index only,,,D
+FMA72718,left cingulate gyrus,index only,,,D
+FMA4058,left common carotid artery,index only,,,T
+FMA14766,left common iliac artery,index only,,,T
+FMA21388,left common iliac vein,index only,,,T
+FMA19236,left deferent duct,index only,,,T
+FMA18257,left epididymis,index only,,,V
+FMA18807,left external iliac artery,index only,,,T
+FMA18886,left external iliac vein,index only,,,T
+FMA72925,left fornix of forebrain,index only,,,D
+FMA72690,left fusiform gyrus,index only,,,D
+FMA14768,left gastric artery,index only,,,T
+FMA72831,left globus pallidus,index only,,,D
+FMA72714,left hippocampus,index only,,,D
+FMA73435,left inferior colliculus,index only,,,D
+FMA72688,left inferior temporal gyrus,index only,,,D
+FMA72978,left insula,index only,,,D
+FMA18810,left internal iliac artery,index only,,,T
+FMA18888,left internal iliac vein,index only,,,T
+FMA4762,left internal jugular vein,index only,,,T
+FMA7205,left kidney,index only,,,V
+FMA73304,left lateral geniculate body,index only,,,D
+FMA78450,left lateral ventricle,index only,,,D
+FMA71195,left lobe of thymus,index only,,,V
+FMA44250,left long plantar ligament,index only,,,S
+FMA73310,left medial geniculate body,index only,,,D
+FMA72656,left middle frontal gyrus,index only,,,D
+FMA72686,left middle temporal gyrus,index only,,,D
+FMA72976,left occipital lobe,index only,,,D
+FMA50878,left optic nerve,index only,,,T
+FMA67936,left optic tract,index only,,,D
+FMA72706,left parahippocampal gyrus,index only,,,D
+FMA72666,left postcentral gyrus,index only,,,D
+FMA72662,left precentral gyrus,index only,,,D
+FMA72829,left putamen,index only,,,D
+FMA14753,left renal artery,index only,,,T
+FMA14336,left renal vein,index only,,,T
+FMA19388,left seminal vesicle,index only,,,V
+FMA73414,left stria medullaris of thalamus,index only,,,D
+FMA72940,left stria terminalis,index only,,,D
+FMA4694,left subclavian artery,index only,,,T
+FMA4763,left subclavian vein,index only,,,T
+FMA73423,left superior colliculus,index only,,,D
+FMA72654,left superior frontal gyrus,index only,,,D
+BP49,left superior parietal lobule precuneus,index only,,,D
+FMA72668,left supramarginal gyrus,index only,,,D
+FMA7212,left testis,index only,,,V
+FMA258716,left thalamus,index only,,,D
+FMA15572,left ureter,index only,,,T
+FMA7197,liver,index only,,,V
+FMA7371,lower lobe of left lung,index only,,,V
+FMA7337,lower lobe of right lung,index only,,,V
+FMA74877,mammillary body,index only,,,D
+FMA3818,marginal branch of right coronary artery,index only,,,T
+FMA62004,medulla oblongata,index only,,,D
+FMA76891,mesocolic taenia,index only,,,D
+FMA61993nsn,"midbrain, nsn",index only,,,D
+FMA4713,middle cardiac vein,index only,,,T
+FMA7383,middle lobe of lung,index only,,,V
+FMA7235,mitral valve,index only,,,D
+FMA76892,omental taenia,index only,,,D
+FMA62045,optic chiasm,index only,,,D
+BP51,orbital gyri straight gyrus,index only,,,D
+FMA7198nsn,"pancreas, nsn",index only,,,V
+FMA10419,pancreatic duct,index only,,,T
+FMA9352nsn,"papillary muscle of left ventricle, nsn",index only,,,D
+FMA62394,peduncle of midbrain,index only,,,D
+FMA62033,pineal body,index only,,,D
+FMA13889,pituitary gland,index only,,,D
+FMA67943,pons,index only,,,D
+FMA62072,posterior commissure,index only,,,D
+FMA3840nsn,"posterior interventricular branch of right coronary artery, nsn",index only,,,T
+FMA7266,posterior papillary muscle of left ventricle,index only,,,D
+FMA7261,posterior papillary muscle of right ventricle,index only,,,D
+FMA72805,posterior part of left superior temporal gyrus,index only,,,D
+FMA72804,posterior part of right superior temporal gyrus,index only,,,D
+FMA9600,prostate,index only,,,V
+FMA66326,pulmonary artery,index only,,,T
+FMA7246,pulmonary valve,index only,,,D
+FMA66643,pulmonary vein,index only,,,T
+FMA14544,rectum,index only,,,V
+FMA72701,right accessory short gyrus,index only,,,D
+FMA15629,right adrenal gland,index only,,,V
+FMA72832,right amygdala,index only,,,D
+FMA72669,right angular gyrus,index only,,,D
+FMA4751,right brachiocephalic vein,index only,,,T
+FMA72826,right caudate nucleus,index only,,,D
+FMA72717,right cingulate gyrus,index only,,,D
+FMA3941,right common carotid artery,index only,,,T
+FMA14765,right common iliac artery,index only,,,T
+FMA21387,right common iliac vein,index only,,,T
+FMA19235,right deferent duct,index only,,,T
+FMA18256,right epididymis,index only,,,V
+FMA18806,right external iliac artery,index only,,,T
+FMA18885,right external iliac vein,index only,,,T
+FMA72924,right fornix of forebrain,index only,,,D
+FMA72689,right fusiform gyrus,index only,,,D
+FMA72830,right globus pallidus,index only,,,D
+FMA72713,right hippocampus,index only,,,D
+FMA73434,right inferior colliculus,index only,,,D
+FMA72687,right inferior temporal gyrus,index only,,,D
+FMA72977,right insula,index only,,,D
+FMA18809,right internal iliac artery,index only,,,T
+FMA18887,right internal iliac vein,index only,,,T
+FMA4754,right internal jugular vein,index only,,,T
+FMA7204,right kidney,index only,,,V
+FMA73303,right lateral geniculate body,index only,,,D
+FMA78449,right lateral ventricle,index only,,,D
+FMA71194,right lobe of thymus,index only,,,V
+FMA44249,right long plantar ligament,index only,,,S
+FMA73309,right medial geniculate body,index only,,,D
+FMA72655,right middle frontal gyrus,index only,,,D
+FMA72685,right middle temporal gyrus,index only,,,D
+FMA72975,right occipital lobe,index only,,,D
+FMA50875,right optic nerve,index only,,,T
+FMA62382,right optic tract,index only,,,D
+FMA72705,right parahippocampal gyrus,index only,,,D
+FMA72665,right postcentral gyrus,index only,,,D
+FMA76994,right posterolateral branch of right coronary artery,index only,,,T
+FMA72661,right precentral gyrus,index only,,,D
+FMA72828,right putamen,index only,,,D
+FMA14752,right renal artery,index only,,,T
+FMA14335,right renal vein,index only,,,T
+FMA19387,right seminal vesicle,index only,,,V
+FMA73413,right stria medullaris of thalamus,index only,,,D
+FMA72939,right stria terminalis,index only,,,D
+FMA3953,right subclavian artery,index only,,,T
+FMA4755,right subclavian vein,index only,,,T
+FMA73422,right superior colliculus,index only,,,D
+FMA72653,right superior frontal gyrus,index only,,,D
+BP50,right superior parietal lobule precuneus,index only,,,D
+FMA72667,right supramarginal gyrus,index only,,,D
+FMA7211,right testis,index only,,,V
+FMA258714,right thalamus,index only,,,D
+FMA15571,right ureter,index only,,,T
+FMA7262,septal papillary muscle of right ventricle,index only,,,D
+FMA61844,septum pellucidum,index only,,,D
+FMA71567,set of anterior cardiac veins,index only,,,T
+FMA71098,set of eyebrows,index only,,,D
+FMA70751,set of head hairs,index only,,,D
+FMA71670,set of interventricular septal branches of left coronary artery,index only,,,T
+FMA71669,set of interventricular septal branches of right coronary artery,index only,,,T
+FMA76751,set of posterior veins of left ventricle,index only,,,D
+FMA70754,set of pubic hairs,index only,,,D
+FMA7196,spleen,index only,,,V
+FMA14773,splenic artery,index only,,,T
+FMA14331,splenic vein,index only,,,T
+FMA4685,stem of left coronary artery,index only,,,T
+FMA7148,stomach,index only,,,V
+FMA14749,superior mesenteric artery,index only,,,T
+FMA14332,superior mesenteric vein,index only,,,T
+FMA4720,superior vena cava,index only,,,T
+FMA78454,third ventricle,index only,,,D
+FMA7394,trachea,index only,,,T
+FMA7234,tricuspid valve,index only,,,D
+FMA3802,trunk of right coronary artery,index only,,,T
+FMA62327,tuber cinereum,index only,,,D
+FMA7370,upper lobe of left lung,index only,,,V
+FMA7333,upper lobe of right lung,index only,,,V
+FMA19667,urethra,index only,,,T
+FMA15900,urinary bladder,index only,,,V
+FMA7274,wall of heart,index only,,,V
+FMA61822,white matter structure of cerebral hemisphere,index only,,,D
+FMA52780,ear,other local,,,R
+FMA12513,eyeball,other local,,,V
+FMA59764,gingiva of lower jaw,other local,,,P
+FMA59763,gingiva of upper jaw,other local,,,P
+FMA23708,interosseous membrane of left forearm,other local,,,S
+FMA35193,interosseous membrane of left leg,other local,,,S
+FMA23707,interosseous membrane of right forearm,other local,,,S
+FMA35192,interosseous membrane of right leg,other local,,,S
+FMA25058,intervertebral disk of axis,other local,,,J
+FMA13505,intervertebral disk of eighth thoracic vertebra,other local,,,J
+FMA13508,intervertebral disk of eleventh thoracic vertebra,other local,,,J
+FMA13898,intervertebral disk of fifth cervical vertebra,other local,,,J
+FMA16037,intervertebral disk of fifth lumbar vertebra,other local,,,J
+FMA13502,intervertebral disk of fifth thoracic vertebra,other local,,,J
+FMA16033,intervertebral disk of first lumbar vertebra,other local,,,J
+FMA10458,intervertebral disk of first thoracic vertebra,other local,,,J
+FMA13897,intervertebral disk of fourth cervical vertebra,other local,,,J
+FMA16036,intervertebral disk of fourth lumbar vertebra,other local,,,J
+FMA13501,intervertebral disk of fourth thoracic vertebra,other local,,,J
+FMA13506,intervertebral disk of ninth thoracic vertebra,other local,,,J
+FMA16034,intervertebral disk of second lumbar vertebra,other local,,,J
+FMA13495,intervertebral disk of second thoracic vertebra,other local,,,J
+FMA13900,intervertebral disk of seventh cervical vertebra,other local,,,J
+FMA13504,intervertebral disk of seventh thoracic vertebra,other local,,,J
+FMA13899,intervertebral disk of sixth cervical vertebra,other local,,,J
+FMA13503,intervertebral disk of sixth thoracic vertebra,other local,,,J
+FMA13507,intervertebral disk of tenth thoracic vertebra,other local,,,J
+FMA13896,intervertebral disk of third cervical vertebra,other local,,,J
+FMA16035,intervertebral disk of third lumbar vertebra,other local,,,J
+FMA13500,intervertebral disk of third thoracic vertebra,other local,,,J
+FMA13509,intervertebral disk of twelfth thoracic vertebra,other local,,,J
+BP24,left costal cartilage,other local,,,R
+FMA8112,left fifth costal cartilage,other local,,,R
+FMA8005,left first costal cartilage,other local,,,R
+FMA8167,left fourth costal cartilage,other local,,,R
+FMA57143,left lower central secondary incisor tooth,other local,,,R
+FMA55704,left lower first secondary molar tooth,other local,,,R
+FMA55693,left lower first secondary premolar tooth,other local,,,R
+FMA57141,left lower lateral secondary incisor tooth,other local,,,R
+FMA55703,left lower second secondary molar tooth,other local,,,R
+FMA55692,left lower second secondary premolar tooth,other local,,,R
+FMA55687,left lower secondary canine tooth,other local,,,R
+FMA8031,left second costal cartilage,other local,,,R
+FMA8275,left seventh costal cartilage,other local,,,R
+FMA8221,left sixth costal cartilage,other local,,,R
+FMA8058,left third costal cartilage,other local,,,R
+FMA55682,left upper central secondary incisor tooth,other local,,,R
+FMA55699,left upper first secondary molar tooth,other local,,,R
+FMA55690,left upper first secondary premolar tooth,other local,,,R
+FMA55683,left upper lateral secondary incisor tooth,other local,,,R
+FMA55700,left upper second secondary molar tooth,other local,,,R
+FMA55691,left upper second secondary premolar tooth,other local,,,R
+FMA55799,left upper secondary canine tooth,other local,,,R
+BP28,right costal cartilage,other local,,,R
+FMA8070,right fifth costal cartilage,other local,,,R
+FMA7875,right first costal cartilage,other local,,,R
+FMA7976,right fourth costal cartilage,other local,,,R
+FMA57142,right lower central secondary incisor tooth,other local,,,R
+FMA55705,right lower first secondary molar tooth,other local,,,R
+FMA55694,right lower first secondary premolar tooth,other local,,,R
+FMA57140,right lower lateral secondary incisor tooth,other local,,,R
+FMA55706,right lower second secondary molar tooth,other local,,,R
+FMA55695,right lower second secondary premolar tooth,other local,,,R
+FMA55686,right lower secondary canine tooth,other local,,,R
+FMA7886,right second costal cartilage,other local,,,R
+FMA8248,right seventh costal cartilage,other local,,,R
+FMA8194,right sixth costal cartilage,other local,,,R
+FMA7913,right third costal cartilage,other local,,,R
+FMA55681,right upper central secondary incisor tooth,other local,,,R
+FMA55698,right upper first secondary molar tooth,other local,,,R
+FMA55689,right upper first secondary premolar tooth,other local,,,R
+FMA55680,right upper lateral secondary incisor tooth,other local,,,R
+FMA55697,right upper second secondary molar tooth,other local,,,R
+FMA55688,right upper second secondary premolar tooth,other local,,,R
+FMA55798,right upper secondary canine tooth,other local,,,R
+FMA71704,set of nasal cartilages,other local,,,R
+FMA7163,skin,other local,,,D
+FMA55099,thyroid cartilage,other local,,,R
+FMA22454,left adductor brevis,other soft tissue,,Adductor brevis,M
+FMA22452,right adductor brevis,other soft tissue,,Adductor brevis,M
+FMA22460,left adductor magnus,other soft tissue,,Adductor magnus,M
+FMA22459,right adductor magnus,other soft tissue,,Adductor magnus,M
+FMA43887,left adductor minimus,other soft tissue,,Adductor minimus,M
+FMA43886,right adductor minimus,other soft tissue,,Adductor minimus,M
+FMA37706,left anconeus,other soft tissue,,Anconeus,M
+FMA37705,right anconeus,other soft tissue,,Anconeus,M
+FMA46836,left buccinator,other soft tissue,,Buccinator,M
+FMA46835,right buccinator,other soft tissue,,Buccinator,M
+FMA264844,left calcaneal tendon,other soft tissue,,Calcaneal tendon,T
+FMA258847,right calcaneal tendon,other soft tissue,,Calcaneal tendon,T
+FMA81753,left cervical rotator,other soft tissue,,Cervical rotator,M
+FMA81752,right cervical rotator,other soft tissue,,Cervical rotator,M
+FMA46444,left coccygeus,other soft tissue,,Coccygeus,M
+FMA46443,right coccygeus,other soft tissue,,Coccygeus,M
+FMA37666,left coracobrachialis,other soft tissue,,Coracobrachialis,M
+FMA37665,right coracobrachialis,other soft tissue,,Coracobrachialis,M
+FMA46797,left corrugator supercilii,other soft tissue,,Corrugator supercilii,M
+FMA46796,right corrugator supercilii,other soft tissue,,Corrugator supercilii,M
+FMA46830,left depressor anguli oris,other soft tissue,,Depressor anguli oris,M
+FMA46829,right depressor anguli oris,other soft tissue,,Depressor anguli oris,M
+FMA46818,left depressor labii inferioris,other soft tissue,,Depressor labii inferioris,M
+FMA46817,right depressor labii inferioris,other soft tissue,,Depressor labii inferioris,M
+FMA55609,left depressor septi nasi,other soft tissue,,Depressor septi nasi,M
+FMA55608,right depressor septi nasi,other soft tissue,,Depressor septi nasi,M
+FMA13295,diaphragm,other soft tissue,,Diaphragm,S
+FMA46768,aponeurosis of epicranius,other soft tissue,,Epicranial aponeurosis,S
+FMA38505,left extensor digiti minimi,other soft tissue,,Extensor digiti minimi,M
+FMA38504,right extensor digiti minimi,other soft tissue,,Extensor digiti minimi,M
+FMA51145,left extensor hallucis brevis,other soft tissue,,Extensor hallucis brevis,M
+FMA51144,right extensor hallucis brevis,other soft tissue,,Extensor hallucis brevis,M
+FMA22547,left extensor hallucis longus,other soft tissue,,Extensor hallucis longus,M
+FMA22546,right extensor hallucis longus,other soft tissue,,Extensor hallucis longus,M
+FMA38526,left extensor indicis,other soft tissue,,Extensor indicis,M
+FMA38525,right extensor indicis,other soft tissue,,Extensor indicis,M
+FMA38523,left extensor pollicis longus,other soft tissue,,Extensor pollicis longus,M
+FMA38522,right extensor pollicis longus,other soft tissue,,Extensor pollicis longus,M
+FMA21930,external anal sphincter,other soft tissue,,External anal sphincter,M
+FMA9756,external intercostal muscle,other soft tissue,,External intercostal muscle,S
+FMA22551,left fibularis tertius,other soft tissue,,Fibularis tertius,M
+FMA22550,right fibularis tertius,other soft tissue,,Fibularis tertius,M
+FMA37718,first lumbrical of left foot,other soft tissue,,First lumbrical of foot,M
+FMA37717,first lumbrical of right foot,other soft tissue,,First lumbrical of foot,M
+FMA37746,first plantar interosseous of left foot,other soft tissue,,First plantar interosseous of foot,M
+FMA37745,first plantar interosseous of right foot,other soft tissue,,First plantar interosseous of foot,M
+FMA37466,left flexor accessorius,other soft tissue,,Flexor accessorius,M
+FMA37465,right flexor accessorius,other soft tissue,,Flexor accessorius,M
+FMA37472,flexor digiti minimi brevis of left foot,other soft tissue,,Flexor digiti minimi brevis of foot,M
+FMA37471,flexor digiti minimi brevis of right foot,other soft tissue,,Flexor digiti minimi brevis of foot,M
+FMA37462,left flexor digitorum brevis,other soft tissue,,Flexor digitorum brevis,M
+FMA37461,right flexor digitorum brevis,other soft tissue,,Flexor digitorum brevis,M
+FMA65017,left flexor digitorum longus,other soft tissue,,Flexor digitorum longus,M
+FMA65016,right flexor digitorum longus,other soft tissue,,Flexor digitorum longus,M
+FMA38480,left flexor digitorum profundus,other soft tissue,,Flexor digitorum profundus,M
+FMA38479,right flexor digitorum profundus,other soft tissue,,Flexor digitorum profundus,M
+FMA38639,humeroulnar head of left flexor digitorum superficialis,other soft tissue,,Flexor digitorum superficialis,M
+FMA38638,humeroulnar head of right flexor digitorum superficialis,other soft tissue,,Flexor digitorum superficialis,M
+FMA38641,radial head of left flexor digitorum superficialis,other soft tissue,,Flexor digitorum superficialis,M
+FMA38640,radial head of right flexor digitorum superficialis,other soft tissue,,Flexor digitorum superficialis,M
+FMA45974,lateral head of left flexor hallucis brevis,other soft tissue,,Flexor hallucis brevis,M
+FMA45973,lateral head of right flexor hallucis brevis,other soft tissue,,Flexor hallucis brevis,M
+FMA45972,medial head of left flexor hallucis brevis,other soft tissue,,Flexor hallucis brevis,M
+FMA45971,medial head of right flexor hallucis brevis,other soft tissue,,Flexor hallucis brevis,M
+FMA65015,left flexor hallucis longus,other soft tissue,,Flexor hallucis longus,M
+FMA65014,right flexor hallucis longus,other soft tissue,,Flexor hallucis longus,M
+FMA38484,left flexor pollicis longus,other soft tissue,,Flexor pollicis longus,M
+FMA38482,right flexor pollicis longus,other soft tissue,,Flexor pollicis longus,M
+FMA37484,fourth lumbrical of left foot,other soft tissue,,Fourth lumbrical of foot,M
+FMA37483,fourth lumbrical of right foot,other soft tissue,,Fourth lumbrical of foot,M
+FMA46760,left frontalis,other soft tissue,,Frontalis,M
+FMA46759,right frontalis,other soft tissue,,Frontalis,M
+FMA22337,left gemellus inferior,other soft tissue,,Gemellus inferior,M
+FMA22336,right gemellus inferior,other soft tissue,,Gemellus inferior,M
+FMA22335,left gemellus superior,other soft tissue,,Gemellus superior,M
+FMA22334,right gemellus superior,other soft tissue,,Gemellus superior,M
+FMA46327,left geniohyoid,other soft tissue,,Geniohyoid,M
+FMA46326,right geniohyoid,other soft tissue,,Geniohyoid,M
+FMA22333,left gluteus minimus,other soft tissue,,Gluteus minimus,M
+FMA22332,right gluteus minimus,other soft tissue,,Gluteus minimus,M
+FMA22323,left iliacus,other soft tissue,,Iliacus,M
+FMA22322,right iliacus,other soft tissue,,Iliacus,M
+FMA45859,left iliococcygeus,other soft tissue,,Iliococcygeus,M
+FMA45858,right iliococcygeus,other soft tissue,,Iliococcygeus,M
+FMA22745,left iliocostalis cervicis,other soft tissue,,Iliocostalis cervicis,M
+FMA22744,right iliocostalis cervicis,other soft tissue,,Iliocostalis cervicis,M
+FMA22743,left iliocostalis thoracis,other soft tissue,,Iliocostalis thoracis,M
+FMA22742,right iliocostalis thoracis,other soft tissue,,Iliocostalis thoracis,M
+FMA58777,left iliotibial tract,other soft tissue,,Iliotibial tract,S
+FMA58776,right iliotibial tract,other soft tissue,,Iliotibial tract,S
+FMA46288,inferior oblique part of left longus colli,other soft tissue,,Inferior oblique part of longus colli,M
+FMA46287,inferior oblique part of right longus colli,other soft tissue,,Inferior oblique part of longus colli,M
+FMA9758,innermost intercostal muscle,other soft tissue,,Innermost intercostal muscle,S
+FMA9757,internal intercostal muscle,other soft tissue,,Internal intercostal muscle,S
+FMA13893,left internal oblique,other soft tissue,,Internal oblique,M
+FMA13892,right internal oblique,other soft tissue,,Internal oblique,M
+FMA46824,left levator anguli oris,other soft tissue,,Levator anguli oris,M
+FMA46823,right levator anguli oris,other soft tissue,,Levator anguli oris,M
+FMA46807,left levator labii superioris,other soft tissue,,Levator labii superioris,M
+FMA46806,right levator labii superioris,other soft tissue,,Levator labii superioris,M
+FMA46804,left levator labii superioris alaeque nasi,other soft tissue,,Levator labii superioris alaeque nasi,M
+FMA46803,right levator labii superioris alaeque nasi,other soft tissue,,Levator labii superioris alaeque nasi,M
+FMA32541,left levator scapulae,other soft tissue,,Levator scapulae,M
+FMA32540,right levator scapulae,other soft tissue,,Levator scapulae,M
+FMA11336,linea alba,other soft tissue,,Linea alba,T
+FMA22756,left longissimus capitis,other soft tissue,,Longissimus capitis,M
+FMA22754,right longissimus capitis,other soft tissue,,Longissimus capitis,M
+FMA22758,left longissimus cervicis,other soft tissue,,Longissimus cervicis,M
+FMA22757,right longissimus cervicis,other soft tissue,,Longissimus cervicis,M
+FMA46310,left longus capitis,other soft tissue,,Longus capitis,M
+FMA46309,right longus capitis,other soft tissue,,Longus capitis,M
+FMA49023,lower head of left lateral pterygoid,other soft tissue,,Lower head of lateral pterygoid,M
+FMA49022,lower head of right lateral pterygoid,other soft tissue,,Lower head of lateral pterygoid,M
+FMA23090,left lumbar rotator,other soft tissue,,Lumbar rotator,M
+FMA23089,right lumbar rotator,other soft tissue,,Lumbar rotator,M
+FMA49013,left medial pterygoid,other soft tissue,,Medial pterygoid,M
+FMA49012,right medial pterygoid,other soft tissue,,Medial pterygoid,M
+FMA46827,left mentalis,other soft tissue,,Mentalis,M
+FMA46826,right mentalis,other soft tissue,,Mentalis,M
+FMA22879,left multifidus,other soft tissue,,Multifidus,M
+FMA22878,right multifidus,other soft tissue,,Multifidus,M
+FMA55607,left nasalis,other soft tissue,,Nasalis,M
+FMA55606,right nasalis,other soft tissue,,Nasalis,M
+FMA46019,oblique head of left adductor hallucis,other soft tissue,,Oblique head of adductor hallucis,M
+FMA46018,oblique head of right adductor hallucis,other soft tissue,,Oblique head of adductor hallucis,M
+FMA32537,left obliquus capitis inferior,other soft tissue,,Obliquus capitis inferior,M
+FMA32536,right obliquus capitis inferior,other soft tissue,,Obliquus capitis inferior,M
+FMA32535,left obliquus capitis superior,other soft tissue,,Obliquus capitis superior,M
+FMA32534,right obliquus capitis superior,other soft tissue,,Obliquus capitis superior,M
+FMA22327,left obturator externus,other soft tissue,,Obturator externus,M
+FMA22326,right obturator externus,other soft tissue,,Obturator externus,M
+FMA22325,left obturator internus,other soft tissue,,Obturator internus,M
+FMA22324,right obturator internus,other soft tissue,,Obturator internus,M
+FMA46762,left occipitalis,other soft tissue,,Occipitalis,M
+FMA46761,right occipitalis,other soft tissue,,Occipitalis,M
+FMA86035,opponens digiti minimi of left foot,other soft tissue,,Opponens digiti minimi of foot,M
+FMA86034,opponens digiti minimi of right foot,other soft tissue,,Opponens digiti minimi of foot,M
+FMA46783,orbital part of left orbicularis oculi,other soft tissue,,Orbicularis oculi,M
+FMA46782,orbital part of right orbicularis oculi,other soft tissue,,Orbicularis oculi,M
+FMA46786,palpebral part of left orbicularis oculi,other soft tissue,,Orbicularis oculi,M
+FMA46785,palpebral part of right orbicularis oculi,other soft tissue,,Orbicularis oculi,M
+FMA46841,orbicularis oris,other soft tissue,,Orbicularis oris,M
+FMA40121,flexor retinaculum of left wrist,other soft tissue,,Other connective tissues,S
+FMA40120,flexor retinaculum of right wrist,other soft tissue,,Other connective tissues,S
+FMA21965,left inguinal ligament,other soft tissue,,Other connective tissues,S
+FMA264840,left intermediate tendon,other soft tissue,,Other connective tissues,T
+FMA21964,right inguinal ligament,other soft tissue,,Other connective tissues,S
+FMA258850,right intermediate tendon,other soft tissue,,Other connective tissues,T
+FMA46442,tendinous arch of levator ani,other soft tissue,,Other connective tissues,S
+FMA38464,left palmaris longus,other soft tissue,,Palmaris longus,M
+FMA38463,right palmaris longus,other soft tissue,,Palmaris longus,M
+FMA22451,left pectineus,other soft tissue,,Pectineus,M
+FMA22450,right pectineus,other soft tissue,,Pectineus,M
+FMA13376,left pectoralis minor,other soft tissue,,Pectoralis minor,M
+FMA13375,right pectoralis minor,other soft tissue,,Pectoralis minor,M
+FMA22341,left piriformis,other soft tissue,,Piriformis,M
+FMA22340,right piriformis,other soft tissue,,Piriformis,M
+FMA22561,left plantaris,other soft tissue,,Plantaris,M
+FMA22560,right plantaris,other soft tissue,,Plantaris,M
+FMA45740,left platysma,other soft tissue,,Platysma,M
+FMA45739,right platysma,other soft tissue,,Platysma,M
+FMA22592,left popliteus,other soft tissue,,Popliteus,M
+FMA22591,right popliteus,other soft tissue,,Popliteus,M
+FMA55611,left procerus,other soft tissue,,Procerus,M
+FMA55610,right procerus,other soft tissue,,Procerus,M
+FMA38455,left pronator quadratus,other soft tissue,,Pronator quadratus,M
+FMA38454,right pronator quadratus,other soft tissue,,Pronator quadratus,M
+FMA22343,left psoas major,other soft tissue,,Psoas major,M
+FMA22342,right psoas major,other soft tissue,,Psoas major,M
+FMA45855,left pubococcygeus,other soft tissue,,Pubococcygeus,M
+FMA45854,right pubococcygeus,other soft tissue,,Pubococcygeus,M
+FMA45857,left puborectalis,other soft tissue,,Puborectalis,M
+FMA45856,right puborectalis,other soft tissue,,Puborectalis,M
+FMA22347,left pyramidalis,other soft tissue,,Pyramidalis,M
+FMA22346,right pyramidalis,other soft tissue,,Pyramidalis,M
+FMA22339,left quadratus femoris,other soft tissue,,Quadratus femoris,M
+FMA22338,right quadratus femoris,other soft tissue,,Quadratus femoris,M
+FMA22349,left quadratus lumborum,other soft tissue,,Quadratus lumborum,M
+FMA22348,right quadratus lumborum,other soft tissue,,Quadratus lumborum,M
+FMA46314,left rectus capitis anterior,other soft tissue,,Rectus capitis anterior,M
+FMA46313,right rectus capitis anterior,other soft tissue,,Rectus capitis anterior,M
+FMA46318,left rectus capitis lateralis,other soft tissue,,Rectus capitis lateralis,M
+FMA46317,right rectus capitis lateralis,other soft tissue,,Rectus capitis lateralis,M
+FMA32531,left rectus capitis posterior major,other soft tissue,,Rectus capitis posterior major,M
+FMA32530,right rectus capitis posterior major,other soft tissue,,Rectus capitis posterior major,M
+FMA32533,left rectus capitis posterior minor,other soft tissue,,Rectus capitis posterior minor,M
+FMA32532,right rectus capitis posterior minor,other soft tissue,,Rectus capitis posterior minor,M
+FMA13382,left rhomboid major,other soft tissue,,Rhomboid major,M
+FMA13381,right rhomboid major,other soft tissue,,Rhomboid major,M
+FMA13384,left rhomboid minor,other soft tissue,,Rhomboid minor,M
+FMA13383,right rhomboid minor,other soft tissue,,Rhomboid minor,M
+FMA46840,left risorius,other soft tissue,,Risorius,M
+FMA46839,right risorius,other soft tissue,,Risorius,M
+FMA13393,left scalenus anterior,other soft tissue,,Scalene group,M
+FMA13391,left scalenus medius,other soft tissue,,Scalene group,M
+FMA13389,left scalenus posterior,other soft tissue,,Scalene group,M
+FMA13392,right scalenus anterior,other soft tissue,,Scalene group,M
+FMA13390,right scalenus medius,other soft tissue,,Scalene group,M
+FMA13388,right scalenus posterior,other soft tissue,,Scalene group,M
+FMA37720,second lumbrical of left foot,other soft tissue,,Second lumbrical of foot,M
+FMA37719,second lumbrical of right foot,other soft tissue,,Second lumbrical of foot,M
+FMA37744,second plantar interosseous of left foot,other soft tissue,,Second plantar interosseous of foot,M
+FMA37743,second plantar interosseous of right foot,other soft tissue,,Second plantar interosseous of foot,M
+FMA22877,left semispinalis capitis,other soft tissue,,Semispinalis capitis,M
+FMA22876,right semispinalis capitis,other soft tissue,,Semispinalis capitis,M
+FMA22875,left semispinalis cervicis,other soft tissue,,Semispinalis cervicis,M
+FMA22874,right semispinalis cervicis,other soft tissue,,Semispinalis cervicis,M
+FMA22873,left semispinalis thoracis,other soft tissue,,Semispinalis thoracis,M
+FMA22872,right semispinalis thoracis,other soft tissue,,Semispinalis thoracis,M
+FMA13406,left serratus posterior inferior,other soft tissue,,Serratus posterior inferior,M
+FMA13405,right serratus posterior inferior,other soft tissue,,Serratus posterior inferior,M
+FMA13404,left serratus posterior superior,other soft tissue,,Serratus posterior superior,M
+FMA13403,right serratus posterior superior,other soft tissue,,Serratus posterior superior,M
+FMA71442,set of anterior cervical intertransversarii,other soft tissue,,Set of anterior cervical intertransversarii,S
+FMA71309,set of interspinales cervicis,other soft tissue,,Set of interspinales cervicis,S
+FMA71307,set of interspinales lumborum,other soft tissue,,Set of interspinales lumborum,S
+FMA71308,set of interspinales thoracis,other soft tissue,,Set of interspinales thoracis,S
+FMA71444,set of lateral lumbar intertransversarius muscles,other soft tissue,,Set of lateral lumbar intertransversarius muscles,S
+FMA74078,set of left levatores costarum breves,other soft tissue,,Set of levatores costarum breves,M
+FMA74077,set of right levatores costarum breves,other soft tissue,,Set of levatores costarum breves,M
+FMA74076,set of left levatores costarum longi,other soft tissue,,Set of levatores costarum longi,M
+FMA74075,set of right levatores costarum longi,other soft tissue,,Set of levatores costarum longi,M
+FMA42399,set of lumbricals of left hand,other soft tissue,,Set of lumbricals of hand,M
+FMA42398,set of lumbricals of right hand,other soft tissue,,Set of lumbricals of hand,M
+FMA76775,set of medial lumbar intertransversarius muscles,other soft tissue,,Set of medial lumbar intertransversarius muscles,S
+FMA42403,set of palmar interossei of left hand,other soft tissue,,Set of palmar interossei of hand,M
+FMA42402,set of palmar interossei of right hand,other soft tissue,,Set of palmar interossei of hand,M
+FMA71443,set of posterior cervical intertransversarii,other soft tissue,,Set of posterior cervical intertransversarii,S
+FMA22782,left spinalis cervicis,other soft tissue,,Spinalis cervicis,M
+FMA22781,right spinalis cervicis,other soft tissue,,Spinalis cervicis,M
+FMA22780,left spinalis thoracis,other soft tissue,,Spinalis thoracis,M
+FMA22779,right spinalis thoracis,other soft tissue,,Spinalis thoracis,M
+FMA22729,left splenius capitis,other soft tissue,,Splenius capitis,M
+FMA22728,right splenius capitis,other soft tissue,,Splenius capitis,M
+FMA22727,left splenius cervicis,other soft tissue,,Splenius cervicis,M
+FMA22726,right splenius cervicis,other soft tissue,,Splenius cervicis,M
+FMA13349,left omohyoid,other soft tissue,,Sternohyoid and omohyoid,M
+FMA13347,left sternohyoid,other soft tissue,,Sternohyoid and omohyoid,M
+FMA13348,right omohyoid,other soft tissue,,Sternohyoid and omohyoid,M
+FMA13346,right sternohyoid,other soft tissue,,Sternohyoid and omohyoid,M
+FMA13351,left sternothyroid,other soft tissue,,Sternothyroid,M
+FMA13350,right sternothyroid,other soft tissue,,Sternothyroid,M
+FMA45827,left stylohyoid,other soft tissue,,Stylohyoid,M
+FMA45826,right stylohyoid,other soft tissue,,Stylohyoid,M
+FMA13411,left subclavius,other soft tissue,,Subclavius,M
+FMA13412,right subclavius,other soft tissue,,Subclavius,M
+FMA46305,anterior belly of left digastric,other soft tissue,,Submental floor,M
+FMA46304,anterior belly of right digastric,other soft tissue,,Submental floor,M
+FMA46322,left mylohyoid,other soft tissue,,Submental floor,M
+FMA46307,posterior belly of left digastric,other soft tissue,,Submental floor,M
+FMA46306,posterior belly of right digastric,other soft tissue,,Submental floor,M
+FMA46321,right mylohyoid,other soft tissue,,Submental floor,M
+FMA13415,left subscapularis,other soft tissue,,Subscapularis,M
+FMA13414,right subscapularis,other soft tissue,,Subscapularis,M
+FMA46284,superior oblique part of left longus colli,other soft tissue,,Superior oblique part of longus colli,M
+FMA46283,superior oblique part of right longus colli,other soft tissue,,Superior oblique part of longus colli,M
+FMA38514,left supinator,other soft tissue,,Supinator,M
+FMA38513,right supinator,other soft tissue,,Supinator,M
+FMA32545,left supraspinatus,other soft tissue,,Supraspinatus,M
+FMA32544,right supraspinatus,other soft tissue,,Supraspinatus,M
+FMA46764,left temporoparietalis,other soft tissue,,Temporoparietalis,M
+FMA46763,right temporoparietalis,other soft tissue,,Temporoparietalis,M
+FMA32554,left teres minor,other soft tissue,,Teres minor,M
+FMA32553,right teres minor,other soft tissue,,Teres minor,M
+FMA37486,third lumbrical of left foot,other soft tissue,,Third lumbrical of foot,M
+FMA37485,third lumbrical of right foot,other soft tissue,,Third lumbrical of foot,M
+FMA37742,third plantar interosseous of left foot,other soft tissue,,Third plantar interosseous of foot,M
+FMA37741,third plantar interosseous of right foot,other soft tissue,,Third plantar interosseous of foot,M
+FMA23083,thoracic rotator,other soft tissue,,Thoracic rotator,M
+FMA13353,left thyrohyoid,other soft tissue,,Thyrohyoid,M
+FMA13352,right thyrohyoid,other soft tissue,,Thyrohyoid,M
+FMA65019,left tibialis posterior,other soft tissue,,Tibialis posterior,M
+FMA65018,right tibialis posterior,other soft tissue,,Tibialis posterior,M
+FMA46021,transverse head of left adductor hallucis,other soft tissue,,Transverse head of adductor hallucis,M
+FMA46020,transverse head of right adductor hallucis,other soft tissue,,Transverse head of adductor hallucis,M
+FMA22345,left transversus abdominis,other soft tissue,,Transversus abdominis,M
+FMA22344,right transversus abdominis,other soft tissue,,Transversus abdominis,M
+FMA9762,left transversus thoracis,other soft tissue,,Transversus thoracis,M
+FMA9761,right transversus thoracis,other soft tissue,,Transversus thoracis,M
+FMA49025,upper head of left lateral pterygoid,other soft tissue,,Upper head of lateral pterygoid,M
+FMA49024,upper head of right lateral pterygoid,other soft tissue,,Upper head of lateral pterygoid,M
+FMA38935,left vastus intermedius,other soft tissue,,Vastus intermedius,M
+FMA38934,right vastus intermedius,other soft tissue,,Vastus intermedius,M
+FMA46286,vertical intermediate part of left longus colli,other soft tissue,,Vertical intermediate part of longus colli,M
+FMA46285,vertical intermediate part of right longus colli,other soft tissue,,Vertical intermediate part of longus colli,M
+FMA46813,left zygomaticus major,other soft tissue,,Zygomaticus major,M
+FMA46812,right zygomaticus major,other soft tissue,,Zygomaticus major,M
+FMA46815,left zygomaticus minor,other soft tissue,,Zygomaticus minor,M
+FMA46814,right zygomaticus minor,other soft tissue,,Zygomaticus minor,M
+FMA45875,abdominal part of left pectoralis major,reference,01,Pectoralis major,M
+FMA45874,abdominal part of right pectoralis major,reference,01,Pectoralis major,M
+FMA34691,clavicular part of left pectoralis major,reference,01,Pectoralis major,M
+FMA34690,clavicular part of right pectoralis major,reference,01,Pectoralis major,M
+FMA79980,sternocostal part of left pectoralis major,reference,01,Pectoralis major,M
+FMA79979,sternocostal part of right pectoralis major,reference,01,Pectoralis major,M
+FMA13399,left serratus anterior,reference,02,Serratus anterior,M
+FMA13398,right serratus anterior,reference,02,Serratus anterior,M
+FMA13378,left rectus abdominis,reference,03,Rectus abdominis,M
+FMA13377,right rectus abdominis,reference,03,Rectus abdominis,M
+FMA13337,left external oblique,reference,04,External oblique,M
+FMA13336,right external oblique,reference,04,External oblique,M
+FMA33583,ascending part of left trapezius,reference,05,Trapezius,M
+FMA33581,ascending part of right trapezius,reference,05,Trapezius,M
+FMA33587,descending part of left trapezius,reference,05,Trapezius,M
+FMA33586,descending part of right trapezius,reference,05,Trapezius,M
+FMA33585,transverse part of left trapezius,reference,05,Trapezius,M
+FMA33584,transverse part of right trapezius,reference,05,Trapezius,M
+FMA13359,left latissimus dorsi,reference,06,Latissimus dorsi,M
+FMA13358,right latissimus dorsi,reference,06,Latissimus dorsi,M
+FMA34683,acromial part of left deltoid,reference,07,Deltoid,M
+FMA34682,acromial part of right deltoid,reference,07,Deltoid,M
+FMA34681,clavicular part of left deltoid,reference,07,Deltoid,M
+FMA34680,clavicular part of right deltoid,reference,07,Deltoid,M
+FMA34685,spinal part of left deltoid,reference,07,Deltoid,M
+FMA34684,spinal part of right deltoid,reference,07,Deltoid,M
+FMA32548,left infraspinatus muscle,reference,08,Infraspinatus,M
+FMA32547,right infraspinatus muscle,reference,08,Infraspinatus,M
+FMA32552,left teres major,reference,09,Teres major,M
+FMA32551,right teres major,reference,09,Teres major,M
+FMA22741,left iliocostalis lumborum,reference,10,Lumbar erector spinae,M
+FMA22753,left longissimus thoracis,reference,10,Lumbar erector spinae,M
+FMA22740,right iliocostalis lumborum,reference,10,Lumbar erector spinae,M
+FMA22751,right longissimus thoracis,reference,10,Lumbar erector spinae,M
+FMA13409,left sternocleidomastoid,reference,11,Sternocleidomastoid,M
+FMA13408,right sternocleidomastoid,reference,11,Sternocleidomastoid,M
+FMA49005,deep part of left masseter,reference,12,Masseter,M
+FMA49004,deep part of right masseter,reference,12,Masseter,M
+FMA49002,superficial part of left masseter,reference,12,Masseter,M
+FMA49001,superficial part of right masseter,reference,12,Masseter,M
+FMA49008,left temporalis,reference,13,Temporalis,M
+FMA49007,right temporalis,reference,13,Temporalis,M
+FMA37687,long head of left biceps brachii,reference,14,Biceps brachii,M
+FMA37686,long head of right biceps brachii,reference,14,Biceps brachii,M
+FMA37685,short head of left biceps brachii,reference,14,Biceps brachii,M
+FMA37684,short head of right biceps brachii,reference,14,Biceps brachii,M
+FMA37698,lateral head of left triceps brachii,reference,15,Triceps brachii,M
+FMA37697,lateral head of right triceps brachii,reference,15,Triceps brachii,M
+FMA37700,long head of left triceps brachii,reference,15,Triceps brachii,M
+FMA37699,long head of right triceps brachii,reference,15,Triceps brachii,M
+FMA37696,medial head of left triceps brachii,reference,15,Triceps brachii,M
+FMA37695,medial head of right triceps brachii,reference,15,Triceps brachii,M
+FMA37669,left brachialis,reference,16,Brachialis,M
+FMA37668,right brachialis,reference,16,Brachialis,M
+FMA38487,left brachioradialis,reference,17,Brachioradialis,M
+FMA38486,right brachioradialis,reference,17,Brachioradialis,M
+FMA38561,humeral head of left pronator teres,reference,18,Pronator teres,M
+FMA38560,humeral head of right pronator teres,reference,18,Pronator teres,M
+FMA38563,ulnar head of left pronator teres,reference,18,Pronator teres,M
+FMA38562,ulnar head of right pronator teres,reference,18,Pronator teres,M
+FMA38461,left flexor carpi radialis,reference,19,Flexor carpi radialis,M
+FMA38460,right flexor carpi radialis,reference,19,Flexor carpi radialis,M
+FMA38618,humeral head of left flexor carpi ulnaris,reference,20,Flexor carpi ulnaris,M
+FMA38617,humeral head of right flexor carpi ulnaris,reference,20,Flexor carpi ulnaris,M
+FMA38620,ulnar head of left flexor carpi ulnaris,reference,20,Flexor carpi ulnaris,M
+FMA38619,ulnar head of right flexor carpi ulnaris,reference,20,Flexor carpi ulnaris,M
+FMA38496,left extensor carpi radialis longus,reference,21,Extensor carpi radialis longus,M
+FMA38495,right extensor carpi radialis longus,reference,21,Extensor carpi radialis longus,M
+FMA38502,left extensor digitorum,reference,22,Extensor digitorum,M
+FMA38501,right extensor digitorum,reference,22,Extensor digitorum,M
+BP44,humeral head of left extensor carpi ulnaris,reference,23,Extensor carpi ulnaris,M
+BP45,humeral head of right extensor carpi ulnaris,reference,23,Extensor carpi ulnaris,M
+BP46,ulnar head of left extensor carpi ulnaris,reference,23,Extensor carpi ulnaris,M
+BP47,ulnar head of right extensor carpi ulnaris,reference,23,Extensor carpi ulnaris,M
+FMA38499,left extensor carpi radialis brevis,reference,24,Extensor carpi radialis brevis,M
+FMA38498,right extensor carpi radialis brevis,reference,24,Extensor carpi radialis brevis,M
+FMA38517,left abductor pollicis longus,reference,25,Abductor pollicis longus,M
+FMA38516,right abductor pollicis longus,reference,25,Abductor pollicis longus,M
+FMA38520,left extensor pollicis brevis,reference,26,Extensor pollicis brevis,M
+FMA38519,right extensor pollicis brevis,reference,26,Extensor pollicis brevis,M
+FMA37387,left abductor pollicis brevis,reference,27,Abductor pollicis brevis,M
+FMA37386,right abductor pollicis brevis,reference,27,Abductor pollicis brevis,M
+FMA37397,abductor digiti minimi of left hand,reference,28,Abductor digiti minimi of hand,M
+FMA37396,abductor digiti minimi of right hand,reference,28,Abductor digiti minimi of hand,M
+FMA46111,deep head of left flexor pollicis brevis,reference,29,Flexor pollicis brevis,M
+FMA46110,deep head of right flexor pollicis brevis,reference,29,Flexor pollicis brevis,M
+FMA65199,superficial head of left flexor pollicis brevis,reference,29,Flexor pollicis brevis,M
+FMA65198,superficial head of right flexor pollicis brevis,reference,29,Flexor pollicis brevis,M
+FMA37399,flexor digiti minimi brevis of left hand,reference,30,Flexor digiti minimi brevis of hand,M
+FMA37398,flexor digiti minimi brevis of right hand,reference,30,Flexor digiti minimi brevis of hand,M
+FMA42405,set of dorsal interossei of left hand,reference,31,Dorsal interossei of hand,M
+FMA42404,set of dorsal interossei of right hand,reference,31,Dorsal interossei of hand,M
+FMA37391,left opponens pollicis,reference,32,Opponens muscles of hand,M
+FMA37390,right opponens pollicis,reference,32,Opponens muscles of hand,M
+FMA37401,opponens digiti minimi of left hand,reference,33,Opponens muscles of hand,M
+FMA37400,opponens digiti minimi of right hand,reference,33,Opponens muscles of hand,M
+FMA46122,oblique head of left adductor pollicis,reference,34,Adductor pollicis,M
+FMA46121,oblique head of right adductor pollicis,reference,34,Adductor pollicis,M
+FMA46124,transverse head of left adductor pollicis,reference,34,Adductor pollicis,M
+FMA46123,transverse head of right adductor pollicis,reference,34,Adductor pollicis,M
+FMA22329,left gluteus maximus,reference,35,Gluteus maximus,M
+FMA22328,right gluteus maximus,reference,35,Gluteus maximus,M
+FMA22331,left gluteus medius,reference,36,Gluteus medius,M
+FMA22330,right gluteus medius,reference,36,Gluteus medius,M
+FMA22426,left tensor fasciae latae,reference,37,Tensor fasciae latae,M
+FMA22425,right tensor fasciae latae,reference,37,Tensor fasciae latae,M
+FMA38929,left rectus femoris,reference,38,Rectus femoris,M
+FMA38928,right rectus femoris,reference,38,Rectus femoris,M
+FMA38931,left vastus lateralis,reference,39,Vastus lateralis,M
+FMA38930,right vastus lateralis,reference,39,Vastus lateralis,M
+FMA38933,left vastus medialis,reference,40,Vastus medialis,M
+FMA38932,right vastus medialis,reference,40,Vastus medialis,M
+FMA22355,left sartorius,reference,41,Sartorius,M
+FMA22354,right sartorius,reference,41,Sartorius,M
+FMA22457,left adductor longus,reference,42,Adductor longus,M
+FMA22456,right adductor longus,reference,42,Adductor longus,M
+FMA43884,left gracilis,reference,43,Gracilis,M
+FMA43883,right gracilis,reference,43,Gracilis,M
+FMA45889,long head of left biceps femoris,reference,44,Biceps femoris,M
+FMA45888,long head of right biceps femoris,reference,44,Biceps femoris,M
+FMA45892,short head of left biceps femoris,reference,44,Biceps femoris,M
+FMA45891,short head of right biceps femoris,reference,44,Biceps femoris,M
+FMA22359,left semitendinosus,reference,45,Semitendinosus,M
+FMA22358,right semitendinosus,reference,45,Semitendinosus,M
+FMA22449,left semimembranosus,reference,46,Semimembranosus,M
+FMA22448,right semimembranosus,reference,46,Semimembranosus,M
+FMA45961,lateral head of left gastrocnemius,reference,47,Gastrocnemius,M
+FMA45960,lateral head of right gastrocnemius,reference,47,Gastrocnemius,M
+FMA45958,medial head of left gastrocnemius,reference,47,Gastrocnemius,M
+FMA45957,medial head of right gastrocnemius,reference,47,Gastrocnemius,M
+FMA22559,left soleus,reference,48,Soleus,M
+FMA22558,right soleus,reference,48,Soleus,M
+FMA22545,left tibialis anterior,reference,49,Tibialis anterior,M
+FMA22544,right tibialis anterior,reference,49,Tibialis anterior,M
+FMA22549,left extensor digitorum longus,reference,50,Extensor digitorum longus,M
+FMA22548,right extensor digitorum longus,reference,50,Extensor digitorum longus,M
+FMA22553,left fibularis longus,reference,51,Fibularis longus,M
+FMA22552,right fibularis longus,reference,51,Fibularis longus,M
+FMA22555,left fibularis brevis,reference,52,Fibularis brevis,M
+FMA22554,right fibularis brevis,reference,52,Fibularis brevis,M
+FMA37460,left abductor hallucis,reference,53,Abductor hallucis,M
+FMA37459,right abductor hallucis,reference,53,Abductor hallucis,M
+FMA37464,abductor digiti minimi of left foot,reference,54,Abductor digiti minimi of foot,M
+FMA37463,abductor digiti minimi of right foot,reference,54,Abductor digiti minimi of foot,M
+FMA51143,left extensor digitorum brevis,reference,55,Extensor digitorum brevis,M
+FMA51142,right extensor digitorum brevis,reference,55,Extensor digitorum brevis,M
+FMA74141,set of dorsal interossei of left foot,reference,56,Dorsal interossei of foot,M
+FMA74140,set of dorsal interossei of right foot,reference,56,Dorsal interossei of foot,M
+FMA32651,distal phalanx of left big toe,skeleton list,,,R
+FMA32657,distal phalanx of left fourth toe,skeleton list,,,R
+FMA23953,distal phalanx of left index finger,skeleton list,,,R
+FMA23959,distal phalanx of left little finger,skeleton list,,,R
+FMA32659,distal phalanx of left little toe,skeleton list,,,R
+FMA23955,distal phalanx of left middle finger,skeleton list,,,R
+FMA23957,distal phalanx of left ring finger,skeleton list,,,R
+FMA32653,distal phalanx of left second toe,skeleton list,,,R
+FMA32655,distal phalanx of left third toe,skeleton list,,,R
+FMA23951,distal phalanx of left thumb,skeleton list,,,R
+FMA24498,left calcaneus,skeleton list,,,R
+FMA24447,left capitate,skeleton list,,,R
+FMA13323,left clavicle,skeleton list,,,R
+FMA24529,left cuboid bone,skeleton list,,,R
+FMA8310,left eighth rib,skeleton list,,,R
+FMA8532,left eleventh rib,skeleton list,,,R
+FMA24475,left femur,skeleton list,,,R
+FMA24481,left fibula,skeleton list,,,R
+FMA24473,left fifth metacarpal bone,skeleton list,,,R
+FMA24516,left fifth metatarsal bone,skeleton list,,,R
+FMA8093,left fifth rib,skeleton list,,,R
+FMA24465,left first metacarpal bone,skeleton list,,,R
+FMA24508,left first metatarsal bone,skeleton list,,,R
+FMA7987,left first rib,skeleton list,,,R
+FMA24471,left fourth metacarpal bone,skeleton list,,,R
+FMA24514,left fourth metatarsal bone,skeleton list,,,R
+FMA8148,left fourth rib,skeleton list,,,R
+FMA24449,left hamate,skeleton list,,,R
+FMA16587,left hip bone,skeleton list,,,R
+FMA23131,left humerus,skeleton list,,,R
+FMA54738,left inferior nasal concha,skeleton list,,,R
+FMA24524,left intermediate cuneiform bone,skeleton list,,,R
+FMA53646,left lacrimal bone,skeleton list,,,R
+FMA24526,left lateral cuneiform bone,skeleton list,,,R
+FMA24438,left lunate,skeleton list,,,R
+FMA53650,left maxilla,skeleton list,,,R
+FMA24522,left medial cuneiform bone,skeleton list,,,R
+FMA53648,left nasal bone,skeleton list,,,R
+FMA8391,left ninth rib,skeleton list,,,R
+FMA53656,left palatine bone,skeleton list,,,R
+FMA52789,left parietal bone,skeleton list,,,R
+FMA24487,left patella,skeleton list,,,R
+FMA24442,left pisiform,skeleton list,,,R
+FMA23465,left radius,skeleton list,,,R
+FMA24436,left scaphoid,skeleton list,,,R
+FMA13396,left scapula,skeleton list,,,R
+FMA24467,left second metacarpal bone,skeleton list,,,R
+FMA24510,left second metatarsal bone,skeleton list,,,R
+FMA8012,left second rib,skeleton list,,,R
+FMA8256,left seventh rib,skeleton list,,,R
+FMA8202,left sixth rib,skeleton list,,,R
+FMA24483,left talus,skeleton list,,,R
+FMA52739,left temporal bone,skeleton list,,,R
+FMA8472,left tenth rib,skeleton list,,,R
+FMA24469,left third metacarpal bone,skeleton list,,,R
+FMA24512,left third metatarsal bone,skeleton list,,,R
+FMA8039,left third rib,skeleton list,,,R
+FMA24478,left tibia,skeleton list,,,R
+FMA24444,left trapezium,skeleton list,,,R
+FMA24445,left trapezoid,skeleton list,,,R
+FMA24440,left triquetral,skeleton list,,,R
+FMA8534,left twelfth rib,skeleton list,,,R
+FMA23468,left ulna,skeleton list,,,R
+FMA52893,left zygomatic bone,skeleton list,,,R
+FMA32647,middle phalanx of left fourth toe,skeleton list,,,R
+FMA23938,middle phalanx of left index finger,skeleton list,,,R
+FMA23944,middle phalanx of left little finger,skeleton list,,,R
+FMA230988,middle phalanx of left little toe,skeleton list,,,R
+FMA23940,middle phalanx of left middle finger,skeleton list,,,R
+FMA23942,middle phalanx of left ring finger,skeleton list,,,R
+FMA32643,middle phalanx of left second toe,skeleton list,,,R
+FMA32645,middle phalanx of left third toe,skeleton list,,,R
+FMA24501,navicular bone of left foot,skeleton list,,,R
+FMA43254,proximal phalanx of left big toe,skeleton list,,,R
+FMA32639,proximal phalanx of left fourth toe,skeleton list,,,R
+FMA71915,proximal phalanx of left index finger,skeleton list,,,R
+FMA66791,proximal phalanx of left little finger,skeleton list,,,R
+FMA32641,proximal phalanx of left little toe,skeleton list,,,R
+FMA71908,proximal phalanx of left middle finger,skeleton list,,,R
+FMA71916,proximal phalanx of left ring finger,skeleton list,,,R
+FMA32635,proximal phalanx of left second toe,skeleton list,,,R
+FMA32637,proximal phalanx of left third toe,skeleton list,,,R
+FMA65470,proximal phalanx of left thumb,skeleton list,,,R
+FMA45098,sesamoid bone of left foot,skeleton list,,,R

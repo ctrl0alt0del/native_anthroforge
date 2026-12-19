@@ -6,6 +6,8 @@ The later attachment specification revises the creation rule in item 3 below and
 
 The [architecture design](guided-vcp-architecture.md) maps the agreed behavior to document ownership, geometry workers, authoring commands, persistence and release checks.
 
+Use the [guide support criteria](guide-support-criteria.md) to compare the authoring effort and computational cost of representing underlying structures across species.
+
 ## Project model
 
 1. Give each document one Guiding Surface with a stable identity, alongside SCPs, VCPs and constructions. It owns two separately inspectable surfaces. The SCP-based surface supports VCP authoring, and the VCP-based surface supplies Final Skin. A new document owns this entity before it has enough geometry to evaluate either surface.

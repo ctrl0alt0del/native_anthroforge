@@ -1,5 +1,10 @@
 # What should support a VCP?
 
+**[Поверхневі м’язи людини та структури під ними](superficial-muscles.md)**
+lists the layers beneath each surface muscle, including those outside the
+56-group selection. Names link to anatomical references. Project numbers
+distinguish selected groups from unused and missing source meshes.
+
 **Recommendation.** Keep the current VCP as the first choice for a muscle
 that can be represented as one thickness interval on its support. Start with
 a lower muscle where there is evidence for it. Add geometric patterns for

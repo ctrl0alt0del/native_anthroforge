@@ -1,5 +1,11 @@
 # Muscle reconstruction findings
 
+The [Membrane specification](../../../docs/specification_membrane_inflation_base.md)
+records the decisions after these studies. The chosen editable representation
+is a footprint with optional scalar elevation on its resolved support. The
+free 3D fit below is a comparison method. Fill Region can change that support
+before the footprint is drawn or fitted.
+
 This is the working record for the footprint and inflation-base experiment.
 The [six-batch study](CHECKPOINTS.md) and [sartorius study](SARTORIUS.md)
 contain the comparisons. The [solver notes](README.md) cover equations,
@@ -12,7 +18,7 @@ so that a change in test conditions does not erase an earlier result.
   to the guide and a controllable reconstruction. The model does not require
   an anatomically exact identification of the deep surface, a new muscle
   entity or a return to per-fiber shortest paths.
-- A is the clipped footprint at a particular checkpoint. B is the estimated
+- In the unrestricted fit, A is the clipped footprint at a particular checkpoint. B is the estimated
   inflation base. C is the displaced surface. A, B and C share vertex,
   edge and triangle indices. Construction can estimate lateral motion as well
   as depth. Evaluation on a frozen input uses
@@ -55,6 +61,39 @@ controls](evidence/checkpoints.csv) on the six-batch project kept the pose fixed
 to isolate checkpoint effects. Only 11 automatic trials and five controls passed.
 This count includes intentionally unsuitable guides and repeated references.
 Neither count estimates automatic import reliability.
+
+## What the shoulder gap can establish
+
+The hands-down experiment used `BodyParts3D-anatomical-tree-mirror-fixed.anthroforgex`,
+revision 424, Guide 0. It fitted three right deltoid parts near inferred
+attachments. The gap was bounded by the saved guide, fitted muscle and
+the chosen closure at open sides. This was a different project and pose
+from the six-batch study.
+
+The archived `deltoid-gap/subtraction/Results` comparison started at
+137.8660 cm³. Four cuff muscles accounted for 29.0414 cm³, other muscles
+for 27.1961 cm³ and all mapped solids together for 57.5024 cm³. That
+left 80.3636 cm³ unassigned. These are incremental Boolean cuts in one
+order. The original unseated deltoid intersected 9.0209 cm³ of the
+remainder. Counting it again as another structure would double count
+the muscle. Open sheets do not supply a measured thickness.
+
+The roughly 19 mm posterior probe could not be assigned reliably to a
+tissue. Registration differences were comparable to the distance being
+explained. The [Visible Korean surface models](https://doi.org/10.3346/jkms.2012.27.8.849)
+provided a different donor with a single right deltoid mesh. Cross-donor
+alignment could not establish what occupied this subject's gap. The
+additional downloaded model did not establish an independent control
+and the original matching scan was not verified.
+
+For support selection, distinguish deeper muscles, [articular spacers,
+spanning sheets, cords, pads, envelopes and interfaces](../../../docs/research/guide_support/patterns.md).
+Model a distinct lower muscle when its shape or edits matter. Use a
+shared envelope for aggregate volume, and retain a separate interface
+only when its clearance, sliding or thickness changes a required result.
+The observed gap gives no rationale for adding a fluid model or assigning
+all unexplained volume to bursae. Preserve passages and test support
+patterns across species before treating an atlas preset as automatic.
 
 ## Docking changes the question
 
@@ -181,6 +220,12 @@ diagnostic cut in project coordinates. We have yet to join or inflate them.
 
 ## Draft hypothesis for latissimus dorsi and internal oblique
 
+**Decision after the comparison.** A membrane can follow the guide in one
+region and span away from it in another. Treat filling as an optional part
+of membrane authoring. Keep the pre-inflation result internal. The anatomy
+examples motivate this capability. Their individual reconstruction remains
+unverified.
+
 **A bridge could create the guide surface it needs between attachment
 regions, then inflate that surface.** The distinguishing question is whether
 the incoming checkpoint supplies a usable continuous strip between the
@@ -230,10 +275,8 @@ positive inflation. Zero gain remains useful in the experiment to inspect
 the base displacement in isolation. Whether a span survives at zero gain
 has no bearing on where bridging belongs in the VCP design.
 
-**Open question.** During ordinary authoring, does any later VCP need to
-attach to the span before thickness is applied? If the next VCP only needs
-the resulting outer surface, the span could stay internal to one update.
-Neither a new entity nor a change to the VCP contract has been agreed.
+The selected workflow publishes the resulting outer surface to later VCPs.
+There is no separate authoring step to publish the bare span.
 
 ### Internal oblique with the intestinal envelope removed
 
@@ -263,8 +306,128 @@ includes the intestinal envelope from G0. This case needs a separate run
 with that SCP omitted. Inspect transverse sections for a residual recess,
 buried faces and intersections. Compare triangle quality, active vertex
 count and customization time at matched wall shape. No savings have been
-measured. A unilateral trial would help decide how much of the wall one
-VCP should establish before its opposite side or neighbouring muscles exist.
+measured. The chosen first trial builds a common abdominal envelope between
+rib cage and pelvis. A separate authored linea alba is unnecessary for that
+trial. The geometry experiment below stops before full guide integration.
+
+## Footprint and elevation
+
+### What the old controls can reproduce
+
+The local placement experiment (`tools/vcp_placement_lab`) predates the 3D
+fit. It evaluated one scalar per material sample with contact discs, an arch
+and optional lift handles. Its labels B and C meant two control variants.
+Here **A, B and C always denote surfaces**. See the [field definition](../../../docs/specification_membrane_inflation_base.md#elevation-field).
+
+The nine placement tests passed. A separate settings round trip used the
+authored example and six inferred settings in both contact-only and
+contact-plus-handle modes. Each test serialized settings to JSON, parsed
+and validated them, rebuilt the footprint domain on the same prepared guide
+and reevaluated without the source mesh. All [14 comparisons](evidence/elevation-replay.csv)
+reproduced every base scalar, shell position and triangle index exactly.
+Changing depth by 1 mm changed thickness, left base scalars identical and
+retained zero lift at contact centres.
+Stored handles are inactive in the `pins` rows. This is a browser-lab settings
+round trip. Application persistence and guide replacement need separate tests.
+
+| Working reference | Mean absolute lift error, contacts → handles (mm) | Turned faces, contacts → handles |
+| --- | ---: | ---: |
+| Rectus abdominis | 13.48 → 4.81 | 215 → 247 |
+| Pectoralis minor | 2.23 → 2.11 | 0 → 0 |
+| Pectoralis major | 12.31 → 11.29 | 244 → 612 |
+| Serratus anterior | 1.58 → 1.42 | 0 → 0 |
+| External oblique | 25.34 → 14.55 | 677 → 944 |
+| Latissimus dorsi | 8.80 → 5.50 | 0 → 291 |
+
+The lab measured matched vertices on the retained working patch. It dropped
+4,131 buried serratus rays. A face counted once if either panel failed the
+orientation check against its first corner's smoothed direction. This local
+diagnostic cannot certify a shell. Lower fit error sometimes accompanied
+more reversals. Replaying a bad fit exactly is still a bad fit.
+
+### Why the 3D fits need refitting
+
+For each of the [20 saved bases](evidence/elevation-comparison.csv) from the
+[27 trials](evidence/results.csv), hold footprint A and the experimental
+target B fixed. Use `measured/<case>.npz` and its corresponding capture
+from [the local study](README.md#reproduce-the-local-study). Confirm exact A
+and face arrays. On the original full guide compute libigl vertex normals,
+then 32 rounds of `n = unit(n + unit(adjacency @ n))`. Barycentrically
+interpolate those directions at the closest guide triangles to A and
+renormalize to get u. The maximum point-to-guide residual was below
+5 × 10⁻¹³ mm. This applies the old direction rule to refined footprints
+instead of requiring the old lab's midpoint subdivision.
+
+With zero clearance, set `v = B − A`. The best independent signed scalar
+is `s = dot(v,u)`. The best outward scalar is `max(0,s)`. Measure the
+length of `v − s u` for each choice. This grants each vertex its own lift
+and removes the handle budget, contact and smoothness restrictions.
+
+| Case | Signed residual p95 | Outward residual p95 |
+| --- | ---: | ---: |
+| Original posterior deltoid | 19.81 mm | 19.81 mm |
+| Transfer serratus | 3.48 mm | 4.37 mm |
+| Docked external oblique | 11.03 mm | 11.17 mm |
+
+Among the 18 fits that passed the earlier geometric screen, the median
+of the outward residual p95 values was 11.59 mm. These are **indexed
+position differences** from an unrestricted solution. They bound the
+error of encoding those same positions with those fixed directions.
+They give no lower bound on shell error after changing support, selecting
+a better footprint or fitting thickness again. A successful import must
+be measured after regenerating the editable result.
+
+## Abdominal fill experiment
+
+The supplied BodyParts3D pair of internal obliques (13892, 13893) includes
+thin sheets reaching the central connective seam, the linea alba (11336).
+The transverse distances between their medial edges were 15.2 mm at
+Z = 1000 mm and 8.4 mm at Z = 875 mm. These widths span the seam. They
+do not measure empty space. The transversus pair (22344, 22345) passes
+behind rectus (13377, 13378) in the first anterior section and in front in
+the second. The meshes overlap locally. The pattern agrees with the
+[rectus sheath anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC10604332/).
+
+![Two cross-sections of the supplied abdominal wall](evidence/abdominal-wall.png)
+
+The paired layers around rectus are a concrete case where one occupied
+interval can lose information. An outer guide may still be useful. Check
+whether any later operation needs the enclosed detail before simplifying.
+Likewise, the [posterior axillary fold](https://www.kenhub.com/en/library/anatomy/latissimus-dorsi-muscle)
+motivates testing a partial span with a preserved opening. Neither example
+justifies filling all concavities.
+
+### Geometry and controls
+
+In a private session from the [six-batch project](CHECKPOINTS.md), resolve
+the evaluated SCP surfaces and physical mirrors in project coordinates.
+Take the vertices of ribs 7–12 on both sides and the xiphoid as U, and
+both hip bones as L. U is available at G0. L first appears at G4.
+Exclude the intestinal envelope from these point sets. The saved checkpoints
+themselves still contain it. The spine is shown for orientation only.
+
+1. Form the convex hull of U and L together. Slice its triangles at project
+   Z = 1000 mm, take the planar convex outline and scale its X coordinates
+   about X = 0 by a factor from 0.70 to 1.00 in steps of 0.01. Keep Y and Z.
+2. Add that ring to the single hull's inputs. At 0.80 the enclosed volume
+   stays unchanged to numerical precision. Interior samples cannot create
+   a waist in one convex hull.
+3. Hull U with the ring, hull L with the ring and take the solid union
+   using Manifold. All 31 unions reported one connected component, genus
+   zero and no library error. At 1.00 the volume matches the original hull.
+   The single-hull volume also agrees with SciPy ConvexHull.
+
+![Comparison of two abdominal fill strategies](evidence/hulls.png)
+
+Full left-to-right widths at that height were 266.9 mm for one hull,
+213.5 mm for two hulls at a manually chosen 80%, 209.0 mm for transversus
+and 236.3 mm for external oblique. The last two are outer spans of atlas
+meshes. Neither is a target for the inner guide. The two-hull result still
+differs in depth and posterior coverage. The experiment demonstrates
+control of width. It omits padding, union with a no-organ guide, remeshing,
+AVBD, tissue inflation, validation of later checkpoints and skeleton edits.
+The choice of section, its scale and its axis were manual. Automatic
+placement for other skeletons remains an experiment.
 
 ## Reading a future failure
 

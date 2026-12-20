@@ -1,12 +1,17 @@
 # Inflation base from a guide footprint and an imported mesh
 
+See the [Membrane specification](../../../docs/specification_membrane_inflation_base.md)
+for the authoring contract. The solver here estimates an unrestricted 3D
+displacement. Its error scores cannot be attributed to scalar elevation.
+
 Start with the [findings and corrections](FINDINGS.md) for the design
 decisions, docking workflow and individual muscle diagnoses.
 The [sartorius comparison](SARTORIUS.md) tests the effect of deeper muscles
 and separates the footprint and projection failures.
-The two open design questions are [how to preserve orientation across a
-curved footprint](FINDINGS.md#open-question-about-projection-rays) and
-[when a VCP might need to create a span before inflation](FINDINGS.md#draft-hypothesis-for-latissimus-dorsi-and-internal-oblique).
+The [elevation comparison](FINDINGS.md#footprint-and-elevation) checks replay
+and the limits of scalar placement. The [abdominal fill](FINDINGS.md#abdominal-fill-experiment)
+tests the convex hull construction. [Preserving orientation across a curved
+footprint](FINDINGS.md#open-question-about-projection-rays) remains open.
 
 For checkpoint selection use the [six-batch T-pose study](CHECKPOINTS.md).
 The initial docked and transfer runs below all used G1, before the arms and

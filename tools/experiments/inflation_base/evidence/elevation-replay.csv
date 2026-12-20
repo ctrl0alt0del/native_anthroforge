@@ -1,0 +1,15 @@
+reference,mode,vertices,contacts,stored_handles,matched_lift_mae_mm,turned,round_trip
+authored,pins,3384,2,1,,0,exact
+authored,handles,3384,2,1,,0,exact
+13377,pins,4444,3,8,13.4756,215,exact
+13377,handles,4444,3,8,4.8053,247,exact
+13375,pins,611,5,8,2.2330,0,exact
+13375,handles,611,5,8,2.1068,0,exact
+79979,pins,4429,3,8,12.3111,244,exact
+79979,handles,4429,3,8,11.2948,612,exact
+13398,pins,2295,6,8,1.5821,0,exact
+13398,handles,2295,6,8,1.4157,0,exact
+13336,pins,11066,8,8,25.3422,677,exact
+13336,handles,11066,8,8,14.5525,944,exact
+13358,pins,4507,3,8,8.7971,0,exact
+13358,handles,4507,3,8,5.4999,291,exact

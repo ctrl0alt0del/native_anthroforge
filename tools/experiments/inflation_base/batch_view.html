@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compare guide checkpoints · AnthroForge</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 3%;max-width:1460px;background:#f7f6ef;color:#14353a;font:15px/1.45 system-ui,sans-serif}
+header,nav,section,.switches,.legend,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,section,nav{justify-content:space-between}
+small{font:600 11px system-ui;letter-spacing:1.7px;color:#496962}h1{margin:4px 0;font:500 clamp(27px,3.3vw,43px) Georgia}
+nav{margin:17px 0}select,button{font:inherit;color:inherit;cursor:pointer;background:white;border:1px solid #b1c5c4;border-radius:7px;padding:8px 12px;max-width:100%}
+#case{font-weight:600}button[aria-pressed=true]{background:#175c55;color:white;border-color:#175c55}
+.legend{font-size:14px;gap:7px 16px}.legend span{border-bottom:3px solid var(--c)}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+article{background:white;border:1px solid #c0cfcb;border-radius:11px;overflow:hidden}
+section{padding:12px}section select{flex:1;min-width:135px}
+canvas{display:block;width:100%;height:clamp(280px,42vh,530px);background:#f1f6f4}
+figure{margin:0}figcaption{padding:12px 15px;min-height:114px}
+b{font-size:17px;font-weight:600}strong[data-mark="measured"]{color:#087267}strong{color:#a4492d}
+.details{font-size:13px;margin-top:5px;color:#456060}label{display:flex;align-items:center;gap:6px}
+input{accent-color:#175c55;cursor:pointer}#scrub{flex:1;min-width:220px}#plane{flex:1}
+output{min-width:78px;text-align:right;font-variant-numeric:tabular-nums}
+footer,details,p{font-size:13px;color:#425d5e;max-width:105ch}summary{cursor:pointer;font-weight:600}footer{margin-top:14px}a{color:inherit}
+@media(max-width:760px){body{padding:12px}main{grid-template-columns:1fr;gap:9px}canvas{height:235px}section,figcaption{padding:8px 10px}
+section select,button,select{font-size:14px;padding:7px}#case{width:100%}.switches,nav,.legend{gap:8px}
+nav{margin:10px 0}.legend,.details{font-size:12px}figcaption{min-height:0;font-size:13px}b{font-size:15px}#scrub{flex-basis:100%;order:-1}}
+</style>
+<header><div><small>ANTHROFORGE &nbsp; / &nbsp; SIX BATCHES &nbsp; / &nbsp; T-POSE</small>
+<h1>When does the footprint change?</h1></div><select id="case" aria-label="Muscle"></select></header>
+<nav>
+<div class="legend"><span style="--c:#677b83">Guide</span><span style="--c:#c65434">Reference</span>
+<span style="--c:#078575">A · Footprint</span><span style="--c:#784caa">B · Base</span><span style="--c:#205ec2">C · Inflated</span></div>
+<div class="switches"><label><input type="checkbox" id="fit"> Show fitted surfaces</label><button id="pair">Saved vs automatic</button></div>
+</nav>
+<main id="panels"></main>
+<template id="panel"><article><section><select></select><strong></strong></section>
+<figure><canvas></canvas><figcaption></figcaption></figure></article></template>
+<nav><select id="axis" aria-label="Plane"><option value="2">Axial</option><option value="1">Coronal</option><option value="0">Sagittal</option></select>
+<label id="scrub">Slice<input id="plane" type="range" step=".1"><output id="mm"></output></label>
+<div class="switches"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset</button></div></nav>
+<p id="source"></p>
+<details><summary>How to read the comparison</summary>
+<p>The two views keep the muscle and scale fixed. Shading shows the guide interior. The green line marks the selected clipped footprint. Base and inflated contours are available for fitted cases. Those two lines omit the joining rim. The original project remains unchanged.</p>
+<p>Inside measures the share of 30,000 reference surface samples over 1 mm inside the checkpoint. Shell error is the larger of two independent 95th-percentile surface distances at full inflation. A local slice can miss regions elsewhere on the mesh. All statistics use the full surface.</p>
+<p>The fit screen allows a 2 mm p95 error for the base and both shell directions, and up to 5% of vertices with gaps over 1 mm along the ray. A pass does not verify attachment sites, tissue identity or placement. A split footprint or additional hole prevents the current single-disk solver from fitting it.</p>
+</details>
+<footer>BodyParts3D © The Database Center for Life Science. Derived geometry and graphics under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>.</footer>
+<script>const study=PAYLOAD</script><script>LOGIC</script></html>

@@ -1,0 +1,70 @@
+case,stage,kept_pct,target_crossings,inside_mm1,beyond_mm30,distance_p95,proposed,selected,invalid,regions,vertices,error,guide,holes,state,shell_p95,base_p95,fresh_shell_p95,fresh_base_p95,reason
+g0-FMA13398,Torso and spine,99.994,0,38.68,0.0,7.119,1,1,0,1,1908,,g0,0,measured,0.845,0.655,0.851,0.66,
+g1-FMA13398,Head,99.994,0,8.66,0.0,9.234,1,1,0,1,1888,,g1,0,measured,0.876,0.69,0.883,0.674,
+g2-FMA13398,Arms and shoulders,99.994,0,38.33,0.0,24.575,3,3,0,3,5351,,g2,2,rejected,,,,,Needs a single disk footprint
+g3-FMA13398,Hands,99.994,0,37.44,0.0,22.95,3,3,0,3,5202,,g3,2,rejected,,,,,Needs a single disk footprint
+g4-FMA13398,Pelvis and legs,99.994,0,37.26,0.0,21.874,3,2,0,2,4160,,g4,2,rejected,,,,,Needs a single disk footprint
+g5-FMA13398,Feet,99.994,0,37.76,0.0,20.808,2,1,1,1,2407,,g5,0,rejected,,,,,No suitable projection
+g0-FMA13377,Torso and spine,99.105,0,21.89,0.0,17.989,1,1,0,1,1341,,g0,0,measured,0.724,0.681,0.718,0.669,
+g1-FMA13377,Head,99.105,0,8.95,0.0,19.043,1,1,0,1,1362,,g1,0,measured,0.724,0.627,0.713,0.632,
+g2-FMA13377,Arms and shoulders,99.105,0,1.35,0.0,20.456,1,1,0,1,1365,,g2,0,measured,0.744,0.734,0.734,0.727,
+g3-FMA13377,Hands,99.105,0,0.98,0.0,21.223,1,1,0,1,1364,,g3,0,measured,0.772,0.761,0.745,0.759,
+g4-FMA13377,Pelvis and legs,99.105,0,6.32,0.0,21.838,1,1,0,1,1468,,g4,1,rejected,,,,,Needs a single disk footprint
+g5-FMA13377,Feet,99.105,0,2.44,0.0,22.845,1,1,0,1,1470,,g5,1,rejected,,,,,Needs a single disk footprint
+g0-FMA13336,Torso and spine,99.876,37,13.9,0.0,22.743,1,1,0,1,3485,,g0,1,rejected,,,,,Needs a single disk footprint
+g1-FMA13336,Head,99.876,37,4.67,0.0,23.854,1,1,0,1,3492,,g1,1,rejected,,,,,Needs a single disk footprint
+g2-FMA13336,Arms and shoulders,99.876,37,1.06,0.01,25.24,1,1,0,1,3493,,g2,1,rejected,,,,,Needs a single disk footprint
+g3-FMA13336,Hands,99.876,37,0.55,0.27,25.786,1,1,0,1,3492,,g3,1,rejected,,,,,Needs a single disk footprint
+g4-FMA13336,Pelvis and legs,99.876,37,0.59,0.55,26.174,1,1,0,1,3957,,g4,3,rejected,,,,,Needs a single disk footprint
+g5-FMA13336,Feet,99.876,37,0.49,1.17,26.878,1,1,0,1,3951,,g5,3,rejected,,,,,Needs a single disk footprint
+g0-FMA13358,Torso and spine,61.331,15854,4.47,31.21,132.369,1,1,0,1,1459,,g0,1,rejected,,,,,Needs a single disk footprint
+g1-FMA13358,Head,61.331,15854,1.56,31.95,135.726,1,1,0,1,1434,,g1,1,rejected,,,,,Needs a single disk footprint
+g2-FMA13358,Arms and shoulders,61.331,15854,5.07,24.04,69.212,3,3,0,3,4106,,g2,1,rejected,,,,,Needs a single disk footprint
+g3-FMA13358,Hands,61.331,15854,4.43,24.67,70.721,3,3,0,3,4362,,g3,1,rejected,,,,,Needs a single disk footprint
+g4-FMA13358,Pelvis and legs,61.331,15854,7.31,25.25,71.611,3,3,0,3,4478,,g4,2,rejected,,,,,Needs a single disk footprint
+g5-FMA13358,Feet,61.331,15854,4.06,26.2,72.576,3,3,0,3,3758,,g5,1,rejected,,,,,Needs a single disk footprint
+g0-FMA79979,Torso and spine,93.752,5,22.88,36.25,100.105,1,1,0,1,1111,,g0,0,measured,1.487,1.123,1.471,1.083,
+g1-FMA79979,Head,93.752,5,16.08,38.82,103.074,1,1,0,1,1106,,g1,0,measured,1.278,0.838,1.282,0.854,
+g2-FMA79979,Arms and shoulders,93.752,5,10.32,33.52,68.785,2,2,0,2,1958,,g2,0,rejected,,,,,Needs a single disk footprint
+g3-FMA79979,Hands,93.752,5,6.48,34.09,69.019,2,2,0,2,1897,,g3,0,rejected,,,,,Needs a single disk footprint
+g4-FMA79979,Pelvis and legs,93.752,5,5.35,34.5,69.036,2,2,0,2,1838,,g4,0,rejected,,,,,Needs a single disk footprint
+g5-FMA79979,Feet,93.752,5,4.74,34.8,69.036,2,2,0,2,1708,,g5,0,rejected,,,,,Needs a single disk footprint
+g0-FMA13375,Torso and spine,98.064,53,42.1,0.19,21.866,1,1,0,1,741,,g0,0,measured,0.683,0.556,0.683,0.553,
+g1-FMA13375,Head,98.064,53,18.5,0.75,23.87,1,1,0,1,740,,g1,0,measured,0.686,0.609,0.687,0.609,
+g2-FMA13375,Arms and shoulders,98.064,53,14.33,0.0,17.016,2,2,0,2,1777,,g2,0,rejected,,,,,Needs a single disk footprint
+g3-FMA13375,Hands,98.064,53,12.18,0.0,17.133,2,2,0,2,1713,,g3,0,rejected,,,,,Needs a single disk footprint
+g4-FMA13375,Pelvis and legs,98.064,53,10.9,0.0,17.161,2,2,0,2,1771,,g4,0,rejected,,,,,Needs a single disk footprint
+g5-FMA13375,Feet,98.064,53,10.67,0.0,17.132,2,2,0,2,1828,,g5,0,rejected,,,,,Needs a single disk footprint
+g1-FMA34680,Head,100.0,10,0.0,82.4,156.316,1,1,0,1,860,,g1,0,review,8.712,10.948,8.994,11.019,
+g2-FMA34680,Arms and shoulders,100.0,10,28.68,0.0,22.071,2,2,0,2,2031,,g2,0,rejected,,,,,Needs a single disk footprint
+g5-FMA34680,Feet,100.0,10,25.33,0.0,25.435,2,2,0,2,1571,,g5,0,rejected,,,,,Needs a single disk footprint
+g1-FMA34682,Head,99.98,5,0.0,100.0,176.768,,,,,,No usable region. Adjust placement or corrections.,g1,,no footprint,,,,,
+g2-FMA34682,Arms and shoulders,99.98,5,12.62,7.27,30.814,1,1,0,1,685,,g2,0,measured,1.595,1.253,1.593,1.25,
+g5-FMA34682,Feet,99.98,5,8.71,11.55,33.472,1,1,0,1,613,,g5,0,review,4.986,1.459,4.969,1.47,
+g1-FMA34684,Head,99.864,6,0.0,100.0,186.38,,,,,,No usable region. Adjust placement or corrections.,g1,,no footprint,,,,,
+g2-FMA34684,Arms and shoulders,99.864,6,4.05,31.28,46.741,1,1,0,1,585,,g2,0,review,6.065,1.095,6.155,1.1,
+g5-FMA34684,Feet,99.864,6,0.38,39.69,51.858,1,1,0,1,546,,g5,0,review,6.886,0.986,7.009,0.985,
+g1-FMA32547,Head,100.0,0,0.0,55.27,86.589,1,1,0,1,909,,g1,0,review,4.131,5.732,4.196,5.658,
+g2-FMA32547,Arms and shoulders,100.0,0,45.67,0.7,24.209,2,2,0,2,1364,,g2,0,rejected,,,,,Needs a single disk footprint
+g5-FMA32547,Feet,100.0,0,34.04,6.36,31.588,2,2,0,2,1284,,g5,0,rejected,,,,,Needs a single disk footprint
+g2-FMA37697,Arms and shoulders,100.0,0,20.77,1.15,28.386,2,2,0,2,1345,,g2,0,rejected,,,,,Needs a single disk footprint
+g3-FMA37697,Hands,100.0,0,11.43,8.45,31.467,2,2,0,2,1140,,g3,0,rejected,,,,,Needs a single disk footprint
+g5-FMA37697,Feet,100.0,0,5.06,10.87,32.78,2,2,0,2,1453,,g5,0,rejected,,,,,Needs a single disk footprint
+g2-FMA38479,Arms and shoulders,98.606,5,33.87,25.05,121.549,1,1,0,1,1322,,g2,2,rejected,,,,,Needs a single disk footprint
+g3-FMA38479,Hands,98.606,5,50.92,0.0,10.835,5,5,0,5,4028,,g3,0,rejected,,,,,Needs a single disk footprint
+g5-FMA38479,Feet,98.606,5,37.59,0.0,15.022,4,4,0,4,3612,,g5,0,rejected,,,,,Needs a single disk footprint
+g2-FMA38501,Arms and shoulders,100.0,13,3.01,26.78,110.037,2,2,0,2,1624,,g2,0,rejected,,,,,Needs a single disk footprint
+g3-FMA38501,Hands,100.0,13,6.02,0.0,17.919,5,4,0,4,3810,,g3,1,rejected,,,,,Needs a single disk footprint
+g5-FMA38501,Feet,100.0,13,3.56,0.0,18.938,5,4,0,4,4010,,g5,2,rejected,,,,,Needs a single disk footprint
+g4-FMA22354,Pelvis and legs,100.0,27,6.82,2.24,28.893,2,2,0,2,974,,g4,0,rejected,,,,,Needs a single disk footprint
+g5-FMA22354,Feet,100.0,27,0.8,50.39,42.296,3,3,0,3,1924,,g5,0,rejected,,,,,Needs a single disk footprint
+g4-FMA22548,Pelvis and legs,99.69,41,66.97,27.72,130.789,1,1,0,1,662,,g4,0,review,16.547,12.115,16.523,12.22,
+g5-FMA22548,Feet,99.69,41,44.85,0.0,8.617,6,4,0,4,2856,,g5,1,rejected,,,,,Needs a single disk footprint
+saved-FMA13398,Head,99.994,0,8.66,0.0,9.234,,,,1,1916,,g1,0,measured,0.844,0.691,0.853,0.718,
+saved-FMA13377,Head,99.105,0,8.95,0.0,19.043,,,,1,1040,,g1,0,measured,0.948,1.122,0.93,1.101,
+saved-FMA13336,Head,99.876,37,4.67,0.0,23.854,,,,1,2530,,g1,0,measured,1.001,1.015,1.014,1.001,
+saved-FMA13358,Arms and shoulders,61.331,15854,5.07,24.04,69.212,,,,1,2588,,g2,0,review,11.719,11.741,11.408,11.807,
+saved-FMA32547,Arms and shoulders,100.0,0,45.67,0.7,24.209,,,,1,581,,g2,0,measured,1.219,1.157,1.228,1.155,
+saved-FMA38501,Arms and shoulders,100.0,13,3.01,26.78,110.037,,,,1,291,,g2,0,review,22.717,4.756,22.429,4.65,
+saved-FMA22354,Pelvis and legs,100.0,27,6.82,2.24,28.893,,,,1,757,,g4,0,measured,1.522,1.21,1.499,1.185,
+saved-FMA22548,Pelvis and legs,99.69,41,66.97,27.72,130.789,,,,1,511,,g4,0,review,104.569,36.84,104.395,36.767,

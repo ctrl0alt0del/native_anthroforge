@@ -1,5 +1,11 @@
 # Inflation base from a guide footprint and an imported mesh
 
+For checkpoint selection use the [six-batch T-pose study](CHECKPOINTS.md).
+The initial docked and transfer runs below all used G1, before the arms and
+shoulders enter the guide. Treat those runs as geometric tests only. Their
+errors cannot establish correct shoulder placement or explain the cause of
+the latissimus failures.
+
 This experiment keeps the clipped footprint **A** supplied by AnthroForge. It fits a
 second position **B** for every vertex. The base and inflated sheet **C** reuse the
 exact face array of A, including the rim. No reference mesh is needed to evaluate

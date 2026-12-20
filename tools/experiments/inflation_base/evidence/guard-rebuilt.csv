@@ -1,0 +1,9 @@
+case,preset,index,refined,issues,bank_rmse,bank_depth,bank_p95,bank_crossings,solve_rmse,solve_depth,solve_p95,solve_crossings,direct_p95,direct_crossings,base_shift_p95,missing,gaps
+saved-FMA13398,EDGE_BAND,3,BETA,IMPLICIT_LOBES hit evaluation limit | SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,1.94245,5.723,2.61,0,1.9222,5.97309,2.6177,0,0.853,0,4.6932,236,17
+saved-FMA13377,SUPERELLIPSE,27,SUPERELLIPSE,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality.,3.49506,18.19712,4.1765,0,3.48507,18.1252,4.1715,0,0.9788,0,16.5973,148,2
+saved-FMA13336,IMPLICIT_LOBES,27,MEDIAL_SPOKES,,2.08679,4.67194,2.6912,0,2.08408,4.62264,2.7416,0,0.891,0,14.0391,240,4
+saved-FMA32547,MEDIAL_SPOKES,12,BETA,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality.,5.94805,41.81679,6.9967,0,3.62506,64.66629,3.0368,0,1.2735,0,2.3733,89,11
+saved-FMA22354,SUPERELLIPSE,27,SUPERELLIPSE,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality.,2.74569,10.18022,2.8685,0,2.6317,9.77586,2.7577,0,1.456,0,18.9649,54,16
+g1-FMA79979,IMPLICIT_LOBES,25,SUPERELLIPSE,,10.00877,40.11221,11.1694,0,7.88973,51.82237,7.6986,0,1.434,0,6.1012,112,10
+g1-FMA13375,BETA,10,BETA,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,2.27691,30.51373,2.1518,0,1.95889,26.13768,1.735,0,0.6901,0,2.9304,105,8
+g2-FMA34682,BETA,30,BETA,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality. | SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,8.63697,29.4128,8.1452,0,8.57086,28.54173,8.0583,0,3.125,0,2.9779,57,14

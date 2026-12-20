@@ -82,6 +82,10 @@ model the cumulative support of omitted tissue only where it affects shape.
 ### Reconstruct from supplied geometry
 
 1. Use the existing mesh import, units, axis, component and repair review.
+   Start at the finest named subdivision supplied by the dataset. Keep
+   each side and named portion separate. Retain the provenance of every
+   connected piece, including islands exposed by seam separation. Leave
+   unnamed pieces unclassified. Several may belong to one anatomical part.
    Preserve the supplied reference separately from the working component.
    Respect the closed component requirement for MCS preparation.
 2. Select the checkpoint and place the working mesh. Record graph preparation
@@ -267,13 +271,26 @@ belly length and an editable length multiplier can coexist. The allocation
 of individual controls and their response curves still need testing.
 
 The proposed construction search compares compatible model presets on
-the same B, inflation directions and measurements. A preset can describe
+the same B, inflation directions and measurements. For parameter selection
+use a shape-preserving decimated copy of each posed anatomical component.
+Keep A, B, topology, placement and ray identity fixed during this step.
+Compare the final shell to the full-resolution reference. A preset can describe
 longitudinal shape, taper, transverse asymmetry and relative thickness.
 Resolve dimensions in the current material coordinates. Record the chosen
 model, concrete construction values, reference depth and version so a
 library edit cannot change an accepted reconstruction. Keep graph directions
 and optional measured detail with the reference. Evaluating a candidate
 must leave the project, relaxation and the user's sliders untouched.
+
+Check manifoldness, topology, intersections, bidirectional surface error
+and volume drift before using a reduction. Check ray coverage and interval
+changes separately. A small surface error can move the first entry or last
+exit across a gap. Flag inconsistent measurements before accepting detail.
+If simplification fails, report the affected component and retain its source.
+The [component and decimation study](../tools/experiments/inflation_base/SHAPE.md)
+uses provisional thresholds. Preserve the original evidence for attachments
+and microfeatures. Changing the inflation fitting resolution does not
+authorize silently reconstructing another base.
 
 The [preset study](../tools/experiments/inflation_base/PRESETS.md)
 supports retaining measured thickness when the procedural profile misses
@@ -543,6 +560,7 @@ outer contour can suffice when enclosed material has no later use.
 | FIT-1 | Feed identical loops, interiors, support and settings through draw, API and import. Compare material correspondence, B and downstream placement. Reopen the accepted project without the reference. Check multi-region approval, mirroring, undo and redo. |
 | FIT-2 | Use withheld samples for both shell distance directions and base distance. Report coverage, excluded components, landmarks, separated ray intervals, attachment error, silhouette and drift. A lateral-only shift on a flat patch must replay through Δ. The scalar approximation must report the lost shift. |
 | FIT-3 | Recover a known preset on a synthetic sheet. Reject missing evidence, report incompatible models, and compare the neutral shell on fresh samples. Edit gain and restore identity. Verify construction settings, base, accepted detail and family selection survive save, reopen and removal of the source. Check that customization invoked no search. |
+| FIT-4 | Account for every cleaned source face exactly once across connected pieces and keep the same atlas identity. Compare original and reduced targets on identical rays. Reject a crossing reduction even with small surface drift. Detect a lost interval and a new one across a gap. Verify full-resolution scoring and unchanged A and B. |
 | FILL-1 | Rebuild saved hand and foot controls and the disabled-gap case. Verify gap intent, contour, contributor IDs and mirrors. Compare no-fill, single hull and two-hull abdominal variants on the same no-organ input. Inspect anterior, lateral and posterior sections and ensure no duplicate buried wall. |
 | FILL-2 | Exercise a mixed supported span and an intentionally open axilla. Reject a future contributor, a cycle, mismatched mirrors and incompatible peer supports. Verify no duplicate fill when several outputs share the same support. |
 | SAFE-1 | Reject collapsed or reversed triangles, boundary crossings, self-intersections, invalid shell joins, unintended closure, failed clearance and lost material. Audit the full resulting checkpoint on each accepted change. Preserve the previous accepted result on failure. |

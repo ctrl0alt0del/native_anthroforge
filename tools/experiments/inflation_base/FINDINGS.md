@@ -47,6 +47,11 @@ so that a change in test conditions does not erase an earlier result.
   thickness per vertex retained the reference detail in all eight primary
   cases. Using a preset plus a byte of correction gave similar accuracy.
   The benefit of a preset for subsequent shape edits remains untested.
+- [Separated sources and simplification](SHAPE.md) accounted for every
+  cleaned face in the local muscle catalogue. On the eight primary cases,
+  reducing the anatomical target to about 5% of its triangles left all
+  eight winning presets unchanged on fixed bases. Individual measurements
+  can still jump across gaps when a ray gains or loses an intersection.
 
 ## What the studies establish
 

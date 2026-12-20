@@ -1,0 +1,11 @@
+case,percent,passes,faces,closed,same_topology_counts,self_pairs,volume_change_pct,surface_p95,surface_p99,sample_max,screen
+saved-FMA13398,5,12,12432,True,True,0,-0.0084,0.1242,0.1752,0.4909,True
+saved-FMA13377,5,12,9476,True,True,0,-0.0315,0.1298,0.1759,0.4437,True
+saved-FMA13336,5,12,27432,True,True,5,-0.1137,0.1185,0.1653,0.4329,False
+saved-FMA13336,5,0,27432,True,True,0,-0.1826,0.125,0.1832,0.4562,True
+saved-FMA32547,5,12,1584,True,True,0,-0.0937,0.1791,0.2419,0.7742,True
+saved-FMA22354,5,12,2622,True,True,10,-0.1821,0.1537,0.2118,0.7851,False
+saved-FMA22354,5,0,2622,True,True,0,-0.4573,0.16,0.2268,0.9791,True
+g1-FMA79979,5,12,1690,True,True,0,-0.1593,0.3974,0.5459,1.5207,True
+g1-FMA13375,5,12,2224,True,True,0,-0.0137,0.1575,0.2271,1.585,True
+g2-FMA34682,5,12,1484,True,True,0,-0.2605,0.2051,0.2815,0.5909,True

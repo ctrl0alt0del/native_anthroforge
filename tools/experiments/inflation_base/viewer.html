@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inflation base · AnthroForge study</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1440px;padding:22px 3%;background:#f5f5f0;color:#152f35;font:15px/1.45 system-ui,sans-serif}
+h1{font:500 clamp(26px,3vw,38px)/1.2 Georgia;margin:4px 0 0}header,nav,section,article{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between}small{font-size:11px;letter-spacing:1.7px;color:#4f666a;font-weight:700}
+button,select{color:inherit;border:1px solid #b7c6c7;font:inherit;border-radius:7px;padding:7px 12px;background:white;cursor:pointer;max-width:100%}
+select{font-weight:600;min-height:42px}nav{margin:16px 0 10px}section{margin-left:auto}
+input{accent-color:#146d63;cursor:pointer}button[aria-pressed=true]{background:#155d56;color:white;border-color:#155d56}
+main{position:relative;overflow:hidden;border:1px solid #ccd6d2;border-radius:12px;background:#e9efec}
+canvas{width:100%;height:clamp(360px,54vh,720px);display:block;touch-action:none;cursor:grab}
+#labels{position:absolute;top:13px;left:0;width:100%;display:flex;pointer-events:none}b{padding-left:16px;width:50%;font-weight:600}
+main:before{content:"";width:1px;background:#bccac7;position:absolute;top:0;bottom:0;left:50%}
+#hint{position:absolute;bottom:6px;right:12px;color:#476367;font-size:12px;pointer-events:none}
+article{padding:13px 0;justify-content:space-between;gap:10px 18px}label{display:flex;align-items:center;gap:6px}
+#scale{width:clamp(145px,20vw,290px)}#value{color:#0a635a;min-width:45px;font-weight:650}
+#stats{display:flex;flex-wrap:wrap;font-size:14px;gap:8px 23px;border-top:1px solid #bdcdc8;padding-top:12px}
+#stats strong{font-size:18px;display:block}p{margin:10px 0 0;max-width:100ch}details,footer{font-size:13px;color:#496161;margin-top:12px}
+a{color:inherit}summary{cursor:pointer}
+[hidden],.slice #screen,.slice #hint,.slice #labels,.slice section,.slice main:before,.slice .spatial{display:none}
+#cut{cursor:default;height:clamp(300px,45vh,640px)}
+#legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px}
+#legend span{border-bottom:3px solid var(--ink)}
+#sliceTools{padding:12px 16px}
+#sliceTools label{margin-top:10px}
+#plane{flex:1;min-width:80px}
+@media(max-width:700px){body{padding:12px}nav,section,article{gap:6px;margin-left:0}button,select{font-size:13px;padding:8px}section{display:flex;flex-wrap:wrap}canvas{height:345px}b{padding:0 6px;font-size:12px}#hint{font-size:10px}select{width:100%}#stats{font-size:12px;gap:8px 14px}#stats strong{font-size:15px}}
+</style>
+<header><div><small>ANTHROFORGE &nbsp; / &nbsp; GEOMETRY STUDY</small><h1>From footprint to inflation base</h1></div>
+<select id="case" aria-label="Muscle and placement"></select></header>
+<nav><button id="shape">Compare shapes</button><button id="match">A → B</button><button id="depth">B → C</button><button id="slice">Slice</button>
+<section><button id="front">Front</button><button id="side">Side</button><button id="back">Back</button>
+<button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></section></nav>
+<main><canvas id="screen"></canvas><div id="labels"><b id="left"></b><b id="right"></b></div><div id="hint">Drag to rotate · Scroll to zoom</div>
+<div id="sliceTools" hidden>
+<div id="legend"><span style="--ink:#cc7458">Reference</span><span style="--ink:#646d79">A · Footprint</span><span style="--ink:#007967">B · Base</span><span style="--ink:#2258a1">C · Inflated</span></div>
+<canvas id="cut" aria-label="Axial contours of the reference, footprint, base and inflation"></canvas>
+<label>Axial height <input id="plane" type="range" step="0.1"><output id="mm"></output></label>
+</div></main>
+<article><label>Inflation <input id="scale" type="range" min="0" max="150" value="100"><span id="value">100%</span></label>
+<label class="spatial"><input type="checkbox" id="mesh"> Triangle edges</label><label class="spatial"><input type="checkbox" id="links"> Show A → B links</label>
+<button id="reset">Reset</button></article>
+<div id="stats"></div><p id="desc"></p>
+<details><summary>How to read this experiment</summary>
+<p>Both views share a camera. A is the original clipped footprint. B is the estimated deep side. C is the opposite side reached by inflating B. The shell includes the rim between B and C. A → B links show a subset of matching vertex indices. The slider changes only the length of each inflation vector.</p>
+<p>Slice shows axial intersections with A, B and C separately, omitting the joining rim. The view fits the current contours. Use the scale bar to compare distances.</p>
+<p>All errors refer to 100% inflation. Base error measures proximity to the target mesh. Shell error takes the worse of two 95th-percentile distances, sampling both surfaces. Missing ray spans use interpolated positions. Separate layers along one ray are enclosed together. The model can therefore fill gaps between layers.</p>
+<p>Original uses the primary source component with the arms-down guide. Docked uses the application’s posed working geometry. Transfer reuses the docked footprint with the original unposed primary component. These views show the raw fit. The guide replay has separate limits on displacement and supported amounts.</p></details>
+<footer>Study based on <a href="https://dbarchive.biosciencedbc.jp/data/bodyparts3d/20110915/">BodyParts3D</a> © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>. Posed geometry, fitted meshes and study graphics shared under the same terms. <details><summary>Three.js license</summary><pre style="white-space:pre-wrap">LICENSE_TEXT</pre></details></footer>
+<script>var exports={};</script><script>THREE_CODE</script>
+<script>const cases=PAYLOAD;</script><script>LOGIC</script></html>

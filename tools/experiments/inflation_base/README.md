@@ -4,6 +4,9 @@ Start with the [findings and corrections](FINDINGS.md) for the design
 decisions, docking workflow and individual muscle diagnoses.
 The [sartorius comparison](SARTORIUS.md) tests the effect of deeper muscles
 and separates the footprint and projection failures.
+The two open design questions are [how to preserve orientation across a
+curved footprint](FINDINGS.md#open-question-about-projection-rays) and
+[when a VCP might need to create a span before inflation](FINDINGS.md#draft-hypothesis-for-latissimus-dorsi-and-internal-oblique).
 
 For checkpoint selection use the [six-batch T-pose study](CHECKPOINTS.md).
 The initial docked and transfer runs below all used G1, before the arms and

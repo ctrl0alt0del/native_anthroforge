@@ -99,7 +99,8 @@ As a diagnostic, group triangles by whether their center is below or above
 650 mm. Each half of every docked G4 case separately passed disk, positive
 area and simple-boundary checks. See `dock_lower` and `dock_upper`. This
 does not test seam continuity, joint inflation, or collisions between halves.
-Those are the next checks for any proposal that varies direction along the strip.
+The [next experiment](FINDINGS.md#open-question-about-projection-rays) would
+test those conditions across the full strip with locally varying rays.
 
 ### Control using the saved G4 membrane
 

@@ -141,12 +141,93 @@ could remove real geometry.
 ## Sartorius and the next experiment
 
 [The sartorius study](SARTORIUS.md) separates lower-layer support from graph
-docking and the solver's global projection requirement. A proxy for adductor
-longus alone connected the undocked G4 footprint. All automatic G4 footprints
-still failed the full projection test. The saved footprint passed on bare G4
-and on the combined support surface. These cases justify testing how to vary
-the projection along a strip while retaining a common index set, continuous
-inflation and full intersection checks. No production behavior changed.
+docking and projection. Adding the deeper muscles first is worth testing.
+On G4, adductor longus alone closed the break in the fixed footprint and
+reduced the median gap there from 28.50 to 10.43 mm. All nine supports
+reduced it to 4.45 mm. These were approximations to the underlying volume.
+Neither G4 nor G5 in the project contains an actual stack of inflated thigh
+muscles. G5 adds the feet.
+
+Ordinary MCS docking already produced one connected disk on bare G4.
+Every automatic variant still failed the projection test. The saved outline
+passed on bare G4 and with all nine supports (1.50 and 1.51 mm shell p95).
+The choice of footprint changes the outcome even with the same supports.
+
+### Open question about projection rays
+
+**Can we preserve every triangle's orientation across the entire footprint
+without requiring one family of parallel or diverging rays?** The current
+[solver](README.md#how-fitting-works) requires positive signed area for
+every projected face and a simple projected boundary on a disk. It can then
+keep the projected coordinates fixed as inflation changes. A one-to-one
+index map alone gives no protection against a fold or an overlap.
+
+For [all 20 automatic sartorius cases](SARTORIUS.md#why-the-automatic-fit-still-fails),
+the face constraints are incompatible within that ray family. Splitting each
+docked G4 footprint at 650 mm let both halves pass independently. This was a
+diagnostic cut in project coordinates. We have yet to join or inflate them.
+
+1. Hold the docked footprint, target and supports fixed. Compare the current
+   projection with a direction field varying smoothly along the MCS graph
+   and with overlapping local projections. Keep the saved outline as a control.
+2. Require one base position and one inflation vector per shared vertex.
+   Check orientation through the transitions, continuity across shared edges
+   and intersections between distant parts of the strip. Two locally valid
+   projections can still send different vertices to the same place.
+3. Check the assembled sheets, shell and updated guide at the existing replay
+   gains of 0, 0.5, 1 and 1.5. At zero gain check B alone and the guide.
+   Record coverage and shell error alongside crossings. Guarantees between
+   samples and after skeleton edits remain open.
+
+## Draft hypothesis for latissimus dorsi and internal oblique
+
+**A bridge could create the guide surface it needs between attachment
+regions, then inflate that surface.** The distinguishing question is whether
+the incoming checkpoint supplies a usable continuous strip between the
+attachments. Attaching to two bones alone cannot answer it. Latissimus dorsi
+and internal oblique are proposed examples. The six-batch study tested only
+the former. The [external oblique result](#external-oblique--fma13336)
+concerns a different muscle.
+
+In the [fixed latissimus trials](evidence/checkpoints.csv), G1 lacked the
+arm and yielded one region with a hole. G2 added the arms and shoulders
+and yielded three regions with one hole in total. The saved G2 disk gave
+11.41 mm shell p95. Only 61.33% of the imported faces were in the retained
+component, with 15,854 detected intersections after posing. The split
+describes the automatic selection. A usable strip could still exist on the
+guide outside that selection. Check placement and coverage before attributing
+the failure to missing connectivity.
+
+### Where a bridge might fit in a VCP
+
+Try one authored membrane VCP with two internal steps and one published
+checkpoint. First form a span between attachment regions. Then apply the
+thickness profile to the span. The feasibility depends on what “create”
+means for the input guide. A better projection can help when a strip wraps
+around a bend. It cannot supply absent faces.
+
+| What is available at the input checkpoint? | Consequence for one-pass customization |
+| --- | --- |
+| A connected strip A exists but follows a deep recess. | Test moving its existing vertices to span B, then inflating B to C. Construction could store the correspondence and both displacements. Check how the moved strip rejoins the surrounding guide. |
+| Only disconnected contact patches are available for the intended span. | Moving those vertices cannot create the missing edges and faces. Investigate whether guide construction can supply a connected strip and establish correspondence before replay. How that strip joins the guide and who owns it remain open. |
+| A required attachment enters in a later batch. | Identify the first checkpoint with all required supports and check intervening obstructions. An earlier VCP cannot read a future checkpoint. |
+
+There is a limited precedent in `main` at `9e3ea484`. In
+`src/anthroforge/application/guide_loft_support.py`, an open loft can span
+between rails, but its material must still resolve to existing guide faces.
+This gives us a control for the first case. It does not create connectivity.
+
+**Next comparison.** Verify the latissimus source and dock its attachments
+on a checkpoint containing the intended supports. Hold those contacts and
+the target fixed while comparing ordinary inflation, a displaced existing
+strip and a constructed span. Check attachment drift, coverage, shell error,
+guide validity and [construction versus customization costs](../../../docs/tasks/guide-support-criteria.md).
+For scratch authoring, test how much the two attachment regions determine
+without a reference mesh and record any extra author input.
+
+Two design decisions remain open. Should the span survive at zero inflation?
+Does another VCP ever need to use the uninflated span as a checkpoint?
+Neither a new entity nor a change to the VCP contract has been agreed.
 
 ## Reading a future failure
 

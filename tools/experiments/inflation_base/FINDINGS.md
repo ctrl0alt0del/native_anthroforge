@@ -235,6 +235,37 @@ attach to the span before thickness is applied? If the next VCP only needs
 the resulting outer surface, the span could stay internal to one update.
 Neither a new entity nor a change to the VCP contract has been agreed.
 
+### Internal oblique with the intestinal envelope removed
+
+**Design case proposed by the author.** Removing the organ SCP lets the
+guide draw in toward the spine. Where the abdominal wall spans this recess,
+the next checkpoint should expose one outer wall. The earlier checkpoint
+keeps its original shape. Carrying its recessed surface into the next guide
+as an internal wall would leave redundant geometry for later layers.
+
+Distinguish **where the muscle attaches** from **which guide faces it
+replaces**. The latter can include the entire recess under the span, even
+where the muscle has no contact with the spine. Moving the base out to the
+wall accounts for the depth of the recess. Inflation adds only the thickness
+of the internal oblique. Leave the enclosed abdominal volume implicit.
+
+Try reusing the recessed patch first. The [current guide update](../../../src/anthroforge/application/outer_guide.py)
+already moves vertices while retaining their indices. At construction, map
+the patch interior onto a wall defined by its rim and cross-sectional shape.
+Test projection rays on that wall. The old recess may be unsuitable for a
+single projection even when the new wall admits one. Validate the mapping,
+the join to the surrounding guide and the complete inflated checkpoint.
+If the shorter wall crowds too many vertices together, compare replacing
+the patch at construction and retaining the resulting indices during edits.
+
+The [six-batch project](../../../docs/research/guide_support/evidence.md#coverage-audit)
+includes the intestinal envelope from G0. This case needs a separate run
+with that SCP omitted. Inspect transverse sections for a residual recess,
+buried faces and intersections. Compare triangle quality, active vertex
+count and customization time at matched wall shape. No savings have been
+measured. A unilateral trial would help decide how much of the wall one
+VCP should establish before its opposite side or neighbouring muscles exist.
+
 ## Reading a future failure
 
 1. Record project, checkpoint, active supports, imported component coverage

@@ -36,11 +36,17 @@ so that a change in test conditions does not erase an earlier result.
   anatomically unresolved. Pose mismatch and atlas omissions remain plausible.
   The additional model inspected earlier did not establish an independent
   explanation. Tension, fluid simulation and separate bursae were outside these tests.
-- A proposed parameter split keeps the reference profile, attachment taper,
-  relative thickness, graph and local corrections with the anatomical family.
+- Separate construction from customization. The proposed split keeps the
+  reference profile, attachment taper, relative thickness, graph and local
+  corrections with the anatomical family.
   Gain, regional fullness and individual proportions can vary per individual.
   Only a global gain has been tested here. The other controls and transport
   to an edited skeleton remain open.
+- [Inflation preset search](PRESETS.md) compared discrete profiles and
+  bounded continuous fitting at neutral customization. A byte of measured
+  thickness per vertex retained the reference detail in all eight primary
+  cases. Using a preset plus a byte of correction gave similar accuracy.
+  The benefit of a preset for subsequent shape edits remains untested.
 
 ## What the studies establish
 

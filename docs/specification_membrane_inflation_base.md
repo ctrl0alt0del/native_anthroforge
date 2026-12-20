@@ -68,8 +68,13 @@ model the cumulative support of omitted tissue only where it affects shape.
    Retain intended holes. An outline may cross from an unchanged part
    of the guide onto the new span and back.
 4. Use the footprint directly, or add contact regions and a global lift.
-   Optional **Elevation** handles change local base position. Display
-   placement independently from thickness. Changing modes retains handles.
+   Optional **Elevation** handles change local base position. Start with
+   normal motion only. The wheel changes signed elevation along the local
+   normal and the numeric control shows the same value. Explicitly unlock
+   full movement in the UI to move the handle along the two tangent axes
+   with the mouse. The wheel still controls the normal component.
+   Relocking preserves lateral displacement. Display placement independently
+   from thickness. Changing modes retains handles.
 5. Accept the Membrane. Use the existing VCP creation and inflation tools.
    Reopening the Membrane restores the fill and elevation settings.
    No independent fill object or intermediate checkpoint needs approval.
@@ -253,15 +258,45 @@ The old lab used d = u. Production laws can use normals of B or their own
 supported placement. Never apply clearance or lift again during inflation.
 Resolve arrows, fields, FLOW and material samples through the same indices.
 
-The **intrinsic** reference can include the selected law, longitudinal
-profile, transverse asymmetry, taper, relative thickness, graph directions
-and normalized corrections. **Morphological** controls can scale size,
-fullness, length, peak and regional prominence around the reference.
-This split is provisional. Only global gain was replayed in the 3D study.
-Zero gain is useful for inspecting B. Authors need no zero-gain workflow.
+### Inflation construction and customization
 
-**Proposed editing rule.** A lift edit on stored vectors should preserve
-the fitted tangential component. Freeze the accepted field Δ₀ and the
+Keep two parameter sets. **Construction** establishes a neutral reference.
+**Customization** changes an individual relative to that reference. Hold
+every customization control at identity during reconstruction. A reference
+belly length and an editable length multiplier can coexist. The allocation
+of individual controls and their response curves still need testing.
+
+The proposed construction search compares compatible model presets on
+the same B, inflation directions and measurements. A preset can describe
+longitudinal shape, taper, transverse asymmetry and relative thickness.
+Resolve dimensions in the current material coordinates. Record the chosen
+model, concrete construction values, reference depth and version so a
+library edit cannot change an accepted reconstruction. Keep graph directions
+and optional measured detail with the reference. Evaluating a candidate
+must leave the project, relaxation and the user's sliders untouched.
+
+The [preset study](../tools/experiments/inflation_base/PRESETS.md)
+supports retaining measured thickness when the procedural profile misses
+the shape. Store one authoritative neutral field, either directly or as
+the profile plus a correction. Do not add both. Verify the reconstructed
+shell against the target and recheck safety before acceptance. A low
+profile error alone cannot certify a fit.
+
+Customization may vary size, fullness, length, peak and regional prominence
+around the reference. It must never rerun the preset search. At identity
+recover the accepted neutral field. For global gain multiply the complete
+neutral thickness, including its detail, once. Zero gain helps inspect B.
+Authors need no zero-gain workflow. How local shape edits move detail along
+the material remains open. Only global gain was replayed in the 3D study.
+
+### Editing stored elevation
+
+A normal edit preserves both tangential components. Unlocked pointer
+motion preserves the normal component. Use the local footprint normal
+for this control. The earlier scalar lab's smoothed lift direction and
+nonnegative lift limits are specific to that compatibility mode.
+
+**Proposed editing rule.** Freeze the accepted field Δ₀ and the
 control contribution E₀ at gesture start. Preview `Δ = Δ₀ + (E − E₀)`
 from that snapshot for every change to clearance or lift. Commit the
 resulting total field and control settings together. Cancel restores both.
@@ -504,8 +539,10 @@ outer contour can suffice when enclosed material has no later use.
 | BASE-3 | Change support connectivity while retaining face count. Reject stale bindings. With elevation and zero clearance, verify rim distance uses B, handles use A and FLOW lands on the intended panel. Repeat on a mirrored filled face. |
 | BASE-4 | Save and reopen lateral, normal and mixed displacements without the source or a stored B. Recover positions to the declared precision. Verify clearance is applied once, lift edits retain lateral components and thickness edits leave Δ unchanged. Reject stale, nonfinite and mis-sized fields. Test rigid transport, reflection, failed rebind and undo. |
 | BASE-5 | On one footprint use a zero-offset attachment and elevations of 5 and 15 mm at the same branch progress. Rotate, translate and uniformly scale the support by 1.2. Verify 0, 6 and 18 mm, rotated lateral displacement with the same scale, and exact restoration within stored precision on return to the reference. Repeat without arrows. |
+| BASE-6 | Start locked. Verify wheel and numeric edits agree, mouse movement cannot change lateral coordinates and inflation stays unchanged. Unlock, drag in both tangent axes, adjust the normal with the wheel, then relock. Retain all three components through undo, redo and reopening. |
 | FIT-1 | Feed identical loops, interiors, support and settings through draw, API and import. Compare material correspondence, B and downstream placement. Reopen the accepted project without the reference. Check multi-region approval, mirroring, undo and redo. |
 | FIT-2 | Use withheld samples for both shell distance directions and base distance. Report coverage, excluded components, landmarks, separated ray intervals, attachment error, silhouette and drift. A lateral-only shift on a flat patch must replay through Δ. The scalar approximation must report the lost shift. |
+| FIT-3 | Recover a known preset on a synthetic sheet. Reject missing evidence, report incompatible models, and compare the neutral shell on fresh samples. Edit gain and restore identity. Verify construction settings, base, accepted detail and family selection survive save, reopen and removal of the source. Check that customization invoked no search. |
 | FILL-1 | Rebuild saved hand and foot controls and the disabled-gap case. Verify gap intent, contour, contributor IDs and mirrors. Compare no-fill, single hull and two-hull abdominal variants on the same no-organ input. Inspect anterior, lateral and posterior sections and ensure no duplicate buried wall. |
 | FILL-2 | Exercise a mixed supported span and an intentionally open axilla. Reject a future contributor, a cycle, mismatched mirrors and incompatible peer supports. Verify no duplicate fill when several outputs share the same support. |
 | SAFE-1 | Reject collapsed or reversed triangles, boundary crossings, self-intersections, invalid shell joins, unintended closure, failed clearance and lost material. Audit the full resulting checkpoint on each accepted change. Preserve the previous accepted result on failure. |

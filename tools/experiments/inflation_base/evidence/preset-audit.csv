@@ -1,0 +1,26 @@
+case,state,bank_ms,extra_ms,eligible,issues,EDGE_BAND,BETA,SUPERELLIPSE,SCREENED_POISSON,IMPLICIT_LOBES,MEDIAL_SPOKES
+g0-FMA13398,measured,38.818,75.484,161,IMPLICIT_LOBES hit evaluation limit | SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality. | SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,2.00007,2.11935,,2.01835,2.00437,2.00707
+g1-FMA13398,measured,35.592,81.852,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,1.92809,2.04862,,1.96387,1.93774,1.94089
+g0-FMA13377,measured,26.63,62.445,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,3.45593,3.46041,,3.39384,3.32819,3.34305
+g1-FMA13377,measured,26.997,62.127,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,3.50677,3.50383,,3.46894,3.37039,3.38442
+g2-FMA13377,measured,28.066,47.473,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,3.16886,3.00719,,3.17393,3.11441,3.13159
+g3-FMA13377,measured,27.847,45.968,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,3.14088,2.99918,,3.14285,3.10652,3.12355
+g0-FMA79979,measured,28.719,48.839,198,,11.02669,11.12772,11.20123,12.19793,10.21343,10.26311
+g1-FMA79979,measured,29.876,46.99,198,,10.71774,10.77533,10.74939,11.60692,9.83354,9.89822
+g0-FMA13375,measured,20.868,36.0,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,4.73846,2.37752,,5.06862,4.98682,5.0137
+g1-FMA13375,measured,19.846,44.348,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,4.13027,2.54012,,4.3177,4.23746,4.22855
+g1-FMA34680,review,57.55,59.743,165,IMPLICIT_LOBES hit evaluation limit | SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality.,32.49021,31.69309,38.02745,,34.85001,37.46932
+g2-FMA34682,measured,23.593,69.723,157,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality. | SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,8.19564,8.21984,,8.12263,8.62512,8.69997
+g5-FMA34682,review,21.153,50.527,157,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality. | SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,9.28694,8.97171,,9.14168,8.90959,8.94442
+g2-FMA34684,review,26.937,29.899,182,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality. | SCREENED_POISSON refinement: Screened Poisson exceeded the thickness bounds. Check mesh quality.,8.73758,7.34041,6.64077,8.37123,6.91943,6.83284
+g5-FMA34684,review,26.661,26.913,140,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality. | SCREENED_POISSON refinement: Screened Poisson exceeded the thickness bounds. Check mesh quality. | SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,10.37092,9.05371,,10.19131,8.77645,8.62093
+g1-FMA32547,review,25.579,46.321,198,,10.89982,10.8197,12.94609,9.19099,9.89716,10.69484
+g4-FMA22548,review,17.016,34.46,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,5.94325,7.06454,,6.78118,7.36441,7.4032
+saved-FMA13398,measured,33.221,55.79,165,SUPERELLIPSE Superellipse requires one continuous section across the sheet. Check forks and holes.,2.20695,2.2162,,2.24227,2.20027,2.20654
+saved-FMA13377,measured,24.261,33.189,198,,4.07123,3.88957,3.2626,4.05032,3.85281,4.01446
+saved-FMA13336,measured,88.762,102.763,186,IMPLICIT_LOBES hit evaluation limit | SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality.,2.11913,2.1956,2.12592,2.12834,2.08404,2.08432
+saved-FMA13358,review,51.44,78.938,165,SUPERELLIPSE Superellipse cannot resolve a folded strip. Use a flatter sheet.,7.92831,8.02056,,7.97269,7.98052,7.95704
+saved-FMA32547,measured,23.712,37.767,190,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality.,7.34671,6.71783,7.26852,7.70696,6.38329,6.19171
+saved-FMA38501,review,12.604,29.548,198,,5.03001,4.03139,3.93512,5.04909,4.10583,4.09098
+saved-FMA22354,measured,17.892,30.437,194,SCREENED_POISSON Screened Poisson exceeded the thickness bounds. Check mesh quality.,2.24924,2.42824,2.31406,2.23542,2.24044,2.35914
+saved-FMA22548,review,14.91,28.743,198,,2.85835,2.37918,2.79146,2.63738,2.87884,2.91089

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preset comparison · AnthroForge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 3vw 32px;max-width:1540px;background:#f6f6f2;color:#193836;font:15px/1.4 system-ui,sans-serif}
+header,nav,.line,.item,.settings,.group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav,.line,.item{justify-content:space-between}
+small{color:#206862;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(24px,2.25vw,38px);margin:3px 0;letter-spacing:-.045em;font-weight:650}
+button,select{font:inherit;border:1px solid #c8d5cf;border-radius:7px;background:white;color:#183f3d;cursor:pointer;padding:8px 10px;max-width:100%}
+button:hover,select:hover{border-color:#549591}button[aria-pressed=true]{background:#165c57;color:white;border-color:#165c57}
+button:disabled{opacity:.5;cursor:default}.settings label{display:grid;gap:4px;font-size:12px;color:#56716e}
+select{font-size:15px;width:100%}.settings{min-width:0}.settings label:first-child{max-width:365px}
+#review{padding:8px 12px;color:#764307;background:#ffeac3;border-radius:6px;font-size:14px;margin:7px 0}
+main{border:1px solid #ccd9d5;border-radius:14px;overflow:hidden;background:white;margin:14px 0}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.item{padding:13px 18px;gap:5px 10px;font-size:13px;color:#506a66}
+.item:nth-child(2){border-left:1px solid #d8e1dd}
+b{color:#193836;font-size:16px;font-weight:650}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+#stage{position:relative;background:#e7eeea}
+canvas{display:block;width:100%;height:clamp(335px,53vh,760px);cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#stage:after{position:absolute;content:"";width:1px;left:50%;top:0;bottom:0;background:#ccd8d5;pointer-events:none}
+#legend{position:absolute;bottom:12px;right:14px;padding:4px 8px;font-size:12px;background:#fffffff2;border-radius:6px;pointer-events:none}
+#legend i{display:inline-block;background:linear-gradient(90deg,#117a73,#f5d766,#bf3d36);height:9px;width:95px;margin:0 5px}
+#bar{position:absolute;left:13px;bottom:10px;text-align:center;font-size:11px;border-bottom:2px solid;color:#39524f;pointer-events:none}
+nav{padding:10px 14px;font-size:13px}.group{gap:6px}
+#metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#metrics div{border-left:2px solid #9ec3b9;padding:2px 12px;min-width:0;font-size:13px;color:#4c6b69}
+strong{display:block;font-size:22px;letter-spacing:-.02em;color:#173f3c;font-variant-numeric:tabular-nums}
+.line,details,footer{font-size:13px;color:#4a6664}summary{cursor:pointer}
+a{color:inherit}details{margin:14px 0}p{max-width:100ch}pre{white-space:pre-wrap}#params{font-size:14px}
+@media(max-width:800px){
+body{padding:14px}header{gap:7px}.settings{display:grid;width:100%;gap:6px;grid-template-columns:1fr 1fr}
+.settings label{min-width:0}select{font-size:14px;padding:7px 3px}
+canvas{height:clamp(225px,37vh,420px)}
+b{font-size:14px}.item{font-size:11px;display:block;padding:8px}.item span{display:block;margin-top:2px}
+.dot{margin-right:4px;width:8px;height:8px}#metrics{grid-template-columns:1fr 1fr}main{margin:10px 0}
+nav{padding:8px;gap:6px}button{padding:7px 8px}.group{gap:4px}
+#legend{font-size:10px;right:6px}#legend i{width:65px}strong{font-size:18px}#help{display:none}
+}
+</style>
+<header><div><small>AnthroForge &nbsp; / &nbsp; Six-batch study</small><h1>Preset comparison</h1></div>
+<div class="settings"><label>Muscle and checkpoint<select id="case"></select></label>
+<label>Thickness measurement<select id="rule"></select></label></div></header>
+<div id="review" hidden></div>
+<main>
+<div class="duo">
+<div class="item"><b><i class="dot" style="background:#bf6048"></i>Original mesh</b><span id="source"></span></div>
+<div class="item"><b><i class="dot" style="background:#187c78"></i>Selected VCP</b><span id="preset"></span></div>
+</div>
+<div id="stage"><canvas id="view" aria-label="Synchronized views of the reference and the selected VCP shell"></canvas>
+<div id="bar"></div><div id="legend" hidden>0<i></i>8+ mm</div></div>
+<nav>
+<div class="group"><button id="front">Outer</button><button id="side">Side</button><button id="back">Deep</button>
+<button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="reset">Reset</button></div>
+<span id="help">Drag to rotate · Scroll to zoom</span>
+<div class="group"><button id="match" aria-pressed="false">Same color</button><button id="wire" aria-pressed="false">Wireframe</button><button id="error" aria-pressed="false">Distance</button></div>
+</nav></main>
+<div id="metrics">
+<div>Shell error · p95<strong id="p95"></strong></div>
+<div>Original to VCP · p95<strong id="toward"></strong></div>
+<div>VCP to original · p95<strong id="away"></strong></div>
+<div>Rays used in fitting<strong id="observed"></strong></div>
+</div>
+<div class="line"><span id="params"></span><span>Neutral customization · No correction field</span></div>
+<details><summary>What the comparison measures</summary>
+<p>The left mesh is the full-resolution selected component in the study pose. The right mesh joins the fitted base to the surface inflated by the winning preset. This experimental shell uses the study rays. The surrounding guide and later checkpoints are omitted. Both views share a camera, a center and a scale.</p>
+<p>The original control uses the full-resolution target. Other rules use a checked working copy. First to last includes gaps. Occupied adds the material intervals. Longest keeps the largest interval length. Single only uses unambiguous rays to choose a profile. Every profile covers the whole footprint. Changing a rule keeps the base fixed.</p>
+<p>Each rule selects from the compatible model defaults and 32 presets per model. Calibration estimates reference depth. P95 is the 95th percentile of 20,000 area samples in each direction. The shell score takes the larger value. Distance colors interpolate the distance from each VCP vertex to the original mesh. They do not show missed areas of the original.</p>
+<p>The initial eight cases passed an earlier geometric screen using direct thickness. Repeated checkpoints, additional components and flagged placements are diagnostic. Smaller pieces can occupy only part of a muscle.</p></details>
+<footer>BodyParts3D © The Database Center for Life Science. Derived geometry and graphics under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>.
+<details><summary>Three.js license</summary><pre>LICENSE_TEXT</pre></details></footer>
+<script>var exports={}</script><script>THREE_CODE</script>
+<script>const study=PAYLOAD</script><script>LOGIC</script></html>

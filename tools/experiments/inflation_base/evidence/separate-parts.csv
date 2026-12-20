@@ -1,0 +1,206 @@
+source,part,case,guide,status,proposed,selected,invalid,regions,vertices,reason
+FMA13358,1,g0-FMA13358-part-001,0,fit,1,1,0,1,952,
+FMA13358,1,g1-FMA13358-part-001,1,fit,1,1,0,1,953,
+FMA13358,1,g2-FMA13358-part-001,2,projection,2,2,0,2,2573,Needs a single disk footprint
+FMA13358,1,g3-FMA13358-part-001,3,projection,3,3,0,3,3729,Needs a single disk footprint
+FMA13358,1,g4-FMA13358-part-001,4,projection,2,2,0,2,2559,Needs a single disk footprint
+FMA13358,1,g5-FMA13358-part-001,5,projection,2,2,0,2,2450,Needs a single disk footprint
+FMA13358,2,g0-FMA13358-part-002,0,fit,1,1,0,1,759,
+FMA13358,2,g1-FMA13358-part-002,1,fit,1,1,0,1,953,
+FMA13358,2,g2-FMA13358-part-002,2,projection,2,2,0,2,2152,Needs a single disk footprint
+FMA13358,2,g3-FMA13358-part-002,3,projection,3,3,0,3,3682,Needs a single disk footprint
+FMA13358,2,g4-FMA13358-part-002,4,projection,3,3,0,3,4124,Needs a single disk footprint
+FMA13358,2,g5-FMA13358-part-002,5,projection,3,3,0,3,3750,Needs a single disk footprint
+FMA79979,1,g0-FMA79979-part-001,0,fit,1,1,0,1,566,
+FMA79979,1,g1-FMA79979-part-001,1,fit,1,1,0,1,633,
+FMA79979,1,g2-FMA79979-part-001,2,fit,1,1,0,1,655,
+FMA79979,1,g3-FMA79979-part-001,3,fit,1,1,0,1,668,
+FMA79979,1,g4-FMA79979-part-001,4,fit,1,1,0,1,664,
+FMA79979,1,g5-FMA79979-part-001,5,fit,1,1,0,1,666,
+FMA13377,1,g0-FMA13377-part-001,0,fit,1,1,0,1,651,
+FMA13377,1,g1-FMA13377-part-001,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13377,1,g2-FMA13377-part-001,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13377,1,g3-FMA13377-part-001,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13377,1,g4-FMA13377-part-001,4,fit,1,1,0,1,634,
+FMA13377,1,g5-FMA13377-part-001,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,1,g2-FMA38479-part-001,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,1,g3-FMA38479-part-001,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,1,g5-FMA38479-part-001,5,fit,1,1,0,1,1177,
+FMA13375,1,g0-FMA13375-part-001,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,1,g1-FMA13375-part-001,1,fit,1,1,0,1,1132,
+FMA13375,1,g2-FMA13375-part-001,2,fit,1,1,0,1,1081,
+FMA13375,1,g3-FMA13375-part-001,3,fit,1,1,0,1,1077,
+FMA13375,1,g4-FMA13375-part-001,4,fit,1,1,0,1,1141,
+FMA13375,1,g5-FMA13375-part-001,5,fit,1,1,0,1,1538,
+FMA13375,2,g0-FMA13375-part-002,0,fit,1,1,0,1,975,
+FMA13375,2,g1-FMA13375-part-002,1,fit,1,1,0,1,899,
+FMA13375,2,g2-FMA13375-part-002,2,fit,1,1,0,1,895,
+FMA13375,2,g3-FMA13375-part-002,3,fit,1,1,0,1,895,
+FMA13375,2,g4-FMA13375-part-002,4,fit,1,1,0,1,819,
+FMA13375,2,g5-FMA13375-part-002,5,fit,1,1,0,1,895,
+FMA13336,2,g0-FMA13336-part-002,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,2,g1-FMA13336-part-002,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,2,g2-FMA13336-part-002,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,2,g3-FMA13336-part-002,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,2,g4-FMA13336-part-002,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,2,g5-FMA13336-part-002,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,2,g2-FMA38479-part-002,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,2,g3-FMA38479-part-002,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,2,g5-FMA38479-part-002,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,3,g2-FMA38479-part-003,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,3,g3-FMA38479-part-003,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA38479,3,g5-FMA38479-part-003,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,3,g0-FMA13336-part-003,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,3,g1-FMA13336-part-003,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,3,g2-FMA13336-part-003,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,3,g3-FMA13336-part-003,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,3,g4-FMA13336-part-003,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,3,g5-FMA13336-part-003,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,3,g0-FMA13375-part-003,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,3,g1-FMA13375-part-003,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,3,g2-FMA13375-part-003,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,3,g3-FMA13375-part-003,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,3,g4-FMA13375-part-003,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,3,g5-FMA13375-part-003,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,4,g0-FMA13375-part-004,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,4,g1-FMA13375-part-004,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,4,g2-FMA13375-part-004,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,4,g3-FMA13375-part-004,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,4,g4-FMA13375-part-004,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,4,g5-FMA13375-part-004,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,1,FMA13336-part-001,,preparation,,,,,,The selected part has no usable graph branches.
+FMA13336,5,g0-FMA13336-part-005,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,5,g1-FMA13336-part-005,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,5,g2-FMA13336-part-005,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,5,g3-FMA13336-part-005,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,5,g4-FMA13336-part-005,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,5,g5-FMA13336-part-005,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA22548,1,g4-FMA22548-part-001,4,footprint,,,,,,Move the mesh closer to the checkpoint.
+FMA22548,1,g5-FMA22548-part-001,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,6,g0-FMA13336-part-006,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,6,g1-FMA13336-part-006,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,6,g2-FMA13336-part-006,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,6,g3-FMA13336-part-006,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,6,g4-FMA13336-part-006,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,6,g5-FMA13336-part-006,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,5,g0-FMA13375-part-005,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,5,g1-FMA13375-part-005,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,5,g2-FMA13375-part-005,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,5,g3-FMA13375-part-005,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,5,g4-FMA13375-part-005,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13375,5,g5-FMA13375-part-005,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,7,g0-FMA13336-part-007,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,7,g1-FMA13336-part-007,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,7,g2-FMA13336-part-007,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,7,g3-FMA13336-part-007,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,7,g4-FMA13336-part-007,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,7,g5-FMA13336-part-007,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,12,FMA13336-part-012,,preparation,,,,,,The selected part has no usable graph branches.
+FMA13336,15,g0-FMA13336-part-015,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,15,g1-FMA13336-part-015,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,15,g2-FMA13336-part-015,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,15,g3-FMA13336-part-015,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,15,g4-FMA13336-part-015,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,15,g5-FMA13336-part-015,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,17,g0-FMA13336-part-017,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,17,g1-FMA13336-part-017,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,17,g2-FMA13336-part-017,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,17,g3-FMA13336-part-017,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,17,g4-FMA13336-part-017,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,17,g5-FMA13336-part-017,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,22,g0-FMA13336-part-022,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,22,g1-FMA13336-part-022,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,22,g2-FMA13336-part-022,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,22,g3-FMA13336-part-022,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,22,g4-FMA13336-part-022,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,22,g5-FMA13336-part-022,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA34684,1,g1-FMA34684-part-001,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA34684,1,g2-FMA34684-part-001,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA34684,1,g5-FMA34684-part-001,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA22548,2,g4-FMA22548-part-002,4,footprint,,,,,,Move the mesh closer to the checkpoint.
+FMA22548,2,g5-FMA22548-part-002,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA22548,6,g4-FMA22548-part-006,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA22548,6,g5-FMA22548-part-006,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,10,g0-FMA13336-part-010,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,10,g1-FMA13336-part-010,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,10,g2-FMA13336-part-010,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,10,g3-FMA13336-part-010,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,10,g4-FMA13336-part-010,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,10,g5-FMA13336-part-010,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA34684,2,g1-FMA34684-part-002,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA34684,2,g2-FMA34684-part-002,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA34684,2,g5-FMA34684-part-002,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,4,g0-FMA13336-part-004,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,4,g1-FMA13336-part-004,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,4,g2-FMA13336-part-004,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,4,g3-FMA13336-part-004,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,4,g4-FMA13336-part-004,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,4,g5-FMA13336-part-004,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,8,g0-FMA13336-part-008,0,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,8,g1-FMA13336-part-008,1,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,8,g2-FMA13336-part-008,2,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,8,g3-FMA13336-part-008,3,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,8,g4-FMA13336-part-008,4,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13336,8,g5-FMA13336-part-008,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA22548,3,g4-FMA22548-part-003,4,footprint,,,,,,Move the mesh closer to the checkpoint.
+FMA22548,3,g5-FMA22548-part-003,5,footprint,,,,,,No usable region. Adjust placement or corrections.
+FMA13377,3,FMA13377-part-003,,below MCS vertex minimum,,,,,,
+FMA13336,13,FMA13336-part-013,,below MCS vertex minimum,,,,,,
+FMA13336,16,FMA13336-part-016,,below MCS vertex minimum,,,,,,
+FMA22548,4,FMA22548-part-004,,below MCS vertex minimum,,,,,,
+FMA79979,2,FMA79979-part-002,,below MCS vertex minimum,,,,,,
+FMA79979,3,FMA79979-part-003,,below MCS vertex minimum,,,,,,
+FMA13398,1,FMA13398-part-001,,below MCS vertex minimum,,,,,,
+FMA13377,2,FMA13377-part-002,,below MCS vertex minimum,,,,,,
+FMA13336,9,FMA13336-part-009,,below MCS vertex minimum,,,,,,
+FMA13336,11,FMA13336-part-011,,below MCS vertex minimum,,,,,,
+FMA13336,14,FMA13336-part-014,,below MCS vertex minimum,,,,,,
+FMA13336,18,FMA13336-part-018,,below MCS vertex minimum,,,,,,
+FMA13336,19,FMA13336-part-019,,below MCS vertex minimum,,,,,,
+FMA13336,20,FMA13336-part-020,,below MCS vertex minimum,,,,,,
+FMA13336,21,FMA13336-part-021,,below MCS vertex minimum,,,,,,
+FMA13336,24,FMA13336-part-024,,below MCS vertex minimum,,,,,,
+FMA13336,25,FMA13336-part-025,,below MCS vertex minimum,,,,,,
+FMA13336,26,FMA13336-part-026,,below MCS vertex minimum,,,,,,
+FMA13336,27,FMA13336-part-027,,below MCS vertex minimum,,,,,,
+FMA13336,28,FMA13336-part-028,,below MCS vertex minimum,,,,,,
+FMA13336,33,FMA13336-part-033,,below MCS vertex minimum,,,,,,
+FMA13336,34,FMA13336-part-034,,below MCS vertex minimum,,,,,,
+FMA13336,35,FMA13336-part-035,,below MCS vertex minimum,,,,,,
+FMA13336,36,FMA13336-part-036,,below MCS vertex minimum,,,,,,
+FMA13336,37,FMA13336-part-037,,below MCS vertex minimum,,,,,,
+FMA13375,6,FMA13375-part-006,,below MCS vertex minimum,,,,,,
+FMA13358,3,FMA13358-part-003,,below MCS vertex minimum,,,,,,
+FMA13358,5,FMA13358-part-005,,below MCS vertex minimum,,,,,,
+FMA13358,7,FMA13358-part-007,,below MCS vertex minimum,,,,,,
+FMA34684,3,FMA34684-part-003,,below MCS vertex minimum,,,,,,
+FMA34684,4,FMA34684-part-004,,below MCS vertex minimum,,,,,,
+FMA34684,6,FMA34684-part-006,,below MCS vertex minimum,,,,,,
+FMA22548,5,FMA22548-part-005,,below MCS vertex minimum,,,,,,
+FMA22548,10,FMA22548-part-010,,below MCS vertex minimum,,,,,,
+FMA22548,12,FMA22548-part-012,,below MCS vertex minimum,,,,,,
+FMA22548,13,FMA22548-part-013,,below MCS vertex minimum,,,,,,
+FMA22548,14,FMA22548-part-014,,below MCS vertex minimum,,,,,,
+FMA22548,15,FMA22548-part-015,,below MCS vertex minimum,,,,,,
+FMA22548,16,FMA22548-part-016,,below MCS vertex minimum,,,,,,
+FMA22548,17,FMA22548-part-017,,below MCS vertex minimum,,,,,,
+FMA22548,18,FMA22548-part-018,,below MCS vertex minimum,,,,,,
+FMA22548,19,FMA22548-part-019,,below MCS vertex minimum,,,,,,
+FMA22548,20,FMA22548-part-020,,below MCS vertex minimum,,,,,,
+FMA22548,21,FMA22548-part-021,,below MCS vertex minimum,,,,,,
+FMA13398,2,FMA13398-part-002,,below MCS vertex minimum,,,,,,
+FMA13336,23,FMA13336-part-023,,below MCS vertex minimum,,,,,,
+FMA13336,29,FMA13336-part-029,,below MCS vertex minimum,,,,,,
+FMA13336,30,FMA13336-part-030,,below MCS vertex minimum,,,,,,
+FMA13336,31,FMA13336-part-031,,below MCS vertex minimum,,,,,,
+FMA13336,32,FMA13336-part-032,,below MCS vertex minimum,,,,,,
+FMA13375,7,FMA13375-part-007,,below MCS vertex minimum,,,,,,
+FMA13358,4,FMA13358-part-004,,below MCS vertex minimum,,,,,,
+FMA13358,6,FMA13358-part-006,,below MCS vertex minimum,,,,,,
+FMA34682,1,FMA34682-part-001,,below MCS vertex minimum,,,,,,
+FMA34684,5,FMA34684-part-005,,below MCS vertex minimum,,,,,,
+FMA22548,7,FMA22548-part-007,,below MCS vertex minimum,,,,,,
+FMA22548,9,FMA22548-part-009,,below MCS vertex minimum,,,,,,
+FMA22548,11,FMA22548-part-011,,below MCS vertex minimum,,,,,,
+FMA13377,4,FMA13377-part-004,,below MCS vertex minimum,,,,,,
+FMA22548,8,FMA22548-part-008,,below MCS vertex minimum,,,,,,

@@ -52,6 +52,10 @@ so that a change in test conditions does not erase an earlier result.
   reducing the anatomical target to about 5% of its triangles left all
   eight winning presets unchanged on fixed bases. Individual measurements
   can still jump across gaps when a ray gains or loses an intersection.
+- [Rerunning with different ray measurements](RAYS.md) reduced the count
+  of changes over 2 mm from 32 to 12 by summing occupied intervals.
+  Median preset error remained 3.37 mm. The synchronized 3D viewer shows
+  the uncorrected presets and full-resolution reference components.
 
 ## What the studies establish
 

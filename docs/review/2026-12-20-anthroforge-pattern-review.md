@@ -12,7 +12,7 @@
 
 **Assessment.** The design is suitable for a staged prototype. The first
 release risk is losing the material domain when fill changes connectivity.
-An exact elevation replay gives confidence in the representation. It says
+Replaying the stored vectors and the older lift controls tests the representation. It says
 little about whether the selected surface is anatomically appropriate or
 free of intersections. This review covers the proposed change only.
 
@@ -43,13 +43,16 @@ directions, rest and guide publication can agree about the same face.
 
 In `application/guide_paint.py:125–138` and
 `application/membrane_geometry.py:89–99` preview and reevaluation currently
-apply an offset on a clipped patch. Put the placement rule in one shared
-operation. Audit `application/membrane_boundary.py:68–113`,
+apply an offset on a clipped patch. Resolve either procedural lift or an
+explicit displacement field and add the total vector exactly once. Keep
+one authority for placement. A fitted vector field is valid authored
+material when bound to the footprint. A separately indexed reference mesh
+cannot substitute for that binding. Audit `application/membrane_boundary.py:68–113`,
 `application/membrane_pins.py:46–55`, `application/membrane_field.py:36–43`,
 `application/membrane_preparation.py:110–115` and
 `application/guide_contributions.py:45–55,108–122` together. One missed
 lookup could place an edit onto an unrelated part of the old guide.
-Test BASE-1 to BASE-3 and FIT-1.
+Test BASE-1 to BASE-4 and FIT-1.
 
 ### Preserve the hand strategy
 
@@ -91,7 +94,7 @@ These are design risks, not production defects reproduced during this review.
 | Risk | Location | Failure | Prevention |
 | --- | --- | --- | --- |
 | Parallel creation path | Reconstruction | A low-error candidate survives only while a reference or hidden fitted mesh exists. | Reopen from persisted controls and score the regenerated output. |
-| Implicit state flag | `application/membrane_preparation.py:43` | A clearance-only test would measure the wrong rim distance after elevation with zero clearance. | Ask whether placement changed the base geometry. Keep support distances and physical distances explicit. |
+| Implicit state flag | `application/membrane_preparation.py:43` | A clearance-only test would measure the wrong rim distance after displacement with zero clearance. | Ask whether placement changed the base geometry. Keep support distances and physical distances explicit. |
 
 ## Summary
 
@@ -121,7 +124,7 @@ experimental until the material mapping and downstream audit pass.
   ],
   "anti_patterns": [
     {"anti_pattern":"Parallel creation","location":"import","issue":"Hidden fit dependency"},
-    {"anti_pattern":"Implicit state flag","location":"rim distance","issue":"Clearance alone misses elevation"}
+    {"anti_pattern":"Implicit state flag","location":"rim distance","issue":"Clearance alone misses displacement"}
   ],
   "counts": {"patterns_in_use":3,"opportunities":3,"high_priority":2,"anti_patterns":2}
 }

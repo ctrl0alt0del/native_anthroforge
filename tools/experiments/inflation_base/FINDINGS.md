@@ -1,10 +1,10 @@
 # Muscle reconstruction findings
 
 The [Membrane specification](../../../docs/specification_membrane_inflation_base.md)
-records the decisions after these studies. The chosen editable representation
-is a footprint with optional scalar elevation on its resolved support. The
-free 3D fit below is a comparison method. Fill Region can change that support
-before the footprint is drawn or fitted.
+records the decisions after these studies. An indexed footprint and a 3D
+displacement per vertex determine the base. The old scalar controls can
+generate the displacement, and reconstruction can store all three components
+directly. Fill Region can change support before the footprint is drawn or fitted.
 
 This is the working record for the footprint and inflation-base experiment.
 The [six-batch study](CHECKPOINTS.md) and [sartorius study](SARTORIUS.md)
@@ -345,7 +345,32 @@ orientation check against its first corner's smoothed direction. This local
 diagnostic cannot certify a shell. Lower fit error sometimes accompanied
 more reversals. Replaying a bad fit exactly is still a bad fit.
 
-### Why the 3D fits need refitting
+### Direct vector replay
+
+The earlier specification conflated a UI control with the representation.
+The scalar comparison below is relevant only when converting to those
+controls. The fit itself supplies the displacement. No scalar refit is
+needed to preserve an indexed base.
+
+For each of the [20 fitted cases](evidence/vector-replay.csv), verify that
+the captured footprint A and its ordered faces exactly equal the fitter's
+inputs. Write only `Δ = B − A` to a temporary array file, reopen it and
+reconstruct `B′ = A + Δ`. Use float64 for A and for arithmetic. Repeat
+with float64 and float32 storage of Δ. Compare maximum Euclidean vertex
+errors over 22,654 indexed samples. Also compare the panel positions using
+the original directions and thickness at gains 0, 0.5, 1 and 1.5.
+
+| Stored Δ | Maximum base error | Maximum panel error |
+| --- | ---: | ---: |
+| Three float64 components | 3.56 × 10⁻¹⁵ mm or less | 3.56 × 10⁻¹⁵ mm or less |
+| Three float32 components | 4.14 × 10⁻⁶ mm or less | 4.14 × 10⁻⁶ mm or less |
+
+These are storage and arithmetic errors on unchanged footprints. They
+say nothing about the anatomical error of the fit. The two cases marked
+for review remain in review. This test covers neither the application
+codec nor transfer to an edited skeleton or a remeshed domain.
+
+### Loss from converting 3D fits to scalar lift
 
 For each of the [20 saved bases](evidence/elevation-comparison.csv) from the
 [27 trials](evidence/results.csv), hold footprint A and the experimental

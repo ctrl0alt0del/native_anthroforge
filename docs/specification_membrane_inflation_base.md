@@ -2,8 +2,10 @@
 
 **Design specification · 20 December 2026 · Experimental**
 
-**An author defines one footprint. The inflation base is that footprint
-with optional elevation.** When a surface is missing, Fill Region first
+**An author defines one footprint. Each vertex can move by an arbitrary
+3D vector to form the inflation base.** Existing elevation controls can
+generate these vectors. Reconstruction can store them directly.
+When a surface is missing, Fill Region first
 constructs support for the footprint. The author never has to model a
 second base mesh. Drawing and reconstruction produce the same editable
 Membrane. An inflation edit on unchanged support reuses its base.
@@ -17,7 +19,7 @@ Accepted guide G ── optional Fill Region ──► effective support S
                                                        │
 Drawing or approved mesh outline ────────► clip on S ──► footprint A
                                                        │
-                      clearance + optional elevation ──► base B
+                       per-vertex displacement Δ ──────► base B
                                                        │
                          existing inflation strategy ──► panels and shell
                                                        │
@@ -34,7 +36,8 @@ or [acceptance tests](#acceptance-and-qualification).
 | --- | --- |
 | Agreed direction | Use a Direct Membrane and a VCP with no relaxation for the muscle workflow. Keep one cumulative guide. Allow a single membrane to follow the guide and span away from it in different regions. Offer Fill Region inside membrane authoring. |
 | Agreed direction | For the abdomen, establish an envelope between rib cage and pelvis. Let authors shape it without tracing the linea alba in empty space or supplying an organ mesh. Keep the existing hand and foot authoring workflow. |
-| Proposed implementation | Membrane-owned fill recipe, ordered inputs, optional cross-sections and the scalar field below. The calculations and tests define what an implementation must demonstrate. The UI labels, control defaults and storage layout are provisional. |
+| Placement contract | A and B share indexed topology. Store or generate one displacement vector per footprint vertex. The old scalar elevation controls remain available. |
+| Proposed implementation | Membrane-owned fill recipe, ordered inputs, optional cross-sections and editing of stored vectors with existing controls. UI labels, control defaults and binary storage layout are provisional. |
 | Open research | Automatic support and section inference, curved projection validity, representation of multiple occupied intervals, support transport after skeleton changes and end-to-end performance. |
 
 The specification covers static shape. Keep Anchor, Fiber, rail-based
@@ -85,8 +88,10 @@ model the cumulative support of omitted tissue only where it affects shape.
    correction before treating them as attachments. Never silently discard
    small regions, fill a hole or keep the largest component as a repair.
 4. Where support is missing, use the same Fill Region editor. Recompute on
-   the revised support. Fit lift and thickness separately. **Fit elevations**
-   preserves the footprint and contacts. A full refit is an explicit edit.
+   the revised support. Fit base positions and thickness separately. Store
+   the displacement from each footprint vertex to its fitted position.
+   **Fit elevations** can explicitly approximate that result with sparse
+   controls. Preview any loss before replacement. A full refit is an explicit edit.
    Compare the regenerated result with both the docked target and the
    supplied reference in documented frames. Show pose drift separately.
 5. Approve chosen regions together through ordinary Membrane creation.
@@ -94,9 +99,11 @@ model the cumulative support of omitted tissue only where it affects shape.
    disjointness and mirror availability. Preserve the option to create a
    Membrane alone. Reopening an accepted result needs no imported mesh.
 
-The mesh workflow may suggest parameters. It cannot install an arbitrary
-fitted surface. A nonrepresentable fit returns a visible reason plus the
-affected region. Offer correction of support, outline, contacts or lift.
+The mesh workflow supplies settings and indexed vectors through ordinary
+Membrane creation. It cannot install an unrelated mesh with independent
+topology. Missing correspondence or invalid geometry returns a visible
+reason and the affected region. Offer correction of support, outline,
+contacts or displacement.
 Leave the current accepted result intact when the proposal fails.
 
 ## Geometry contract
@@ -106,7 +113,7 @@ Leave the current accepted result intact when the proposal fails.
 | G | Immutable accepted input guide with checkpoint identity, generation, frame and contributor material. |
 | S | Effective support. S equals G without a fill. Otherwise construct and validate S from G and the fill recipe. S is internal to this evaluation. |
 | A | Footprint obtained by tracing, clipping and refining on S. Retain ordered faces F, rim loops, material parent triangles and barycentric weights. |
-| B | Inflation base evaluated from A, signed clearance and optional elevation. Exactly the vertices in A's order, with the same indices, edges, F, seams and rim identities. |
+| B | Inflation base evaluated as A + Δ. Exactly the vertices in A's order, with the same indices, edges, F, seams and rim identities. |
 | C | An inflated panel sampled at B's indices. The shell may add the opposite panel and rim faces according to the current VCP convention. |
 | G′ | One accepted cumulative checkpoint after composing and auditing the contributions. Later operations consume G′. |
 
@@ -125,24 +132,40 @@ Never substitute a nearby bone triangle to make a binding appear valid.
 
 ### Elevation field
 
-Use a common frame and one length unit for computation. The equations
-below use mm as in the placement study. Convert mm to metres once at the
-application geometry boundary. Let n be the oriented unit normal of A and
-u a deterministic unit lift direction derived from S. Let c be the existing
-signed uniform clearance. Define
+For N footprint vertices, Δ is an N × 3 array of finite displacements.
+Express A and B in the same material frame and length unit. Examples use
+mm. Convert to metres once at the application geometry boundary.
 
 ~~~text
-P[i] = A[i] + c n[i]
-B[i] = P[i] + e[i] u[i]
+Capture    Δ[i] = B_fit[i] − A[i]
+Replay     B[i] = A[i] + Δ[i]
 ~~~
+
+Any B with the same indexed topology can be represented this way, including
+lateral motion, overhangs and inward offsets. Representability alone says
+nothing about folds, clearance, attachment validity or collisions. Run the
+same checks for every source of Δ. Computing B from Δ requires no projection
+rays. A particular fitting or inflation algorithm can still require them.
+
+Use one authoritative placement source per Membrane. For a fitted base,
+persist Δ directly, including any clearance already present. B is derived.
+For procedural placement, persist the controls and regenerate Δ. A computed
+array may be cached. Never add the control field to a total vector twice.
+
+### Existing elevation controls
+
+Let n be the oriented unit normal of A, u the old lift direction derived
+from S, c the signed uniform clearance and e the scalar handle field.
+The existing controls generate the special case `Δ[i] = c n[i] + e[i] u[i]`.
 
 | Placement | Stored inputs | Result |
 | --- | --- | --- |
 | Footprint only | Existing boundary, interior and clearance | e = 0. At zero clearance B equals A. |
 | Contacts and lift | Above plus contact centres, radii and global lift L | Smooth arch between contacts. |
 | Contacts and handles | Above plus local centres, radii and absolute lift targets | Blend handle targets with the arch. |
+| Direct displacement | Footprint binding and total Δ per vertex | B can leave the original lift rays without requiring a second authored mesh. |
 
-A contact locks the **extra lift** to zero. A true on-surface attachment
+In the old controls a contact locks the **extra lift** to zero. A true on-surface attachment
 also requires zero clearance. Keep uniform clearance, elevation handles and
 inflation pins separate. A pin changes thickness. A lift handle moves B.
 A contact constrains neither the outer thickness nor the taper by itself.
@@ -183,9 +206,12 @@ the extra lift is zero regardless of the handle.
 
 ### Fitting and inflation
 
-For a provisional target base T on the same material indices, the best
-unconstrained outward lift per vertex is `max(0, dot(T − P, u))`. Show
-the remaining position residual. With contacts and sparse handles the
+When the fitter produces a valid indexed target T, retain `Δ = T − A`.
+Verify the positions reconstructed from the stored field before scoring
+the result. Storing Δ does not infer the target T or its correspondence.
+Only when fitting the scalar controls, set `P = A + c n`. The best
+independent outward lift is `max(0, dot(T − P, u))`. Show the remaining
+position residual. With contacts and sparse handles the
 fit may be worse. Start with contact suggestions and fit the global arch.
 Use spatially separated residual peaks to propose handles. Recompute B
 from the actual stored controls. Check every candidate for coverage,
@@ -214,11 +240,13 @@ fullness, length, peak and regional prominence around the reference.
 This split is provisional. Only global gain was replayed in the 3D study.
 Zero gain is useful for inspecting B. Authors need no zero-gain workflow.
 
-A free 3D displacement has two extra degrees of freedom. Use it as an
-experimental comparison target only. Refitting can move the footprint or
-adjust the support with the author's approval. Never persist a hidden
-lateral residual, report the unrestricted fit's score for scalar replay
-or require the author to edit a second surface.
+**Proposed editing rule.** A lift edit on stored vectors should preserve
+the fitted tangential component. Freeze the accepted field Δ₀ and the
+control contribution E₀ at gesture start. Preview `Δ = Δ₀ + (E − E₀)`
+from that snapshot for every change to clearance or lift. Commit the
+resulting total field and control settings together. Cancel restores both.
+Moving a hard attachment requires explicit constraint validation. Do not
+flatten an existing fitted region just because a handle was selected.
 
 ## Fill Region
 
@@ -306,7 +334,7 @@ responsibilities for implementation on the delivery checkout.
 | Core material and source policy | Extend the existing Direct Membrane with optional placement and fill settings. Keep source references, contact bindings and handle parameters immutable and versioned. Validate units, eligibility and local invariants. Preserve existing inflation IDs and defaults. |
 | Application commands and drafts | Draw, mesh import, API, edit, preview and commit use the same preparation and installation operations. Keep `guide_paint.prepare` and `install` as the shared boundary. Extend the input with a resolved support revision and placement. The mesh adapter supplies loops, interior, protected samples and settings. |
 | Support preparation | Resolve G and the optional fill to S with a revision, material provenance and diagnostics. The existing chain resolver retains its rules. Group selection and section construction are independent policies. Use one validation and publication lifecycle. |
-| Membrane geometry | Use one operation for preview and ordinary reevaluation of clip, clearance and elevation. Return A bindings and B geometry together. Preserve winding, loop and triangle identity. Direction and material lookup stay on S. |
+| Membrane geometry | Use one operation to resolve procedural or stored Δ and apply it to A in preview and reevaluation. Return A bindings and B geometry together. Preserve winding, loop and triangle identity. Material lookup stays on S. |
 | Tissue evaluation | `membrane_preparation` consumes the matching accepted B. `membrane_strategies` owns the baseline per side. `membrane_inflation` and `membrane_placement` retain the common finish and panel assembly. A fill is independent of inflation law selection. |
 | Guide and skin pipeline | `guide_contributions` resolves material against S, including fill-generated faces. `outer_guide` composes motions for the same support and the existing auditor validates the whole candidate. Keep accepted Base, Rest, Final and downstream material revisions coherent. |
 | Desktop, headless and storage adapters | Map the same inputs and diagnostics to the existing editor, API and project codecs. UI controls submit intent. Preserve the current Session history, coordinator and automatic versus manual evaluation semantics. |
@@ -340,7 +368,7 @@ following operations, even when no fill is present.
 | Draw, edit, snap, dock and cut | S for the surface query. Attach the resulting controls to material samples on A. Reject hits on the wrong side of a fold. |
 | Placement handles and lift distances | A, before clearance or elevation. A drag on a displayed panel maps through its material triangle and weights. |
 | Direction, longitudinal progress and FLOW | Locate on the support sheet. Transfer through matching triangle corners into the accepted rest geometry. Preserve each strategy's existing domain. |
-| Physical rim distance, surface operators and panel normals | B for rules that depend on placed geometry. Extend the existing clearance check for rim distance to include elevation with zero clearance. |
+| Physical rim distance, surface operators and panel normals | B for rules that depend on placed geometry. Extend the existing clearance check for rim distance to any nonzero displacement. |
 | Compose guide and validate | Resolve accepted Base-to-Final material against S. Carry unaffected guide material through the fill join. Include all later consumers in the same invalidation chain. |
 
 ### Lifetime and publication
@@ -364,6 +392,12 @@ following operations, even when no fill is present.
   accepted selection after one member fails.
 - Save persistent source identities, checkpoint bindings, paths, region
   selection, section frames, correspondence version and field controls.
+  For explicit displacement, record the field, its frame, units, precision
+  and binding to the ordered footprint topology and reference generation.
+  Validate dimensions, finite values and correspondence before use.
+  A rigid frame change rotates or reflects vectors without translating them.
+  Verify mirror winding separately. A nonrigid edit needs a tested transport
+  rule or a rebind. Never blindly reuse world vectors on a changed support.
   Keep accepted material and derived caches keyed by their actual input
   generations. Never rely on raw clipped vertex IDs across remeshing.
   Project save and recovery omit provisional imports. Older projects with
@@ -372,7 +406,9 @@ following operations, even when no fill is present.
 - Changing extent, support or topology invalidates dependent bindings.
   Rebind using verified provenance and material coordinates. Preserve IDs
   of surviving edits. Mark lost contacts, handles, arrows and mirrored
-  supports for repair. Do not silently drop or snap them across a fold.
+  supports for repair. Transfer explicit vectors only through verified
+  material correspondence. Preserve the previous accepted field when
+  transfer fails. Do not silently drop or snap controls across a fold.
 
 ### Construction and customization
 
@@ -383,7 +419,7 @@ the work that can be reused from the conditions that invalidate it.
 | --- | --- |
 | Add, remove or change fill sources, extent, gap or section | Reconstruct affected support, rebind the footprint and invalidate dependent outputs. No changes to earlier checkpoints. |
 | Edit outline or interior | Reclip on the same valid support, recover controls, rebuild material transfer and replay dependents. |
-| Move a contact or elevation handle | Reuse S and A where valid. Update affected distances, recompute B and dependent tissue. Recheck joins and clearance. |
+| Edit displacement, contact or elevation handle | Reuse S and A where valid. Update affected distances and vectors, recompute B and dependent tissue. Recheck joins and clearance. |
 | Change thickness or profile on fixed support | Reuse S, A, B and bindings. Reevaluate the chosen height law and apply indexed displacement once. No support construction, AVBD enclosure solve, docking, ray fitting or reclip for this VCP. |
 | Change pelvis angle, rib volume or an earlier VCP | Reevaluate dependencies. Reuse verified material transport when applicable. Revalidate the changed support and descendants. Report rebuilds or ambiguous binding. Inflation-only timing cannot predict this cost. |
 
@@ -393,7 +429,8 @@ Measure law evaluation, validation, recovery, peer composition and all later
 checkpoints too. A law requiring a field solve needs separate timing.
 A matching cache key includes support and source revisions, physical
 instances, geometry and topology, fill recipe, construction policy and
-material generation. Inflation controls stay out of the base key.
+material generation. Include the placement source and its revision in the
+base key. Inflation controls stay out of the base key.
 
 ## Evidence and decisions to test
 
@@ -405,7 +442,8 @@ All numbers below refer to supplied geometry. No case is a built-in rule.
 | Evidence | Consequence |
 | --- | --- |
 | [Placement replay](../tools/experiments/inflation_base/FINDINGS.md#footprint-and-elevation) reproduced 14 settings exactly. Adding handles reduced latissimus mean lift error from 8.80 to 5.50 mm while turned faces rose from 0 to 291. | Exact replay is testable. Enforce orientation and coverage independently of residual error. |
-| The unrestricted posterior deltoid comparison lowered shell p95 from 17.41 to 0.86 mm with C held fixed. The best outward scalar encoding of that same B on its original footprint still had 19.81 mm indexed residual p95. | The metrics compare different quantities. Refit and rescore the regenerated shell. The posterior gap, registration and missing tissue remain unresolved. |
+| [Vector replay](../tools/experiments/inflation_base/FINDINGS.md#direct-vector-replay) reproduced 20 bases on their original footprints within 0.0000042 mm with float32 vectors and float64 addition. | Retain fitted vectors directly. The 11.59 mm median p95 from the scalar comparison measures loss from imposing fixed lift rays. |
+| The unrestricted posterior deltoid comparison lowered shell p95 from 17.41 to 0.86 mm with C held fixed. The best outward scalar encoding of that same B on its original footprint still had 19.81 mm indexed residual p95. | Indexed position and shell errors measure different quantities. The posterior gap, registration and missing tissue remain unresolved. |
 | [Six-batch comparison](../tools/experiments/inflation_base/CHECKPOINTS.md) produced 11 passes in 61 automatic fixed-pose cases and five in eight controls. Serratus had one disk on G1 and split at G2. | Compare before and after obstructions. Fixed pose isolates checkpoint effects. Repeated controls and unsuitable stages preclude an import success rate. |
 | The external oblique opening depended on a local ray gap limit. An infraspinatus fragment depended on inward-only hits, graph preparation and docking. | Trace cut decisions. Never globally discard inward hits or close all holes. Check the deformed target against its original. |
 | [Sartorius](../tools/experiments/inflation_base/SARTORIUS.md) gained connectivity from support. All 20 automatic footprints failed the global ray family. Both halves passed separately in the five docked G4 cases. | Separate lower-layer support, footprint selection and projection feasibility. The saved outline was viable. Joining the halves still needs testing. |
@@ -441,11 +479,12 @@ outer contour can suffice when enclosed material has no later use.
 
 | ID | Check and pass condition |
 | --- | --- |
-| BASE-1 | With elevation absent reproduce the legacy patch and signed clearance in both orientations. With zero clearance and zero lift require A = B. Check every face, rim, parent and material sample. |
+| BASE-1 | Without explicit vectors or lift reproduce the legacy patch and signed clearance in both orientations. With zero Δ require A = B. Check every face, rim, parent and material sample. |
 | BASE-2 | Use the 8 mm example, contact-only, overlapping contacts and a component without contacts. Verify zero extra lift on contact, independent thickness edits, inactive handle restoration and replay without a source mesh. Invalid radii, missing centres, nonfinite fields or unknown versions must fail visibly. |
 | BASE-3 | Change support connectivity while retaining face count. Reject stale bindings. With elevation and zero clearance, verify rim distance uses B, handles use A and FLOW lands on the intended panel. Repeat on a mirrored filled face. |
+| BASE-4 | Save and reopen lateral, normal and mixed displacements without the source or a stored B. Recover positions to the declared precision. Verify clearance is applied once, lift edits retain lateral components and thickness edits leave Δ unchanged. Reject stale, nonfinite and mis-sized fields. Test rigid transport, reflection, failed rebind and undo. |
 | FIT-1 | Feed identical loops, interiors, support and settings through draw, API and import. Compare material correspondence, B and downstream placement. Reopen the accepted project without the reference. Check multi-region approval, mirroring, undo and redo. |
-| FIT-2 | Use withheld samples for both shell distance directions and base distance. Report coverage, excluded components, landmarks, separated ray intervals, attachment error, silhouette and drift. Test a lateral-only target on a flat fixed footprint. It must expose nonzero residual. |
+| FIT-2 | Use withheld samples for both shell distance directions and base distance. Report coverage, excluded components, landmarks, separated ray intervals, attachment error, silhouette and drift. A lateral-only shift on a flat patch must replay through Δ. The scalar approximation must report the lost shift. |
 | FILL-1 | Rebuild saved hand and foot controls and the disabled-gap case. Verify gap intent, contour, contributor IDs and mirrors. Compare no-fill, single hull and two-hull abdominal variants on the same no-organ input. Inspect anterior, lateral and posterior sections and ensure no duplicate buried wall. |
 | FILL-2 | Exercise a mixed supported span and an intentionally open axilla. Reject a future contributor, a cycle, mismatched mirrors and incompatible peer supports. Verify no duplicate fill when several outputs share the same support. |
 | SAFE-1 | Reject collapsed or reversed triangles, boundary crossings, self-intersections, invalid shell joins, unintended closure, failed clearance and lost material. Audit the full resulting checkpoint on each accepted change. Preserve the previous accepted result on failure. |
@@ -463,12 +502,12 @@ qualification against the accepted shape and guide criteria.
 
 ### Implementation order
 
-1. Establish footprint-only parity and scalar elevation replay on the current
-   Direct Membrane path. Include the failure cases before accepting new fits.
+1. Establish footprint-only parity, direct vector replay and the existing
+   scalar controls on the Direct Membrane path. Include the failure cases.
 2. Test fill on the hand controls and an abdomen without organ support.
    Establish a valid mapping from S to the cumulative guide before enabling
    changed topology. Verify partial spans independently.
-3. Fit authorable settings in the import preview and compare saved results
-   with unrestricted fits. Investigate curved projection where needed.
+3. Capture fitted vectors in the import preview and compare reopened
+   results with the fits. Investigate curved projection where needed.
 4. Qualify downstream correspondence, mirroring, history, skeleton edits,
    customization costs and cross-species authoring before release.

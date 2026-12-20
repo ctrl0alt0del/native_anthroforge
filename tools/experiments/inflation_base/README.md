@@ -1,8 +1,9 @@
 # Inflation base from a guide footprint and an imported mesh
 
 See the [Membrane specification](../../../docs/specification_membrane_inflation_base.md)
-for the authoring contract. The solver here estimates an unrestricted 3D
-displacement. Its error scores cannot be attributed to scalar elevation.
+for the authoring contract. The solver estimates a 3D base position at each
+footprint vertex. [Vector replay](FINDINGS.md#direct-vector-replay) stores
+the difference from the footprint. Scalar lift is one way to author that field.
 
 Start with the [findings and corrections](FINDINGS.md) for the design
 decisions, docking workflow and individual muscle diagnoses.

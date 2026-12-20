@@ -37,6 +37,7 @@ or [acceptance tests](#acceptance-and-qualification).
 | Agreed direction | Use a Direct Membrane and a VCP with no relaxation for the muscle workflow. Keep one cumulative guide. Allow a single membrane to follow the guide and span away from it in different regions. Offer Fill Region inside membrane authoring. |
 | Agreed direction | For the abdomen, establish an envelope between rib cage and pelvis. Let authors shape it without tracing the linea alba in empty space or supplying an organ mesh. Keep the existing hand and foot authoring workflow. |
 | Placement contract | A and B share indexed topology. Store or generate one displacement vector per footprint vertex. The old scalar elevation controls remain available. |
+| Agreed direction | Elevation can vary across one footprint. When the underlying region scales uniformly, its elevation scales in the same proportion. |
 | Proposed implementation | Membrane-owned fill recipe, ordered inputs, optional cross-sections and editing of stored vectors with existing controls. UI labels, control defaults and binary storage layout are provisional. |
 | Open research | Automatic support and section inference, curved projection validity, representation of multiple occupied intervals, support transport after skeleton changes and end-to-end performance. |
 
@@ -151,6 +152,25 @@ Use one authoritative placement source per Membrane. For a fitted base,
 persist Δ directly, including any clearance already present. B is derived.
 For procedural placement, persist the controls and regenerate Δ. A computed
 array may be cached. Never add the control field to a total vector twice.
+
+### Regional elevation and scale
+
+Each vertex has its own reference displacement. If a support region
+rotates by R and scales uniformly by s, use `Δ′[i] = s R Δ[i]` and
+`B′[i] = A′[i] + Δ′[i]` there. Translation is already in A′. A 20% increase
+turns 5 mm and 15 mm of elevation into 6 mm and 18 mm on the same sheet.
+An on-surface attachment stays on the surface. Apply scale once from the
+reference, including when the triangle basis already carries scale.
+The rule for unequal stretch along different axes remains open.
+
+**Proposed MCS controls.** The app currently uses MCS to suggest direction
+arrows. An author could select a branch or a span along an accepted arrow
+to edit elevation, with smooth influence on nearby footprint vertices.
+Allow local handles to differentiate the two sides of a broad branch.
+Keep contacts fixed. The graph identifies where to edit. The author or
+the fitted base supplies the displacement. Preserve per-vertex variation
+when several vertices share the same branch and progress. A footprint
+without arrows can still use handles or a fitted field.
 
 ### Existing elevation controls
 
@@ -483,6 +503,7 @@ outer contour can suffice when enclosed material has no later use.
 | BASE-2 | Use the 8 mm example, contact-only, overlapping contacts and a component without contacts. Verify zero extra lift on contact, independent thickness edits, inactive handle restoration and replay without a source mesh. Invalid radii, missing centres, nonfinite fields or unknown versions must fail visibly. |
 | BASE-3 | Change support connectivity while retaining face count. Reject stale bindings. With elevation and zero clearance, verify rim distance uses B, handles use A and FLOW lands on the intended panel. Repeat on a mirrored filled face. |
 | BASE-4 | Save and reopen lateral, normal and mixed displacements without the source or a stored B. Recover positions to the declared precision. Verify clearance is applied once, lift edits retain lateral components and thickness edits leave Δ unchanged. Reject stale, nonfinite and mis-sized fields. Test rigid transport, reflection, failed rebind and undo. |
+| BASE-5 | On one footprint use a zero-offset attachment and elevations of 5 and 15 mm at the same branch progress. Rotate, translate and uniformly scale the support by 1.2. Verify 0, 6 and 18 mm, rotated lateral displacement with the same scale, and exact restoration within stored precision on return to the reference. Repeat without arrows. |
 | FIT-1 | Feed identical loops, interiors, support and settings through draw, API and import. Compare material correspondence, B and downstream placement. Reopen the accepted project without the reference. Check multi-region approval, mirroring, undo and redo. |
 | FIT-2 | Use withheld samples for both shell distance directions and base distance. Report coverage, excluded components, landmarks, separated ray intervals, attachment error, silhouette and drift. A lateral-only shift on a flat patch must replay through Δ. The scalar approximation must report the lost shift. |
 | FILL-1 | Rebuild saved hand and foot controls and the disabled-gap case. Verify gap intent, contour, contributor IDs and mirrors. Compare no-fill, single hull and two-hull abdominal variants on the same no-organ input. Inspect anterior, lateral and posterior sections and ensure no duplicate buried wall. |

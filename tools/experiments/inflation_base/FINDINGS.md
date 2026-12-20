@@ -225,8 +225,14 @@ guide validity and [construction versus customization costs](../../../docs/tasks
 For scratch authoring, test how much the two attachment regions determine
 without a reference mesh and record any extra author input.
 
-Two design decisions remain open. Should the span survive at zero inflation?
-Does another VCP ever need to use the uninflated span as a checkpoint?
+**Authoring assumption for all muscles.** We expect authors to work at
+positive inflation. Zero gain remains useful in the experiment to inspect
+the base displacement in isolation. Whether a span survives at zero gain
+has no bearing on where bridging belongs in the VCP design.
+
+**Open question.** During ordinary authoring, does any later VCP need to
+attach to the span before thickness is applied? If the next VCP only needs
+the resulting outer surface, the span could stay internal to one update.
 Neither a new entity nor a change to the VCP contract has been agreed.
 
 ## Reading a future failure

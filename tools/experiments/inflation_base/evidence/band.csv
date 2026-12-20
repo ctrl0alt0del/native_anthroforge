@@ -1,0 +1,11 @@
+case,band_median,band_p95,dock_lower,dock_upper,fixed_witness,dock_witness
+bare4,28.497,31.689,pass,pass,-0.247612,-0.212774
+longus4,10.426,15.571,pass,pass,-0.233684,-0.218669
+quads4,14.48,26.259,pass,pass,-0.226414,-0.214587
+medial4,4.45,7.931,pass,pass,-0.208269,-0.209372
+all4,4.45,7.931,pass,pass,-0.209054,-0.209808
+bare5,41.444,46.28,pass,pass,-1.435564,-0.967467
+longus5,22.318,28.138,pass,Needs a single disk footprint,-1.156728,-0.974627
+quads5,18.336,30.173,pass,No suitable projection,-1.276375,-1.026901
+medial5,4.214,8.239,pass,pass,-0.950925,-0.654792
+all5,4.214,8.239,pass,pass,-0.943447,-0.659011

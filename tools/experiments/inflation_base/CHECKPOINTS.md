@@ -1,5 +1,9 @@
 # Six-checkpoint comparison
 
+This study keeps the muscle pose fixed. See [docking follow-ups](FINDINGS.md)
+and the [sartorius support experiment](SARTORIUS.md) before interpreting a
+rejection as a limitation of the full import workflow.
+
 Use `BodyParts3D-T-pose-56-Muscle-Groups-0.6.2.anthroforgex` for this investigation.
 Its six batches let us compare a muscle before and after structures covering it
 are included. The test reads the saved checkpoints and opens a private session.

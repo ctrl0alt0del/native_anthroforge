@@ -1,0 +1,6 @@
+case,median_shift,components,loops,positive_projection,lower_feasible,upper_feasible,state,shell_p95,base_p95
+bare4-saved,0.0,1,1,True,True,True,measured,1.499,1.185
+longus4-saved,0.0,1,1,True,True,True,measured,1.675,1.547
+quads4-saved,1.715,1,1,True,True,True,review,4.18,2.214
+medial4-saved,8.052,1,1,True,True,True,measured,1.551,1.85
+all4-saved,8.161,1,1,True,True,True,measured,1.505,1.648

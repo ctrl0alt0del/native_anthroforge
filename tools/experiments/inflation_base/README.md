@@ -1,5 +1,10 @@
 # Inflation base from a guide footprint and an imported mesh
 
+Start with the [findings and corrections](FINDINGS.md) for the design
+decisions, docking workflow and individual muscle diagnoses.
+The [sartorius comparison](SARTORIUS.md) tests the effect of deeper muscles
+and separates the footprint and projection failures.
+
 For checkpoint selection use the [six-batch T-pose study](CHECKPOINTS.md).
 The initial docked and transfer runs below all used G1, before the arms and
 shoulders enter the guide. Treat those runs as geometric tests only. Their

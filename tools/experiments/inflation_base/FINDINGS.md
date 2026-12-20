@@ -1,0 +1,166 @@
+# Muscle reconstruction findings
+
+This is the working record for the footprint and inflation-base experiment.
+The [six-batch study](CHECKPOINTS.md) and [sartorius study](SARTORIUS.md)
+contain the comparisons. The [solver notes](README.md) cover equations,
+measurements, commands and limits. The original experiments remain available
+so that a change in test conditions does not erase an earlier result.
+
+## Design decisions and open questions
+
+- A muscle remains a use of a membrane-based VCP. We need a useful change
+  to the guide and a controllable reconstruction. The model does not require
+  an anatomically exact identification of the deep surface, a new muscle
+  entity or a return to per-fiber shortest paths.
+- A is the clipped footprint at a particular checkpoint. B is the estimated
+  inflation base. C is the displaced surface. A, B and C share vertex,
+  edge and triangle indices. Construction can estimate lateral motion as well
+  as depth. Evaluation on a frozen input uses
+  `C[i] = A[i] + delta[i] + gain * thickness[i] * direction[i]`.
+  Direction can differ from the guide normal. These extra fields are experimental.
+- Preserve the [authoring and computation criteria](../../../docs/tasks/guide-support-criteria.md).
+  Construction can spend time fitting and validating. Customization should reuse
+  that work in a deterministic pass. A failed validation must remain visible.
+  Import should reduce the author's choices. Scratch authoring still needs
+  reusable patterns with corrections for individual cases and other species.
+- The [support research](../../../docs/research/guide_support/README.md)
+  separates deeper muscles, sheets, spacers, interfaces and other structures.
+  Model the cumulative effect when individual anatomy is unnecessary. An atlas
+  gap alone cannot identify missing tissue. The posterior deltoid gap remains
+  anatomically unresolved. Pose mismatch and atlas omissions remain plausible.
+  The additional model inspected earlier did not establish an independent
+  explanation. Tension, fluid simulation and separate bursae were outside these tests.
+- A proposed parameter split keeps the reference profile, attachment taper,
+  relative thickness, graph and local corrections with the anatomical family.
+  Gain, regional fullness and individual proportions can vary per individual.
+  Only a global gain has been tested here. The other controls and transport
+  to an edited skeleton remain open.
+
+## What the studies establish
+
+| Question | Observation | Limit |
+| --- | --- | --- |
+| Must A already lie on the deep surface? | On the original posterior deltoid, moving from A to B reduced shell p95 from 17.41 to 0.86 mm with the same outer C. Median base motion was 14.21 mm. | This recovers a shape, without identifying the contents of the gap. |
+| Can a highly indented outline work? | Serratus anterior transferred to a single torso footprint had 0.88 mm shell p95 and nine tested rib-tip landmarks within 0.59 mm. | Original hands-down preview yielded five regions. Sampled tips do not certify all notches. |
+| Does checkpoint order matter? | The same serratus on G1 yielded one disk. Adding arms and shoulders on G2 produced three regions and increased the surface over 1 mm inside from 8.66% to 38.33%. | G1 lacks support for the shoulder itself. Acromial deltoid needed G2 to obtain a usable outline. |
+| Are disconnected regions the only cause? | Rectus abdominis stayed connected but gained a hole at G4. Some single disks fail the projection test. | The present solver requires both disk topology and one valid projection. |
+| Does an earlier failure identify the wrong shape model? | The latissimus reference retained 61.33% of the imported faces. Its posed component had 15,854 detected triangle intersections. Its saved G2 footprint still gave 11.41 mm shell p95. | This is inconclusive about the need for multiple depth intervals. |
+| Is replay fast and safe? | With the original 18 passing placements, median per-case replay time was 0.061 ms for the NumPy update. All 20 fitted cases had zero detected replay crossings at gains 0, 0.5, 1 and 1.5. | The guide update can clamp or reduce motion. It only maps coincident original guide vertices directly. Edited skeletons, intermediate states and later layers have no guarantee. |
+
+The [initial 27 trials](evidence/results.csv) mixed hands-down, docked and
+transfer cases. Eighteen passed the geometric screen. All docked and transfer
+cases in that round used G1, including the shoulder cases. Their errors are
+unsuitable for judging shoulder placement. The [61 automatic trials and eight
+controls](evidence/checkpoints.csv) on the six-batch project kept the pose fixed
+to isolate checkpoint effects. Only 11 automatic trials and five controls passed.
+This count includes intentionally unsuitable guides and repeated references.
+Neither count estimates automatic import reliability.
+
+## Docking changes the question
+
+For normal import, prepare the graph, position the mesh on the chosen guide,
+dock the controls at their clearances, deform the working mesh and then compute
+the outline. The graph displacement contribution at a vertex is the weighted
+sum of control movements. During the six-batch comparison we set docked nodes
+equal to the posed graph nodes. This made the displacement contribution zero.
+That comparison describes a **fixed reference**. It cannot substitute for a
+test of the complete docked workflow.
+
+When comparing alternatives, report which geometry serves as the target.
+Low error against the docked working mesh can coexist with substantial
+deformation away from the imported mesh. Shell error here is the larger
+directional point-to-triangle distance at p95. The [screen](README.md#interpreting-the-numbers)
+also considers base distance and rays that enclose separated layers.
+It does not certify placement or perfect input geometry.
+
+## External oblique · FMA13336
+
+The automatic fixed outline had one connected region on every checkpoint.
+It contained one hole on G0–G3 and three on G4–G5. A hole violates the current
+disk precondition before any inflation is attempted.
+
+On G1, the main opening was centered near (−60, −191, 1129) mm. We reproduced
+the saved automatic vertices and faces exactly. The production cut scores a
+guide sample using the distance to its nearest enabled MCS segment. Its local
+limit in millimetres is `clamp(12 + 0.45 * distance, 12, 45)`. A ray whose
+gap exceeds that limit receives a negative score before the minimum cut.
+
+All 196 refined samples in the opening intersected the working mesh. Of those,
+190 exceeded the local limit. Median gap was 22.43 mm, median permitted
+distance 21.77 mm, and the median paired excess was 0.46 mm. On the original
+high-resolution component, 189 samples still exceeded the limit.
+
+| G1 condition | Target | Result |
+| --- | --- | --- |
+| Fixed automatic | Original primary component | Rejected for the internal loop |
+| Same outer outline with only the inner loop omitted | Original primary component | 0.53 mm shell p95, 0.42 mm base p95 on fresh samples |
+| Saved project footprint | Original primary component | 1.01 mm shell p95 |
+| Ordinary docking in the initial run | Deformed working mesh | 0.53 mm initial shell p95 and 0.54 mm on fresh samples |
+
+The modified outline passed the four replay settings. The ordinary docked
+target itself had 2,001 detected triangle intersections. The two values near
+0.53 mm describe different targets. There is no evidence for automatically
+filling every hole or raising the threshold globally.
+
+![Fixed and saved external oblique footprints at 1129.1 mm](evidence/oblique-section.png)
+
+## Infraspinatus · FMA32547
+
+G2 already contains the scapula and humerus. Both attachment bones are
+expected for [infraspinatus](https://www.ncbi.nlm.nih.gov/sites/books/NBK534821/).
+The automatic footprint had a main region and a disconnected region on a
+differently facing part of the guide. The cut uses absolute distances along
+a line, so inward hits can support a region.
+
+| G2 workflow | Regions | Fresh shell p95 |
+| --- | ---: | ---: |
+| Fixed T-pose approximation | 2 | Rejected |
+| Graph built before posing, then five controls docked | 2 | Rejected |
+| Same five-control dock, explicitly select main region only | 1 | 0.87 mm against working mesh |
+| Graph rebuilt from posed mesh, then seven controls docked | 1 | 0.88 mm against working mesh |
+| Original supplied mesh imported and docked directly | 1 | 0.94 mm against working mesh |
+| Saved footprint and fixed T-pose target | 1 | 1.23 mm against full component |
+
+Before docking, the smaller region measured 7.15 cm². All 660 of its refined
+samples hit only inward. After docking the original graph, that region measured
+2.53 cm² and all 246 remaining samples still hit only inward. Their median
+hit distance was 38.0 mm, with a 45.0 mm median limit. The median distance
+to the graph was 78.1 mm. A more distant graph allows a larger ray gap.
+
+At those same 246 positions, substituting the rebuilt graph's limits while
+holding the old hit distances fixed changed the number within the limit from
+246 to zero. The reverse combination left 218 within the old limit. Rebuilding
+the graph also changed deformation, so control count alone is an insufficient
+explanation. The seven-control target had two detected self-intersections.
+The T-pose itself is an approximation. Inward hits are useful in parts of the
+main footprint too. A global ban or automatic deletion of small components
+could remove real geometry.
+
+![Same inward ray after the two preparation orders](evidence/infraspinatus-ray.png)
+
+## Sartorius and the next experiment
+
+[The sartorius study](SARTORIUS.md) separates lower-layer support from graph
+docking and the solver's global projection requirement. A proxy for adductor
+longus alone connected the undocked G4 footprint. All automatic G4 footprints
+still failed the full projection test. The saved footprint passed on bare G4
+and on the combined support surface. These cases justify testing how to vary
+the projection along a strip while retaining a common index set, continuous
+inflation and full intersection checks. No production behavior changed.
+
+## Reading a future failure
+
+1. Record project, checkpoint, active supports, imported component coverage
+   and source crossings. Compare the supplied pose with the skeleton.
+2. Record when the MCS graph was generated and how docking changes the mesh.
+   Test fixed placement as a control and normal docking as the author workflow.
+3. Inspect both sides of the ray test, internal loops, excluded regions and
+   anatomical coverage. Compare a saved footprint on the same guide if available.
+4. Test whether the footprint can be projected before fitting thickness.
+   Report shell and base error separately from placement and shape drift.
+5. Reopen the fit, check one-to-one correspondence, sample again and test
+   checkpoint replay. Preserve failures in the record.
+
+Sections and illustrations derive from BodyParts3D © The Database Center for
+Life Science. Posed geometry and figures use
+[CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/).

@@ -58,6 +58,10 @@ timing, memory, stale-input and portable acceptance remain pending. See
 The 0.4.1 audit corrections and portable qualification are complete.
 The existing addon remains the numerical baseline.
 
+The [attachment field lab](../tools/experiments/inflation_base/DIRECTIONS.md)
+evaluates proposed Direct Membrane directions independently of the application.
+The production inflation and skin topology inventory is unchanged.
+
 0.4.2 extends advisory inspection (Q05, G03, A01–A03), not production geometry:
 native extents/section spans, scale/topology metrics, existing preview/confirmed placement
 witnesses and bounded qualified-volume samples. See the dated record below.
@@ -4334,3 +4338,21 @@ faces for the sternum edit. The little-toe edit produced six crossed original
 front-tarsal faces and five mirrored ones. Layer zero rejected the sternum update
 and accepted the toe update under its existing audit. Motion-direction and
 contact-dependent contributor changes belong to the separate edit-time experiment.
+
+## Direct Membrane attachment fields · experimental · 21 December 2026
+
+The earlier direction study propagated perimeter tangents or sampled curves.
+Those constraints did not express which attachment extents should connect.
+The [new calculation](../tools/experiments/inflation_base/attachment_flow.py)
+solves for balanced flux on separate material compartments. Closed bands
+use tangents to harmonic levels. Local edge coefficients carry the accepted
+axis through customization. This preserves ordered panel material and
+leaves existing arrows, inflation and final topology capture unchanged.
+
+[Synthetic checks](../tools/experiments/inflation_base/attachment_checks.py)
+exercise shared bands, annuli, invalid regions and solve-free transport.
+All twelve archived pectoral combinations reproduced the earlier scalar
+probe on 1,936 faces. The [study and limits](../tools/experiments/inflation_base/DIRECTIONS.md#reproduction-and-limits)
+separate agreement with wireframes from anatomical accuracy. Next test
+independent fascicle observations and verify the topology adapter respects
+the compartments before integrating with Studio.

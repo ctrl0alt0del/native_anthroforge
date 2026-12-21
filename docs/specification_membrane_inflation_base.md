@@ -9,8 +9,11 @@ When a surface is missing, Fill Region first
 constructs support for the footprint. The author never has to model a
 second base mesh. Drawing and reconstruction produce the same editable
 Membrane. An inflation edit on unchanged support reuses its base.
+For topology, optional attachment pairs describe which regions connect.
+Their architecture generates a field of local axes on the same material.
 
 [Evidence and limits](../tools/experiments/inflation_base/FINDINGS.md) ·
+[Direction calculation](../tools/experiments/inflation_base/DIRECTIONS.md) ·
 [Evaluation criteria](tasks/guide-support-criteria.md) ·
 [Architecture review](review/2026-12-20-anthroforge-pattern-review.md)
 
@@ -26,7 +29,8 @@ Drawing or approved mesh outline ────────► clip on S ──►
                           compose on S and validate ──► next guide G′
 ~~~
 
-Start with [authoring](#what-the-author-does), [placement math](#elevation-field),
+Start with [authoring](#what-the-author-does), [attachment pairs](#attachment-pairs-and-architecture),
+[placement math](#elevation-field),
 [fill construction](#fill-region), [integration](#integration-and-ownership),
 the [guided reconstruction](#guided-reconstruction), the
 [guide transition](#guide-transition) or [acceptance tests](#acceptance-and-qualification).
@@ -40,6 +44,8 @@ the [guided reconstruction](#guided-reconstruction), the
 | Placement contract | A and B share indexed topology. Store or generate one displacement vector per footprint vertex. The old scalar elevation controls remain available. |
 | Composition contract | Each VCP consumes a named incoming guide and produces an audited candidate for the next checkpoint. The transition may extend beyond the footprint. Retain clearance correction and reject unsafe results. |
 | Agreed direction | Elevation can vary across one footprint. When the underlying region scales uniformly, its elevation scales in the same proportion. |
+| Agreed direction | A Direct Membrane can define attachment regions, their pairings and a reusable architecture to propose local fascicle directions for topology. Several pairs may occupy one continuous footprint. Keep the existing arrow workflow available. |
+| Proposed implementation | Solve a field at construction, store tangents in material coordinates and transport them during customization. The solver, sample density, inference policy and topology response need qualification. |
 | Proposed implementation | Membrane-owned fill recipe, ordered inputs, optional cross-sections and editing of stored vectors with existing controls. UI labels, control defaults and binary storage layout are provisional. |
 | Open research | Automatic support and section inference, curved projection validity, representation of multiple occupied intervals, support transport after skeleton changes and end-to-end performance. |
 
@@ -77,7 +83,10 @@ model the cumulative support of omitted tissue only where it affects shape.
    with the mouse. The wheel still controls the normal component.
    Relocking preserves lateral displacement. Display placement independently
    from thickness. Changing modes retains handles.
-5. Accept the Membrane. Use the existing VCP creation and inflation tools.
+5. When topology guidance is wanted, select or draw the two ends of a
+   [pair](#attachment-pairs-and-architecture). Inspect the proposed field.
+   Add another pair only where a different connection is needed.
+6. Accept the Membrane. Use the existing VCP creation and inflation tools.
    Reopening the Membrane restores the fill and elevation settings.
    No independent fill object or intermediate checkpoint needs approval.
 
@@ -106,7 +115,11 @@ model the cumulative support of omitted tissue only where it affects shape.
    controls. Preview any loss before replacement. A full refit is an explicit edit.
    Compare the regenerated result with both the docked target and the
    supplied reference in documented frames. Show pose drift separately.
-5. Approve chosen regions together through ordinary Membrane creation.
+5. For direction guidance, inspect the proposed attachment extents and
+   partners on the posed target and A. Correct the pairing or architecture
+   and preview the resulting axes before accepting. Use the same operation
+   as drawing. Unresolved suggestions stay in the draft.
+6. Approve chosen regions together through ordinary Membrane creation.
    Each connected approved region remains independently editable. Check
    disjointness and mirror availability. Preserve the option to create a
    Membrane alone. Reopening an accepted result needs no imported mesh.
@@ -132,6 +145,7 @@ of concept separate from accepted project data.
 | Review footprint | Proposed regions, warnings, original coverage and editable inclusion marks | One explicitly chosen material region on that support |
 | Place the base | Compare footprint, raw fit and smoothed B. Report missing rays, multi-interval samples and rim movement | Stable local vectors and indexed inflation directions |
 | Choose inflation | Compare eligible construction presets, thickness, falloff, optional detail and the original mesh | One neutral construction recipe |
+| Review directions when enabled | Overlay paired regions, compartments, uncertain areas, fascicle axes and both quad axes separately | An editable construction definition and a verified field on neutral material |
 | Customize | Adjust individual proportions without a new fit and restore the neutral result | Morphology values separate from construction |
 | Validate and export | Compare original and displaced guide, shell error, volume, clearance and rejected geometry | Only a successful audit can produce an accepted guide export |
 
@@ -150,6 +164,8 @@ choices. Measure the extra displacement from docking. A saved project
 footprint is an explicit alternative to automatic clipping only on its
 original support. Never substitute it silently after a failed clip.
 
+The direction review above is a proposed part of construction. It does
+not add a mandatory step to the current seven-step Studio workflow.
 The first editor evaluates one disk and one VCP at a time. The live slider
 preview can update just C. A checked shell includes the rim and B. Acceptance
 also requires valid guide composition, clearance correction and a complete
@@ -536,6 +552,107 @@ and a set of contributors, whose enumeration must not change the result.
   hulls cannot preserve the opening, expose the failure. There is no
   verified automatic construction for this case.
 
+## Attachment pairs and architecture
+
+**Design contract for Direct Membranes.** The author specifies which
+regions exchange force and how they connect. The application proposes
+a smooth local axis through the intervening material. The primary use
+is skin topology. The field describes a plausible *projected* fascicle
+arrangement on a static sheet. Its definition belongs to the Membrane.
+No muscle database, individual fiber objects or surface striations are
+required. A VCP consuming the Membrane supplies the neutral panel and
+any thickness-dependent inputs to its own evaluated field.
+
+### What is authored
+
+| Record | Meaning |
+| --- | --- |
+| Attachment region | Stable ID, material side and an ordered rim arc, a path along a sheet or a bounded patch. Retain A face provenance and barycentric samples, loop or region orientation and any explicit reference to a contributing structure and instance. A tendon or aponeurosis can be drawn as a region without its own mesh. |
+| Attachment pair | Stable ID, origin region ID, insertion region ID and the connected material area assigned to this connection. The whole connected sheet is the default for a single pair. A region can participate in several pairs. Reversing a pair swaps its roles and reverses its oriented flow. |
+| Architecture | Versioned family with its resolved pair memberships, partitions and any shared tendon bands. Store the actual choices, including the support for the solve, thickness policy, any additional evidence and its units. A library change cannot reinterpret an accepted definition. |
+| Direction source | Keep existing arrows or choose pair guidance for topology. Preserve the source and scope of any explicit local override. Show which source is active. Retain the authored alternatives when switching. |
+
+Attachment labels describe **connectivity**. Placement contacts still
+constrain elevation. Fill inputs still establish support. Reuse a contact
+as the basis for a region only by explicit selection. Neither an origin nor
+an insertion forces zero lift, zero inflation, a pin or a gap closure.
+An internal tendon band need not touch the guide. A thickness band, MCS
+terminal or coincident piece of bone alone establishes no connection.
+
+### Architecture choices
+
+| Family | Minimum information | Construction rule |
+| --- | --- | --- |
+| Parallel | Two opposing extents across one strip | Distribute flow over both ends. Allow the axis to turn with the strip. |
+| Convergent or fan | A broad region paired with a shorter one | Conserve total flow between unequal extents. Preserve the breadth of the fan instead of collapsing an extent to a point. |
+| Unipennate | Opposed attachment bands, one along a tendon, and the occupied side | Solve on that side between the bands. Keep any measured out-of-plane inclination separate. |
+| Bipennate | One shared tendon band and two opposite compartments | Pair each outer region with its own side of the band. Solve the compartments independently. |
+| Multipennate | Several bands with explicit adjacent pairings | Resolve each occupied interval separately. A neighboring band is a separator unless named as an endpoint. |
+| Segmented | A set of pairs with their material partitions | Apply each partition's chosen family. Keep the footprint and outer surface continuous across internal boundaries. |
+| Circular | Closed inner and outer boundaries of an annulus | Treat the loops as radial limits. Use the tangent to levels between them. No artificial origin, insertion or longitudinal seam is required. |
+
+These families specify arrangements of regions and constraints. Selecting
+a different family with identical constraints cannot reveal hidden anatomy.
+For example, a serratus-like sheet can have several rib regions paired with
+different parts of the same scapular border. One region may be subdivided
+to express two destinations. The operation must preserve the pairings.
+Pooling every origin and insertion in one solve permits unintended links.
+Do not split the Membrane or create separate VCPs solely to express them.
+
+### Proposals and corrections
+
+1. Start with explicitly supplied attachment labels and the selected
+   checkpoint. In reconstruction, transport source annotations through
+   docking and retain their provenance. Use nearby contributing surfaces,
+   connected contact extents, outline shape and graph terminals as evidence
+   for candidate regions. Exclude unsupported or obstructed matches.
+2. Suggest compatible pairs and families. Show endpoints, extent, assigned
+   area, supporting evidence, unknown partners and competing matches.
+   Missing deep anatomy remains unknown. The author can draw an internal
+   band or choose a different pairing without supplying an extra mesh.
+3. Let the author extend, trim, split, swap or reassign a region on A,
+   B or the displayed panel. Map hits back to A. Support selecting a
+   whole existing arc in one action. Keep unaffected regions and IDs.
+   Flag a stale or ambiguous binding for repair. Never silently repartner.
+4. Compare the proposed axes with the reference and inspect coverage.
+   Permit a local arrow for a deliberate exception. One curve may guide
+   a broad region. Sample density belongs to the evaluator. Avoid asking
+   for duplicate parallel strokes. Unassigned material is shown explicitly.
+
+Each enabled connection needs positive, disjoint endpoint extents on its
+assigned material and a valid route within that material. Two connections
+can share boundary vertices. Require an explicit partition or separate
+layer for conflicting area claims. An unsupported layered crossing must
+be reported. Do not average crossing axes into a third direction. Keep
+ordinary holes, gaps and intended unassigned material intact.
+
+### From attachment pairs to FLOW
+
+Use the [calculation and evidence](../tools/experiments/inflation_base/DIRECTIONS.md)
+as the initial experiment. Construct on a neutral material sheet and
+record per-face tangent coordinates, coverage, pair identity and diagnostics.
+The reference can be A or B. Bind the result to the exact ordered material.
+If neutral thickness participates, evaluate it first with the existing
+inflation strategy. Pair generation cannot read its own output via inflation.
+
+Keep the following four quantities separate.
+
+| Quantity | Contract |
+| --- | --- |
+| Inflation direction d | Moves B to C. Attachment edits leave d, Δ, thickness, clearance and the accepted guide unchanged. |
+| Longitudinal progress | Ordered coordinate used by existing inflation laws. Preserve valid arrows, strip checks, branch order and the current hole rules. A potential or a circular axis alone cannot replace a required arrow. |
+| Fascicle direction | Tangent line with 180° symmetry. Keep the oriented origin-to-insertion sign where applicable. A 90° difference here is significant. |
+| Topology orientation | Tangent cross with 90° symmetry. Derive after transport onto the selected accepted Rest panel. Explicitly routed paths remain a separate authoring decision. |
+
+In pair mode, provide orientation samples over the covered material through
+the existing topology guide boundary. Preserve explicit paths and their
+validation. Do not turn visualization traces, pair boundaries or MCS edges
+into mandatory edge chains. Replace overlapping generated guidance within
+an explicit override's scope. Prevent samples leaking across nearby folds,
+other layers or omitted faces. Keep the generated field ineligible for
+publication if the consuming adapter cannot preserve its material domain.
+Report FLOW availability independently of guide and shell acceptance.
+
 ## Integration and ownership
 
 Source landmarks below refer to the inspected local `main` at `9e3ea484`.
@@ -548,6 +665,8 @@ responsibilities for implementation on the delivery checkout.
 | Application commands and drafts | Draw, mesh import, API, edit, preview and commit use the same preparation and installation operations. Keep `guide_paint.prepare` and `install` as the shared boundary. Extend the input with a resolved support revision and placement. The mesh adapter supplies loops, interior, protected samples and settings. |
 | Support preparation | Resolve G and the optional fill to S with a revision, material provenance and diagnostics. The existing chain resolver retains its rules. Group selection and section construction are independent policies. Use one validation and publication lifecycle. |
 | Membrane geometry | Use one operation to resolve procedural or stored Δ and apply it to A in preview and reevaluation. Return A bindings and B geometry together. Preserve winding, loop and triangle identity. Material lookup stays on S. |
+| Direction construction | Core owns region identity, pairing and family invariants. The application resolves immutable compartment inputs for a shared construction operation. Geometry workers return fields and located failures. Keep family-specific constraints outside the common solver, lifecycle and UI. |
+| Topology capture | Extend the Direct Membrane branch of `skin_topology_capture` and `membrane_flow` to consume the selected guidance. Leave explicit arrow validation in `membrane_field`, `membrane_preparation` and `tissue_operations` intact for existing consumers. Select geometry adapters at the application composition boundary. |
 | Tissue evaluation | `membrane_preparation` consumes the matching accepted B. `membrane_strategies` owns the baseline per side. `membrane_inflation` and `membrane_placement` retain the common finish and panel assembly. A fill is independent of inflation law selection. |
 | Guide and skin pipeline | `guide_contributions` resolves material against S, including fill-generated faces. `outer_guide` composes motions for the same support and the existing auditor validates the whole candidate. Keep accepted Base, Rest, Final and downstream material revisions coherent. |
 | Desktop, headless and storage adapters | Map the same inputs and diagnostics to the existing editor, API and project codecs. UI controls submit intent. Preserve the current Session history, coordinator and automatic versus manual evaluation semantics. |
@@ -618,10 +737,18 @@ following operations, even when no fill is present.
   versions, broken references and unknown strategies explicitly.
 - Changing extent, support or topology invalidates dependent bindings.
   Rebind using verified provenance and material coordinates. Preserve IDs
-  of surviving edits. Mark lost contacts, handles, arrows and mirrored
+  of surviving edits. Mark lost contacts, handles, arrows, paired regions and mirrored
   supports for repair. Transfer explicit vectors only through verified
   material correspondence. Preserve the previous accepted field when
   transfer fails. Do not silently drop or snap controls across a fold.
+- Save the accepted direction definition, reference identity, partition
+  bindings and selected source with the Membrane. Key a prepared field by
+  definition, solver and material revisions, plus the neutral inputs it
+  actually reads. Share only identical inputs. Rebuild a missing derived
+  cache from accepted data without requiring the anatomy mesh. Version
+  recipe extensions. Old projects and Studio recipes retain their behavior
+  without synthesized pairs. Unknown families, dangling IDs and incompatible
+  versions fail explicitly. Commit a direction edit in one undo step.
 
 ### Construction and customization
 
@@ -633,6 +760,8 @@ the work that can be reused from the conditions that invalidate it.
 | Add, remove or change fill sources, extent, gap or section | Reconstruct affected support, rebind the footprint and invalidate dependent outputs. No changes to earlier checkpoints. |
 | Edit outline or interior | Reclip on the same valid support, recover controls, rebuild material transfer and replay dependents. |
 | Edit displacement, contact or elevation handle | Reuse S and A where valid. Update affected distances and vectors, recompute B and dependent tissue. Recheck joins and clearance. |
+| Edit attachments, partitions, architecture or its neutral inputs | Rebuild affected fields and invalidate dependent topology guidance. A direction-only edit never rebuilds support or refits inflation. Check shared region dependencies and both mirrored instances. |
+| Customize on verified matching material | Reuse reference tangent coordinates and lift into the current panel when FLOW is requested. No pair inference, field solve, tracing or path optimization during customization. Preserve ordinary downstream validation and topology scheduling. |
 | Change thickness or profile on fixed support | Reuse S, A, B and bindings. Reevaluate the chosen height law and apply indexed displacement once. No support construction, AVBD enclosure solve, docking, ray fitting or reclip for this VCP. |
 | Change pelvis angle, rib volume or an earlier VCP | Reevaluate dependencies. Reuse verified material transport when applicable. Revalidate the changed support and descendants. Report rebuilds or ambiguous binding. Inflation-only timing cannot predict this cost. |
 
@@ -702,6 +831,10 @@ outer contour can suffice when enclosed material has no later use.
 | FIT-2 | Use withheld samples for both shell distance directions and base distance. Report coverage, excluded components, landmarks, separated ray intervals, attachment error, silhouette and drift. A lateral-only shift on a flat patch must replay through Δ. The scalar approximation must report the lost shift. |
 | FIT-3 | Recover a known preset on a synthetic sheet. Reject missing evidence, report incompatible models, and compare the neutral shell on fresh samples. Edit gain and restore identity. Verify construction settings, base, accepted detail and family selection survive save, reopen and removal of the source. Check that customization invoked no search. |
 | FIT-4 | Account for every cleaned source face exactly once across connected pieces and keep the same atlas identity. Compare original and reduced targets on identical rays. Reject a crossing reduction even with small surface drift. Detect a lost interval and a new one across a gap. Verify full-resolution scoring and unchanged A and B. |
+| DIR-1 | Draw and import the same pairs. Compare partitions, field, ID stability and diagnostics. Test one strip, unequal ends, one-sided and shared tendon bands, repeated compartments, segmented pairing and a ring. Reversing an ordinary pair reverses flow while preserving its axis. |
+| DIR-2 | Reject zero extent, overlapping ends, wrong side, unpaired components, a broken ring, unsupported crossings and stale bindings. Keep gaps and holes. Report ambiguous or stationary samples. Verify shared endpoints never permit cross-compartment flow. |
+| DIR-3 | Compare transported axes after rotation, scaling, shear, mirroring, fill edits, collapse and restoration. Verify neutral replay, save without source, undo, cancellation and legacy arrow-only projects. Count zero field solves for fixed-material customization. |
+| DIR-4 | Confirm a pair-only edit leaves inflation, guide and arrow eligibility unchanged. Check the captured sample domain, explicit routes and override precedence. Measure 180° axis error separately from 90° quad error. Inspect final connected rows, folds, crossings and geometry at matched topology budgets. |
 | FILL-1 | Rebuild saved hand and foot controls and the disabled-gap case. Verify gap intent, contour, contributor IDs and mirrors. Compare no-fill, single hull and two-hull abdominal variants on the same no-organ input. Inspect anterior, lateral and posterior sections and ensure no duplicate buried wall. |
 | FILL-2 | Exercise a mixed supported span and an intentionally open axilla. Reject a future contributor, a cycle, mismatched mirrors and incompatible peer supports. Verify no duplicate fill when several outputs share the same support. |
 | SAFE-1 | Reject collapsed or reversed triangles, boundary crossings, self-intersections, invalid shell joins, unintended closure, failed clearance and lost material. Audit the full resulting checkpoint on each accepted change. Preserve the previous accepted result on failure. |
@@ -726,5 +859,8 @@ qualification against the accepted shape and guide criteria.
    changed topology. Verify partial spans independently.
 3. Capture fitted vectors in the import preview and compare reopened
    results with the fits. Investigate curved projection where needed.
-4. Qualify downstream correspondence, mirroring, history, skeleton edits,
+4. Qualify attachment bindings, compartment solves and panel transport
+   independently. Compare output against known fascicle observations and
+   the final skin topology before enabling generated FLOW by default.
+5. Qualify downstream correspondence, mirroring, history, skeleton edits,
    customization costs and cross-species authoring before release.

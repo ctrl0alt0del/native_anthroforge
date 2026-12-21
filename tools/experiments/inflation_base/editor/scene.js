@@ -11,10 +11,12 @@ const colors={reference:'#ce6b52',rigid:'#986734',guide:'#8299a1',foot:'#1570ac'
  surface:'#129b87',first:'#ab669a',final:'#3b77c6',graph:'#f2b238',region:'#168ab0'}
 const labels={reference:'Reference',rigid:'Before docking',guide:'Guide',foot:'Footprint',base:'Base B',surface:'VCP',
  first:'Before clearance',final:'Next guide',graph:'MCS',region:'Region'}
+Object.assign(colors,{originalGuide:'#728392',bridge:'#c38525'})
+Object.assign(labels,{originalGuide:'Original guide',bridge:'Fill'})
 const objects=new Map()
 const pointer=new T.Vector2(),ray=new T.Raycaster()
 let stage,span=175,stored,marker,split=false
-let editedTop,spot,regionTarget
+let editedTop,spot,regionTarget,guards
 const vec=()=>new T.Vector3()
 function half(id,x,w,h){
  const mesh=objects.get(id),material=mesh.material
@@ -68,6 +70,8 @@ function geometry(data){
  return g
 }
 function opacity(id){
+ if(id==='originalGuide')return .28
+ if(id==='bridge')return .78
  if(id==='rigid')return .35
  if(id==='guide')return stage===2?.48:.22
  if(id==='reference'&&stage>2)return .28
@@ -134,6 +138,8 @@ function dispose(obj){
  })
 }
 function clear(){
+ dispose(guards)
+ guards=null
  spot=regionTarget=null
  for(const obj of objects.values())dispose(obj)
  objects.clear()
@@ -156,6 +162,8 @@ function normalOf(mesh){
  return dir.normalize()
 }
 function direction(whole){
+ const axis=stored.outline?.axis||stored.projection?.axis
+ if(axis&&!whole)return vec().fromArray(axis).normalize()
  const ref=objects.get('foot')||objects.get('region')
  if(ref&&!whole)return normalOf(ref).add(vec().set(.1,-.22,.04)).normalize()
  if(whole)return vec().set(.04,-1,.03).normalize()
@@ -179,6 +187,7 @@ function aim(mode){
  resize()
 }
 function visible(id){
+ if(id==='bridge')return stage===2
  if(id==='guide')return stage<5
  if(id==='reference')return stage<=4
  if(id==='base')return stage===4
@@ -192,17 +201,22 @@ function comparisonMode(data){
  el('compare').hidden=!canCompare
  if(split&&(!canCompare||data.stage===7))compare(false)
 }
+function meshLayers(data,prior){
+ labels.guide=data.fill?'Filled guide':'Guide'
+ labels.first=data.fill?'Before repair':'Before clearance'
+ for(const [id,item] of Object.entries(data.meshes)){
+  if(!id.startsWith('region'))add(id,make(id,item),prior.get(id)??visible(id))
+ }
+ if(stage===3)region(data.reviews.findIndex(r=>!r.error))
+ if(data.nodes)add('graph',graph(data),prior.get('graph')??(stage===2))
+}
 export function show(data,refocus){
  const prior=refocus?new Map():new Map([...objects].map(([id,obj])=>[id,obj.visible]))
  comparisonMode(data)
  clear()
  stored=data
  stage=data.stage
- for(const [id,item] of Object.entries(data.meshes)){
-  if(!id.startsWith('region'))add(id,make(id,item),prior.get(id)??visible(id))
- }
- if(stage===3)region(data.reviews.findIndex(r=>!r.error))
- if(data.nodes)add('graph',graph(data),prior.get('graph')??(stage===2))
+ meshLayers(data,prior)
  el('whole').disabled=!objects.has('guide')
  if(refocus)aim('fit')
  draw()
@@ -298,12 +312,35 @@ export function faceVertex(e,id){
  const dist=i=>picked.point.distanceToSquared(vec().fromBufferAttribute(pos,i))
  return [a,b,c].sort((i,j)=>dist(i)-dist(j))[0]-offset
 }
-export function hit(e,id){
- const obj=objects.get(id)
- if(!obj?.visible)return
+export function viewAxis(){
+ return camera.position.clone().sub(orbit.target).normalize().toArray()
+}
+function aimRay(e){
  const r=view.getBoundingClientRect()
  pointer.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)
  ray.setFromCamera(pointer,camera)
+}
+export function sightLine(e){
+ aimRay(e)
+ return [ray.ray.origin.toArray(),ray.ray.at(16000,vec()).toArray()]
+}
+export function openings(lines){
+ dispose(guards)
+ guards=new T.Group()
+ for(const [a,b] of lines){
+  const points=[vec().fromArray(a),vec().fromArray(b)]
+  const segment=new T.BufferGeometry().setFromPoints(points)
+  const style=new T.LineBasicMaterial({color:'#ae3365',transparent:true,opacity:.7})
+  guards.add(new T.Line(segment,style))
+  guards.add(dot(points[0].clone().lerp(points[1],.5),0,2.5,'#ae3365'))
+ }
+ scene.add(guards)
+ draw()
+}
+export function hit(e,id){
+ const obj=objects.get(id)
+ if(!obj?.visible)return
+ aimRay(e)
  return ray.intersectObject(obj,false)[0]
 }
 export function mark(index){

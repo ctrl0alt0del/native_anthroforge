@@ -9,7 +9,7 @@ from quality import crossings, shell, volume
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
-from . import rim
+from . import directional, rim
 from .placement import number, vector
 
 
@@ -44,16 +44,19 @@ def restore(a, f, data):
     return dict(a=a, f=f, b=b, direction=d)
 
 
-def fit_region(state, index):
+def fit_region(state, index, soften=False):
     if not 0 <= index < len(state['regions']) or state['regions'][index] is None:
         raise ValueError('Select a valid region.')
     a, f = state['regions'][index]
     validate_footprint(a, f)
     model = fit_base(a, f, *state['reference'])
+    source = Source(*state['reference'])
+    if soften and 'axis' in state['outline']:
+        model = directional.soften(model, f, source)
     chart = model.chart
     raw = dict(a=a, b=model.base, f=f, direction=model.direction, origin=chart.origin,
                axis=chart.axis, divergence=chart.divergence)
-    adjusted, report = rim.correct(raw, model.spans, Source(*state['reference']))
+    adjusted, report = rim.correct(raw, model.spans, source)
     return dict(state, raw=raw, adjusted=adjusted, rimReview=report,
                 region=index, spans=model.spans)
 

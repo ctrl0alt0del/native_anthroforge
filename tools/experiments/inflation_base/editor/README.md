@@ -20,6 +20,10 @@ default port, the launcher leaves its drafts open and checks the next port.
 Follow the printed URL. Append `?mesh=FMA13375` to open the right pectoralis
 minor. On the study PC, append `?example=rectus` or `?example=serratus` to
 open the [morphology examples](#definition-and-regions) at Step 6.
+Use `?example=latissimus&step=2` for the editable Fill Region or
+`?example=latissimus` for the full reconstruction and side-by-side view.
+These examples run the same operations as the panels. Use the numbered
+steps to return to the original inputs.
 On a new start it binds loopback
 and the first private IPv4 address with a default gateway when available.
 Pass `-LocalOnly` for loopback only or `-Lan 192.168.1.72/24` to select a
@@ -110,6 +114,116 @@ may finish before another job starts. The host serializes geometry work
 and keeps 36 recent draft snapshots across clients. The tab retains up to
 22 earlier previews. Expired or restarted sessions require reopening a
 recipe or reselecting a mesh.
+
+## Extended Fill Region
+
+Open **Placement → Fill Region → Add fill**. The editor lists the evaluated
+SCPs and mirror instances available at the chosen checkpoint. Add several
+SCPs to a group, remove them by tapping their names and optionally cut the
+group hull with a world-space plane in mm. Reorder groups with **Move up**.
+**Fill between** controls each adjacent gap. **Add section** slices the
+initial hull at a fraction of the distance between group centers. Width and
+depth scale the slice in its plane. XYZ offsets translate it in world mm.
+Sections must be in increasing order. Leave them out for a direct span.
+
+Choose **Protect opening**, then tap empty space in the viewport. Each
+pink line must clear the original, filled and final guide. This checks
+the specified line only. It cannot prove the whole axilla is unobstructed.
+**Preview fill** rebuilds from the original checkpoint, clears individual
+MCS pins when support changes and recomputes placement. Toggle **Original
+guide**, **Filled guide** and the amber **Fill** surface. **Clear fill**
+returns to the unfilled checkpoint. Undo restores the previous preview.
+Changing checkpoints clears the fill. Reusing a saved project footprint
+requires its original support.
+
+Try **Find footprint** first. For a divided outline, rotate to face the
+sheet, open **Directional footprint**, choose **Use view** and **Project
+footprint**. The alternative selects the largest edge-connected patch of
+front-facing guide triangles whose center rays hit the reference within
+the chosen reach. Its edges follow the triangulation. Inspect coverage
+before proceeding. Standard outline marks apply to the normal route.
+Both routes require a disk and must pass the existing projection tests.
+**Smooth projected base samples** relaxes sample positions in the fitted
+chart and recasts the rays. It keeps A, the triangle indices and the
+orientation checks. Uncheck it to compare or if smoothing fails.
+
+### Construction and replay
+
+The group builder uses the application's evaluated physical SCP geometry.
+It clips group hulls and unions consecutive hulls with Manifold3D (tested
+with 3.5.5). A short 0.1 mm shared band prevents adjacent section hulls
+from touching only on a plane. The new solid is simplified at 0.25 mm,
+refined at 4 mm and relaxed for three passes before union. The untouched
+checkpoint is retained. The candidate must preserve genus, have one
+exterior, pass intersection and skeletal checks and respect the sight lines.
+The private resource snapshot drops stale face masks. Studio stores source
+identities and cuts in the fill recipe, reconstructs the effective support
+on reopen and verifies both guide digests before accepting material bindings.
+Full guide triangles can be verified by matching indices directly. Ordinary
+clipped regions retain the previous barycentric support checks.
+
+The original local correction stalled on the mixed span. For filled guides,
+**Validate guide** tries a separate bounded expansion. It probes vertices,
+edge midpoints and face centers of the VCP, groups witnesses in 3 mm cells
+and spreads outward corrections within 90 mm for up to six passes. A
+crossing cluster receives a common translation with a 12 mm transition.
+This can move vertices outside the footprint. Inspect the result. The
+existing whole-guide tissue and bone checks, physical SCP audit and protected
+lines must pass before download. Separate triangle-pair counts flag VCP
+intersections with SCP surfaces even when the enclosing guide passes.
+These human-scale settings are experimental. Live slider evaluation still
+reuses the neutral field and never rebuilds a hull or runs expansion.
+
+The [design](../../../../docs/specification_membrane_inflation_base.md#fill-region)
+also describes native skeletal chains and possible guide-region inputs.
+Studio uses group inputs and keeps existing checkpoint fills. It does not
+edit saved native chains, generate new contributor masks, or support arbitrary
+painted patches as fill inputs.
+
+### Right latissimus dorsi study
+
+Use `?example=latissimus` to reproduce the [authored example](latissimus.js).
+This uses the six-batch T-pose, FMA13358, G2 and Piece 2 of 8 (76,570 faces).
+The reference is in the study pose with zero detected self-intersections.
+No independent attachment annotation was supplied. The study pose, group
+selection, cuts, projection, protected line and four elevation handles are
+specific to this example. The builder has no muscle-name rules.
+
+- Clip the right sixth, seventh and eighth rib group to Y ≥ −55 mm. Keep
+  X ≥ −260 mm of the right humerus. Use a direct span. Protect a line
+  parallel to Y at X = −188 and Z = 1190 mm. The resulting volume increase
+  is 496.614 mL. This measures added guide volume, not missing muscle.
+- The original automatic outline split into 158.42 and 16.26 cm². The same
+  directional query on the original guide failed the disk test. A direct
+  fill alone still left an opening with the ordinary outline. On the filled
+  guide, direction (−0.28, 1, −0.15), reach 58 mm, selected a 254.34 cm²
+  disk. Its 4,110 triangles cover 146.91 cm² of pre-existing surface and
+  107.43 cm² of new span (triangle centers classified at 0.00001 mm).
+  The 95th percentile signed distance of 30,000 area samples on the
+  posed reference to its support fell from 66.17 to 24.91 mm.
+- Use smoothed projected samples, one edge length of interior smoothing,
+  full resolution, 0.1 mm rim, fairing 0.5 and measured detail 0. Before
+  applying handles, the base entered the humerus by about 3.6 mm. The
+  handles address the arm, thoracic spine and scapular contacts. The
+  example runs through Elevation with the four edits already applied.
+  Starting at `&step=2` stops at fill authoring. Fresh projections need
+  their own handles because face indices can change.
+- Edge Band #3 gave 4.17 mm bidirectional shell p95, 169.24 mL shell
+  volume (−5.15%) and 9.81 mm peak. The neutral guide needed local fold
+  repair and moved 8,548 vertices including 6,334 outside the footprint.
+  Minimum reported guide clearance was 0.297 mm. No intersection pairs
+  were detected between the neutral shell and physical SCP surfaces.
+  Reopened sizes 0.8, 1 and 1.2 passed. Size 1.5 failed skeletal validation.
+  These discrete checks establish no safe interval. A notch remains near
+  the scapula. Changes to the section and nearby groups did not produce
+  a better valid outline. The check does not establish anatomical contact.
+- Piece 1 has 139,814 faces and 15,854 detected intersecting triangle
+  pairs after posing. The trial spanning the arm failed the single
+  projection test on G2 and G4. The smaller Piece 3 is available via
+  `?example=latissimus&piece=3` to inspect a failure. Its shell p95 is
+  2.16 mm and the enclosing guide passed. The separate check reported
+  74 scapula and 62 humerus triangle pairs. Both fits are independent.
+  No full latissimus or combined checkpoint has been validated.
 
 ## What is automatic
 
@@ -309,11 +423,11 @@ $env:PYTHONPATH = "$app/src;$lab"
 $env:ANTHROFORGE_NATIVE_LIBRARY = "$PWD/dist/0.6.3/AnthroForge.dist/anthroforge/_runtime/bin/af_native.dll"
 $env:VCP_STUDIO_URL = 'http://127.0.0.1:8746'
 Push-Location $lab
-try { & $python -B -m editor.checks -v } finally { Pop-Location }
+try { & $python -B -m unittest editor.checks editor.fill_checks -v } finally { Pop-Location }
 ```
 
 The prototype handles one disk from one component against an existing
-checkpoint. It has no general Fill Region builder, simultaneous VCP stack,
+checkpoint with optional fill. It has no simultaneous VCP stack,
 native project writer or guarantee of a valid fit for every mesh. Reopening
 an exported recipe restores the evaluated construction for customization.
 Revising the footprint or choosing another preset requires the source.

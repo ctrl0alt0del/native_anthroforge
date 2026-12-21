@@ -1,9 +1,10 @@
 import {$,value,num,stages,catalogue,handleForm,regionalForm,regionName} from './panels.js'
 import {faceVertex,showRegion,startSpot,neutralView} from './scene.js'
+import {viewAxis} from './scene.js'
 import {show,unpack,region,hit,mark,dragMode,scale,piece,tentative,inspectRim} from './scene.js'
 
 let menu,current,job,mode,handle=0,unlock=false,edits=[],start,delay,accepted,live
-let regions=[],active=0
+let regions=[],active=0,fill
 const history=[],future=[]
 const vec=id=>[0,1,2].map(i=>num(id+i))
 const opText={source:'Reading anatomy',place:'Preparing the MCS graph',pose:'Placing controls',outline:'Clipping the footprint',
@@ -63,7 +64,7 @@ function failure(op,message){
  if(op==='source'&&$('library'))$('library').value=current.info.id
  const routes={outline:'Adjust placement or choose a different checkpoint.',
   base:'Review the footprint and placement.',score:'Revise the base or try full resolution.',
-  audit:'Reduce inflation or return to the base and check its placement.'}
+  audit:'Review placement, the fill and the inflation settings.'}
  error([message,routes[op]].filter(Boolean).join('\n'))
 }
 function cancel(){
@@ -72,10 +73,15 @@ function cancel(){
  job=null
  busy(false,'')
 }
-function accept(next,op){
- const reset=op==='source'||op==='restore'
+function rememberPanel(next,op){
+ if(op==='place')next.projection=current.projection
+ if(op==='pose'&&$('directional')?.checked)next.projection={axis:vec('axis'),reach:num('reach')}
  if(op==='edit')next.inspection=current.inspection
  if(op==='tune')next.active=active
+}
+function accept(next,op){
+ const reset=op==='source'||op==='restore'
+ rememberPanel(next,op)
  if(reset){
   history.length=0
   unlock=false
@@ -84,7 +90,7 @@ function accept(next,op){
  if(next.recipe)accepted=next.recipe
  if(history.length>22)history.shift()
  future.length=0
- display(next,reset||next.stage!==current?.stage||op==='pose')
+ display(next,reset||next.stage!==current?.stage||(op==='pose'&&!next.fill))
 }
 function rebuild(data,focus){
  const keep=current?.stage===data.stage&&!focus
@@ -94,7 +100,7 @@ function rebuild(data,focus){
  show(data,focus)
  panel()
  bind[data.stage]()
- $('form').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i])
+ $('form').querySelectorAll('details').forEach((d,i)=>d.open=open[i]??(data.stage===2&&i===0&&!!data.fill))
  $('scroll').scrollTop=y
  $('last').hidden=!accepted||data.stage===7
  $('hint').textContent='Drag to rotate · Scroll to zoom · Right drag to pan'
@@ -115,10 +121,10 @@ function panel(){
  const [name,title,intro,next,form]=stages[current.stage-1]
  $('step').textContent='Step '+current.stage+' of '+stages.length+' · '+name
  $('title').textContent=title
- $('intro').textContent=intro
+ $('intro').textContent=current.stage===3&&current.outline.axis?'Inspect the projected region before fitting the base.':intro
  $('next').textContent=next+'  →'
  $('checkpoint').textContent=current.stage===1?'Anatomical mesh':'G'+current.layer+' · '+menu.layers[current.layer]
- $('name').textContent=current.info.name
+ $('name').textContent=current.info.name+(current.part!=null?' · Piece '+(current.part+1):'')
  $('form').onchange=null
  $('form').innerHTML=form(current,menu)
 }
@@ -182,8 +188,11 @@ function loadMatch(){
  error('No match. Try another atlas name or import a mesh.')
 }
 function pose(){
- const nodes=current.layer===num('layer')?current.pose.nodes||{}:{}
- return {...current.pose,mode:value('mode'),layer:num('layer'),angles:vec('angle'),offset:vec('move'),scale:num('scale'),nodes}
+ const same=current.layer===num('layer')
+ const changed=JSON.stringify(current.fill)!==JSON.stringify(fill?.fillDraft())
+ const nodes=same&&!changed?current.pose.nodes||{}:{}
+ return {...current.pose,fill:same?fill?.fillDraft():undefined,mode:value('mode'),layer:num('layer'),
+  angles:vec('angle'),offset:vec('move'),scale:num('scale'),nodes}
 }
 function pick(id){
  if(mode==='addSpot')$('addSpot').textContent='Pick spot on VCP'
@@ -193,19 +202,40 @@ function pick(id){
  $(mode)?.classList.add('active')
  const target={pickHandle:'base',addSpot:'VCP',moveSpot:'VCP'}
  $('hint').textContent=mode?'Tap a point on the '+(target[id]||'guide'):'Drag to rotate · Scroll to zoom'
+ if(mode==='protect')$('hint').textContent='Tap an empty gap to protect this sight line'
 }
 function placementChanged(before){
  $('form').onchange=()=>{
   const dirty=JSON.stringify(pose())!==before
-  $('next').textContent=dirty?'Update placement  →':'Find footprint  →'
+  const next=$('directional')?.checked?'Project footprint':'Find footprint'
+  $('next').textContent=dirty?'Update placement  →':next+'  →'
   if($('saved'))$('saved').disabled=dirty
+  if($('project'))$('project').disabled=dirty
  }
 }
 function centerOnGuide(){
  pick('pinMesh')
  if(mode)$('whole').click()
 }
+function project(){
+ current.projection={axis:vec('axis'),reach:num('reach')}
+ return run('outline',current.projection)
+}
+function fillTools(){
+ if(!fill)return
+ fill.fillControls(current,menu,()=>run('pose',pose()),()=>pick('protect'))
+ on('cameraAxis',()=>viewAxis().forEach((v,i)=>$('axis'+i).value=v.toFixed(3)))
+ on('project',project)
+ if(current.projection)$('next').textContent='Project footprint  →'
+}
+function findFootprint(before){
+ if(JSON.stringify(pose())!==before)return run('pose',pose())
+ if($('directional')?.checked)return project()
+ current.projection=undefined
+ return run('outline',{level:'Balanced',marks:[]})
+}
 function place(){
+ fillTools()
  const before=JSON.stringify(pose())
  placementChanged(before)
  if($('saved'))on('saved',()=>run('outline',{saved:true}))
@@ -213,13 +243,15 @@ function place(){
  on('resetNodes',()=>run('pose',{...pose(),nodes:{}}))
  on('pickNode',()=>pick('pickNode'))
  on('pinMesh',centerOnGuide)
- on('next',async()=>{
-  if(JSON.stringify(pose())!==before)return run('pose',pose())
-  await run('outline',{level:'Balanced',marks:[]})
- })
+ on('next',()=>findFootprint(before))
 }
 function outline(marks=current.outline.marks){return run('outline',{level:value('level'),marks})}
+function projectedBase(){
+ current.soften=$('soften').checked
+ return run('base',{region:0,smooth:1,handles:[],reduce:false,soften:current.soften})
+}
 function footprint(){
+ if(current.outline.axis)return on('next',projectedBase)
  if(current.outline.saved)return on('next',()=>run('base',{region:0,smooth:1,handles:[]}))
  $('region').value=current.reviews.findIndex(r=>!r.error)
  $('region').onchange=()=>region(num('region'))
@@ -418,6 +450,7 @@ function selectHandle(e){
  pick('pickHandle')
 }
 function tap(e){
+ if(mode==='protect')return fill.protect(e)
  if(mode==='addSpot'||mode==='moveSpot')return selectSpot(e)
  if(mode==='pickHandle')return selectHandle(e)
  const goal=hit(e,'guide')
@@ -485,6 +518,7 @@ function initialMesh(){
 }
 async function openInitial(){
  const example=new URLSearchParams(location.search).get('example')
+ if(fill&&example==='latissimus')return (await import('./latissimus.js')).example(run,()=>current)
  if(!example)return run('source',{id:initialMesh()})
  const response=await fetch('/examples/'+encodeURIComponent(example))
  if(response.ok)return run('restore',{},await response.blob())
@@ -502,6 +536,7 @@ async function init(){
  on('steps',e=>back(Number(e.target.closest('button')?.dataset.stage)))
  inputs()
  menu=await fetch('/catalogue').then(r=>r.json())
+ if(menu.fillSources)fill=await import('./fill.js')
  $('legacy').hidden=!menu.legacy
  await openInitial()
 }

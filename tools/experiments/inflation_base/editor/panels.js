@@ -59,19 +59,34 @@ function selectMesh(s,menu){
   check('repair','Allow repair of open surfaces',false)+layers(menu,s.info.layer)+poseMode(s)+
   sub(s.info.pose?'Study pose is specific to this atlas and project.':'No study pose. Adjust placement in the next step.')
 }
+function fillPanel(s,menu){
+ if(!menu.fillSources)return ''
+ const result=s.fill?note('Filled guide · +'+s.addedMl+' mL · skeletal check passed'):''
+ const projection='<div class="row">'+button('cameraAxis','Use view')+button('project','Project footprint')+'</div>'
+ const choice=check('directional','Use projection for Find footprint',!!s.projection)
+ return result+disclosure('Fill Region','<div id="fillBox"></div>')+
+  disclosure('Directional footprint',sub('For a sheet spanning a gap, aim at its outer surface. The largest projected patch must be a disk.')+
+   choice+xyz('axis',s.projection?.axis??[0,1,0])+range('Reach · mm','reach',1,150,1,s.projection?.reach??60)+projection)
+}
 function placement(s,menu){
  const p=s.pose
- const saved=s.part===0&&s.info.saved===s.layer?button('saved','Use saved project footprint'):''
+ const saved=!s.fill&&s.part===0&&s.info.saved===s.layer?button('saved','Use saved project footprint'):''
  const nodes=s.nodes.map((_,i)=>option(i,'MCS control '+(i+1))).join('')
  const pin=select('Control point','node',nodes)+button('pickNode','Pick its position on the guide')+button('resetNodes','Reset adjustments')
  return stats([['MCS controls',s.nodes.length],['Holes filled',s.filled]])+
   (s.drift?sub('Docking displacement p95 · '+mm(s.drift)+'. Toggle Before docking to compare.'):'')+
-  layers(menu,s.layer)+poseMode(s)+saved+
+  layers(menu,s.layer)+poseMode(s)+fillPanel(s,menu)+saved+
   button('pinMesh','Move mesh center to a guide point')+'<h3>Position offset · mm</h3>'+xyz('move',p.offset)+
   disclosure('Rotation and scale','<h3>Rotation · degrees</h3>'+xyz('angle',p.angles)+range('Scale','scale',.1,3,.01,p.scale??1))+
   disclosure('Adjust an MCS control',pin)+button('apply','Update placement')
 }
+function projected(s){
+ return note('Projected footprint · '+s.reviews[0].area+' cm²')+
+  sub(esc(s.reviews[0].warnings.join(' '))+' Return to Placement to adjust the projection.')+
+  check('soften','Smooth projected base samples',s.soften??true)
+}
 function regions(s){
+ if(s.outline.axis)return projected(s)
  if(s.outline.saved)return note('Saved project footprint on G'+s.layer+' · '+s.reviews[0].area+' cm²')+
   sub('This is the existing membrane. Return to Placement and choose Find footprint to edit an automatic outline.')
  const rows=s.reviews.map((r,i)=>option(i,'Region '+(i+1)+' · '+r.area+' cm²'+(r.error?' · unavailable':'')))
@@ -185,15 +200,22 @@ function customize(s,menu){
   '<div class="row"><button id="apply">Update preview</button><button id="resetTune">Restore neutral</button></div>'+
   sub('These edits reuse the neutral field. Guide clearance is checked at the next step.')
 }
+function contacts(rows){
+ if(!rows)return ''
+ if(!rows.length)return sub('No triangle intersections detected between the VCP shell and SCP surfaces.')
+ const names=rows.map(row=>esc(row.name)+' ('+Number(row.pairs)+')')
+ return note('VCP shell intersects SCP surfaces. Review these triangle pair counts before using this fit. '+names.join(', '),true)
+}
 function finish(s){
  const r=s.audit
- return note('Guide audit passed · one VCP on G'+s.layer)+
+ return note('Guide audit passed · one VCP on G'+s.layer+(s.fill?' + Fill Region':''))+
+  contacts(r.contacts)+(s.fill?sub('Local expansion on the filled guide. Check the transition outside the footprint.'):'')+
   stats([['Vertices moved',r.moved],['Beyond support',r.outside_support],['Max correction',mm(r.max_mm)],['Min clearance',r.minimum_mm+' mm']])+
   results(s)+sub('Clearance checks guide safety. Judge anatomical accuracy separately using Compare and the shell errors.')+
   button('save','Save VCP recipe')+
   '<div class="row"><button id="shell">VCP · OBJ</button><button id="guide">Guide · OBJ</button></div>'+
   sub('Open the recipe here to customize and validate again. The source project is untouched.')+
-  disclosure('Before clearance',sub(esc(r.before)))
+  disclosure(s.fill?'Before fold repair':'Before clearance',sub(esc(r.before)))
 }
 export const stages=[
  ['Mesh','Choose a mesh','Start with an atlas entry or import your own. Pick a piece and its supporting guide.','Prepare MCS',selectMesh],

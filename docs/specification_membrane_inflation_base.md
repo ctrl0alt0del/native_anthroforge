@@ -456,6 +456,13 @@ flatten an existing fitted region just because a handle was selected.
 
 ## Fill Region
 
+The [experimental Studio](../tools/experiments/inflation_base/editor/README.md#extended-fill-region)
+implements group inputs, clipping planes, intermediate sections, protected
+sight lines and rebinding on the effective guide. Its
+[latissimus trial](../tools/experiments/inflation_base/editor/README.md#right-latissimus-dorsi-study)
+covers a single mixed footprint and records the remaining projection,
+clearance and coverage limits. Native integration below remains proposed.
+
 **Reuse the existing editor and keep the hand path intact.** Its current
 chain is an ordered parent-to-child path of SCPs, with an extent at the
 first joint or a fraction of path length. Adjacent enabled paths contribute

@@ -8,6 +8,7 @@ import numpy as np
 from capture import private
 from chart import norm
 from falloff import DELTOID, Profiles, load
+from scipy.spatial import cKDTree
 from six_batch import FIRST, inspect
 from study import write_table
 
@@ -17,8 +18,24 @@ from anthroforge.core.tissue_settings import TissueInflation
 from anthroforge.native import construction, guide_displacement, tissue_shapes
 
 
+def indexed_support(vertices, faces, a, f):
+    # Full guide triangles can be extremely thin near a Boolean seam. Verify
+    # their indices directly before relying on centroid proximity.
+    gaps, ids = cKDTree(vertices).query(a)
+    if gaps.max() > 1e-10 or len(np.unique(ids)) != len(a):
+        return None
+    lookup = {tuple(row): i for i, row in enumerate(faces)}
+    mapped = [lookup.get(tuple(row)) for row in ids[f]]
+    if None not in mapped:
+        return np.unique(mapped)
+    return None
+
+
 def support(guide, a, f):
     vertices, faces = guide.array(0)*1000, guide.array(3)
+    exact = indexed_support(vertices, faces, a, f)
+    if exact is not None:
+        return exact
     distance, ids, _ = igl.point_mesh_squared_distance(a[f].mean(axis=1), vertices, faces)
     if distance.max() > 1e-12:
         raise ValueError('Footprint is not on this checkpoint')
@@ -47,8 +64,9 @@ def before_clearance(guide, proposal, audit):
 
 
 class Replay:
-    def __init__(self, session, fit, capture, checkpoint=2):
-        self.engine, doc, resources = session.engine, session.document, session.resources
+    def __init__(self, session, fit, capture, checkpoint=2, resources=None):
+        self.engine, doc = session.engine, session.document
+        resources = resources if resources is not None else session.resources
         layer = doc.guiding_surface.layer(inspect(session)[checkpoint]['id'])
         self.guide = resources.meshes[layer.stage.asset].mesh
         np.testing.assert_array_equal(self.guide.array(0)*1000, capture['v'])

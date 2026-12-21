@@ -11,7 +11,7 @@ from part_inventory import sources
 from review import encode
 from six_batch import CODES, SAVED, inspect, stages
 
-from . import geometry, inflation, placement, recipe
+from . import geometry, inflation, placement, recipe, support
 from .morphology import MAX_REGIONS
 
 
@@ -71,14 +71,15 @@ def diagnostics(state):
 
 
 def meshes(s):
-    for name in ('reference', 'rigid', 'guide', 'surface', 'final', 'first'):
+    names = 'reference rigid guide originalGuide bridge surface final first'
+    for name in names.split():
         if name in s:
             yield name, packet(s[name])
     if 'fit' in s:
         fit = s['fit']
         yield 'foot', packet((fit['a'], fit['f']))
         yield 'base', packet((fit['b'], fit['f']))
-    if 'regions' in s:
+    if 'regions' in s and 'fit' not in s:
         for i, item in enumerate(s['regions']):
             if item:
                 yield f'region{i}', packet(item)
@@ -86,7 +87,7 @@ def meshes(s):
 
 def package(s, stage, token):
     names = ('info part nodes lines pose outline region elevation bank intrinsic '
-             'morphology metrics audit recipe')
+             'morphology metrics audit recipe fill addedMl')
     meta = {k: s[k] for k in names.split() if k in s}
     if 'layer' in s:
         meta['layer'] = s['layer']['number']
@@ -116,7 +117,8 @@ class Flow:
 
     def menu(self):
         return dict(layers=[r['label'] for r in self.layers], library=list(self.library.values()),
-                    rimCorrection=True, maxRegions=MAX_REGIONS)
+                    rimCorrection=True, maxRegions=MAX_REGIONS,
+                    fillSources=list(support.catalogue(self.session.document, self.layers)))
 
     def uploaded(self, p, body):
         info = dict(id='', name=p['name'][:140], layer=2, pose=None)
@@ -151,9 +153,11 @@ class Flow:
         if data.get('stage') not in range(len(self.layers)):
             raise ValueError('Choose an existing guide checkpoint.')
         layer = self.layers[int(data['stage'])]
-        key = checkpoint.target(self.session, layer['id'])
-        guide = checkpoint.surface(self.session.resources, key)
-        return recipe.reopen(data, layer, placement.mesh(guide))
+        key, extra = support.resolve(self.session, {}, layer, data.get('fill'))
+        if extra and recipe.digest(extra['originalGuide']) != data.get('originalGuide'):
+            raise ValueError('This fill needs its original checkpoint.')
+        guide = checkpoint.surface(extra.get('resources', self.session.resources), key)
+        return dict(recipe.reopen(data, layer, placement.mesh(guide)), **extra)
 
     def score(self, s, p):
         fit = geometry.elevate(s, p)
@@ -161,12 +165,16 @@ class Flow:
         defaults = dict(preset=ranked['bank']['winner'], rim=.1, detail=0, fair=.5)
         return inflation.preview(inflation.neutral(ranked, defaults), {})
 
+    def base(self, s, p):
+        fitted = geometry.fit_region(s, p['region'], p.get('soften', False))
+        return geometry.elevate(fitted, p)
+
     def steps(self):
         return {
             'place': (1, 2, lambda s, p: placement.place(self.session, s, p, self.layers)),
             'pose': (2, 2, lambda s, p: placement.place(self.session, s, p, self.layers)),
             'outline': ((2, 3), 3, lambda s, p: placement.outline(self.session, s, p)),
-            'base': (3, 4, lambda s, p: geometry.elevate(geometry.fit_region(s, p['region']), p)),
+            'base': (3, 4, self.base),
             'edit': (4, 4, geometry.elevate),
             'score': (4, 5, self.score),
             'profile': (5, 5, lambda s, p: inflation.preview(inflation.neutral(s, p), {})),

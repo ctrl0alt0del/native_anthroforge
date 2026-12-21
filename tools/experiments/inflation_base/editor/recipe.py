@@ -7,6 +7,7 @@ from chart import validate_footprint
 from preset_bank import Sheet
 from rim_guide import Replay
 
+from . import enclosure, support
 from .definition import MAX_CONTRAST, Definition, relief
 from .geometry import local, restore
 from .inflation import preview
@@ -29,7 +30,11 @@ def binding(guide, a):
     squared, ids, _ = igl.point_mesh_squared_distance(a, v, f)
     if squared.max() > 1.e-12:
         raise ValueError('The footprint is no longer on the selected checkpoint.')
-    weights = igl.barycentric_coordinates(a, *v[f[ids]].transpose(1, 0, 2))
+    corners = v[f[ids]]
+    exact = (corners == a[:, None, :]).all(2)
+    if exact.any(1).all():
+        return dict(parents=ids, weights=exact.astype(float))
+    weights = igl.barycentric_coordinates(a, *corners.transpose(1, 0, 2))
     return dict(parents=ids, weights=weights)
 
 
@@ -37,7 +42,9 @@ def pack(s):
     fit = s['fit']
     a, f = fit['a'], fit['f']
     vectors = local(a, f, fit['b'], fit['direction'])
-    return dict(version=VERSION, units='mm', name=s['info']['name'], stage=s['layer']['number'],
+    extra = dict(fill=s['fill'], originalGuide=digest(s['originalGuide'])) if s.get('fill') else {}
+    return dict(**extra, version=VERSION, units='mm', name=s['info']['name'],
+                stage=s['layer']['number'],
                 guide=digest(s['guide']), faces=f, **binding(s['guide'], a), **vectors,
                 neutral=s['neutral'], station=s['station'], intrinsic=s['intrinsic'],
                 contrast=s['definition'].contrast, mask=s['definition'].mask,
@@ -121,15 +128,24 @@ def reopen(data, layer, guide):
     return preview(s, data['morphology'])
 
 
-def audit(session, state):
+def measure(session, state):
     guide = dict(zip(('v', 't'), state['guide'], strict=True))
-    replay = Replay(session, state['fit'], guide, state['layer']['number'])
-    report, final, proposed = replay.measure(state['top'])
+    replay = Replay(session, state['fit'], guide, state['layer']['number'], state.get('resources'))
+    if not state.get('fill'):
+        return replay.measure(state['top'])
+    report, final, proposed = enclosure.measure(replay, state)
+    report['contacts'] = support.protect(session, state, final)
+    return report, final, proposed
+
+
+def audit(session, state):
+    report, final, proposed = measure(session, state)
     if report['final'] != 'pass' or not report['bones']:
         raise ValueError('Guide did not pass its full audit.')
     data = pack(state)
     recovered = unpack(data, state['guide'])
     for key in ('a', 'b', 'direction'):
         np.testing.assert_allclose(recovered[key], state['fit'][key], atol=1e-7, rtol=0)
-    return dict(state, final=(final, guide['t']), first=(proposed, guide['t']),
+    faces = state['guide'][1]
+    return dict(state, final=(final, faces), first=(proposed, faces),
                 audit=report, recipe=data)

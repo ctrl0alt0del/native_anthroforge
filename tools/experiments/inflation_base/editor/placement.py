@@ -10,6 +10,8 @@ from six_batch import CODES, SAVED, pose_points
 
 from anthroforge.native.mesh import NativeCancellation
 
+from . import directional, support
+
 
 def mesh(surface):
     return surface.v*1000, surface.f
@@ -95,18 +97,26 @@ def moved(full, rig, pose):
 
 
 def place(session, state, p, layers):
-    layer = layers[int(p['layer'])]
-    key = checkpoint.target(session, layer['id'])
-    guide = checkpoint.surface(session.resources, key)
+    index = int(p['layer'])
+    if not 0 <= index < len(layers):
+        raise ValueError('Choose an existing guide checkpoint.')
+    layer = layers[index]
+    key, extra = support.resolve(session, state, layer, p.get('fill'))
+    guide = checkpoint.surface(extra.get('resources', session.resources), key)
     selected = component(session, state, p) if 'rig' not in state else state
-    rig, full = orient(session.document, selected, p['mode'])
+    return positioned(selected, session.document, p, layer, key, guide, extra)
+
+
+def positioned(selected, doc, p, layer, key, guide, extra):
+    rig, full = orient(doc, selected, p['mode'])
     p = centered(rig, p)
     pose = posed(guide, rig, p)
-    draft = Draft('preview', state['info']['name'], key, selected['source'],
+    draft = Draft('preview', selected['info']['name'], key, selected['source'],
                   parts=(selected['part'],), rig=rig, pose=pose)
-    updated = dict(selected, layer=layer, draft=draft, guide=mesh(guide), pose=p,
-                   nodes=pose.docked*1000, lines=rig.lines)
-    updated.pop('rigid', None)
+    keep = 'info source rawParts part rig original repair'.split()
+    updated = {k: selected[k] for k in keep}
+    updated.update(layer=layer, draft=draft, guide=mesh(guide), pose=p,
+                   nodes=pose.docked*1000, lines=rig.lines, **extra)
     return dict(updated, **moved(full, rig, pose))
 
 
@@ -119,6 +129,8 @@ def marks(p):
 
 
 def saved_region(session, state):
+    if state.get('fill'):
+        raise ValueError('Clear fill to use a footprint from the original guide.')
     code = state['info'].get('pose')
     if code not in SAVED or state['part'] != 0:
         raise ValueError('This piece has no matching saved footprint.')
@@ -135,8 +147,10 @@ def saved_region(session, state):
 def outline(session, state, p):
     if p.get('saved'):
         return saved_region(session, state)
+    if 'axis' in p:
+        return directional.outline(state, p)
     draft = replace(state['draft'], level=p['level'], marks=tuple(marks(p)))
-    result = review.preview(session.document, session.resources, draft,
+    result = review.preview(session.document, state.get('resources', session.resources), draft,
                             NativeCancellation(session.engine))
     regions = [mesh(Surface.read(r.preview.mesh)) if r.preview else None for r in result.result]
     if not any(regions):

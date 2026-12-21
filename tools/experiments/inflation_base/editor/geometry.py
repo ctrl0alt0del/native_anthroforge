@@ -4,12 +4,11 @@ import numpy as np
 from base_filters import DepthField
 from chart import norm, unit, validate_footprint
 from depth import Source, seed
-from fitting import fit_base
 from quality import crossings, shell, volume
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
-from . import directional, rim
+from . import directional, refit, rim
 from .placement import number, vector
 
 
@@ -49,9 +48,9 @@ def fit_region(state, index, soften=False):
         raise ValueError('Select a valid region.')
     a, f = state['regions'][index]
     validate_footprint(a, f)
-    model = fit_base(a, f, *state['reference'])
+    model = refit.fit(a, f, state['reference'], state.get('paint', {}).get('seed'))
     source = Source(*state['reference'])
-    if soften and 'axis' in state['outline']:
+    if soften and 'paint' in state:
         model = directional.soften(model, f, source)
     chart = model.chart
     raw = dict(a=a, b=model.base, f=f, direction=model.direction, origin=chart.origin,
@@ -87,6 +86,30 @@ def handles(a, f, b, edits):
         motion = rot[center] @ vector(edit['delta'], 100)
         moved += factors[:, None]*motion
     return moved
+
+
+def bind_handles(state, options):
+    if not options.get('seedHandles'):
+        return options
+    src, tri = state['paint']['seed']
+    a, f = state['raw']['a'], state['raw']['f']
+    mapping = {tuple(point): i for i, point in enumerate(a)}
+    before = frames(src, tri, incident(src, tri))[0]
+    after = frames(a, f, incident(a, f))[0]
+    edits = []
+    for edit in options['seedHandles']:
+        i = seed_index(edit, len(src))
+        j = mapping.get(tuple(src[i]))
+        if j is not None:
+            edits.append(dict(edit, index=j, delta=after[j].T @ (before[i] @ edit['delta'])))
+    return dict(options, handles=edits, seedHandles=[])
+
+
+def seed_index(edit, size):
+    index = edit['index']
+    if type(index) is not int or not 0 <= index < size:
+        raise ValueError('Handle no longer belongs to the projected footprint.')
+    return index
 
 
 def elevate(state, options):

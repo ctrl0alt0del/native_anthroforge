@@ -22,6 +22,8 @@ minor. On the study PC, append `?example=rectus` or `?example=serratus` to
 open the [morphology examples](#definition-and-regions) at Step 6.
 Use `?example=latissimus&step=2` for the editable Fill Region or
 `?example=latissimus` for the full reconstruction and side-by-side view.
+Use `?example=latissimus&notch=draw` to close the scapular notch yourself
+or `?example=latissimus&notch=closed` to replay the stroke and fit.
 These examples run the same operations as the panels. Use the numbered
 steps to return to the original inputs.
 On a new start it binds loopback
@@ -114,6 +116,45 @@ may finish before another job starts. The host serializes geometry work
 and keeps 36 recent draft snapshots across clients. The tab retains up to
 22 earlier previews. Expired or restarted sessions require reopening a
 recipe or reselecting a mesh.
+
+## Drawing on the footprint
+
+In Step 3 a directional projection is ready for painting. For an automatic
+or saved clip, choose **Edit guide faces** on the desired region. This makes
+an editable copy. The initial mask uses faces with more than half their area
+covered by the clip. If this produces a disconnected or invalid disk, Studio
+tries nearby coverage thresholds and shows the resulting area. Undo restores
+the exact clip. The existing Include, Exclude and Keep tip actions still
+recompute the automatic outline. In Placement, **Paint a footprint from
+scratch** starts with an empty selection on the current guide. Fitting still
+requires the anatomical reference.
+
+- **Add brush** and **Erase brush** accept a tap or drag. The radius is in
+  mm. Each hit selects its triangle and spreads across shared edges up to
+  the radius, using distances between face centers through edge midpoints.
+  The cursor circle indicates scale. The actual selection follows the surface.
+  Erase from a boundary to avoid punching a hole.
+- **Close notch** shows the boundary vertices. Drag between two dots across
+  the opening. Rotate or zoom beforehand to separate overlapping edges. The
+  tool snaps the ends in the viewport and favors unselected guide edges near
+  the stroke. It splits the exterior at that path and adds the smaller area.
+  This does not create new guide geometry. Coarse triangulation limits how
+  closely a curved stroke can be followed.
+- Select an active tool again to rotate. One successful stroke is one undo
+  step. An invalid stroke leaves the previous disk intact. **Fit base B**
+  uses the painted disk, including faces beyond the original facing cutoff.
+  Orange faces on a projection error flag the original directional exclusions
+  for inspection. They are not a proof of which faces prevented fitting.
+
+The [editing operation](painting.py) runs at construction time. For an
+edited directional disk, [projection refitting](refit.py) first tries to
+keep the original chart close in axis and divergence. The experimental
+objective weights divergence by a 170 mm lever arm and uses a 0.07 margin
+on unnormalized face constraints. These are human-scale study values.
+The candidate must pass projection and shell checks. A failed candidate
+triggers a full projection search on the same edited disk. No painted face
+is dropped to satisfy a projection. Saved recipes contain the resulting
+material bindings and fields. Stroke history stays in the browser session.
 
 ## Extended Fill Region
 
@@ -214,9 +255,23 @@ specific to this example. The builder has no muscle-name rules.
   Minimum reported guide clearance was 0.297 mm. No intersection pairs
   were detected between the neutral shell and physical SCP surfaces.
   Reopened sizes 0.8, 1 and 1.2 passed. Size 1.5 failed skeletal validation.
-  These discrete checks establish no safe interval. A notch remains near
-  the scapula. Changes to the section and nearby groups did not produce
-  a better valid outline. The check does not establish anatomical contact.
+  These discrete checks establish no safe interval. The original example
+  retains the scapular notch for comparison. Changing the section and nearby
+  groups did not produce a better valid outline.
+- In the drawing example drag between the two orange dots. The marked ends
+  and close-up view belong to the example. The general tool accepts any pair
+  of nonadjacent rim vertices with a valid cut. The stroke included 48 faces
+  from the original guide, all rejected by the initial orientation cutoff.
+  Footprint area increased from 254.34 to 257.40 cm². The filled guide
+  stayed identical. Keep the example handles enabled to transfer their world
+  movements to retained vertices. Erasing an anchor removes its example handle.
+  Use **Fit base B**, **Find presets** and choose **Edge Band #3** in Step 5
+  to compare with the original. The replay selects this preset explicitly.
+  The neutral shell had p95 4.12 mm, p99 7.76 mm (previously 7.22 mm),
+  volume error −2.62% and a small residual crease. Guide validation passed at
+  1× and 1.5×, with 0.307 and 0.047 mm minimum reported tissue clearance.
+  The equivalent study fit failed at 1.8×. The guide expansion algorithm
+  is unchanged. These measurements cover only Piece 2.
 - Piece 1 has 139,814 faces and 15,854 detected intersecting triangle
   pairs after posing. The trial spanning the arm failed the single
   projection test on G2 and G4. The smaller Piece 3 is available via
@@ -423,7 +478,7 @@ $env:PYTHONPATH = "$app/src;$lab"
 $env:ANTHROFORGE_NATIVE_LIBRARY = "$PWD/dist/0.6.3/AnthroForge.dist/anthroforge/_runtime/bin/af_native.dll"
 $env:VCP_STUDIO_URL = 'http://127.0.0.1:8746'
 Push-Location $lab
-try { & $python -B -m unittest editor.checks editor.fill_checks -v } finally { Pop-Location }
+try { & $python -B -m unittest editor.checks editor.fill_checks editor.paint_checks -v } finally { Pop-Location }
 ```
 
 The prototype handles one disk from one component against an existing

@@ -125,6 +125,30 @@ class LatissimusTests(unittest.TestCase):
         self.assertEqual(final['meshes']['guide']['f'], final['meshes']['final']['f'])
         self.check_restore(final['recipe'], tuned)
 
+    def test_close_scapular_notch(self):
+        disk = run_step('outline', self.filled, axis=[-.28, 1., -.15], reach=58)
+        points = [[-73.48, 7.95, 1225.89], [-72.25, -.37, 1224.89]]
+        with self.assertRaises(HTTPError):
+            run_step('paint', disk, tool='close', ends=[2179, 2179], points=points)
+        result = run_step('paint', disk, tool='close', ends=[2179, 2173], points=points)
+        self.assertEqual(len(result['glancing']), 48)
+        self.assertEqual(result['meshes']['region0']['faces'], 4158)
+        self.assertEqual(result['meshes']['guide'], disk['meshes']['guide'])
+        fit = run_step('base', result, region=0, smooth=1, soften=True, handles=[],
+                       seedHandles=elevation_handles(), reduce=False)
+        self.assertEqual(result['meshes']['region0'], fit['meshes']['foot'])
+        self.check_painted_fit(fit)
+
+    def check_painted_fit(self, fit):
+        self.assertEqual(len(fit['elevation']['handles']), 4)
+        bank = run_step('score', fit, **fit['elevation'])
+        tuned = run_step('customize', bank, preset='EDGE_BAND-3', rim=.1, detail=0, fair=.5)
+        self.assertLess(tuned['metrics']['p95'], 4.2)
+        final = run_step('audit', tuned, gain=1.5)
+        self.assertEqual(final['audit']['contacts'], [])
+        self.assertGreater(final['audit']['minimum_mm'], 0)
+        self.check_restore(final['recipe'], final)
+
     def check_restore(self, data, tuned):
         restored = run_step('restore', body=json.dumps(data).encode())
         for key in ('guide', 'base', 'surface', 'bridge'):

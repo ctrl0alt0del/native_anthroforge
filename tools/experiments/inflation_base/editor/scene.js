@@ -29,7 +29,14 @@ function half(id,x,w,h){
  Object.assign(material,{transparent,opacity,depthWrite})
 }
 function draw(){
- if(!split)return renderer.render(scene,camera)
+ if(!split){
+  renderer.render(scene,camera)
+  if(stage===3)drawOverlay?.()
+  return
+ }
+ splitView()
+}
+function splitView(){
  const w=view.clientWidth,h=view.clientHeight
  const prior=new Map([...objects].map(([id,obj])=>[id,obj.visible]))
  renderer.setScissorTest(true)
@@ -376,6 +383,24 @@ export function inspectRim(row,focus){
  scene.add(marker)
  toggle('base',true)
  if(focus)focusRim(original,size)
+}
+let drawOverlay
+export function overlay(fn){drawOverlay=fn}
+export function screenPoint(point){
+ const p=vec().fromArray(point).project(camera)
+ return [(1+p.x)*view.clientWidth/2,(1-p.y)*view.clientHeight/2]
+}
+export function planePoint(x,y,point){
+ const depth=vec().fromArray(point).project(camera).z
+ return vec().set(x*2/view.clientWidth-1,1-y*2/view.clientHeight,depth).unproject(camera).toArray()
+}
+export function inspectPatch(center,axis,size){
+ orbit.target.fromArray(center)
+ camera.position.copy(orbit.target).addScaledVector(vec().fromArray(axis).normalize(),8000)
+ camera.zoom=1
+ span=size
+ orbit.update()
+ resize()
 }
 export function dragMode(on){orbit.enabled=!on}
 export function scale(){return (camera.top-camera.bottom)/(camera.zoom*view.clientHeight)}

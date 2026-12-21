@@ -76,6 +76,7 @@ function placement(s,menu){
  return stats([['MCS controls',s.nodes.length],['Holes filled',s.filled]])+
   (s.drift?sub('Docking displacement p95 · '+mm(s.drift)+'. Toggle Before docking to compare.'):'')+
   layers(menu,s.layer)+poseMode(s)+fillPanel(s,menu)+saved+
+  (menu.faceTools?button('manual','Paint a footprint from scratch'):'')+
   button('pinMesh','Move mesh center to a guide point')+'<h3>Position offset · mm</h3>'+xyz('move',p.offset)+
   disclosure('Rotation and scale','<h3>Rotation · degrees</h3>'+xyz('angle',p.angles)+range('Scale','scale',.1,3,.01,p.scale??1))+
   disclosure('Adjust an MCS control',pin)+button('apply','Update placement')
@@ -85,7 +86,25 @@ function projected(s){
   sub(esc(s.reviews[0].warnings.join(' '))+' Return to Placement to adjust the projection.')+
   check('soften','Smooth projected base samples',s.soften??true)
 }
-function regions(s){
+function facePanel(s){
+ const count=s.meshes.region0?.faces||0
+ const tool=(id,name)=>'<button id="'+id+'" aria-pressed="false">'+name+'</button>'
+ const status=esc(s.paintInfo||s.reviews[0].warnings.join(' '))
+ return '<div class="paintHeader"><b>'+fmt(count)+' faces</b><span>'+s.reviews[0].area+' cm²</span></div>'+
+  '<div class="row" id="paintTools">'+tool('paintAdd','Add brush')+tool('paintErase','Erase brush')+
+  tool('paintClose','Close notch')+'</div><div id="paintHelp" class="sub"></div>'+
+  '<div id="paintSize">'+range('Brush radius · mm','paintRadius',.5,35,.5,s.radius??6)+'</div>'+
+  (status?note(status):'')+check('soften','Smooth projected base samples',s.soften??true)+
+  (s.seedHandles?check('reuseHandles','Keep example handles on retained vertices',s.reuse??true):'')+
+  '<div id="paintExample"></div>'
+}
+function regions(s,menu){
+ if(s.editable)return facePanel(s)
+ const snap=menu.faceTools?button('snap','Edit guide faces')+
+  sub('Snaps this outline to whole guide faces. Undo restores the precise boundary.'):''
+ return automatic(s)+snap
+}
+function automatic(s){
  if(s.outline.axis)return projected(s)
  if(s.outline.saved)return note('Saved project footprint on G'+s.layer+' · '+s.reviews[0].area+' cm²')+
   sub('This is the existing membrane. Return to Placement and choose Find footprint to edit an automatic outline.')

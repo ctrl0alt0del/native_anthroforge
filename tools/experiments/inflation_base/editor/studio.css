@@ -81,6 +81,15 @@ output{float:right;font-variant-numeric:tabular-nums;color:var(--teal)}
 .warn{background:#fff4db;color:#80511a}#error{color:#8b3026;background:#ffefeb;white-space:pre-line}
 .sub{font-size:13px;color:var(--muted);margin:7px 0 12px;overflow-wrap:anywhere}
 .wide{display:block;width:100%;margin-top:10px}
+.paintHeader{display:flex;justify-content:space-between;color:var(--teal);font-size:14px}
+#paintTools{gap:5px}
+#paintTools button{padding:10px 3px}
+#paintTools [aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+#paintTools #paintErase[aria-pressed=true]{background:#ac442c;border-color:#ac442c}
+#paintHelp{min-height:2.8em}
+#paintExample button{margin:12px 0 0}
+#paintOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+main:has(#paintTools [aria-pressed=true]) canvas{cursor:crosshair}
 .fillGroup,.fillSection{background:#eff5f2;border-radius:10px;padding:12px;margin:10px 0}
 .fillHead,.members{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .fillHead b{flex:1;font-size:14px}

@@ -35,14 +35,14 @@ function Find-Application {
 }
 
 $running = Get-VcpStudio
-while ($running -and !$running.fillSources -and !$PSBoundParameters.ContainsKey('Port')) {
+while ($running -and !$running.faceTools -and !$PSBoundParameters.ContainsKey('Port')) {
     Write-Output "Keeping older drafts available at $url"
     $Port += 1
     $url = "http://127.0.0.1:$Port/"
     $running = Get-VcpStudio
 }
 if ($running) {
-    if (!$running.fillSources) { Write-Warning 'This instance predates extended Fill Region.' }
+    if (!$running.faceTools) { Write-Warning 'This instance predates the footprint drawing tools.' }
     Write-Output "VCP Studio is already available at $url"
     if (!$NoBrowser) { Start-Process $url }
     exit 0

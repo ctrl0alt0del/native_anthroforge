@@ -11,7 +11,7 @@ from part_inventory import sources
 from review import encode
 from six_batch import CODES, SAVED, inspect, stages
 
-from . import geometry, inflation, placement, recipe, support
+from . import geometry, inflation, painting, placement, recipe, support
 from .morphology import MAX_REGIONS
 
 
@@ -87,7 +87,7 @@ def meshes(s):
 
 def package(s, stage, token):
     names = ('info part nodes lines pose outline region elevation bank intrinsic '
-             'morphology metrics audit recipe fill addedMl')
+             'morphology metrics audit recipe fill addedMl paintInfo')
     meta = {k: s[k] for k in names.split() if k in s}
     if 'layer' in s:
         meta['layer'] = s['layer']['number']
@@ -100,6 +100,8 @@ def package(s, stage, token):
 def stage_info(s, stage):
     if stage == 1:
         return dict(labels=encode(s['source'].labels))
+    if stage == 3 and 'paint' in s:
+        return painting.display(s)
     if stage == 4:
         return dict(rimReview=s['rimReview'])
     if stage == 6:
@@ -117,7 +119,7 @@ class Flow:
 
     def menu(self):
         return dict(layers=[r['label'] for r in self.layers], library=list(self.library.values()),
-                    rimCorrection=True, maxRegions=MAX_REGIONS,
+                    rimCorrection=True, faceTools=True, maxRegions=MAX_REGIONS,
                     fillSources=list(support.catalogue(self.session.document, self.layers)))
 
     def uploaded(self, p, body):
@@ -167,14 +169,21 @@ class Flow:
 
     def base(self, s, p):
         fitted = geometry.fit_region(s, p['region'], p.get('soften', False))
-        return geometry.elevate(fitted, p)
+        return geometry.elevate(fitted, geometry.bind_handles(fitted, p))
 
-    def steps(self):
+    def setup_steps(self):
         return {
             'place': (1, 2, lambda s, p: placement.place(self.session, s, p, self.layers)),
             'pose': (2, 2, lambda s, p: placement.place(self.session, s, p, self.layers)),
             'outline': ((2, 3), 3, lambda s, p: placement.outline(self.session, s, p)),
+            'paintStart': ((2, 3), 3, painting.start),
+            'paint': (3, 3, painting.edit),
             'base': (3, 4, self.base),
+        }
+
+    def steps(self):
+        return {
+            **self.setup_steps(),
             'edit': (4, 4, geometry.elevate),
             'score': (4, 5, self.score),
             'profile': (5, 5, lambda s, p: inflation.preview(inflation.neutral(s, p), {})),

@@ -4,13 +4,13 @@ import {viewAxis} from './scene.js'
 import {show,unpack,region,hit,mark,dragMode,scale,piece,tentative,inspectRim} from './scene.js'
 
 let menu,current,job,mode,handle=0,unlock=false,edits=[],start,delay,accepted,live
-let regions=[],active=0,fill
+let regions=[],active=0,fill,paint
 const history=[],future=[]
 const vec=id=>[0,1,2].map(i=>num(id+i))
 const opText={source:'Reading anatomy',place:'Preparing the MCS graph',pose:'Placing controls',outline:'Clipping the footprint',
  base:'Fitting the base to the mesh',edit:'Updating elevation',score:'Checking reduction and ranking presets',
  profile:'Measuring the profile',customize:'Building neutral shape',tune:'Updating proportions',
- restore:'Replaying the recipe'}
+ restore:'Replaying the recipe',paint:'Updating guide faces',paintStart:'Preparing guide faces'}
 const on=(id,fn)=>$(id).onclick=fn
 function busy(active,text){
  $('message').textContent=text
@@ -62,10 +62,11 @@ async function run(op,params={},file){
 }
 function failure(op,message){
  if(op==='source'&&$('library'))$('library').value=current.info.id
+ const marked=op==='base'&&/projection|projected|chart/i.test(message)&&paint?.diagnose()
  const routes={outline:'Adjust placement or choose a different checkpoint.',
   base:'Review the footprint and placement.',score:'Revise the base or try full resolution.',
   audit:'Review placement, the fill and the inflation settings.'}
- error([message,routes[op]].filter(Boolean).join('\n'))
+ error([message,marked,routes[op]].filter(Boolean).join('\n'))
 }
 function cancel(){
  job?.abort()
@@ -73,7 +74,23 @@ function cancel(){
  job=null
  busy(false,'')
 }
+function rememberFootprint(next,op){
+ if(op==='outline'&&next.outline.axis){
+  next.lesson=current.lesson
+  next.seedHandles=current.seedHandles
+  delete current.lesson
+  delete current.seedHandles
+ }
+ if(op==='paint'){
+  next.tool=current.tool==='close'?null:current.tool
+  next.radius=current.radius
+  next.soften=current.soften
+  next.reuse=current.reuse
+  next.seedHandles=current.seedHandles
+ }
+}
 function rememberPanel(next,op){
+ rememberFootprint(next,op)
  if(op==='place')next.projection=current.projection
  if(op==='pose'&&$('directional')?.checked)next.projection={axis:vec('axis'),reach:num('reach')}
  if(op==='edit')next.inspection=current.inspection
@@ -99,14 +116,15 @@ function rebuild(data,focus){
  current=data
  show(data,focus)
  panel()
+ $('hint').textContent='Drag to rotate · Scroll to zoom · Right drag to pan'
  bind[data.stage]()
  $('form').querySelectorAll('details').forEach((d,i)=>d.open=open[i]??(data.stage===2&&i===0&&!!data.fill))
  $('scroll').scrollTop=y
  $('last').hidden=!accepted||data.stage===7
- $('hint').textContent='Drag to rotate · Scroll to zoom · Right drag to pan'
 }
 function display(data,focus){
  stopLive()
+ paint?.reset()
  mode=null
  dragMode(false)
  rebuild(data,focus)
@@ -115,13 +133,13 @@ function display(data,focus){
  $('undo').disabled=!history.length
  $('redo').disabled=!future.length
  $('back').disabled=!history.some(h=>h.stage<data.stage)
- $('next').disabled=false
+ $('next').disabled=data.stage===3&&data.editable&&!data.rim.length
 }
 function panel(){
  const [name,title,intro,next,form]=stages[current.stage-1]
  $('step').textContent='Step '+current.stage+' of '+stages.length+' · '+name
  $('title').textContent=title
- $('intro').textContent=current.stage===3&&current.outline.axis?'Inspect the projected region before fitting the base.':intro
+ $('intro').textContent=current.stage===3&&current.editable?'Edit the blue patch directly on the guide. Undo reverses one stroke.':intro
  $('next').textContent=next+'  →'
  $('checkpoint').textContent=current.stage===1?'Anatomical mesh':'G'+current.layer+' · '+menu.layers[current.layer]
  $('name').textContent=current.info.name+(current.part!=null?' · Piece '+(current.part+1):'')
@@ -141,12 +159,15 @@ function stepper(){
 function undo(){
  if(!history.length)return
  future.push(current)
- display(history.pop(),true)
+ revisit(history.pop())
 }
 function redo(){
  if(!future.length)return
  history.push(current)
- display(future.pop(),true)
+ revisit(future.pop())
+}
+function revisit(data){
+ display(data,!(data.stage===3&&current.stage===3))
 }
 function back(step){
  if(step>=current.stage||!history.some(h=>h.stage===step))return
@@ -239,20 +260,35 @@ function place(){
  const before=JSON.stringify(pose())
  placementChanged(before)
  if($('saved'))on('saved',()=>run('outline',{saved:true}))
+ if($('manual'))on('manual',()=>startManual(before))
  on('apply',()=>run('pose',pose()))
  on('resetNodes',()=>run('pose',{...pose(),nodes:{}}))
  on('pickNode',()=>pick('pickNode'))
  on('pinMesh',centerOnGuide)
  on('next',()=>findFootprint(before))
 }
+async function startManual(before){
+ if(JSON.stringify(pose())!==before){
+  const initial=current
+  await run('pose',pose())
+  if(initial===current)return
+ }
+ return run('paintStart',{blank:true})
+}
 function outline(marks=current.outline.marks){return run('outline',{level:value('level'),marks})}
 function projectedBase(){
  current.soften=$('soften').checked
- return run('base',{region:0,smooth:1,handles:[],reduce:false,soften:current.soften})
+ const seedHandles=$('reuseHandles')?.checked?current.seedHandles:undefined
+ return run('base',{region:0,smooth:1,handles:[],seedHandles,reduce:false,soften:current.soften})
 }
 function footprint(){
- if(current.outline.axis)return on('next',projectedBase)
+ if(current.editable)paint.mount(current,run,error)
+ if(current.editable||current.outline.axis)return on('next',projectedBase)
+ if($('snap'))on('snap',()=>run('paintStart',{region:$('region')?num('region'):0}))
  if(current.outline.saved)return on('next',()=>run('base',{region:0,smooth:1,handles:[]}))
+ automaticTools()
+}
+function automaticTools(){
  $('region').value=current.reviews.findIndex(r=>!r.error)
  $('region').onchange=()=>region(num('region'))
  for(const id of ['add','remove','tip'])on(id,()=>pick(id))
@@ -466,6 +502,7 @@ function tap(e){
 }
 function pointerDown(e){
  if(!current||job)return
+ if(paint?.begin(e))return
  const lateral=current.stage===4&&unlock&&edits.length&&!mode&&hit(e,'base')
  start={x:e.clientX,y:e.clientY,lateral}
  if(lateral){
@@ -475,11 +512,13 @@ function pointerDown(e){
  }
 }
 function pointerMove(e){
+ if(!job)paint?.move(e)
  if(!start?.lateral)return
  $('lift0').value=(start.delta[0]+(e.clientX-start.x)*scale()).toFixed(2)
  $('lift1').value=(start.delta[1]-(e.clientY-start.y)*scale()).toFixed(2)
 }
 function pointerUp(e){
+ if(!job)paint?.end(e)
  if(!start)return
  const prior=start
  start=null
@@ -496,6 +535,7 @@ function wheel(e){
  delay=setTimeout(()=>run('edit',readHandles()),240)
 }
 function releaseDrag(){
+ paint?.cancel()
  start=null
  dragMode(false)
 }
@@ -525,7 +565,7 @@ async function openInitial(){
  await run('source',{id:initialMesh()})
  error('Example unavailable on this host. Select a mesh or open a recipe.')
 }
-async function init(){
+function toolbar(){
  on('cancel',cancel)
  on('undo',undo)
  on('redo',redo)
@@ -534,8 +574,12 @@ async function init(){
  on('last',()=>download(JSON.stringify(accepted),'membrane.vcp.json','application/json'))
  fileInput('recipe','restore',()=>({}))
  on('steps',e=>back(Number(e.target.closest('button')?.dataset.stage)))
+}
+async function init(){
+ toolbar()
  inputs()
  menu=await fetch('/catalogue').then(r=>r.json())
+ if(menu.faceTools)paint=await import('./paint.js')
  if(menu.fillSources)fill=await import('./fill.js')
  $('legacy').hidden=!menu.legacy
  await openInitial()

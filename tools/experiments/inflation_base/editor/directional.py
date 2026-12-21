@@ -39,13 +39,16 @@ def soften(model, faces, source):
     return candidate(source, moved, faces, rim, chart)
 
 
+def aligned(v, f, axis):
+    return igl.per_face_normals(v, f, np.zeros(3)) @ unit(axis) > .13
+
+
 def facing(guide, vertices, axis, reach):
     v, f = guide
     centers = v[f].mean(1)
     keep = (centers > vertices.min(0)-reach).all(1)
     keep &= (centers < vertices.max(0)+reach).all(1)
-    normals = igl.per_face_normals(v, f, np.zeros(3))
-    return keep & (normals @ axis > .13)
+    return keep & aligned(v, f, axis)
 
 
 def projected_faces(guide, reference, axis, reach):
@@ -56,7 +59,7 @@ def projected_faces(guide, reference, axis, reach):
     selected = [i for i, r in zip(ids, hits, strict=True) if len(r) and abs(np.mean(r)) < reach]
     if not selected:
         raise ValueError('No guide triangles face this projection. Rotate or increase reach.')
-    return f[selected]
+    return np.asarray(selected)
 
 
 def patch(v, faces):
@@ -71,16 +74,24 @@ def report(region, count):
     return dict(area=area, error='', warnings=warnings)
 
 
-def outline(state, params):
+def selection(state, params):
     direction = vector(params['axis'], 1.)
     if norm(direction) < 1e-6:
         raise ValueError('Choose a nonzero projection direction.')
     reach = scalar(params['reach'], 1, 150)
     guide = state['guide']
-    f = projected_faces(guide, state['reference'], unit(direction), reach)
+    ids = projected_faces(guide, state['reference'], unit(direction), reach)
+    f = guide[1][ids]
     count, labels = igl.facet_components(f)
     area = igl.doublearea(guide[0], f)
     biggest = np.bincount(labels, weights=area).argmax()
-    region = patch(guide[0], f[labels == biggest])
+    return ids[labels == biggest], count
+
+
+def outline(state, params):
+    ids, count = selection(state, params)
+    v, f = state['guide']
+    region = patch(v, f[ids])
     validate_footprint(*region)
-    return dict(state, regions=[region], outline=params, reviews=[report(region, count)])
+    return dict(state, regions=[region], outline=params, reviews=[report(region, count)],
+                paint=dict(faces=ids, seed=region))

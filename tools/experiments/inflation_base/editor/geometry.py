@@ -9,6 +9,7 @@ from quality import crossings, shell, volume
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
+from . import rim
 from .placement import number, vector
 
 
@@ -52,7 +53,9 @@ def fit_region(state, index):
     chart = model.chart
     raw = dict(a=a, b=model.base, f=f, direction=model.direction, origin=chart.origin,
                axis=chart.axis, divergence=chart.divergence)
-    return dict(state, raw=raw, region=index, spans=model.spans)
+    adjusted, report = rim.correct(raw, model.spans, Source(*state['reference']))
+    return dict(state, raw=raw, adjusted=adjusted, rimReview=report,
+                region=index, spans=model.spans)
 
 
 def weights(a, f, center, radius):
@@ -77,7 +80,8 @@ def handles(a, f, b, edits):
 
 
 def elevate(state, options):
-    field = DepthField(state['raw'])
+    enabled = options.get('repairRim', state.get('elevation', {}).get('repairRim', True))
+    field = DepthField(state['adjusted'] if enabled else state['raw'])
     scale = number(options['smooth'], 0, 4)
     b = field.move(field.smooth(scale, True))[0] if scale else field.b
     a, f = field.fit['a'], field.f
@@ -87,8 +91,9 @@ def elevate(state, options):
     if crossings(b, f):
         raise ValueError('The base intersects itself. Reduce lift or enlarge the radius.')
     spans = seed(Source(*state['reference']), b, f, fit['direction'])
-    shift = norm(b[field.rim]-field.b[field.rim]).max()
-    return dict(state, fit=fit, elevation=options, spans=spans, rimShift=float(shift))
+    shift = norm(b[field.rim]-state['raw']['b'][field.rim]).max()
+    params = dict(options, repairRim=enabled)
+    return dict(state, fit=fit, elevation=params, spans=spans, rimShift=float(shift))
 
 
 def checked_surface(fit, h):

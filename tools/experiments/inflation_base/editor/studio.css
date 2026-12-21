@@ -74,6 +74,13 @@ output{float:right;font-variant-numeric:tabular-nums;color:var(--teal)}
 .warn{background:#fff4db;color:#80511a}#error{color:#8b3026;background:#ffefeb;white-space:pre-line}
 .sub{font-size:13px;color:var(--muted);margin:7px 0 12px;overflow-wrap:anywhere}
 .wide{display:block;width:100%;margin-top:10px}
+.rimReview{border:1px solid var(--line);border-radius:10px;padding:11px 12px 8px;margin:14px 0}
+.rimReview label{margin:0 0 9px}
+.rimChange{display:flex;align-items:center;gap:8px;width:100%;font-size:13px;margin:5px 0;padding:7px 8px}
+.rimChange b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+.rimChange span:last-child{font:18px/1 system-ui;color:var(--teal)}
+.rimChange[aria-pressed=true]{background:#e2f2eb;border-color:#6ca69a}
+#rimInfo{margin:9px 0 0}
 @media(max-width:960px){:root{--p:15px}nav button{font-size:13px;padding:0 6px}.brand small{display:none}.group button{padding:6px}.viewhead b{font-size:14px}}
 @media(max-width:760px){
  body{grid-template-rows:50px 44px minmax(0,1fr)}

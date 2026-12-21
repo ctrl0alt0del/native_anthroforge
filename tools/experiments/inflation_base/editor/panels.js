@@ -89,10 +89,28 @@ function rays(s){
  return stats([['Measured rays',r.seen+' / '+r.total],['Multiple intervals',r.multiple]])+
   (r.gaps?note(r.gaps+' rays cross gaps above 1 mm. Inspect the fitted shape.',true):'')
 }
+function rimChange(row,i){
+ const name=row.kind==='miss'?'Missed ray':'Layer jump'
+ const angle=q=>q.turn.toFixed(1)+'°'
+ const turns=angle(row.before)+' → '+angle(row.after)
+ return `<button class="rimChange" data-rim="${i}" aria-pressed="false">
+  <span>${name}</span><b>${turns}</b><span aria-hidden="true">⌖</span></button>`
+}
+function rimReview(s){
+ if(!s.rimReview)return sub('This session predates rim correction. Use the launcher to open the current editor.')
+ const {changes,counts}=s.rimReview
+ const n=changes.length
+ const checked=(counts.miss||0)+(counts.jump||0)
+ if(!n)return sub(checked?'Rim unchanged. No candidate passed all checks.':'No isolated rim defects detected.')
+ const toggle=check('repairRim','Correct sharp rim turns',s.elevation.repairRim)
+ const help='Select a turn to zoom in. Toggle correction to compare at the same angle.'
+ return '<div class="rimReview">'+toggle+changes.map(rimChange).join('')+
+  '<div class="sub" id="rimInfo">'+help+'</div></div>'
+}
 function base(s){
  const level=s.elevation.smooth
- const smooth=select('Fixed-rim smoothing','smooth',[0,.5,1,2].map(v=>option(v,v?v+'× edge length':'Raw fit',level===v)).join(''))
- return rays(s)+sub('Max rim shift from raw fit · '+mm(s.rimShift))+smooth+button('pickHandle','Place an elevation handle')+
+ const smooth=select('Interior smoothing','smooth',[0,.5,1,2].map(v=>option(v,v?v+'× edge length':'Off',level===v)).join(''))
+ return rays(s)+rimReview(s)+sub('Max rim shift from raw fit · '+mm(s.rimShift))+smooth+button('pickHandle','Place an elevation handle')+
   '<div id="handles"></div>'+button('apply','Update base')+
   check('reduce','Use checked reduction to score presets',s.elevation.reduce!==false)+
   sub('Clear this option to fit at full resolution. Shape error is always measured against the original.')

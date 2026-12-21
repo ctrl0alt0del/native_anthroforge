@@ -241,6 +241,30 @@ export function mark(index){
  }
  draw()
 }
+function focusRim([a,b,c],size){
+ const axis=a.sub(b).cross(c.sub(b)).normalize()
+ if(axis.lengthSq()===0)axis.copy(camera.position).sub(orbit.target).normalize()
+ if(axis.dot(camera.position.clone().sub(orbit.target))<0)axis.negate()
+ orbit.target.copy(b)
+ camera.position.copy(b).addScaledVector(axis,8000)
+ camera.zoom=1
+ span=size*3.8
+ orbit.update()
+ resize()
+}
+export function inspectRim(row,focus){
+ const pos=objects.get('base').geometry.attributes.position
+ const points=row.ids.map(i=>vec().fromBufferAttribute(pos,i))
+ const original=row.original.map(v=>vec().fromArray(v))
+ const size=Math.max(...original.map(p=>p.distanceTo(original[1])),row.shift)
+ const line=new T.LineBasicMaterial({color:'#20383a',depthTest:false,transparent:true})
+ dispose(marker)
+ marker=new T.Line(new T.BufferGeometry().setFromPoints(points),line)
+ marker.add(dot(points[1],row.ids[1],size*.047,row.kind==='miss'?'#ffac34':'#57beff'))
+ scene.add(marker)
+ toggle('base',true)
+ if(focus)focusRim(original,size)
+}
 export function dragMode(on){orbit.enabled=!on}
 export function scale(){return (camera.top-camera.bottom)/(camera.zoom*view.clientHeight)}
 function init(){

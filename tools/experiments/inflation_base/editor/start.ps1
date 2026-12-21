@@ -13,12 +13,12 @@ $root = (Resolve-Path "$lab/../../..").Path
 $url = "http://127.0.0.1:$Port/"
 $logs = Join-Path $root 'build/inflation-base/editor'
 
-function Test-VcpStudio {
+function Get-VcpStudio {
     try {
         $menu = Invoke-RestMethod "$($url)catalogue" -TimeoutSec 2
-        return $menu.layers.Count -eq 6 -and $menu.library.Count -gt 0
+        if ($menu.layers.Count -eq 6 -and $menu.library.Count -gt 0) { return $menu }
     } catch {
-        return $false
+        return $null
     }
 }
 
@@ -34,7 +34,15 @@ function Find-Application {
     throw 'Provide -Application with the checkout containing the mesh fitting modules.'
 }
 
-if (Test-VcpStudio) {
+$running = Get-VcpStudio
+if ($running -and !$running.rimCorrection -and !$PSBoundParameters.ContainsKey('Port')) {
+    Write-Output "Keeping older drafts available at $url"
+    $Port += 1
+    $url = "http://127.0.0.1:$Port/"
+    $running = Get-VcpStudio
+}
+if ($running) {
+    if (!$running.rimCorrection) { Write-Warning 'This instance predates selective rim correction.' }
     Write-Output "VCP Studio is already available at $url"
     if (!$NoBrowser) { Start-Process $url }
     exit 0
@@ -72,7 +80,7 @@ $run = @{
 Write-Output "Loading the six checkpoints with $Application"
 $process = Start-Process @run -PassThru
 $deadline = (Get-Date).AddMinutes(2)
-while (!(Test-VcpStudio)) {
+while (!(Get-VcpStudio)) {
     if ($process.HasExited -or (Get-Date) -gt $deadline) {
         throw "Studio startup failed. Check $logs/error-$Port.log"
     }

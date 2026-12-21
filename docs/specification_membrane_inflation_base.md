@@ -358,9 +358,26 @@ the material remains open. Only global gain was replayed in the 3D study.
 
 ### Base and thickness smoothing
 
+**Correct the fitted rim during construction.** Keep the unmodified fit
+available. Look for sharp turns introduced between A and B and inspect
+the reference along the incident edges. For a single missed ray between
+reliable observations, try interpolating depth on its original line. For
+a measured jump between occupied intervals, try projecting a point on the
+neighboring chord onto the full posed reference. Recompute the projection
+direction if the point changes lines. Preserve vertices, edges, faces and
+material parents. Leave ambiguous runs and unsupported changes alone.
+
+Require smoother local turns and lower sampled mean and p95 edge distance
+to the source with no increase in sampled maximum distance. Reject invalid
+projections, reversals, collapsed triangles, boundary crossings and
+self-intersection. An approved candidate becomes the input to the pinned
+interior filter. Apply authored handles afterwards. Do not repeat fitting
+or correction during customization or recipe replay. The normal shell
+checks and guide audit still apply. See the [experimental rules and results](../tools/experiments/inflation_base/editor/README.md#selective-rim-correction).
+
 Use [the base experiment](../tools/experiments/inflation_base/SMOOTHING.md)
 as a comparison. Start with one median projected edge of Hessian smoothing
-on fitted depth, holding the rim fixed. Also offer the raw fit. Recompute
+on fitted depth, holding the chosen rim fixed. Also offer the raw fit. Recompute
 the required height from the moved base to the measured outer hit.
 The input footprint, topology and projection lines stay fixed during this
 filter. An authored lateral move requires fresh measurement on its new line.

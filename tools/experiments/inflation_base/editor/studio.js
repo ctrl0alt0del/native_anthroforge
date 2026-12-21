@@ -1,5 +1,5 @@
 import {$,value,num,stages,catalogue,handleForm} from './panels.js'
-import {show,unpack,region,hit,mark,dragMode,scale,piece,tentative} from './scene.js'
+import {show,unpack,region,hit,mark,dragMode,scale,piece,tentative,inspectRim} from './scene.js'
 
 let menu,current,job,mode,handle=0,unlock=false,edits=[],start,delay,accepted,live
 const history=[],future=[]
@@ -66,11 +66,13 @@ function failure(op,message){
 }
 function cancel(){
  job?.abort()
+ if($('repairRim'))$('repairRim').checked=current.elevation.repairRim
  job=null
  busy(false,'')
 }
 function accept(next,op){
  const reset=op==='source'||op==='restore'
+ if(op==='edit')next.inspection=current.inspection
  if(reset){
   history.length=0
   unlock=false
@@ -225,15 +227,18 @@ function footprint(){
 }
 function readHandles(){
  if(edits.length)edits[handle]={...edits[handle],delta:vec('lift'),radius:num('radius')}
- return {smooth:num('smooth'),handles:edits,reduce:$('reduce').checked}
+ const repairRim=$('repairRim')?.checked??current.elevation.repairRim
+ return {smooth:num('smooth'),handles:edits,reduce:$('reduce').checked,repairRim}
 }
 function selectEditor(){
+ clearInspection()
  readHandles()
  handle=num('handle')
  unlock=$('unlock').checked
  handles()
 }
 function removeHandle(){
+ clearInspection()
  edits.splice(handle,1)
  handles()
  run('edit',readHandles())
@@ -248,9 +253,40 @@ function handles(){
  $('unlock').onchange=selectEditor
  on('drop',removeHandle)
 }
+function clearInspection(){
+ if(current.inspection==null)return
+ delete current.inspection
+ $('rimInfo').textContent=$('rimInfo').dataset.help
+ for(const b of document.querySelectorAll('[data-rim]'))b.setAttribute('aria-pressed','false')
+ mark(edits[handle]?.index)
+}
+function locateTurn(index,focus){
+ if(focus&&index===current.inspection)return clearInspection()
+ if(mode)pick(mode)
+ current.inspection=index
+ const row=current.rimReview.changes[index]
+ const label=current.elevation.repairRim?'Applied':'Proposed'
+ const dist=q=>q.p95.toFixed(3)
+ $('rimInfo').textContent=label+' shift at vertex '+row.ids[1]+' · '+row.shift.toFixed(2)+
+  ' mm. Local p95 before handles '+dist(row.before)+' → '+dist(row.after)+' mm.'
+ for(const b of document.querySelectorAll('[data-rim]')){
+  b.setAttribute('aria-pressed',String(Number(b.dataset.rim)===index))
+ }
+ inspectRim(row,focus)
+}
+function reviewTurns(){
+ if(!$('repairRim'))return
+ $('rimInfo').dataset.help=$('rimInfo').textContent
+ $('repairRim').onchange=()=>run('edit',readHandles())
+ for(const b of document.querySelectorAll('[data-rim]')){
+  b.onclick=()=>locateTurn(Number(b.dataset.rim),true)
+ }
+ if(current.inspection!=null)locateTurn(current.inspection,false)
+}
 function elevation(){
  edits=structuredClone(current.elevation.handles)
  handles()
+ reviewTurns()
  on('pickHandle',()=>pick('pickHandle'))
  on('apply',()=>run('edit',readHandles()))
  on('next',()=>run('score',readHandles()))
@@ -301,6 +337,7 @@ const bind=[null,source,place,footprint,elevation,inflation,customize,result]
 function selectHandle(e){
  const picked=hit(e,'base')
  if(!picked)return error('Show the base and tap a point on it.')
+ clearInspection()
  readHandles()
  const v=picked.object.geometry.attributes.position
  const dist=i=>picked.point.clone().fromBufferAttribute(v,i).distanceTo(picked.point)
@@ -371,6 +408,10 @@ function inputs(){
   if(current.stage===6&&t.type==='range')scheduleLive()
  }
 }
+function initialMesh(){
+ const id=new URLSearchParams(location.search).get('mesh')
+ return menu.library.some(r=>r.id===id)?id:'FMA34682'
+}
 async function init(){
  on('cancel',cancel)
  on('undo',undo)
@@ -383,6 +424,6 @@ async function init(){
  inputs()
  menu=await fetch('/catalogue').then(r=>r.json())
  $('legacy').hidden=!menu.legacy
- await run('source',{id:'FMA34682'})
+ await run('source',{id:initialMesh()})
 }
 init().catch(e=>error(e.message))

@@ -15,7 +15,11 @@ Keep the host awake. Use a trusted private network. This experimental HTTP
 service has no login. Anyone on the permitted subnet can inspect atlas
 geometry and submit jobs. Files selected on a phone go to the PC.
 
-The launcher reuses a running instance. On a new start it binds loopback
+The launcher reuses a running instance. If an older Studio without rim
+correction occupies the default port, the launcher leaves its drafts open
+and uses port 8747 instead. Follow the printed URL. Append
+`?mesh=FMA13375` to open the right pectoralis minor.
+On a new start it binds loopback
 and the first private IPv4 address with a default gateway when available.
 Pass `-LocalOnly` for loopback only or `-Lan 192.168.1.72/24` to select a
 specific local interface and client subnet. Use `-Port` for a separate
@@ -62,8 +66,13 @@ Manager. Restart to change the binding or pick up Python changes.
    appeared. For eight matching first pieces the placement panel also offers
    **Use saved project footprint** on its original checkpoint. Try the right
    serratus anterior on G1. Go back to generate an editable automatic outline.
-4. **Elevation.** Compare footprint A, fitted base B and reference. Select
-   raw or fixed-rim smoothing. Tap B to add a local handle. The wheel adjusts
+4. **Elevation.** Compare footprint A, fitted base B and reference. If a
+   correction passed, select **Missed ray** or **Layer jump** to zoom in.
+   Switch **Correct sharp rim turns** off and on to inspect the difference
+   from the same camera angle. Select the turn again to clear its marker.
+   Use **Focus** to see the whole base. To see the raw fit, disable both
+   rim correction and interior smoothing and remove any handles.
+   Tap B to add a local handle. The wheel adjusts
    N in 0.5 mm steps. Unlock tangent movement for horizontal U and vertical V
    drag. On a phone use the three numeric inputs. Each additive displacement
    fades smoothly with shortest edge distance on A. Update the base and inspect
@@ -137,7 +146,7 @@ settings. Shell p95 is the larger of the two directed 95th percentiles using
 20,000 sampled points per direction. The volume is relative to the posed
 target. Guide success measures clearance and geometry separately from fit.
 
-| Run | Shell p95 | Volume | Guide audit | Max clearance correction |
+| Original runs with rim correction off | Shell p95 | Volume | Guide audit | Max clearance correction |
 | --- | ---: | ---: | --- | ---: |
 | Acromial deltoid, G2, automatic outline, Medial Spokes #18 | 7.66 mm | −9.57% | Passed | 11.11 mm |
 | Serratus anterior, G1, saved footprint | 2.74 mm | −7.42% | Passed | 3.19 mm |
@@ -154,8 +163,63 @@ guide replay now takes a checkpoint argument. At its original G2 default,
 all ten [falloff](../FALLOFF.md) proposals and corrected guides reproduced
 the saved coordinates within 0.0000001 mm.
 
+### Selective rim correction
+
+Previously every fitted rim depth was fixed, including estimates for missed
+rays. Increasing interior smoothing could never correct those points. In a
+control on six isolated misses on the G0 pectoralis minor, interpolating
+indiscriminately increased local mean error at three sites. Studio now
+keeps the original fit and computes a second candidate once. The selection
+is on by default. The [rim code](rim.py) uses these experimental rules.
+
+1. Inspect turns of at least 45° that grew by at least 25° from A to B.
+   Start with the sharpest. A move reserves its two neighbors on each side
+   so later moves cannot change the inspected turns.
+2. Interpolate an isolated missed ray between two single intervals using
+   projected edge lengths. For measured points, probe each incident edge
+   at 65 positions. A first-hit change larger than half a median projected
+   edge must coincide with a gap above that size in a multi-interval probe.
+   Here the candidate is the closest source point to the interpolated 3D
+   chord position. A finite probe grid can miss narrow gaps.
+3. Limit movement to 1.5 median projected edge lengths. Require a reduction
+   of at least 10° at the center, lower sum of squared turns over the three
+   affected corners and no higher peak turn there. Sample both incident
+   edges at 65 positions each against the full-resolution posed surface.
+   Both mean and p95 must decrease and the maximum must not increase.
+4. Retain a simple, consistently oriented projection with at least 20% of
+   each original projected triangle area. Reject any base intersection.
+   The interior filter pins the selected rim. Then Studio applies the user
+   handles and remeasures the rays. Corrections and reported local metrics
+   precede handle edits. Export stores the selected vectors, directions and
+   setting. Existing recipes replay their stored fields unchanged.
+
+The eight [baseline cases](../preset_geometry.py) plus G0 right pectoralis
+minor used the same original [study captures](../CHECKPOINTS.md). Comparing
+the same full-resolution reference, one-edge smoothing, checked reduction
+and neutral profile settings produced the following results. Of 21 candidates,
+seven passed, ten failed the quality check, two failed geometry checks and
+two overlapped an earlier change. Four fits retained their exact rim.
+
+| Case | Accepted changes | Shell p95 off → on (mm) | Guide result with either setting |
+| --- | ---: | --- | --- |
+| G0 pectoralis minor | 2 | 2.5353 → 2.4825 | Passed |
+| G1 pectoralis minor | 1 | 2.3522 → 2.3517 | Passed |
+| G2 acromial deltoid | 2 | 7.6613 → 7.6313 | Passed |
+| G1 saved serratus anterior | 1 | 2.7403 → 2.7405 | Passed |
+| G1 saved external oblique | 1 | — | Clearance stalled |
+| G1 saved rectus abdominis, G2 saved infraspinatus, G1 sternocostal part of right pectoralis major (FMA79979) | 0 each | Unchanged | Clearance stalled |
+| G4 saved sartorius | 0 | Unchanged | Bone validation failed |
+
+Unchanged inputs were evaluated once. The local checks cannot guarantee
+lower whole-shell error, anatomical correctness or a valid checkpoint.
+On G0 the two turns changed from 95.52° to 1.46° and from 68.46° to 9.22°.
+Both settings selected Beta #10. Relative volume changed from −9.24% to
+−9.32%. Both passed the native guide audit.
+
+### Run the checks
+
 With Studio running, use PowerShell from the repository root. Set `$app` to
-the application checkout described above.
+the application checkout described above and use the active port below.
 
 ```powershell
 $python = (Resolve-Path .venv/Scripts/python.exe).Path

@@ -91,6 +91,8 @@ def package(s, stage, token):
         meta['layer'] = s['layer']['number']
     if stage == 1:
         meta['labels'] = encode(s['source'].labels)
+    if stage == 4:
+        meta['rimReview'] = s['rimReview']
     if 'drift' in s:
         meta['drift'] = s['drift']
     return dict(token=token, stage=stage, meshes=dict(meshes(s)), **dict(diagnostics(s)), **meta)
@@ -105,7 +107,8 @@ class Flow:
         self.store = OrderedDict()
 
     def menu(self):
-        return dict(layers=[r['label'] for r in self.layers], library=list(self.library.values()))
+        return dict(layers=[r['label'] for r in self.layers], library=list(self.library.values()),
+                    rimCorrection=True)
 
     def uploaded(self, p, body):
         info = dict(id='', name=p['name'][:140], layer=2, pose=None)

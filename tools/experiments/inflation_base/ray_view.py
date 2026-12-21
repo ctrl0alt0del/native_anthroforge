@@ -88,14 +88,19 @@ def bundle(root, output):
     return json.dumps(dict(cases=cases, meshes=meshes), separators=(',', ':'))
 
 
-def viewer(root):
-    output = root/'ray-comparison'
-    page = (HERE/'ray_view.html').read_text(encoding='utf-8')
+def write_viewer(output, name, data):
+    page = (HERE/(name+'.html')).read_text(encoding='utf-8')
     page = page.replace('THREE_CODE', (THREE/'build/three.cjs').read_text(encoding='utf-8'))
     page = page.replace('LICENSE_TEXT', (THREE/'LICENSE').read_text(encoding='utf-8'))
-    page = page.replace('LOGIC', (HERE/'ray_view.js').read_text(encoding='utf-8'))
-    complete = page.replace('PAYLOAD', bundle(root, output))
+    scripts = (HERE/'mesh_panels.js', HERE/(name+'.js'))
+    page = page.replace('LOGIC', '\n'.join(s.read_text(encoding='utf-8') for s in scripts))
+    complete = page.replace('PAYLOAD', data)
     (output/'compare.html').write_text(complete, encoding='utf-8')
+
+
+def viewer(root):
+    output = root/'ray-comparison'
+    write_viewer(output, 'ray_view', bundle(root, output))
 
 
 if __name__ == '__main__':

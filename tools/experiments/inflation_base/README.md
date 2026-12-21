@@ -13,6 +13,8 @@ The [elevation comparison](FINDINGS.md#footprint-and-elevation) checks replay
 and the limits of scalar placement. The [abdominal fill](FINDINGS.md#abdominal-fill-experiment)
 tests the convex hull construction. [Preserving orientation across a curved
 footprint](FINDINGS.md#open-question-about-projection-rays) remains open.
+The [base smoothing study](SMOOTHING.md) compares fixed rims, sparse depth
+controls and preset selection on the same eight anatomical components.
 
 For checkpoint selection use the [six-batch T-pose study](CHECKPOINTS.md).
 The initial docked and transfer runs below all used G1, before the arms and

@@ -1,0 +1,71 @@
+<!doctype html><html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inflation base study · AnthroForge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1720px;background:#fafaf7;color:#173e40;font:15px/1.4 system-ui,sans-serif}
+header,nav,section,aside,footer{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px 2.4%}
+header{background:#123a3e;color:white;justify-content:space-between}
+h1{font-size:22px;margin:0;font-weight:600}
+header span{color:#b2ebdf;font-size:14px}
+button,select{background:white;border:1px solid #bccdc9;border-radius:6px;color:#164848;cursor:pointer;padding:6px 10px;font:inherit}
+button[aria-pressed=true]{background:#ffebcd;border-color:#ba7539}
+nav{gap:6px}nav label{display:flex;align-items:center;gap:7px;margin-right:auto}
+nav div{display:flex;gap:5px;flex-wrap:wrap}select{max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+article{background:#deebe6;padding:10px 4px}
+article+article,.scores div+div{border-left:1px solid white}
+b{display:block;font-weight:650;font-size:17px}
+small{color:#416362;font-size:14px}
+main{position:relative}
+canvas{width:100%;height:clamp(275px,min(43vw,56vh),820px);display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+main:after,main:before{content:"";position:absolute;width:1px;height:100%;top:0;left:33.333%;background:white;pointer-events:none}main:after{left:66.667%}
+#bar{position:absolute;bottom:11px;left:2%;text-align:center;border-bottom:2px solid;font-size:13px;white-space:nowrap;pointer-events:none}
+.scores div{font-size:14px;background:#f0f4ef;padding:10px 6px;font-variant-numeric:tabular-nums}
+.scores strong{font-size:16px;display:block;font-weight:600}
+aside{justify-content:space-between;font-size:14px;border-bottom:1px solid #dde6e2}
+footer,details{font-size:13px;color:#50716e}
+details{margin:14px 2.4%}summary{cursor:pointer}footer details{margin:0}
+a{color:inherit}pre{white-space:pre-wrap}
+@media(max-width:820px){
+ header,nav,aside{font-size:12px}h1{font-size:18px}header span{font-size:12px}
+ nav label{width:100%}header select{max-width:100%;width:100%}nav select{flex:1;min-width:0}
+ .scores div,b,small,.scores strong{font-size:12px}article{padding:8px 2px}
+ button,select{padding:6px 7px}canvas{height:59vw;min-height:186px}
+ .scores div{padding:7px 3px;font-size:11px}#bar{font-size:10px;bottom:5px}
+}
+</style>
+<header><h1>Inflation base study</h1>
+<select id="case" aria-label="Muscle and checkpoint"></select>
+<span>Neutral VCP &nbsp; / &nbsp; Correction off</span></header>
+<nav>
+<label>Trial <select id="method"></select></label>
+<div><select id="surface" aria-label="Surface"><option value="shell">Inflated shell</option>
+<option value="b">Base B</option><option value="c">Outer sheet</option></select>
+<button id="sharp" aria-pressed="false">Highlight &gt;45°</button><button id="wire" aria-pressed="false">Wireframe</button></div>
+<div><button id="front">Front</button><button id="side">Side</button><button id="back">Back</button>
+<button id="reset">Reset</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></div>
+</nav>
+<div class="grid">
+<article><b>Original muscle</b><small id="source"></small></article>
+<article><b>Previous fit</b><small id="before"></small></article>
+<article><b id="trial"></b><small id="after"></small></article>
+</div>
+<main><canvas id="view" aria-label="Synchronized 3D views"></canvas><span id="bar"></span></main>
+<div class="grid scores">
+<div><strong id="measure"></strong><span id="info"></span></div>
+<div><strong id="oldEdges"></strong><span id="oldScore"></span></div>
+<div><strong id="newEdges"></strong><span id="newScore"></span></div>
+</div>
+<aside><span id="note"></span><span>Drag to rotate · Scroll to zoom</span></aside>
+<details><summary>How to read this comparison</summary>
+<p>All views share one camera and scale. The middle shows the earlier first-to-last preset fit. Each trial keeps the same footprint, rays and faces. The right panel uses a freshly calibrated construction preset. Changing the surface only changes the view.</p>
+<p>Fixed rim holds the base boundary in place. Free rim allows it to move. The multiplier sets the smoothing length in median projected edge lengths. Sparse fits use a thin plate with the specified number of controls. Anchored fits keep the entire rim plus the specified interior samples. An outer target measures height from B to the last hit.</p>
+<p>Smoother picks minimize bending among presets within the displayed percentage of the lowest RMS fitting error. Sharp edges are shared sheet edges with a face turn over 45°. The shell view highlights only the outer sheet. Side walls are excluded.</p>
+<p>Match volume changes the selected depth until the shell has the same signed volume as the original muscle. Preset selection happens before this change.</p>
+<p>Shell p95 takes the worse distance percentile over 20,000 area samples each way. Volume is the signed difference relative to the original mesh volume. Base and rim shifts are 95th percentiles. Some target depths fall below the 0.1 mm minimum. The score retains them. These tests cover isolated neutral shells and omit neighboring guide geometry.</p></details>
+<footer>BodyParts3D © The Database Center for Life Science. Derived geometry and graphics under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>.
+<details><summary>Three.js license</summary><pre>LICENSE_TEXT</pre></details></footer>
+<script>var exports={}</script><script>THREE_CODE</script>
+<script>const study=PAYLOAD</script><script>LOGIC</script></html>

@@ -12,6 +12,7 @@ from review import encode
 from six_batch import CODES, SAVED, inspect, stages
 
 from . import geometry, inflation, placement, recipe
+from .morphology import MAX_REGIONS
 
 
 def saved_layers(session, layers):
@@ -89,13 +90,20 @@ def package(s, stage, token):
     meta = {k: s[k] for k in names.split() if k in s}
     if 'layer' in s:
         meta['layer'] = s['layer']['number']
-    if stage == 1:
-        meta['labels'] = encode(s['source'].labels)
-    if stage == 4:
-        meta['rimReview'] = s['rimReview']
+    meta.update(stage_info(s, stage))
     if 'drift' in s:
         meta['drift'] = s['drift']
     return dict(token=token, stage=stage, meshes=dict(meshes(s)), **dict(diagnostics(s)), **meta)
+
+
+def stage_info(s, stage):
+    if stage == 1:
+        return dict(labels=encode(s['source'].labels))
+    if stage == 4:
+        return dict(rimReview=s['rimReview'])
+    if stage == 6:
+        return dict(neutralTop=encode(inflation.live(s, {})), station=encode(s['station']))
+    return {}
 
 
 class Flow:
@@ -108,7 +116,7 @@ class Flow:
 
     def menu(self):
         return dict(layers=[r['label'] for r in self.layers], library=list(self.library.values()),
-                    rimCorrection=True)
+                    rimCorrection=True, maxRegions=MAX_REGIONS)
 
     def uploaded(self, p, body):
         info = dict(id='', name=p['name'][:140], layer=2, pose=None)
@@ -138,7 +146,7 @@ class Flow:
 
     def restore(self, body):
         data = json.loads(body)
-        if not isinstance(data, dict) or data.get('version') != recipe.VERSION:
+        if not isinstance(data, dict) or data.get('version') not in recipe.VERSIONS:
             raise ValueError('Select a VCP Studio .vcp.json recipe.')
         if data.get('stage') not in range(len(self.layers)):
             raise ValueError('Choose an existing guide checkpoint.')

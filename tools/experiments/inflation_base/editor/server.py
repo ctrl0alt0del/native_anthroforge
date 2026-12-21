@@ -35,6 +35,9 @@ def three_path():
 
 def static_files():
     pages = {'/': HERE/'index.html'}
+    examples = ROOT/'build/inflation-base/editor'
+    pages['/examples/rectus'] = examples/'rectus.vcp.json'
+    pages['/examples/serratus'] = examples/'serratus.vcp.json'
     for entry in HERE.iterdir():
         if entry.suffix in MIME:
             pages['/'+entry.name] = entry
@@ -87,7 +90,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.server.pages.get(name)
         if not path or not path.is_file():
             return self.send_error(404)
-        return self.reply(200, path.read_bytes(), MIME[path.suffix])
+        mime = 'application/json' if path.suffix == '.json' else MIME[path.suffix]
+        return self.reply(200, path.read_bytes(), mime)
 
     def do_POST(self):
         if self.path != '/step' or self.headers.get('Host') != self.server.authority:

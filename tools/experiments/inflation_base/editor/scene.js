@@ -14,6 +14,7 @@ const labels={reference:'Reference',rigid:'Before docking',guide:'Guide',foot:'F
 const objects=new Map()
 const pointer=new T.Vector2(),ray=new T.Raycaster()
 let stage,span=175,stored,marker,split=false
+let editedTop,spot,regionTarget
 const vec=()=>new T.Vector3()
 function half(id,x,w,h){
  const mesh=objects.get(id),material=mesh.material
@@ -133,6 +134,7 @@ function dispose(obj){
  })
 }
 function clear(){
+ spot=regionTarget=null
  for(const obj of objects.values())dispose(obj)
  objects.clear()
  dispose(marker)
@@ -183,6 +185,9 @@ function visible(id){
  return id==='surface'||id==='final'
 }
 function comparisonMode(data){
+ editedTop=null
+ el('neutralView').hidden=!data.neutralTop
+ el('neutralView').setAttribute('aria-pressed','false')
  const canCompare=!!(data.meshes.reference&&data.meshes.surface)
  el('compare').hidden=!canCompare
  if(split&&(!canCompare||data.stage===7))compare(false)
@@ -213,15 +218,85 @@ export function piece(index){
  for(const id of chosen)g.boundingBox.expandByPoint(vec().fromBufferAttribute(g.attributes.position,id))
  aim('fit')
 }
-export function tentative(vertices){
+function paintTop(vertices){
  const g=objects.get('surface').geometry
  const pos=g.attributes.position
  pos.array.set(vertices,pos.count*3-vertices.length)
+ if(regionTarget)updateMarker()
  pos.needsUpdate=true
  g.computeVertexNormals()
  g.computeBoundingBox()
  g.computeBoundingSphere()
  draw()
+}
+export function neutralView(enabled){
+ const button=el('neutralView')
+ button.setAttribute('aria-pressed',String(enabled))
+ if(spot)spot.visible=!enabled
+ if(enabled)return paintTop(unpack(stored.neutralTop))
+ if(!stored.neutralTop)return
+ if(!editedTop){
+  const shell=unpack(stored.meshes.surface.v)
+  editedTop=shell.subarray(shell.length/2)
+ }
+ paintTop(editedTop)
+}
+export function tentative(vertices){
+ editedTop=vertices
+ if(el('neutralView').getAttribute('aria-pressed')!=='true')paintTop(vertices)
+}
+function centerLine(mesh,center){
+ const station=unpack(stored.station)
+ const edges=mesh.geometry.index.array
+ const pos=mesh.geometry.attributes.position
+ const points=[]
+ for(let f=0;f<edges.length;f+=3){
+  if(edges[f]<station.length||edges[f+1]<station.length||edges[f+2]<station.length)continue
+  for(let j=0;j<3;j++)linePoint(points,station,pos,edges[f+j],edges[f+(j+1)%3],center)
+ }
+ const material=new T.LineBasicMaterial({color:'#ffb538',transparent:true,depthTest:false})
+ const line=new T.LineSegments(new T.BufferGeometry().setFromPoints(points),material)
+ line.renderOrder=9
+ return line
+}
+function linePoint(points,s,pos,i,j,center){
+ const a=s[i-s.length],b=s[j-s.length]
+ if((a<center)===(b<center))return
+ const start=vec().fromBufferAttribute(pos,i)
+ points.push(start.lerp(vec().fromBufferAttribute(pos,j),(center-a)/(b-a)))
+}
+function updateMarker(){
+ const obj=objects.get('surface')
+ spot?.removeFromParent()
+ dispose(spot)
+ spot=null
+ if(!regionTarget)return
+ const pos=obj.geometry.attributes.position
+ const i=regionTarget.index+pos.count/2
+ spot=regionTarget.index==null?centerLine(obj,regionTarget.center):
+  dot(vec().fromBufferAttribute(pos,i),i,Math.max(1.5,scale()*5),'#ffb538')
+ spot.visible=el('neutralView').getAttribute('aria-pressed')!=='true'
+ obj.add(spot)
+}
+export function showRegion(row){
+ regionTarget=row
+ updateMarker()
+ draw()
+}
+export function startSpot(){
+ if(split)compare(false)
+ neutralView(false)
+ toggle('surface',true)
+}
+export function faceVertex(e,id){
+ const picked=hit(e,id)
+ if(!picked)return
+ const {a,b,c}=picked.face
+ const pos=picked.object.geometry.attributes.position
+ const offset=id==='surface'?pos.count/2:0
+ if(Math.min(a,b,c)<offset)return
+ const dist=i=>picked.point.distanceToSquared(vec().fromBufferAttribute(pos,i))
+ return [a,b,c].sort((i,j)=>dist(i)-dist(j))[0]-offset
 }
 export function hit(e,id){
  const obj=objects.get(id)
@@ -229,7 +304,7 @@ export function hit(e,id){
  const r=view.getBoundingClientRect()
  pointer.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)
  ray.setFromCamera(pointer,camera)
- return ray.intersectObject(obj,true)[0]
+ return ray.intersectObject(obj,false)[0]
 }
 export function mark(index){
  dispose(marker)
@@ -273,6 +348,7 @@ function init(){
  light(0xe2fdff,1.2,[3,1,-2])
  orbit.addEventListener('change',draw)
  el('compare').onclick=()=>compare(!split)
+ el('neutralView').onclick=()=>neutralView(el('neutralView').getAttribute('aria-pressed')!=='true')
  for(const id of ['fit','whole','side'])el(id).onclick=()=>aim(id)
  new ResizeObserver(resize).observe(view)
 }

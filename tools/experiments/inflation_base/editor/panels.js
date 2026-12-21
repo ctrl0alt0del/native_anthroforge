@@ -129,6 +129,7 @@ function results(s){
  const values=[['Peak height',mm(m.peak)],['Sharp edges',m.sharp]]
  if('p95' in m)values.push(['Shell p95',mm(m.p95)],['Volume vs mesh',m.volume+'%'])
  if('rigid' in m)values.push(['Before docking p95',mm(m.rigid)])
+ if(s.stage===6&&m.shellMl!=null)values.splice(1,1,['Shell volume',m.shellMl+' mL'])
  return stats(values)
 }
 function profiles(s){
@@ -148,12 +149,39 @@ function inflate(s){
   range('Measured detail','detail',0,1,.05,t.detail)+button('apply','Preview profile')+
   disclosure('Fit diagnostics',rays(s)+sub(b.changed+' rays changed hit count after reduction. Detail uses single intervals on both meshes.')+reports)
 }
-function customize(s){
+function regionControls(row){
+ const scope=row.index==null?
+  range('Position','center',0,1,.01,row.center)+range('Width','width',.01,.5,.01,row.width):
+  range('Radius · mm','radius',1,300,1,row.radius)
+ return range('Strength','strength',-.7,.7,.01,row.strength)+scope
+}
+export function regionName(row,i){
+ const name=row.index==null?'Band':'Spot'
+ return name+' '+(i+1)+' · '+(row.strength>0?'+':'')+row.strength
+}
+export function regionalForm(rows,active,limit){
+ const options=rows.map((r,i)=>option(i,regionName(r,i),i===active)).join('')
+ const row=rows[active]
+ const edit=row?select('Edit region','activeRegion',options)+regionControls(row):''
+ const move=row?.index!=null?button('moveSpot','Move spot'):''
+ const remove=row?'<div class="row">'+move+button('dropRegion','Remove region')+'</div>':''
+ const add='<div class="row">'+button('addSpot','Pick spot on VCP')+button('addBand','Add band')+'</div>'
+ return edit+remove+(rows.length<limit?add:sub('Region limit reached.'))+
+  sub('Spots grow around a point. Bands span the width. Negative strength reduces thickness.')
+}
+function shapeControls(p,menu){
+ if(!menu.maxRegions)return sub('Use the launcher for Definition and multiple regions.')+
+  disclosure('Regional hypertrophy',range('Position','center',0,1,.01,p.center??.5)+range('Strength','region',-.5,.5,.01,p.region??0))
+ return range('Definition','definition',0,1,.01,p.definition??0)+
+  sub('Deepen existing grooves and raise ridges at the same shell volume.')+
+  disclosure('<span id="regionCount">Regional hypertrophy</span>','<div id="regional"></div>')
+}
+function customize(s,menu){
  const p=s.morphology
  return '<div id="measured">'+results(s)+'</div><div id="pending" class="note warn" hidden>Live preview · update to check the shell and measure errors.</div>'+
-  range('Muscle size','gain',.3,1.8,.01,p.gain??1)+range('Belly fullness','full',-.5,.5,.01,p.full??0)+
+  range('Muscle size','gain',.3,1.8,.01,p.gain??1)+shapeControls(p,menu)+
+  range('Belly fullness','full',-.5,.5,.01,p.full??0)+
   range('Belly length','length',.5,1.5,.01,p.length??1)+range('Peak bias','peak',-.5,.5,.01,p.peak??0)+
-  disclosure('Regional hypertrophy',range('Position','center',0,1,.01,p.center??.5)+range('Strength','region',-.5,.5,.01,p.region??0))+
   '<div class="row"><button id="apply">Update preview</button><button id="resetTune">Restore neutral</button></div>'+
   sub('These edits reuse the neutral field. Guide clearance is checked at the next step.')
 }

@@ -4,12 +4,17 @@ from hashlib import sha256
 import igl
 import numpy as np
 from chart import validate_footprint
+from preset_bank import Sheet
 from rim_guide import Replay
 
+from .definition import MAX_CONTRAST, Definition, relief
 from .geometry import local, restore
 from .inflation import preview
+from .morphology import distances
 
-VERSION = 'anthroforge-vcp-study/1'
+LEGACY = 'anthroforge-vcp-study/1'
+VERSION = 'anthroforge-vcp-study/2'
+VERSIONS = (VERSION, LEGACY)
 
 
 def digest(guide):
@@ -35,6 +40,7 @@ def pack(s):
     return dict(version=VERSION, units='mm', name=s['info']['name'], stage=s['layer']['number'],
                 guide=digest(s['guide']), faces=f, **binding(s['guide'], a), **vectors,
                 neutral=s['neutral'], station=s['station'], intrinsic=s['intrinsic'],
+                contrast=s['definition'].contrast, mask=s['definition'].mask,
                 morphology=s['morphology'], source=s['info'].get('id'), part=s.get('part', 0),
                 graph=s['nodes'], lines=s['lines'], elevation=s.get('elevation'))
 
@@ -86,14 +92,30 @@ def graph(data):
     return dict(nodes=nodes, lines=lines)
 
 
+def definition(data, fit, height):
+    if data['version'] == LEGACY:
+        return Definition(fit, *relief(fit, height, Sheet(fit)))
+    contrast = array(data['contrast'], height.shape)
+    mask = array(data['mask'], height.shape)
+    if np.any(abs(contrast) > MAX_CONTRAST) or np.any((mask < 0) | (mask > 1)):
+        raise ValueError('Invalid definition weights.')
+    if np.any(mask[igl.boundary_facets(fit['f'])[0]]):
+        raise ValueError('Definition must preserve the rim.')
+    return Definition(fit, contrast, mask)
+
+
 def reopen(data, layer, guide):
-    if data['version'] != VERSION or data['units'] != 'mm':
+    if data['version'] not in VERSIONS or data['units'] != 'mm':
         raise ValueError('Choose a VCP study recipe in mm.')
     fit = unpack(data, guide)
     n = len(fit['a'])
+    height = array(data['neutral'], (n,))
+    if np.any(height <= 0):
+        raise ValueError('Expected positive neutral thickness.')
     info = dict(name=str(data['name']), id=data['source'])
     s = dict(info=info, layer=layer, guide=guide, fit=fit, part=data['part'],
-             intrinsic=data['intrinsic'], neutral=array(data['neutral'], (n,)),
+             intrinsic=data['intrinsic'], neutral=height, distances=distances(fit),
+             definition=definition(data, fit, height),
              station=array(data['station'], (n,)), elevation=data['elevation'],
              **graph(data))
     return preview(s, data['morphology'])

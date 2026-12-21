@@ -349,12 +349,38 @@ the profile plus a correction. Do not add both. Verify the reconstructed
 shell against the target and recheck safety before acceptance. A low
 profile error alone cannot certify a fit.
 
-Customization may vary size, fullness, length, peak and regional prominence
+Customization may vary size, fullness, length, peak, definition and regional prominence
 around the reference. It must never rerun the preset search. At identity
 recover the accepted neutral field. For global gain multiply the complete
 neutral thickness, including its detail, once. Zero gain helps inspect B.
-Authors need no zero-gain workflow. How local shape edits move detail along
-the material remains open. Only global gain was replayed in the 3D study.
+Authors need no zero-gain workflow.
+
+#### Definition and regional hypertrophy
+
+**Definition** is a generic morphology parameter for any reconstructed
+VCP in the experimental editor. At zero, reproduce the result of the other
+controls exactly. At positive values, accentuate existing local relief on
+the neutral outer surface along the inflation rays. Keep the rim at its
+pre-definition positions and preserve the signed volume of the closed
+shell evaluated with all other edits. A flat plate stays flat. This
+control neither identifies tendons nor creates missing anatomical folds.
+
+**Regional hypertrophy** allows multiple independent edits with signed
+strength. A band uses normalized longitudinal position and width. A spot
+uses a tapped outer vertex, its corresponding material vertex on A and
+a radius along the footprint in mm. Preserve each region independently
+through selection, editing, removal, undo and recipe replay. Combine the
+contributions before applying definition. A spot must stay anchored when
+the author changes size or definition. The trial uses material coordinates.
+Assignment to MCS branches remains open.
+
+Keep neutral thickness, stored relief and the authored parameters separate.
+Derive the relief once at construction. Store it with new recipes and
+support previously saved single regions. The live preview, checked shell,
+guide validation and recipe replay must use the same morphology evaluation.
+Comparing to neutral must leave edits intact. The volume constraint applies
+to the shell before guide clearance. The [Studio trial](../tools/experiments/inflation_base/editor/README.md#definition-and-regions)
+records the experimental settings, measured outcomes and limits.
 
 ### Base and thickness smoothing
 

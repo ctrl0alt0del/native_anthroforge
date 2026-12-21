@@ -15,10 +15,11 @@ Keep the host awake. Use a trusted private network. This experimental HTTP
 service has no login. Anyone on the permitted subnet can inspect atlas
 geometry and submit jobs. Files selected on a phone go to the PC.
 
-The launcher reuses a running instance. If an older Studio without rim
-correction occupies the default port, the launcher leaves its drafts open
-and uses port 8747 instead. Follow the printed URL. Append
-`?mesh=FMA13375` to open the right pectoralis minor.
+The launcher reuses a current instance. When an older Studio occupies the
+default port, the launcher leaves its drafts open and checks the next port.
+Follow the printed URL. Append `?mesh=FMA13375` to open the right pectoralis
+minor. On the study PC, append `?example=rectus` or `?example=serratus` to
+open the [morphology examples](#definition-and-regions) at Step 6.
 On a new start it binds loopback
 and the first private IPv4 address with a default gateway when available.
 Pass `-LocalOnly` for loopback only or `-Lan 192.168.1.72/24` to select a
@@ -86,9 +87,15 @@ Manager. Restart to change the binding or pick up Python changes.
    If reduction fails, clear the reduction option in Elevation to use the
    full mesh.
 6. **Customize.** Sliders preview an individual using the frozen neutral
-   shape. **Update preview** checks the shell and refreshes measurements.
-   **Restore neutral** resets morphology. **Validate guide** uses the current
-   sliders and performs the shell and full guide checks, including clearance.
+   shape. **Definition** amplifies existing relief. Open **Regional
+   hypertrophy** to **Add band** or **Pick spot on VCP**. Tap the outer
+   surface to place a spot. Select a region to adjust its strength and
+   extent, move it or remove it. The gold line or dot marks its center.
+   Close the section to hide the mark. Toggle **Neutral** above the model
+   to compare without changing the settings or camera. Measurements describe
+   the last checked edit. **Update preview** checks the shell and records
+   a history step. **Restore neutral** clears all edits, including regions.
+   **Validate guide** checks the shell and guide with the current sliders.
 7. **Result.** Inspect the incoming guide, initial proposal and corrected
    guide. Download the shell or guide as an OBJ in mm, or download the
    `.vcp.json` recipe. **Open recipe** restores customization without the
@@ -133,10 +140,84 @@ The recipe records footprint parents and barycentric weights, oriented
 incident triangles, local displacement and inflation directions, graph,
 profile values, neutral thickness, station and morphology. It stores the
 filtered neutral field once. The surface is recomputed from these values.
-Gain scales the entire field. The other trial controls use smooth weights
-along a principal-axis station. These responses are experimental. Graph
-branches do not yet define regional hypertrophy. Live previews send only
-the new outer vertices. Full checks still require native work.
+Gain scales the entire field. Live previews send only the new outer vertices.
+Full checks still require native work.
+
+## Definition and regions
+
+Previously the single fixed-width Gaussian spanned an entire station.
+Increasing size enlarged valleys as well as peaks, and an edit on one slip
+could affect adjacent slips. [Morphology](morphology.py) now accepts a list
+of signed edits. Each band is a Gaussian along the principal-axis station,
+with width measured as a fraction of the station range. Each spot takes
+the nearest material vertex of a picked top triangle. Its smoothstep weight
+falls to zero at the specified radius along the edges of A. The first edit
+at an index computes shortest distances. Further edits at that index use
+the per-fit cache. A region is independent of MCS branches. The trial caps
+the list at 32 and rejects a combined regional log gain beyond ±1.5.
+Sum regional contributions with the belly and peak controls in log space,
+then multiply neutral thickness by the size and the resulting exponential.
+
+[Definition](definition.py) is independent of mesh identity, atlas,
+construction family and region placement. It uses the neutral top, including
+any accepted measured detail. Compute the [mass matrix and cotangent Laplacian](https://libigl.github.io/libigl/tutorial/)
+on B, pin the rim and use implicit diffusion to estimate relief. Reuse the
+[SciPy factorization](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.factorized.html)
+for both passes at the broader scale. For scale
+`s`, the smoothing operator solves `(M − s²L)X = MP` in the interior.
+Smooth the top at 0.065 times the sheet radius, then apply the high-pass
+residual twice at 0.25 times that radius. A single broad residual saturated
+on the curved serratus sheet and barely separated the slips. The second
+pass attenuates broad curvature. Project onto the rays, normalize by
+median interior thickness and bound the response with `0.44 tanh(5x)`.
+Fade it to zero at the rim over 65% of the sheet radius.
+
+For current thickness `h`, mask `w`, contrast `c` and Definition `d`, use
+`h + h w (d c + t)`. Only the top moves. Its signed volume is cubic in
+the common offset `t`. Precompute triangle coefficients and choose the
+unique real root in the contrast bounds that restores the pre-definition
+volume. Reject an ambiguous or missing solution. This works with diverging
+rays and holds the rim stationary. At zero, skip the calculation entirely.
+The scalar correction does not constrain the later guide clearance step.
+There is no per-edit surface solve, preset search or anatomical classification.
+Strong definition can also accentuate sampling artifacts.
+
+Version 2 recipes store the contrast, mask and all region settings. Version 1
+reopens with zero definition and maps an existing regional edit to a band
+of width 0.13. Derive the missing relief once from the saved neutral surface.
+Older Studio servers cannot read version 2.
+
+### Two G1 trials
+
+Both examples used the right side, first piece, study pose, one-edge smoothing,
+checked reduction, 0.75 measured detail, 0.1 mm rim, boundary smoothing 0.5
+and size 1.0. Other global sliders stayed neutral. The selected regions are
+illustrative manual edits. Their positions are specific to these fits.
+
+| Case | Neutral mL | Definition 1 mL | Definition 1 with regions mL | Peak mm in that order |
+| --- | ---: | ---: | ---: | --- |
+| Rectus abdominis, balanced automatic outline, Implicit Lobes #18 | 216.519 | 216.519 | 250.268 | 19.53 / 20.39 / 26.55 |
+| Serratus anterior, saved project footprint, Edge Band #3 | 138.585 | 138.585 | 148.802 | 12.11 / 13.62 / 19.04 |
+
+- Rectus uses bands at 0.18, 0.33 and 0.48, each of width 0.04 and strengths
+  0.37, 0.35 and 0.30 respectively. The transverse grooves became clearer.
+- Serratus uses spots at indices 667, 220 and 336, with radii 42, 40 and
+  40 mm and strengths 0.42, 0.35 and 0.30. The lower ridges changed more
+  visibly than the upper slips. Edge distances approximate surface distance.
+
+All six shells passed the native guide audit. Reopened surfaces matched the
+exported preview coordinates at display precision. With regions enabled,
+turning Definition off also preserved the reported volumes. The median of
+seven batches of 150 warm thickness evaluations was 0.18 ms for rectus
+(1,362 vertices) and 0.22 ms for serratus (1,916 vertices) with both controls,
+compared to 0.057 and 0.065 ms for regions alone. This excludes construction,
+cold spot distances, browser transport, rendering, shell checks and guide work.
+
+The example links use only `rectus.vcp.json` and `serratus.vcp.json` under
+`build/inflation-base/editor`. Those two filenames are served to allowed
+Studio clients. The generated recipes are local assets. On another checkout,
+repeat these steps on the matching project and save the validated recipes
+to those paths to enable the links.
 
 ## Verification
 

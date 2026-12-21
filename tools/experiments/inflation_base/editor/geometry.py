@@ -58,12 +58,19 @@ def fit_region(state, index):
                 region=index, spans=model.spans)
 
 
-def weights(a, f, center, radius):
+def edge_graph(a, f):
     i, j = igl.edges(f).T
-    graph = csr_matrix((norm(a[i]-a[j]), (i, j)), shape=(len(a), len(a)))
-    dist = dijkstra(graph, directed=False, indices=center, limit=radius)
-    t = np.clip(1-dist/radius, 0., 1.)
+    return csr_matrix((norm(a[i]-a[j]), (i, j)), shape=(len(a), len(a)))
+
+
+def falloff(distance, radius):
+    t = np.clip(1-distance/radius, 0., 1.)
     return t*t*(3-2*t)
+
+
+def weights(a, f, center, radius):
+    dist = dijkstra(edge_graph(a, f), directed=False, indices=center, limit=radius)
+    return falloff(dist, radius)
 
 
 def handles(a, f, b, edits):

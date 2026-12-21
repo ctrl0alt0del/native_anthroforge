@@ -1,7 +1,9 @@
-import {$,value,num,stages,catalogue,handleForm} from './panels.js'
+import {$,value,num,stages,catalogue,handleForm,regionalForm,regionName} from './panels.js'
+import {faceVertex,showRegion,startSpot,neutralView} from './scene.js'
 import {show,unpack,region,hit,mark,dragMode,scale,piece,tentative,inspectRim} from './scene.js'
 
 let menu,current,job,mode,handle=0,unlock=false,edits=[],start,delay,accepted,live
+let regions=[],active=0
 const history=[],future=[]
 const vec=id=>[0,1,2].map(i=>num(id+i))
 const opText={source:'Reading anatomy',place:'Preparing the MCS graph',pose:'Placing controls',outline:'Clipping the footprint',
@@ -73,6 +75,7 @@ function cancel(){
 function accept(next,op){
  const reset=op==='source'||op==='restore'
  if(op==='edit')next.inspection=current.inspection
+ if(op==='tune')next.active=active
  if(reset){
   history.length=0
   unlock=false
@@ -183,10 +186,13 @@ function pose(){
  return {...current.pose,mode:value('mode'),layer:num('layer'),angles:vec('angle'),offset:vec('move'),scale:num('scale'),nodes}
 }
 function pick(id){
+ if(mode==='addSpot')$('addSpot').textContent='Pick spot on VCP'
+ if(mode==='moveSpot')$('moveSpot').textContent='Move spot'
  if(mode)$(mode)?.classList.remove('active')
  mode=mode===id?null:id
  $(mode)?.classList.add('active')
- $('hint').textContent=mode?'Tap a point on the '+(id==='pickHandle'?'base':'guide'):'Drag to rotate · Scroll to zoom'
+ const target={pickHandle:'base',addSpot:'VCP',moveSpot:'VCP'}
+ $('hint').textContent=mode?'Tap a point on the '+(target[id]||'guide'):'Drag to rotate · Scroll to zoom'
 }
 function placementChanged(before){
  $('form').onchange=()=>{
@@ -299,8 +305,72 @@ function inflation(){
  on('next',()=>run('customize',profile()))
  $('preset').onchange=()=>run('profile',profile())
 }
+function readRegion(){
+ const row=regions[active]
+ if(!row)return
+ const keys=row.index==null?['center','width','strength']:['radius','strength']
+ for(const key of keys)row[key]=num(key)
+ $('activeRegion').options[active].textContent=regionName(row,active)
+}
 function tune(){
- return Object.fromEntries(['gain','full','peak','length','center','region'].map(k=>[k,num(k)]))
+ const p={gain:num('gain'),full:num('full'),peak:num('peak'),length:num('length')}
+ if(!$('regional'))return {...p,center:num('center'),region:num('region')}
+ readRegion()
+ return {...p,definition:num('definition'),regions}
+}
+function regionEditor(){
+ if(mode)pick(mode)
+ $('regionCount').textContent='Regional hypertrophy · '+regions.length
+ $('regional').innerHTML=regionalForm(regions,active,menu.maxRegions)
+ for(const id of ['addSpot','moveSpot'])if($(id))on(id,()=>pickSpot(id))
+ if($('addBand'))on('addBand',()=>addRegion({center:.5,width:.08,strength:.2}))
+ showRegion($('regional').parentElement.open?regions[active]:null)
+ if(!regions.length)return
+ $('activeRegion').onchange=switchRegion
+ on('dropRegion',dropRegion)
+}
+function switchRegion(){
+ readRegion()
+ active=num('activeRegion')
+ regionEditor()
+}
+function addRegion(row){
+ readRegion()
+ active=regions.push(row)-1
+ regionEditor()
+ scheduleLive()
+}
+function dropRegion(){
+ regions.splice(active,1)
+ active=Math.max(0,Math.min(active,regions.length-1))
+ regionEditor()
+ scheduleLive()
+}
+function pickSpot(id){
+ pick(id)
+ if(!mode)return
+ startSpot()
+ $(id).textContent='Cancel pick'
+}
+function selectSpot(e){
+ const index=faceVertex(e,'surface')
+ if(index==null)return error('Tap the outer VCP surface. Rotate the view if needed.')
+ if(mode==='addSpot')return addRegion({index,radius:35,strength:.2})
+ readRegion()
+ regions[active].index=index
+ regionEditor()
+ scheduleLive()
+}
+function regionalControls(){
+ regions=structuredClone(current.morphology.regions||[])
+ active=Math.min(current.active||0,Math.max(0,regions.length-1))
+ regionEditor()
+ const section=$('regional').parentElement
+ section.ontoggle=()=>{
+  if(!section.isConnected)return
+  if(mode)pick(mode)
+  showRegion(section.open?regions[active]:null)
+ }
 }
 function stopLive(){
  clearTimeout(delay)
@@ -318,11 +388,14 @@ async function updateLive(){
 }
 function scheduleLive(){
  stopLive()
+ if($('neutralView').getAttribute('aria-pressed')==='true')neutralView(false)
+ error('')
  $('measured').hidden=true
  $('pending').hidden=false
  delay=setTimeout(updateLive,55)
 }
 function customize(){
+ if($('regional'))regionalControls()
  on('apply',()=>run('tune',tune()))
  on('resetTune',()=>run('tune',{}))
  on('next',()=>run('audit',tune()))
@@ -335,19 +408,17 @@ function result(){
 }
 const bind=[null,source,place,footprint,elevation,inflation,customize,result]
 function selectHandle(e){
- const picked=hit(e,'base')
- if(!picked)return error('Show the base and tap a point on it.')
+ const index=faceVertex(e,'base')
+ if(index==null)return error('Show the base and tap a point on it.')
  clearInspection()
  readHandles()
- const v=picked.object.geometry.attributes.position
- const dist=i=>picked.point.clone().fromBufferAttribute(v,i).distanceTo(picked.point)
- const {a,b,c}=picked.face,index=[a,b,c].sort((i,j)=>dist(i)-dist(j))[0]
  edits.push({index,radius:25,delta:[0,0,0]})
  handle=edits.length-1
  handles()
  pick('pickHandle')
 }
 function tap(e){
+ if(mode==='addSpot'||mode==='moveSpot')return selectSpot(e)
  if(mode==='pickHandle')return selectHandle(e)
  const goal=hit(e,'guide')
  if(!goal)return error('Show the incoming guide and tap its surface.')
@@ -412,6 +483,14 @@ function initialMesh(){
  const id=new URLSearchParams(location.search).get('mesh')
  return menu.library.some(r=>r.id===id)?id:'FMA34682'
 }
+async function openInitial(){
+ const example=new URLSearchParams(location.search).get('example')
+ if(!example)return run('source',{id:initialMesh()})
+ const response=await fetch('/examples/'+encodeURIComponent(example))
+ if(response.ok)return run('restore',{},await response.blob())
+ await run('source',{id:initialMesh()})
+ error('Example unavailable on this host. Select a mesh or open a recipe.')
+}
 async function init(){
  on('cancel',cancel)
  on('undo',undo)
@@ -424,6 +503,6 @@ async function init(){
  inputs()
  menu=await fetch('/catalogue').then(r=>r.json())
  $('legacy').hidden=!menu.legacy
- await run('source',{id:initialMesh()})
+ await openInitial()
 }
 init().catch(e=>error(e.message))

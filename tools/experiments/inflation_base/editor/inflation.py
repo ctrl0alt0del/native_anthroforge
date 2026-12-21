@@ -12,7 +12,10 @@ from quality import shell, volume
 from ray_compare import Evaluation
 from shape_guard import choose
 
+from . import morphology
+from .definition import Definition, relief
 from .geometry import checked_surface
+from .morphology import customize
 from .placement import number
 
 
@@ -95,21 +98,9 @@ def neutral(state, p):
     h = detail(state, h, mix, sheet.distance/sheet.radius)
     params = asdict(settings(row.mode, row.x, sheet.radius))
     built = dict(p, model=row.mode, index=row.index, depth=row.depth, parameters=params)
-    return dict(state, neutral=h, station=sheet.stations, intrinsic=built)
-
-
-def customize(state, p):
-    gain = number(p.get('gain', 1), .1, 2)
-    fullness = number(p.get('full', 0), -.7, .7)
-    peak = number(p.get('peak', 0), -.7, .7)
-    length = number(p.get('length', 1), .5, 1.5)
-    center = number(p.get('center', .5), 0, 1)
-    amount = number(p.get('region', 0), -.7, .7)
-    x = 2*state['station']-1
-    belly = (1-x*x).clip(0, 1)
-    shape = fullness*belly + peak*x + (length-1)*4*belly*(1-belly)
-    local = amount*np.exp(-.5*((state['station']-center)/.13)**2)
-    return state['neutral']*gain*np.exp(shape+local)
+    return dict(state, neutral=h, station=sheet.stations, intrinsic=built,
+                definition=Definition(fit, *relief(fit, h, sheet)),
+                distances=morphology.distances(fit))
 
 
 def live(state, p):
@@ -117,18 +108,25 @@ def live(state, p):
     return fit['b'] + fit['direction']*customize(state, p)[:, None]
 
 
+def measure(state, h, top, surface):
+    fit = state['fit']
+    metrics = Creases(fit['f']).measure(top)
+    size = volume(*surface)
+    if 'reference' in state:
+        target = state['reference']
+        metrics.update(Evaluation(Source(*target), fit).validate(h))
+        metrics['volume'] = round(100*(size/volume(*target)-1), 2)
+    if 'rigid' in state:
+        metrics['rigid'] = Evaluation(Source(*state['rigid']), fit).validate(h)['p95']
+    return dict(metrics, peak=round(float(h.max()), 2), shellMl=round(size/1000, 3))
+
+
 def preview(state, p):
     start = perf_counter()
     h = customize(state, p)
     elapsed = (perf_counter()-start)*1000
-    fit = state['fit']
-    top, surface = checked_surface(fit, h)
-    metrics = Creases(fit['f']).measure(top)
-    if 'reference' in state:
-        target = state['reference']
-        metrics.update(Evaluation(Source(*target), fit).validate(h))
-        metrics['volume'] = round(100*(volume(*surface)/volume(*target)-1), 2)
-    if 'rigid' in state:
-        metrics['rigid'] = Evaluation(Source(*state['rigid']), fit).validate(h)['p95']
-    metrics.update(peak=round(float(h.max()), 2), evalMs=round(elapsed, 3))
-    return dict(state, morphology=p, top=top, surface=surface, metrics=metrics)
+    top, surface = checked_surface(state['fit'], h)
+    metrics = measure(state, h, top, surface)
+    metrics['evalMs'] = round(elapsed, 3)
+    return dict(state, morphology=morphology.canonical(p), top=top,
+                surface=surface, metrics=metrics)

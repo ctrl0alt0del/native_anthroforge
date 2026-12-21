@@ -36,6 +36,13 @@ canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}canvas
 .group,#layers{pointer-events:auto;flex-wrap:wrap}
 .group{gap:0}.group button{border-radius:0;font-size:13px;padding:7px 12px;background:#ffffffdb}
 .group button:first-child{border-radius:8px 0 0 8px}.group button:last-child{border-radius:0 8px 8px 0}
+#neutralView[hidden]+button{border-radius:8px 0 0 8px}
+#neutralView[aria-pressed=true]{background:var(--teal);color:white}
+#regional .row{flex-wrap:nowrap}
+#regional button{margin-top:0;min-height:38px}
+#regional select{font-variant-numeric:tabular-nums}
+main:has(#regional .active) canvas{cursor:crosshair}
+#form:has(#definition) details{border-bottom:1px solid var(--line)}
 #viewfoot{bottom:16px;display:grid;justify-items:center;gap:9px}
 #layers{justify-content:center;gap:5px}
 #views{display:flex;align-items:center;justify-content:center;gap:6px}
@@ -83,6 +90,8 @@ output{float:right;font-variant-numeric:tabular-nums;color:var(--teal)}
 #rimInfo{margin:9px 0 0}
 @media(max-width:960px){:root{--p:15px}nav button{font-size:13px;padding:0 6px}.brand small{display:none}.group button{padding:6px}.viewhead b{font-size:14px}}
 @media(max-width:760px){
+ .group:has(#neutralView:not([hidden])){flex-wrap:nowrap}
+ .viewhead:has(#neutralView:not([hidden])) b{max-width:36vw}
  body{grid-template-rows:50px 44px minmax(0,1fr)}
  header{gap:4px}.brand span,.brand small,.brand svg{display:none}.brand{font-size:16px}.tools{gap:5px}
  .tools button,.tools a{font-size:12px;margin:0;padding:6px}.tools a{max-width:82px;line-height:1.1}

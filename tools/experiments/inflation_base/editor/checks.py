@@ -10,8 +10,10 @@ from urllib.request import Request, urlopen
 import numpy as np
 from base_filters import DepthField
 from depth import Source
+from quality import volume
 
-from . import geometry, inflation, recipe, rim
+from . import geometry, inflation, morphology, recipe, rim
+from .definition import Definition, relief
 
 URL = os.getenv('VCP_STUDIO_URL')
 
@@ -50,6 +52,83 @@ class MaterialTests(unittest.TestCase):
         np.testing.assert_allclose(inflation.customize(state, dict(gain=1.2)), neutral*1.2)
         self.assertFalse(np.array_equal(neutral, inflation.customize(state, dict(full=.1))))
         np.testing.assert_array_equal(inflation.customize(state, {}), neutral)
+
+
+def trial_grid(divergence):
+    x, y = np.meshgrid(np.arange(13.), np.arange(13.))
+    a = np.column_stack((x.ravel(), y.ravel(), np.zeros(x.size)))
+    i = np.arange(len(a)).reshape(x.shape)[:-1, :-1].ravel()
+    f = np.vstack([np.c_[i, i+1, i+14], np.c_[i, i+14, i+13]])
+    d = np.array([0., 0., 1.]) + divergence*(a-[6, 6, 0])
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    distance = np.minimum(a[:, :2], 12-a[:, :2]).min(axis=1)
+    sheet = SimpleNamespace(distance=distance/1000, radius=.006)
+    return dict(a=a, b=a, direction=d, f=f), sheet
+
+
+def trial_state(divergence):
+    fit, sheet = trial_grid(divergence)
+    h = np.full(len(fit['a']), 1.)
+    h[81], h[87] = 1.3, .7
+    return dict(fit=fit, neutral=h, station=fit['a'][:, 0]/12,
+                distances=morphology.distances(fit),
+                definition=Definition(fit, *relief(fit, h, sheet)))
+
+
+class MorphologyTests(unittest.TestCase):
+    def test_relief_increases_without_changing_volume(self):
+        for divergence in (0., .08):
+            s = trial_state(divergence)
+            h = s['neutral'].copy()
+            after = inflation.customize(s, dict(definition=1))
+            self.assertGreater(after[81]-after[87], h[81]-h[87])
+            self.assertTrue((after > 0).all())
+            self.assertEqual(self.volume(s, h), self.volume(s, after))
+            rim = s['definition'].mask == 0
+            np.testing.assert_array_equal(after[rim], h[rim])
+            np.testing.assert_array_equal(inflation.customize(s, {}), h)
+
+    @staticmethod
+    def volume(state, h):
+        return round(volume(*geometry.checked_surface(state['fit'], h)[1]), 9)
+
+    def test_no_detail_on_a_flat_plate(self):
+        fit, sheet = trial_grid(0.)
+        h = np.ones(len(fit['a']))
+        definition = Definition(fit, *relief(fit, h, sheet))
+        np.testing.assert_allclose(definition.apply(h, 1.), h, atol=1e-12, rtol=0)
+
+    def test_spots_are_local_and_composable(self):
+        s = trial_state(.04)
+        a = dict(index=81, radius=2, strength=.2)
+        b = dict(index=87, radius=3, strength=-.3)
+        h = inflation.customize(s, dict(regions=[a, b]))
+        ratio = h/s['neutral']
+        np.testing.assert_allclose(ratio[[81, 84, 87]], np.exp([.2, 0., -.3]))
+        self.assertEqual(s['distances'].cache_info().misses, 2)
+        np.testing.assert_allclose(inflation.customize(s, dict(regions=[b, a])), h)
+        self.assertEqual(s['distances'].cache_info().hits, 2)
+
+    def test_preserve_customized_volume(self):
+        s = trial_state(.08)
+        regions = [dict(index=79, radius=3, strength=.3), dict(center=.4, width=.1, strength=.12)]
+        p = dict(gain=1.35, full=.1, length=.88, peak=.06, regions=regions)
+        before = inflation.customize(s, p)
+        after = inflation.customize(s, dict(p, definition=.95))
+        self.assertNotEqual(self.volume(s, before), self.volume(s, s['neutral']))
+        self.assertEqual(self.volume(s, before), self.volume(s, after))
+
+    def test_legacy_band_and_guards(self):
+        s = trial_state(0.)
+        band = dict(center=.25, width=.13, strength=.4)
+        old = inflation.customize(s, dict(center=.25, region=.4))
+        np.testing.assert_array_equal(old, inflation.customize(s, dict(regions=[band])))
+        bad = [dict(definition=1.1), dict(regions=[dict(band, width=0)]),
+               dict(regions=[dict(index=-1, radius=2, strength=.1)]),
+               dict(regions=[band]*5), dict(regions=[band]*(morphology.MAX_REGIONS+1))]
+        for p in bad:
+            with self.assertRaises(ValueError):
+                inflation.customize(s, p)
 
 
 class RimTests(unittest.TestCase):
@@ -141,6 +220,31 @@ class StudioTests(unittest.TestCase):
         updated = run_step('tune', self.neutral, full=.1)
         vertices = base64.b64decode(updated['meshes']['surface']['v'])
         self.assertEqual(vertices[len(vertices)//2:], base64.b64decode(live))
+
+    def test_multi_region_definition_round_trip(self):
+        regions = [dict(index=6, radius=25, strength=.12), dict(center=.6, width=.1, strength=.1)]
+        p = dict(definition=.65, regions=regions)
+        stage = run_step('tune', self.neutral, **p)
+        live = run_step('live', self.neutral, **p)
+        shell = base64.b64decode(stage['meshes']['surface']['v'])
+        self.assertEqual(shell[len(shell)//2:], base64.b64decode(live['vertices']))
+        result = run_step('audit', stage, **p)['recipe']
+        restored = run_step('restore', body=json.dumps(result).encode())
+        self.assertEqual(restored['morphology'], p)
+        self.assertEqual(restored['meshes']['surface'], stage['meshes']['surface'])
+        self.assertEqual(restored['neutralTop'], self.neutral['neutralTop'])
+        self.assertEqual(result['neutral'], self.data['neutral'])
+
+    def test_legacy_restore_and_invalid_mask(self):
+        legacy = dict(self.data, version=recipe.LEGACY, morphology=dict(center=.3, region=.08))
+        del legacy['mask'], legacy['contrast']
+        restored = run_step('restore', body=json.dumps(legacy).encode())
+        self.assertEqual(restored['morphology']['regions'][0]['width'], .13)
+        expected = run_step('tune', self.neutral, center=.3, region=.08)
+        self.assertEqual(restored['meshes']['surface'], expected['meshes']['surface'])
+        invalid = dict(self.data, mask=[1]*len(self.data['neutral']))
+        with self.assertRaises(HTTPError):
+            run_step('restore', body=json.dumps(invalid).encode())
 
     def test_rejections_preserve_draft(self):
         changed = dict(self.data, guide='foreign')

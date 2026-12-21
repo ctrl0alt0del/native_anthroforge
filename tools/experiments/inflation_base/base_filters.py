@@ -66,16 +66,19 @@ class DepthField:
         return np.median(norm(self.uv[i] - self.uv[j]))
 
     def smooth(self, steps, pin):
-        scale = steps * self.pitch
-        mass = diags(igl.massmatrix(self.uv, self.f, igl.MASSMATRIX_TYPE_BARYCENTRIC).diagonal())
-        matrix = (mass + scale ** 4 * self.bending).tocsc()
         free = np.ones(len(self.z), dtype=bool)
         if pin:
             free[self.rim] = False
-        delta = np.zeros_like(self.z)
-        rhs = -scale ** 4 * (self.bending @ self.z)
+        return self.filter_values(self.z, steps, free)
+
+    def filter_values(self, values, steps, free):
+        scale = steps * self.pitch
+        mass = diags(igl.massmatrix(self.uv, self.f, igl.MASSMATRIX_TYPE_BARYCENTRIC).diagonal())
+        matrix = (mass + scale ** 4 * self.bending).tocsc()
+        delta = np.zeros_like(values)
+        rhs = -scale ** 4 * (self.bending @ values)
         delta[free] = spsolve(matrix[free][:, free], rhs[free])
-        return self.z + delta
+        return values + delta
 
     def anchored(self, count):
         gap = cdist(self.uv, self.uv[self.rim]).min(axis=1)

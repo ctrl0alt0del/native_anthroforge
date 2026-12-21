@@ -1,0 +1,11 @@
+method,before,moved,outside_support,adjusted,max_mm,bones,fold_repair,minimum_mm,final
+reference,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 479, 'crossing_faces': 578, 'within_clearance_faces': 581}",406,147,253,9.3388,1,False,0.064305,pass
+taper-0.15,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 485, 'crossing_faces': 663, 'within_clearance_faces': 671}",406,147,252,10.071,1,False,0.06334,pass
+taper-0.3,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 505, 'crossing_faces': 790, 'within_clearance_faces': 795}",404,147,255,10.7666,1,False,0.06586,pass
+taper-0.5,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 556, 'crossing_faces': 831, 'within_clearance_faces': 840}",401,147,245,9.6636,1,False,0.06334,pass
+raised,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 461, 'crossing_faces': 623, 'within_clearance_faces': 624}",421,157,254,8.3117,1,False,0.063537,pass
+fair-0.25-0.5,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 490, 'crossing_faces': 596, 'within_clearance_faces': 600}",407,147,253,9.628,1,False,0.063775,pass
+fair-0.25-1.0,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 492, 'crossing_faces': 605, 'within_clearance_faces': 615}",402,147,248,9.7136,1,False,0.06339,pass
+fair-0.5-0.5,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 498, 'crossing_faces': 602, 'within_clearance_faces': 609}",407,147,254,9.2647,1,False,0.063329,pass
+fair-0.5-1.0,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 520, 'crossing_faces': 647, 'within_clearance_faces': 655}",402,147,254,9.1073,1,False,0.06367,pass
+raised-fair,"VCP g2-FMA34682 failed the outer-guide audit: {'outside': 520, 'crossing_faces': 622, 'within_clearance_faces': 628}",416,157,259,7.8562,1,False,0.063968,pass

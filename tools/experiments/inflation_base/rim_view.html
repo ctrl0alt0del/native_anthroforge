@@ -1,0 +1,48 @@
+<!doctype html><html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deltoid · Guide transition</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1500px;background:#fafbf8;color:#143b3b;font:15px/1.45 system-ui,sans-serif}
+header,nav,aside,footer{padding:14px 2.5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px 22px}
+header{background:#123a3e;color:white}h1{font-size:21px;font-weight:600;margin:0}
+select{font:inherit;padding:6px;border:1px solid #bcd1c8;background:white;color:#153a3c;border-radius:6px;max-width:100%}
+nav label{display:flex;align-items:center;gap:8px}
+label:first-child{flex:1;min-width:220px}
+input{accent-color:#116959}input[type=range]{flex:1;max-width:500px}output{min-width:80px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#d3e2dd}
+article{background:#eef4f0;text-align:center}
+h2{margin:0;padding:11px 6px;font-weight:600;font-size:17px;background:#dfebe5}
+canvas{display:block;width:100%;height:clamp(300px,min(43vw,52vh),640px)}
+p{margin:0;padding:9px 10px;background:#f3f6f2;font-size:14px}aside{justify-content:center}
+i{width:22px;border-top:3px solid;display:inline-block;vertical-align:middle;margin-right:6px}
+summary{cursor:pointer}details{margin:10px 2.5%}footer,details{color:#456460;font-size:13px}
+a{color:inherit}
+@media(max-width:740px){
+ body,h2{font-size:14px}h1{font-size:17px}main{grid-template-columns:1fr}canvas{height:57vw}
+ header,nav,aside{padding:9px 3%;gap:6px 12px}p,aside{font-size:12px}label:first-child{flex-basis:100%}
+}
+</style>
+<header><h1>Acromial deltoid · G2 cross-section</h1><select id="trial" aria-label="Inflation profile"></select></header>
+<nav><label>Section <input type="range" id="plane" min="-65" max="43" step=".1" value="0"><output id="mm"></output></label>
+<label><input type="checkbox" id="first" checked>Show before clearance</label>
+<label><input type="checkbox" id="footprint" checked>Highlight footprint</label></nav>
+<main>
+<article><h2>Muscle and incoming guide</h2><canvas id="old"></canvas><p id="original"></p></article>
+<article><h2>Guide after displacement</h2><canvas id="new"></canvas><p id="changed"></p></article>
+</main>
+<aside>
+<span><i style="color:#70808b"></i>Incoming guide</span>
+<span><i style="color:#24405d"></i>Footprint A</span>
+<span><i style="color:#168278"></i>Base B</span>
+<span><i style="color:#bc4a28"></i>Inflated surface C</span>
+<span><i style="color:#985497;border-top-style:dashed"></i>Before clearance</span>
+<span><i style="color:#1252bb"></i>Audited guide</span>
+</aside>
+<p id="metrics"></p>
+<details><summary>What the lines show</summary>
+<p>These are cuts through the actual triangles in the same plane, at the same scale. The vertical axis follows the projection axis. The guide is a continuous displaced copy of the incoming mesh. The two muscle panels have a thin side wall, which joins the panels to each other. Footprint A is on the incoming guide. The base can be elevated or displaced sideways.</p>
+<p>The blue outline passed the guide audit against the G2 skeletal sources and this single experimental muscle. The dashed line is the proposal before local clearance correction. All ten proposals failed the whole-guide audit. A particular cross-section may miss a crossing elsewhere.</p>
+<p>Widths are fractions of the 95th percentile of positive distances to the rim. Smoothing lengths are multiples of the median edge length in the projected patch. The original Screened Poisson #10 height profile and the 1× fixed-rim base are held as the reference.</p></details>
+<footer>BodyParts3D © The Database Center for Life Science. Derived geometry and graphics under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>.</footer>
+<script>const study=PAYLOAD</script><script>LOGIC</script></html>

@@ -1,19 +1,20 @@
-"""Replay one experimental tissue through the application's native G2 guide path."""
+"""Replay one experimental tissue through the application's native guide path."""
 import sys
 from functools import partial
 from pathlib import Path
 
 import igl
 import numpy as np
-from anthroforge.application import guide_audit, guide_contributions, outer_guide
-from anthroforge.core.guide_clearance import Lengths
-from anthroforge.core.tissue_settings import TissueInflation
-from anthroforge.native import construction, guide_displacement, tissue_shapes
 from capture import private
 from chart import norm
 from falloff import DELTOID, Profiles, load
 from six_batch import FIRST, inspect
 from study import write_table
+
+from anthroforge.application import guide_audit, guide_contributions, outer_guide
+from anthroforge.core.guide_clearance import Lengths
+from anthroforge.core.tissue_settings import TissueInflation
+from anthroforge.native import construction, guide_displacement, tissue_shapes
 
 
 def support(guide, a, f):
@@ -28,13 +29,13 @@ def support(guide, a, f):
     return np.unique(ids)
 
 
-def contribution(engine, fit, c, ids):
+def contribution(engine, fit, c, ids, key):
     b, a, f = fit['b'], fit['a'], fit['f']
     face = engine.create_mesh(b/1000, f.ravel(), np.arange(0, f.size+1, 3))
     tissue = tissue_shapes.normal(face, TissueInflation(), np.ones(len(a)))
     mesh = construction.deformed(tissue, np.vstack((c, b))/1000, 0)
     samples = np.vstack((a, a))/1000
-    return guide_contributions.Contribution('deltoid', DELTOID, DELTOID, mesh, samples, ids)
+    return guide_contributions.Contribution(key, key, key, mesh, samples, ids)
 
 
 def before_clearance(guide, proposal, audit):
@@ -46,9 +47,9 @@ def before_clearance(guide, proposal, audit):
 
 
 class Replay:
-    def __init__(self, session, fit, capture):
+    def __init__(self, session, fit, capture, checkpoint=2):
         self.engine, doc, resources = session.engine, session.document, session.resources
-        layer = doc.guiding_surface.layer(inspect(session)[2]['id'])
+        layer = doc.guiding_surface.layer(inspect(session)[checkpoint]['id'])
         self.guide = resources.meshes[layer.stage.asset].mesh
         np.testing.assert_array_equal(self.guide.array(0)*1000, capture['v'])
         np.testing.assert_array_equal(self.guide.array(3), capture['t'])
@@ -59,9 +60,10 @@ class Replay:
                              clearance=lengths.clearance, cancel=0)
         self.ids = support(self.guide, fit['a'], fit['f'])
         self.fit = fit
+        self.key = f'g{checkpoint}-study'
 
     def measure(self, top):
-        row = contribution(self.engine, self.fit, top, self.ids)
+        row = contribution(self.engine, self.fit, top, self.ids, self.key)
         delta, mask, _ = outer_guide.compose(self.guide, [row], {}, self.lengths, 0)
         proposal = self.guide.array(0) + delta
         audit = partial(self.audit, tissues=[row])
@@ -74,7 +76,7 @@ class Replay:
         return dict(before=first, **quality), points*1000, proposal*1000
 
     def report(self, proposal, final, receipt):
-        tissue = receipt['tissues'][DELTOID]
+        tissue = receipt['tissues'][self.key]
         support_ids = np.unique(self.guide.array(3)[self.ids])
         moved = norm(final - self.guide.array(0)) > 1e-8
         outside = np.setdiff1d(np.flatnonzero(moved), support_ids)

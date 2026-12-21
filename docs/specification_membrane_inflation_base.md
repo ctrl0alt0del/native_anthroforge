@@ -1,6 +1,6 @@
 # Membrane inflation base and regional fill
 
-**Design specification · 20 December 2026 · Experimental**
+**Design specification · 21 December 2026 · Experimental**
 
 **An author defines one footprint. Each vertex can move by an arbitrary
 3D vector to form the inflation base.** Existing elevation controls can
@@ -27,8 +27,9 @@ Drawing or approved mesh outline ────────► clip on S ──►
 ~~~
 
 Start with [authoring](#what-the-author-does), [placement math](#elevation-field),
-[fill construction](#fill-region), [integration](#integration-and-ownership)
-or [acceptance tests](#acceptance-and-qualification).
+[fill construction](#fill-region), [integration](#integration-and-ownership),
+the [guided reconstruction](#guided-reconstruction), the
+[guide transition](#guide-transition) or [acceptance tests](#acceptance-and-qualification).
 
 ## Decisions and scope
 
@@ -37,6 +38,7 @@ or [acceptance tests](#acceptance-and-qualification).
 | Agreed direction | Use a Direct Membrane and a VCP with no relaxation for the muscle workflow. Keep one cumulative guide. Allow a single membrane to follow the guide and span away from it in different regions. Offer Fill Region inside membrane authoring. |
 | Agreed direction | For the abdomen, establish an envelope between rib cage and pelvis. Let authors shape it without tracing the linea alba in empty space or supplying an organ mesh. Keep the existing hand and foot authoring workflow. |
 | Placement contract | A and B share indexed topology. Store or generate one displacement vector per footprint vertex. The old scalar elevation controls remain available. |
+| Composition contract | Each VCP consumes a named incoming guide and produces an audited candidate for the next checkpoint. The transition may extend beyond the footprint. Retain clearance correction and reject unsafe results. |
 | Agreed direction | Elevation can vary across one footprint. When the underlying region scales uniformly, its elevation scales in the same proportion. |
 | Proposed implementation | Membrane-owned fill recipe, ordered inputs, optional cross-sections and editing of stored vectors with existing controls. UI labels, control defaults and binary storage layout are provisional. |
 | Open research | Automatic support and section inference, curved projection validity, representation of multiple occupied intervals, support transport after skeleton changes and end-to-end performance. |
@@ -116,6 +118,46 @@ reason and the affected region. Offer correction of support, outline,
 contacts or displacement.
 Leave the current accepted result intact when the proposal fails.
 
+### Guided reconstruction
+
+The [experimental editor](../tools/experiments/inflation_base/editor/README.md)
+exercises a single component on one of the six existing guide checkpoints.
+The design below also applies to future native integration. Keep the proof
+of concept separate from accepted project data.
+
+| Decision | Evidence presented to the author | Result owned by the operation |
+| --- | --- | --- |
+| Select a mesh | Named source or uploaded mesh, length unit, up axis, piece counts, removed faces and repair choice | Original geometry and component provenance |
+| Place on a checkpoint | Guide, reference, MCS graph, pose and docking controls | A posed full target and a working rig with the same control displacement |
+| Review footprint | Proposed regions, warnings, original coverage and editable inclusion marks | One explicitly chosen material region on that support |
+| Place the base | Compare footprint, raw fit and smoothed B. Report missing rays, multi-interval samples and rim movement | Stable local vectors and indexed inflation directions |
+| Choose inflation | Compare eligible construction presets, thickness, falloff, optional detail and the original mesh | One neutral construction recipe |
+| Customize | Adjust individual proportions without a new fit and restore the neutral result | Morphology values separate from construction |
+| Validate and export | Compare original and displaced guide, shell error, volume, clearance and rejected geometry | Only a successful audit can produce an accepted guide export |
+
+Changes upstream invalidate the dependent preview and audit. Preserve the
+last accepted result independently. A failed operation must leave the last
+usable draft editable with a reason and a route back to its inputs. Cancelled
+or superseded jobs cannot replace the current preview. The editor may use a
+read-only project session and export an independent versioned recipe. Bind
+the recipe to the exact support. Opening it without its source must reproduce
+the neutral shell and allow new morphology and validation.
+
+**Experimental scope.** Selecting a named mesh may suggest a previously
+studied pose and checkpoint. An uploaded mesh needs an exact source match
+before using these suggestions. Placement and MCS docking are separate
+choices. Measure the extra displacement from docking. A saved project
+footprint is an explicit alternative to automatic clipping only on its
+original support. Never substitute it silently after a failed clip.
+
+The first editor evaluates one disk and one VCP at a time. The live slider
+preview can update just C. A checked shell includes the rim and B. Acceptance
+also requires valid guide composition, clearance correction and a complete
+audit. Report geometric fit separately from guide safety. No automatic
+anatomical accuracy threshold has been established. The remaining sections
+include future work on fill, coordinated regions and native project storage.
+See the [prototype decisions and checks](../tools/experiments/inflation_base/editor/README.md#verification).
+
 ## Geometry contract
 
 | Symbol | Meaning and ownership |
@@ -147,9 +189,17 @@ Express A and B in the same material frame and length unit. Examples use
 mm. Convert to metres once at the application geometry boundary.
 
 ~~~text
-Capture    Δ[i] = B_fit[i] − A[i]
-Replay     B[i] = A[i] + Δ[i]
+Capture    local[i] = inverse(F_ref[i]) (B_fit[i] − A_ref[i])
+Replay     B[i] = A[i] + F[i] local[i]
 ~~~
+
+Choose one stable, incident oriented triangle per footprint vertex at capture.
+Keep its index and corner order. Form F from its first edge tangent, the
+in-plane perpendicular and oriented normal, scaled by the square root of
+triangle area. Reject degenerate frames. Replay uses the same triangle on
+the current support. Store inflation directions in the corresponding
+orthonormal frame and renormalize after transport. Fixed support may cache
+world-space values. Never apply an extra length multiplier to a scaled frame.
 
 Any B with the same indexed topology can be represented this way, including
 lateral motion, overhangs and inward offsets. Representability alone says
@@ -305,6 +355,47 @@ recover the accepted neutral field. For global gain multiply the complete
 neutral thickness, including its detail, once. Zero gain helps inspect B.
 Authors need no zero-gain workflow. How local shape edits move detail along
 the material remains open. Only global gain was replayed in the 3D study.
+
+### Base and thickness smoothing
+
+Use [the base experiment](../tools/experiments/inflation_base/SMOOTHING.md)
+as a comparison. Start with one median projected edge of Hessian smoothing
+on fitted depth, holding the rim fixed. Also offer the raw fit. Recompute
+the required height from the moved base to the measured outer hit.
+The input footprint, topology and projection lines stay fixed during this
+filter. An authored lateral move requires fresh measurement on its new line.
+
+Use area-weighted thickness error to shortlist compatible presets. Evaluate
+the actual closed candidate against the full posed mesh in both directions.
+Report signed volume drift and outer bending alongside error. Keep the
+selection policy visible. A single scalar score cannot certify anatomy.
+Optional detail must come from measured samples and remain separate from
+authored elevation. A preview interval with no observation supplies no
+evidence for a local correction.
+
+Use the [falloff study](../tools/experiments/inflation_base/FALLOFF.md)
+to compare the raw profile with constrained smoothing inside a boundary
+band. Keep its endpoints fixed. A half-radius band with a smoothing length
+of half a median projected edge is a trial setting. Record the selected
+rim thickness, band and filter. Recheck volume and outer shape. The study
+values of 0.1 mm and 2 mm are experimental choices. Neither is a universal
+anatomical thickness.
+
+### Guide transition
+
+The rim closes the two tissue panels. The guide returns to unchanged
+material at the outer limit of its affected region. For a direct shared
+boundary with a stationary guide, require Δ + H d = 0 there and compatible
+edge subdivisions. Zero H alone leaves the elevation intact.
+
+Keep the guide topology for ordinary composition. Scatter material motion
+onto the support, extend it into a transition band, resolve clearance and
+audit the complete guide against skeletal sources and participating tissues.
+The fitted detail field and guide clearance solve have independent purposes.
+The latter stays mandatory until a verified replacement exists. All ten
+experimental G2 proposals failed before clearance and passed after it.
+The one-pass objective applies to cached geometry evaluation. Safe one-pass
+checkpoint publication remains an open performance goal.
 
 ### Editing stored elevation
 

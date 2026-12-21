@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VCP Studio · AnthroForge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/studio.css">
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+<header>
+ <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M3 11 16 4l13 7-13 7zM3 17l13 7 13-7M3 23l13 7 13-7"/></svg>
+ <strong>AnthroForge</strong><span>VCP Studio</span><small>Experimental</small></div>
+ <div class="tools">
+  <a id="legacy" href="/placement/?author" target="_blank" rel="noopener" hidden>Author from scratch</a>
+  <button id="last" title="Download the last validated recipe" hidden>Last recipe</button>
+  <button id="open">Open recipe</button><input id="recipe" type="file" accept=".json" hidden>
+  <button id="undo" title="Undo" aria-label="Undo" disabled>↶</button><button id="redo" title="Redo" aria-label="Redo" disabled>↷</button>
+ </div>
+</header>
+<nav id="steps" aria-label="Reconstruction progress"></nav>
+<main>
+ <section id="view" aria-label="Interactive model">
+  <canvas id="canvas" aria-label="Rotate the 3D view by dragging"></canvas>
+  <div class="viewhead"><div><small id="checkpoint">Anatomical mesh</small><b id="name">Loading study…</b></div>
+   <div class="group"><button id="fit">Focus</button><button id="whole">Whole</button><button id="side">Side</button></div>
+  </div>
+  <div id="captions" hidden><span>Reference</span><span>VCP</span></div>
+  <div id="viewfoot"><div id="views"><button id="compare" hidden>Compare</button><div id="layers"></div></div><span id="hint">Drag to rotate · Scroll to zoom · Right drag to pan</span></div>
+  <div id="busy" role="status" hidden><div class="spin"></div><span id="message">Opening…</span><button id="cancel">Cancel</button></div>
+ </section>
+ <aside>
+  <div id="scroll">
+   <small id="step"></small>
+   <h1 id="title">Opening the workspace</h1>
+   <p id="intro"></p>
+   <div id="form"></div>
+   <div id="error" role="alert" hidden></div>
+  </div>
+  <div id="actions"><button id="back" disabled>Back</button><button class="primary" id="next" disabled>Loading…</button></div>
+ </aside>
+</main>
+<script type="module" src="/studio.js"></script>
+</html>

@@ -1,0 +1,388 @@
+import {$,value,num,stages,catalogue,handleForm} from './panels.js'
+import {show,unpack,region,hit,mark,dragMode,scale,piece,tentative} from './scene.js'
+
+let menu,current,job,mode,handle=0,unlock=false,edits=[],start,delay,accepted,live
+const history=[],future=[]
+const vec=id=>[0,1,2].map(i=>num(id+i))
+const opText={source:'Reading anatomy',place:'Preparing the MCS graph',pose:'Placing controls',outline:'Clipping the footprint',
+ base:'Fitting the base to the mesh',edit:'Updating elevation',score:'Checking reduction and ranking presets',
+ profile:'Measuring the profile',customize:'Building neutral shape',tune:'Updating proportions',
+ restore:'Replaying the recipe'}
+const on=(id,fn)=>$(id).onclick=fn
+function busy(active,text){
+ $('message').textContent=text
+ $('busy').hidden=!active
+ for(const el of document.querySelectorAll('header,nav,aside'))el.inert=active
+}
+function error(message){
+ $('error').hidden=!message
+ $('error').textContent=message
+ if(message)$('error').scrollIntoView({block:'nearest'})
+}
+function download(data,name,type){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([data],{type}))
+ a.download=name
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function obj(data,name){
+ const v=unpack(data.v),f=unpack(data.f,Uint32Array)
+ const lines=['# AnthroForge study in mm']
+ for(let i=0;i<v.length;i+=3)lines.push('v '+v[i]+' '+v[i+1]+' '+v[i+2])
+ for(let i=0;i<f.length;i+=3)lines.push('f '+(f[i]+1)+' '+(f[i+1]+1)+' '+(f[i+2]+1))
+ download(lines.join('\n'),name+'.obj','text/plain')
+}
+async function send(op,params,blob,signal){
+ const command=JSON.stringify({op,params,token:current?.token})
+ const headers={'Content-Type':blob?'application/octet-stream':'application/json'}
+ if(blob)headers['X-Study']=btoa(String.fromCharCode(...new TextEncoder().encode(command)))
+ const response=await fetch('/step',{method:'POST',headers,body:blob||command,signal})
+ const data=await response.json()
+ if(!response.ok)throw Error(data.error||'Could not complete this step.')
+ return data
+}
+async function run(op,params={},file){
+ if(job)return
+ stopLive()
+ const task=job=new AbortController()
+ busy(true,op==='audit'?'Resolving clearance and auditing G'+current.layer:opText[op])
+ error('')
+ try{
+  const result=await send(op,params,file,task.signal)
+  if(job===task)accept(result,op)
+ }catch(e){
+  if(!task.signal.aborted)failure(op,e.message)
+ }finally{
+  if(job===task)cancel()
+ }
+}
+function failure(op,message){
+ if(op==='source'&&$('library'))$('library').value=current.info.id
+ const routes={outline:'Adjust placement or choose a different checkpoint.',
+  base:'Review the footprint and placement.',score:'Revise the base or try full resolution.',
+  audit:'Reduce inflation or return to the base and check its placement.'}
+ error([message,routes[op]].filter(Boolean).join('\n'))
+}
+function cancel(){
+ job?.abort()
+ job=null
+ busy(false,'')
+}
+function accept(next,op){
+ const reset=op==='source'||op==='restore'
+ if(reset){
+  history.length=0
+  unlock=false
+  handle=0
+ }else history.push(current)
+ if(next.recipe)accepted=next.recipe
+ if(history.length>22)history.shift()
+ future.length=0
+ display(next,reset||next.stage!==current?.stage||op==='pose')
+}
+function rebuild(data,focus){
+ const keep=current?.stage===data.stage&&!focus
+ const y=keep?$('scroll').scrollTop:0
+ const open=keep?[...$('form').querySelectorAll('details')].map(d=>d.open):[]
+ current=data
+ show(data,focus)
+ panel()
+ bind[data.stage]()
+ $('form').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i])
+ $('scroll').scrollTop=y
+ $('last').hidden=!accepted||data.stage===7
+ $('hint').textContent='Drag to rotate · Scroll to zoom · Right drag to pan'
+}
+function display(data,focus){
+ stopLive()
+ mode=null
+ dragMode(false)
+ rebuild(data,focus)
+ error('')
+ stepper()
+ $('undo').disabled=!history.length
+ $('redo').disabled=!future.length
+ $('back').disabled=!history.some(h=>h.stage<data.stage)
+ $('next').disabled=false
+}
+function panel(){
+ const [name,title,intro,next,form]=stages[current.stage-1]
+ $('step').textContent='Step '+current.stage+' of '+stages.length+' · '+name
+ $('title').textContent=title
+ $('intro').textContent=intro
+ $('next').textContent=next+'  →'
+ $('checkpoint').textContent=current.stage===1?'Anatomical mesh':'G'+current.layer+' · '+menu.layers[current.layer]
+ $('name').textContent=current.info.name
+ $('form').onchange=null
+ $('form').innerHTML=form(current,menu)
+}
+function stepper(){
+ const buttons=stages.map(([title],i)=>{
+  const done=history.some(h=>h.stage===i+1)
+  const here=i+1===current.stage
+  const state=here?'aria-current="step"':done?'':'disabled'
+  return `<button ${state} data-stage="${i+1}"><span>${here||!done?i+1:'✓'}</span>${title}</button>`
+ })
+ $('steps').innerHTML=buttons.join('<i></i>')
+ $('steps').querySelector('[aria-current]').scrollIntoView({inline:'center',block:'nearest'})
+}
+function undo(){
+ if(!history.length)return
+ future.push(current)
+ display(history.pop(),true)
+}
+function redo(){
+ if(!future.length)return
+ history.push(current)
+ display(future.pop(),true)
+}
+function back(step){
+ if(step>=current.stage||!history.some(h=>h.stage===step))return
+ do{
+  future.push(current)
+  current=history.pop()
+ }while(current.stage!==step)
+ display(current,true)
+}
+function fileInput(id,op,params){
+ $(id).onchange=()=>{
+  const input=$(id),file=input.files[0]
+  if(file)run(op,params(file),file)
+  input.value=''
+ }
+}
+function source(){
+ if(current.choice)restoreChoice(current.choice)
+ piece(num('part'))
+ $('part').onchange=()=>piece(num('part'))
+ const original=$('library').innerHTML
+ $('find').oninput=()=>{$('library').innerHTML=value('find')?catalogue(menu,'',value('find')):original}
+ $('find').onkeydown=e=>{if(e.key==='Enter'&&value('find'))loadMatch()}
+ $('library').onchange=()=>{if(value('library'))run('source',{id:value('library')})}
+ fileInput('file','source',f=>({name:f.name,units:value('units'),yUp:$('yup').checked}))
+ on('next',()=>{
+  if(value('find')&&value('library')!==current.info.id)return loadMatch()
+  current.choice={part:num('part'),repair:$('repair').checked,layer:num('layer'),mode:value('mode')}
+  run('place',current.choice)
+ })
+}
+function restoreChoice(p){
+ for(const name of ['part','layer','mode'])$(name).value=p[name]
+ $('repair').checked=p.repair
+}
+function loadMatch(){
+ const id=value('library')||$('library').options[1]?.value
+ if(id)return run('source',{id})
+ error('No match. Try another atlas name or import a mesh.')
+}
+function pose(){
+ const nodes=current.layer===num('layer')?current.pose.nodes||{}:{}
+ return {...current.pose,mode:value('mode'),layer:num('layer'),angles:vec('angle'),offset:vec('move'),scale:num('scale'),nodes}
+}
+function pick(id){
+ if(mode)$(mode)?.classList.remove('active')
+ mode=mode===id?null:id
+ $(mode)?.classList.add('active')
+ $('hint').textContent=mode?'Tap a point on the '+(id==='pickHandle'?'base':'guide'):'Drag to rotate · Scroll to zoom'
+}
+function placementChanged(before){
+ $('form').onchange=()=>{
+  const dirty=JSON.stringify(pose())!==before
+  $('next').textContent=dirty?'Update placement  →':'Find footprint  →'
+  if($('saved'))$('saved').disabled=dirty
+ }
+}
+function centerOnGuide(){
+ pick('pinMesh')
+ if(mode)$('whole').click()
+}
+function place(){
+ const before=JSON.stringify(pose())
+ placementChanged(before)
+ if($('saved'))on('saved',()=>run('outline',{saved:true}))
+ on('apply',()=>run('pose',pose()))
+ on('resetNodes',()=>run('pose',{...pose(),nodes:{}}))
+ on('pickNode',()=>pick('pickNode'))
+ on('pinMesh',centerOnGuide)
+ on('next',async()=>{
+  if(JSON.stringify(pose())!==before)return run('pose',pose())
+  await run('outline',{level:'Balanced',marks:[]})
+ })
+}
+function outline(marks=current.outline.marks){return run('outline',{level:value('level'),marks})}
+function footprint(){
+ if(current.outline.saved)return on('next',()=>run('base',{region:0,smooth:1,handles:[]}))
+ $('region').value=current.reviews.findIndex(r=>!r.error)
+ $('region').onchange=()=>region(num('region'))
+ for(const id of ['add','remove','tip'])on(id,()=>pick(id))
+ on('resetMarks',()=>outline([]))
+ on('apply',()=>outline())
+ on('next',()=>{
+  if(value('level')!==current.outline.level)return outline()
+  run('base',{region:num('region'),smooth:1,handles:[]})
+ })
+}
+function readHandles(){
+ if(edits.length)edits[handle]={...edits[handle],delta:vec('lift'),radius:num('radius')}
+ return {smooth:num('smooth'),handles:edits,reduce:$('reduce').checked}
+}
+function selectEditor(){
+ readHandles()
+ handle=num('handle')
+ unlock=$('unlock').checked
+ handles()
+}
+function removeHandle(){
+ edits.splice(handle,1)
+ handles()
+ run('edit',readHandles())
+}
+function handles(){
+ handle=Math.min(handle,Math.max(0,edits.length-1))
+ $('handles').innerHTML=handleForm(edits,handle,unlock)
+ mark(edits[handle]?.index)
+ if(!edits.length)return
+ for(const i of [0,1])$('lift'+i).disabled=!unlock
+ $('handle').onchange=selectEditor
+ $('unlock').onchange=selectEditor
+ on('drop',removeHandle)
+}
+function elevation(){
+ edits=structuredClone(current.elevation.handles)
+ handles()
+ on('pickHandle',()=>pick('pickHandle'))
+ on('apply',()=>run('edit',readHandles()))
+ on('next',()=>run('score',readHandles()))
+}
+function profile(){
+ return {preset:value('preset'),rim:num('rim'),fair:num('fair'),detail:num('detail')}
+}
+function inflation(){
+ on('apply',()=>run('profile',profile()))
+ on('next',()=>run('customize',profile()))
+ $('preset').onchange=()=>run('profile',profile())
+}
+function tune(){
+ return Object.fromEntries(['gain','full','peak','length','center','region'].map(k=>[k,num(k)]))
+}
+function stopLive(){
+ clearTimeout(delay)
+ live?.abort()
+ live=null
+}
+async function updateLive(){
+ const controller=live=new AbortController()
+ try{
+  const reply=await send('live',tune(),null,controller.signal)
+  if(live===controller)tentative(unpack(reply.vertices))
+ }catch(e){
+  if(!controller.signal.aborted)error(e.message)
+ }
+}
+function scheduleLive(){
+ stopLive()
+ $('measured').hidden=true
+ $('pending').hidden=false
+ delay=setTimeout(updateLive,55)
+}
+function customize(){
+ on('apply',()=>run('tune',tune()))
+ on('resetTune',()=>run('tune',{}))
+ on('next',()=>run('audit',tune()))
+}
+function result(){
+ on('save',()=>download(JSON.stringify(current.recipe),'membrane.vcp.json','application/json'))
+ on('guide',()=>obj(current.meshes.final,'guide-G'+current.layer))
+ on('shell',()=>obj(current.meshes.surface,'VCP'))
+ on('next',()=>run('source',{id:current.info.id||'FMA34682'}))
+}
+const bind=[null,source,place,footprint,elevation,inflation,customize,result]
+function selectHandle(e){
+ const picked=hit(e,'base')
+ if(!picked)return error('Show the base and tap a point on it.')
+ readHandles()
+ const v=picked.object.geometry.attributes.position
+ const dist=i=>picked.point.clone().fromBufferAttribute(v,i).distanceTo(picked.point)
+ const {a,b,c}=picked.face,index=[a,b,c].sort((i,j)=>dist(i)-dist(j))[0]
+ edits.push({index,radius:25,delta:[0,0,0]})
+ handle=edits.length-1
+ handles()
+ pick('pickHandle')
+}
+function tap(e){
+ if(mode==='pickHandle')return selectHandle(e)
+ const goal=hit(e,'guide')
+ if(!goal)return error('Show the incoming guide and tap its surface.')
+ const point=goal.point.toArray()
+ if(mode==='pinMesh')return run('pose',{...pose(),target:point})
+ if(mode==='pickNode'){
+  const p=pose()
+  return run('pose',{...p,nodes:{...p.nodes,[num('node')]:point}})
+ }
+ const mark={kind:mode,point,radius:num('brush')}
+ outline([...current.outline.marks,mark])
+}
+function pointerDown(e){
+ if(!current||job)return
+ const lateral=current.stage===4&&unlock&&edits.length&&!mode&&hit(e,'base')
+ start={x:e.clientX,y:e.clientY,lateral}
+ if(lateral){
+  start.delta=vec('lift')
+  dragMode(true)
+  $('canvas').setPointerCapture(e.pointerId)
+ }
+}
+function pointerMove(e){
+ if(!start?.lateral)return
+ $('lift0').value=(start.delta[0]+(e.clientX-start.x)*scale()).toFixed(2)
+ $('lift1').value=(start.delta[1]-(e.clientY-start.y)*scale()).toFixed(2)
+}
+function pointerUp(e){
+ if(!start)return
+ const prior=start
+ start=null
+ dragMode(false)
+ if(prior.lateral)return run('edit',readHandles())
+ if(mode&&Math.hypot(prior.x-e.clientX,prior.y-e.clientY)<6)tap(e)
+}
+function wheel(e){
+ if(current?.stage!==4||!edits.length||mode||job)return
+ e.preventDefault()
+ e.stopImmediatePropagation()
+ $('lift2').value=(num('lift2')-Math.sign(e.deltaY)*.5).toFixed(2)
+ clearTimeout(delay)
+ delay=setTimeout(()=>run('edit',readHandles()),240)
+}
+function releaseDrag(){
+ start=null
+ dragMode(false)
+}
+function inputs(){
+ const canvas=$('canvas')
+ canvas.addEventListener('pointerdown',pointerDown,true)
+ canvas.addEventListener('pointermove',pointerMove)
+ canvas.addEventListener('pointerup',pointerUp)
+ canvas.addEventListener('pointercancel',releaseDrag)
+ canvas.addEventListener('wheel',wheel,{passive:false,capture:true})
+ $('form').oninput=e=>{
+  const t=e.target
+  if(t.type==='range')$(t.id+'Val').textContent=t.value
+  if(current.stage===6&&t.type==='range')scheduleLive()
+ }
+}
+async function init(){
+ on('cancel',cancel)
+ on('undo',undo)
+ on('redo',redo)
+ on('back',()=>back(current.stage-1))
+ on('open',()=>$('recipe').click())
+ on('last',()=>download(JSON.stringify(accepted),'membrane.vcp.json','application/json'))
+ fileInput('recipe','restore',()=>({}))
+ on('steps',e=>back(Number(e.target.closest('button')?.dataset.stage)))
+ inputs()
+ menu=await fetch('/catalogue').then(r=>r.json())
+ $('legacy').hidden=!menu.legacy
+ await run('source',{id:'FMA34682'})
+}
+init().catch(e=>error(e.message))

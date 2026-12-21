@@ -1,5 +1,10 @@
 # Inflation base from a guide footprint and an imported mesh
 
+Open [VCP Studio](editor/README.md) to select a mesh, review placement,
+compare inflation profiles, customize the result and validate a guide.
+The [Windows launcher](../../../Start%20VCP%20Studio.cmd) uses the same
+six-checkpoint study as the batch experiments.
+
 See the [Membrane specification](../../../docs/specification_membrane_inflation_base.md)
 for the authoring contract. The solver estimates a 3D base position at each
 footprint vertex. [Vector replay](FINDINGS.md#direct-vector-replay) stores

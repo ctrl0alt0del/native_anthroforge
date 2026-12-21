@@ -1,0 +1,8 @@
+{
+  "name": "anthroforge-vcp-studio",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.182.0"
+  }
+}

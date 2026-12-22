@@ -4,7 +4,7 @@ import numpy as np
 
 from anthroforge.native import membrane_profiles
 
-from .membrane_geometry import normals
+from .membrane_customization import directions
 
 
 def offsets(ctx, normal, settings, height):
@@ -20,7 +20,7 @@ def offsets(ctx, normal, settings, height):
 def panels(ctx, item, a, b):
     part = item.parts[0]
     xyz = ctx.base.array(0)
-    normal = normals(ctx.base) * (-1 if item.reverse else 1)
+    normal = directions(ctx, item)
     da, sa = offsets(ctx, normal, part.a.inflation, a)
     front = xyz + (1 - sa) * da
     back = xyz - sa * da

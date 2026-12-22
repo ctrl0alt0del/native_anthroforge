@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+from .membrane_shape import Morphology, NeutralProfile, Placement
 from .objects import ObjectRecord
 from .results import EvaluationResult
 from .tissue_base import TissueBaseState
@@ -38,6 +39,9 @@ class TissueVCP(ObjectRecord):
     rest_material: TissueMaterialState | None = None
     intrinsic_material: TissueMaterialState | None = None
     final_material: TissueMaterialState | None = None
+    placement: Placement | None = None
+    neutral: NeutralProfile | None = None
+    morphology: Morphology = field(default_factory=Morphology)
 
     def __post_init__(self) -> None:
         ObjectRecord.__post_init__(self)

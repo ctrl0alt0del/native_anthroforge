@@ -1,6 +1,7 @@
 """Tissue operation declarations; common execution lives in command_execution."""
 
 from .. import (
+    membrane_customization,
     membrane_pins,
     membrane_thickness,
     replacement_status,
@@ -21,6 +22,9 @@ from ..command_contracts import direct, edit, query
 from ..issues import tissue_geometry
 
 COMMANDS = (
+    edit("tissue.placement", membrane_customization.place),
+    edit("tissue.neutral", membrane_customization.capture),
+    edit("tissue.morphology", membrane_customization.customize),
     edit("tissue.preview.accept", tissue_preview.accept),
     edit("tissue.smoothing", tissue_part_operations.smoothing),
     edit("tissue.connector", tissue_part_operations.connector),

@@ -20,6 +20,7 @@ class Prepared:
     stage: object
     resources: object
     cancel: int
+    placement: object = None
     _screens: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def check_cancelled(self):
@@ -40,7 +41,7 @@ class Prepared:
 
     @cached_property
     def distance(self):
-        if self.source.clearance_mm:
+        if self.source.clearance_mm or self.placement:
             links = membrane_field.graph(self.base, self.edges[0])
         else:
             links = self.links
@@ -112,4 +113,4 @@ def prepare(doc, resources, item, cancel):
     base = resources.meshes[item.base_result.asset].mesh
     guide, sheet = membrane_field.sheet(doc, resources, source, base, cancel)
     stage = doc.guiding_surface.layer(source.support_layer).stage
-    return Prepared(source, base, guide, sheet, stage, resources, cancel)
+    return Prepared(source, base, guide, sheet, stage, resources, cancel, item.placement)

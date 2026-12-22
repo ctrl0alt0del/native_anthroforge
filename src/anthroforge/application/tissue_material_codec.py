@@ -8,13 +8,14 @@ from anthroforge.core.tissue_material import TissueMaterialState
 from anthroforge.core.tissue_settings import TissueCrop, TissueRelaxation
 
 from .construction_codec import tuples
-from .tissue_codec import constraint, part
+from .tissue_codec import constraint, part, shape_fields
 
 
 def decode(data: Any) -> TissueMaterialState | None:
     if data is None:
         return None
     state = tuples(data)
+    shape_fields(state)
     state["base_state"] = TissueBaseState(**tuples(state["base_state"]))
     state["parts"] = tuple(part(row) for row in state["parts"])
     state["constraints"] = tuple(constraint(row) for row in state["constraints"])

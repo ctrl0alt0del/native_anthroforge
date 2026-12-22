@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 
 from .entities import IDENTITY
+from .membrane_shape import Morphology, NeutralProfile, Placement
 from .tissue_base import TissueBaseState
 from .tissue_constraints import TissueConstraint, TissueField
 from .tissue_settings import TissueCrop, TissuePart, TissueRelaxation
@@ -24,3 +25,6 @@ class TissueMaterialState:
     relaxation: TissueRelaxation = field(default_factory=TissueRelaxation)
     fields: tuple[TissueField, ...] = ()
     constraints: tuple[TissueConstraint, ...] = ()
+    placement: Placement | None = None
+    neutral: NeutralProfile | None = None
+    morphology: Morphology = field(default_factory=Morphology)

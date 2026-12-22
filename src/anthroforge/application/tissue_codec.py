@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from anthroforge.core.membrane_shape import Band, Morphology, NeutralProfile, Placement
 from anthroforge.core.points import Anchor, Point
 from anthroforge.core.results import EvaluationResult
 from anthroforge.core.surface_references import SurfaceReference
@@ -71,8 +72,18 @@ def constraint(data: dict[str, Any]) -> TissueConstraint:
     return TissueConstraint(**state)
 
 
+def shape_fields(state: dict[str, Any]) -> None:
+    for key, record in (("placement", Placement), ("neutral", NeutralProfile)):
+        if state.get(key) is not None:
+            state[key] = record(**tuples(state[key]))
+    shape = dict(state.get("morphology", {}))
+    shape["bands"] = tuple(Band(**row) for row in shape.get("bands", ()))
+    state["morphology"] = Morphology(**shape)
+
+
 def tissue(state: dict[str, Any]) -> TissueVCP:
     completed_states(state)
+    shape_fields(state)
     state["diagnostics"] = tuple(TissueDiagnostic(**row) for row in state.get("diagnostics", ()))
     state["base_state"] = TissueBaseState(**tuples(state.get("base_state", {})))
     state["parts"] = tuple(part(row) for row in state.get("parts", (dict(id="main"),)))

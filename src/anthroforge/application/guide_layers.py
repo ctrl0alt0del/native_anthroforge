@@ -53,6 +53,9 @@ def stale_material_cuts(session: Any) -> set[str]:
 
 def membership(doc: Any, port: Port) -> ReadRevision:
     support = parent(doc, port.output.removeprefix("guide_members_")).id
+    row = doc.guiding_surface.layer(port.output.removeprefix("guide_members_"))
+    if row.fill:
+        return ReadRevision(port.owner, port.output, 0, 0, (support, *row.fills))
     sources = tissues(doc, support)
     version = ("reflected_nearest_v2",) if any(s.instance for s in sources) else ()
     policy = (DISPLACEMENT_VERSION,) if sources else ()
@@ -66,6 +69,8 @@ def inputs(doc: Any, target: str) -> set[Port]:
         return skeletal_inputs(doc, row)
     support = parent(doc, target).id
     ports = {guide_support.port(doc, support), Port(str(doc.id), "guide_members_" + target)}
+    if row.fill:
+        return dependencies.closure(dependencies.graph(doc), ports)
     for source in tissues(doc, support):
         ports.update(skin_inputs.source_ports(source))
     return dependencies.closure(dependencies.graph(doc), ports)
@@ -202,12 +207,18 @@ def describe(session, doc, row, number, ready=None):
 
 
 def label(doc, row):
+    if row.fill:
+        return f"Fill Region ({len(row.fills)})"
+    if not row.enclosure:
+        return f"Tissue displacement ({len(row.sources)})"
+    return skeletal_label(doc, row)
+
+
+def skeletal_label(doc, row):
     from anthroforge.core.mirroring import source
 
     from .skin_builder_configuration import decode
 
-    if not row.enclosure:
-        return f"Tissue displacement ({len(row.sources)})"
     if row.action.startswith("batch/"):
         batches = decode(doc.guiding_surface, "AVBD").batches
         return next((b.label for b in batches if row.action == "batch/"+b.id), "Removed batch")

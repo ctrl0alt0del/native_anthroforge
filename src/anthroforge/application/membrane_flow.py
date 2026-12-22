@@ -11,6 +11,9 @@ def capture(doc, resources, item, base, rest, frame, cancel):
     source = doc.object(item.source)
     if source.result.status != "ready" or item.rest_result.status != "ready":
         raise ValueError("Membrane direction guidance is outdated.")
+    if source.attachments and source.attachments.enabled and not source.arrows:
+        from . import membrane_attachments
+        return membrane_attachments.capture(source, base, rest, frame)
     membrane_field.require_arrows(source)
     source = membrane_geometry.current(doc, resources, source, cancel)
     guide, sheet = membrane_field.sheet(doc, resources, source, base, cancel)

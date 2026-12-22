@@ -9,6 +9,7 @@ from .muscle_paint import service as muscle_paint
 from .service_lifecycle import Lifecycle
 from .skin_pipeline import attach as attach_skin_pipeline
 from .skin_status import attach as attach_skin_status
+from .studio.service import attach as attach_studio
 
 
 def attach(session: Any) -> None:
@@ -17,6 +18,7 @@ def attach(session: Any) -> None:
         preparation_lifecycle.attach,
         muscle_paint.attach,
         mesh_fit.attach,
+        attach_studio,
         issue_lifecycle.attach,
         shortcut_lifecycle.attach,
         attach_skin_status,

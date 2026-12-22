@@ -79,6 +79,9 @@ def decode_surface(kind: str, state: dict[str, Any]) -> Surface:
 
 
 def decode_membrane(state):
+    from .membrane_attachments import decode
+    state["attachments"] = decode(state.get("attachments"))
+
     def point(value):
         return BoundaryPoint(**(value | dict(hit=GuideLandmark(**tuples(value["hit"])))))
 
@@ -88,6 +91,7 @@ def decode_membrane(state):
     state["loops"] = tuple(tuple(point(p) for p in row) for row in state["loops"])
     state["routes"] = tuple(Route(**tuples(route)) for route in state["routes"])
     state["arrows"] = tuple(arrow(a) for a in state["arrows"])
+    state["face_selection"] = tuple(state.get("face_selection", ()))
     return DirectMembrane(**state)
 
 

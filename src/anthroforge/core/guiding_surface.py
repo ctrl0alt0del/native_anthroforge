@@ -25,10 +25,15 @@ class GuideCheckpoint:
     predecessor: str = ""
     first: bool = False
     transported: bool = False
+    fills: tuple[str, ...] = ()
+
+    @property
+    def fill(self) -> bool:
+        return self.kind == "FILL"
 
     @property
     def enclosure(self) -> bool:
-        return self.id == ROOT or self.kind != "DISPLACEMENT"
+        return self.id == ROOT or self.kind not in ("DISPLACEMENT", "FILL")
 
     @property
     def output(self) -> str:
@@ -79,7 +84,7 @@ class GuidingSurface:
 
     def with_successor(self, support: str) -> "GuidingSurface":
         i = self.index(support) + 1
-        if i < len(self.layers) and not self.layers[i].enclosure:
+        if i < len(self.layers) and self.layers[i].kind == "DISPLACEMENT":
             return self
         step = GuideCheckpoint(uuid4().hex, predecessor=support, count=self.layers[i-1].count)
         return replace(self, layers=(*self.layers[:i], step, *self.layers[i:]))

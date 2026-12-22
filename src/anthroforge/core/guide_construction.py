@@ -12,6 +12,7 @@ class Construction(StrEnum):
     REGION = "REGION"
     HULL = "HULL"
     BATCH = "BATCH"
+    FILL = "FILL"
     DISPLACEMENT = "DISPLACEMENT"
 
 
@@ -32,8 +33,9 @@ class GuideAction:
     support: CheckpointInstanceId | None = None
 
     def __post_init__(self):
-        if not self.key or (self.type == Construction.DISPLACEMENT) != bool(self.support):
-            raise ValueError("Only a tissue pass must name a concrete input checkpoint.")
+        dependent = self.type in (Construction.DISPLACEMENT, Construction.FILL)
+        if not self.key or dependent != bool(self.support):
+            raise ValueError("Fill and Tissue passes must name a concrete input checkpoint.")
 
     @property
     def physical_count(self):
@@ -52,10 +54,21 @@ class GuideConstructionPlan:
         supports = [a.support for a in self.actions if a.support]
         if len(supports) != len(set(supports)):
             raise ValueError("All peers on one instance must share a displacement pass.")
-        for tissue in (True, False):
-            keys = [k for a in self.actions if bool(a.support) == tissue for k in a.payload.members]
-            if len(set(keys)) != len(keys):
-                raise ValueError("Duplicate physical guide contributor.")
+        validate_passes(self.actions)
+
+
+def validate_passes(actions):
+    physical, tissues = set(), set()
+    for action in actions:
+        keys = set(action.payload.members)
+        if action.type == Construction.FILL:
+            if keys - physical:
+                raise ValueError("Fill requires earlier physical contributors.")
+            continue
+        used = tissues if action.support else physical
+        if keys & used:
+            raise ValueError("Duplicate physical guide contributor.")
+        used.update(keys)
 
 
 @dataclass(frozen=True, slots=True)

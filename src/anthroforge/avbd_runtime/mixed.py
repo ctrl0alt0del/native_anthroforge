@@ -24,6 +24,9 @@ def restore(run, settings, output):
 
 def apply(run, path, record):
     parent = run.stages.parent
+    if record.get("fill"):
+        from .fill_restart import apply_fill
+        return apply_fill(parent, path)
     source = path / "positions.bin"
     if source.stat().st_size != (parent / "validated/latest.bin").stat().st_size:
         raise ValueError("Displacement checkpoint changed vertex indexing.")
@@ -35,6 +38,8 @@ def apply(run, path, record):
 
 
 def proxies(path, record):
+    if record.get("fill"):
+        return
     reader = worker.module("capture_clavicle_l3").read_input
     for i in range(len(record["members"])):
         obstacle, = reader(path / f"obstacle{i}.bin")
@@ -50,8 +55,10 @@ def audit(run):
     if not getattr(run, "tissue", None):
         return
     shell = run.stages.parent
-    entries = [(p, r, i) for group in run.tissue.values() for p, r in group
+    entries = [(p, r, i) for group in run.tissue.values() for p, r in group if not r.get("fill")
                for i in range(len(r["members"]))]
+    if not entries:
+        return
     folder = run.root / f"check-{len(run.rows)}"
     folder.mkdir()
     prepare(folder, run, shell, entries)

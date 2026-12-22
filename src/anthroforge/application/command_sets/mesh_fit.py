@@ -3,6 +3,11 @@
 from ..command_contracts import direct, edit, method, query
 
 COMMANDS = (
+    direct("studio.run", method("studio.run"), journal=False),
+    direct("studio.cancel", method("studio.cancel"), journal=False),
+    direct("studio.close", method("studio.close"), journal=False),
+    query("studio.status", method("studio.status")),
+    edit("studio.create", method("studio.create"), isolated=True),
     direct("mesh_import.open", method("mesh_fit.load"), journal=False),
     direct("mesh_import.choose", method("mesh_fit.choose"), journal=False),
     direct("mesh_import.prepare", method("mesh_fit.prepare"), journal=False),

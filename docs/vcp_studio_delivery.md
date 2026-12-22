@@ -51,4 +51,34 @@ needs independent validation.
 The unmodified native baseline passed 98 tests. The first placement run
 passed 39 tests across inflation, preparation, pins, project opening and
 the new local frame and persistence tests. These are component tests.
-The three anatomical release checks are pending.
+
+## Native integration checkpoint
+
+The next run passed 121 tests across Direct Membranes, inflation workflow,
+chains, Mesh Fit, graph editing, queue, preparation, pins, reopening and
+placement. The native desktop smoke test opened both windows as modals and
+exercised maximize and restore at 1050 × 680.
+
+The private test driver is `tools/qualify_studio.py`. From separate copies,
+all three cases completed Review, Create Tissue, undo, redo, save, reload
+without the import and a gain change to 0.85 and back. The maximum neutral
+shell vertex drift was 0 mm. These were application commands. Desktop input
+and downstream construction have separate checks.
+
+| Case | Fit p95, mm | Corrections in the trial |
+| --- | ---: | --- |
+| Rectus | 2.197 | Balanced, automatic clearance up to 0.238 mm |
+| Serratus | 1.648 | Explicit saved outline, clearance up to 0.578 mm, nine grouped pairs |
+| Latissimus | 4.209 | Clipped fill, 32 mm projection reach, 48 faces restored, four handles |
+
+The projection distance excludes a separate distant patch. Expanding the
+search to 58 mm also finds 75 faces beyond 34 mm. Reject multiple regions.
+The filled guide needs wider correction than a cached local edit mask
+covers. Recompute displacement from the input when that correction was used.
+The first downstream Hands trial found one outside sample and seven bone
+crossings on the displaced guide. Transport tolerance had accepted these.
+Keep the strict downstream audit. Recheck the isolated cases after repair.
+
+Remaining gates include occupied support recovery, combined construction,
+ordinary inspector interaction, final topology, performance and packaging.
+The release remains unqualified.

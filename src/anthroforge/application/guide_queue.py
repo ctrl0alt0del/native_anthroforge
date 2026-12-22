@@ -27,6 +27,13 @@ def displacement(support, members):
                        GuidePass(tuple(sorted(members))), CheckpointInstanceId(support))
 
 
+def insertion(support, members, fill=False):
+    if not fill:
+        return displacement(support, members)
+    return GuideAction("fill/" + support, Construction.FILL,
+                       GuidePass(tuple(sorted(members))), CheckpointInstanceId(support))
+
+
 def compile_plan(recipe, insertions):
     actions = []
     tree = GuideBuildTree.read(recipe)
@@ -41,7 +48,7 @@ def compile_plan(recipe, insertions):
 def validate_completion(recipe, bundles, complete):
     groups = {}
     for record in recipe.get("displacements", ()):
-        action = displacement(record["support"], record["members"])
+        action = insertion(record["support"], record["members"], record.get("fill", False))
         groups.setdefault(record["after"], []).append(action)
     queue = GuideConstructionQueue(compile_plan(recipe, groups))
     for bundle in bundles:
@@ -68,6 +75,7 @@ def accept_displacements(queue, recipe, action):
             continue
         if row["physical"] != queue.physical or (predecessor and predecessor != row["support"]):
             raise ValueError("Mismatched displacement predecessor.")
-        queue = queue.accepted("tissue/"+row["support"], sorted(row["members"]))
+        action = insertion(row["support"], row["members"], row.get("fill", False))
+        queue = queue.accepted(action.key, action.payload.members)
         predecessor = row["instance"]
     return queue

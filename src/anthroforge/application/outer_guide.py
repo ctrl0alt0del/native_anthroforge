@@ -79,6 +79,9 @@ def cached(resources: Any, stage: Any, key: str) -> dict[str, Any]:
     if not data:
         return {}
     metadata = json.loads(data.metadata)
+    # Expansion also moves the surrounding guide outside the per-peer editable mask.
+    if metadata.get("audit", {}).get("filled_expansion"):
+        return {}
     if metadata.get("guide") != key or metadata.get("displacement_version") != DISPLACEMENT_VERSION:
         return {}
     return {row["key"]: (row["signature"], data.arrays[f"indices{i}"], data.arrays[f"motion{i}"])
@@ -138,6 +141,9 @@ def evaluate(engine: Any, doc: Any, resources: Any, cancel: int, target: str) ->
     from . import guide_layers
 
     parent = guide_layers.parent(doc, target)
+    if doc.guiding_surface.layer(target).fill:
+        from .studio.fill import compute
+        return compute(engine, doc, resources, cancel, target)
     key, guide = guide_landmarks.mesh(doc, resources, parent.id)
     rows = guide_contributions.for_layer(engine, doc, resources, parent, cancel)
     if not rows:
@@ -171,9 +177,17 @@ def audited(engine, doc, resources, parent, rows, step, cancel) -> ComputedStage
                       frame=frame, clearance=lengths.clearance, cancel=cancel)
     mesh, report, arrays, identity = raised_surface(
         doc, resources, parent, step, rows, margin(base, lengths), cancel, inspect)
+    mesh, report = ensure_continuation(parent, mesh, report, bones, inspect, cancel)
     report["peer_overlaps"] = warnings
     result = layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
     return replace(result, construction_generation=identity)
+
+
+def ensure_continuation(parent, mesh, report, bones, inspect, cancel):
+    if parent.fill and not report["bones"].get("strict_valid", True):
+        from . import guide_fill_clearance
+        return guide_fill_clearance.strict(mesh, bones, inspect, cancel, report)
+    return mesh, report
 
 
 def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect):
@@ -185,8 +199,18 @@ def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect)
     previous = cached(resources, step.stage, parent.stage.asset)
     retained = resources.meshes[step.stage.asset].mesh if previous else None
     xyz, mask, arrays = displaced(guide, rows, previous, retained, lengths, cancel)
-    mesh, report = checked(guide, rows, xyz, mask, lengths, cancel, inspect)
+    mesh, report = checked_support(parent, guide, rows, xyz, mask, lengths, cancel, inspect)
     return mesh, report, arrays, uuid4().hex
+
+
+def checked_support(parent, guide, rows, xyz, mask, lengths, cancel, inspect):
+    try:
+        return checked(guide, rows, xyz, mask, lengths, cancel, inspect)
+    except guide_attachment_audit.Fold:
+        if not parent.fill:
+            raise
+        from . import guide_fill_clearance
+        return guide_fill_clearance.corrected(guide, rows, cancel, inspect)
 
 
 def layer_result(doc: Any, resources: Any, key: str, mesh: Any, arrays: Any, rows: Any, report: Any) -> ComputedStage:

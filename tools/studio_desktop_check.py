@@ -1,0 +1,114 @@
+"""Inspect a fresh local six-checkpoint project in the actual desktop engine."""
+import argparse
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtTest import QTest
+from qualify_studio import PROJECT, adopt, options, prepare
+from shiboken6 import delete, getCppPointer
+
+from anthroforge.desktop import app, style
+from anthroforge.native.mesh import NativeCancellation
+
+
+def window(name, owner):
+    QTest.qWait(450)
+    value = next(w for w in QGuiApplication.allWindows() if w.objectName() == name)
+    assert getCppPointer(value.transientParent()) == owner
+    assert value.modality() == Qt.WindowModality.WindowModal
+    value.resize(1050,680)
+    QTest.qWait(420)
+    assert value.transientParent().property("modalOpen")
+    return value
+
+
+def inspect_graph(controller, owner):
+    controller.graph_editor.setOpen(True)
+    graph = window("scpEditorWindow", owner)
+    assert graph.grabWindow().save("build/graph-window.png")
+    graph.showMaximized()
+    QTest.qWait(200)
+    graph.showNormal()
+    QTest.qWait(200)
+    graph.close()
+    QTest.qWait(150)
+
+
+def load(controller, root, case):
+    session = controller.session
+    controller.timer.stop()
+    adopt(session, root/"skeleton-v3"/PROJECT)
+    draft, _ = prepare(session, root, case, NativeCancellation(session.engine))
+    session.begin()
+    session.mesh_fit.replace(None, draft)
+    session.commit()
+    controller.selection = draft.id
+    controller.mesh_fit.sync()
+    controller.notify()
+    return draft
+
+
+def study(controller, owner, draft):
+    panel = controller.mesh_fit.studio
+    panel.show(True)
+    modal = window("vcpStudioWindow", owner)
+    assert modal.grabWindow().save("build/studio-mesh.png")
+    render(controller, panel, draft)
+    capture(modal)
+    panel.show(False)
+    QTest.qWait(200)
+
+
+def render(controller, panel, draft):
+    for key, value in options(draft.name).items():
+        panel.change(key, value)
+    panel.run("review")
+    controller.session.wait()
+    panel.refresh()
+    print("review", panel.state.get("valid"), panel.state.get("error"))
+    assert panel.state["valid"], panel.state["message"]
+
+
+def capture(modal):
+    for page in [5,6,7]:
+        modal.setProperty("page",page)
+        QTest.qWait(600)
+        assert modal.grabWindow().save(f"build/studio-page{page}.png")
+    modal.showMaximized()
+    QTest.qWait(250)
+    modal.showNormal()
+    QTest.qWait(250)
+    print("restored", modal.width(), modal.height())
+
+
+def exercise(args):
+    gui = QGuiApplication([])
+    controller, warnings = app.open_controller(None), []
+    engine = app.create_engine(controller, warnings)
+    try:
+        check_windows(controller, engine, args)
+    finally:
+        print("warnings", warnings[:15])
+        delete(engine)
+        controller.close()
+        delete(gui)
+
+
+def check_windows(controller, engine, args):
+    root, = engine.rootObjects()
+    root.setPosition(-6000,-4000)
+    owner = getCppPointer(root)
+    inspect_graph(controller, owner)
+    assert not engine.rootObjects()[0].property("modalOpen")
+    study(controller, owner, load(controller, args.root, args.case))
+    assert not engine.rootObjects()[0].property("modalOpen")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("case", default="serratus", nargs="?")
+    style.configure()
+    with app.native_runtime():
+        exercise(parser.parse_args())

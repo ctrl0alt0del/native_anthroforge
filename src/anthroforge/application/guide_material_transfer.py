@@ -36,13 +36,19 @@ def affected(rows, resources, mesh, origins):
     for parent, step in zip(rows, rows[1:], strict=False):
         if step.enclosure:
             continue
-        old, new = (resources.meshes[r.stage.asset].mesh.array(0) for r in (parent, step))
-        moved = np.linalg.norm(new - old, axis=1) > 1.e-10
+        moved = modified_vertices(parent, step, resources)
         seed = resources.skin[step.stage.data].arrays["vertex_origins"]
         mask |= np.isin(keys(origins), keys(seed[moved]))
     faces = mesh.array(3)
     mask[faces[mask[faces].any(axis=1)]] = True
     return mask
+
+
+def modified_vertices(parent, step, resources):
+    if step.fill:
+        return resources.skin[step.stage.data].arrays['parent_vertices'] < 0
+    old, new = (resources.meshes[r.stage.asset].mesh.array(0) for r in (parent, step))
+    return np.linalg.norm(new - old, axis=1) > 1.e-10
 
 
 def material(doc, resources):

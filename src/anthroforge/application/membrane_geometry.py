@@ -48,7 +48,7 @@ def current(doc, resources, item, cancel=0):
 
 def routed(guide, item, generation, cancel):
     routes = tuple(trace(guide, row, generation, cancel) for row in item.loops)
-    return replace(item, routes=routes)
+    return replace(item, routes=routes, face_selection=())
 
 
 def coordinates(guide, route):
@@ -64,6 +64,13 @@ class BoundaryCrossing(ValueError):
 
 
 def clip(guide, item, cancel):
+    if item.face_selection and item.routes:
+        from .membrane_faces import extract
+        return extract(guide, item.face_selection, cancel)
+    return clipped_routes(guide, item, cancel)
+
+
+def clipped_routes(guide, item, cancel):
     loops = [(coordinates(guide, r), np.asarray(r.faces, dtype=np.int32)) for r in item.routes]
     seed = item.guide_interior
     face = guide_correspondence.face_id(guide, seed.corners)

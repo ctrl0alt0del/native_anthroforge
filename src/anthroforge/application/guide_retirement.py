@@ -69,7 +69,7 @@ def without_empty(doc, resources):
     guide = doc.guiding_surface
     remaining = [guide.layers[0]]
     for parent, row in zip(guide.layers, guide.layers[1:], strict=False):
-        if row.enclosure or (parent == remaining[-1] and guide_layers.tissues(doc, parent.id)):
+        if row.enclosure or row.fill or (parent == remaining[-1] and guide_layers.tissues(doc, parent.id)):
             remaining.append(row)
     if len(remaining) != len(guide.layers):
         guide = change(doc, resources, tuple(remaining), guide.incomplete)

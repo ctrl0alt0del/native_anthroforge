@@ -151,6 +151,12 @@ def edited(session: "Session", targets: set[str]) -> None:
 
 
 def refresh_geometry(session: "Session", item: Any) -> bool:
+    from . import guide_layers
+
+    # The guide publication will schedule its consumers on their new material.
+    if isinstance(item, DirectMembrane):
+        if not guide_layers.current(session.document, session.resources, item.support_layer):
+            return False
     # Publishing an unchanged mesh would invalidate every dependent guide.
     if isinstance(item, Surface) and not isinstance(item, DirectMembrane):
         return True

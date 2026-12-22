@@ -117,11 +117,21 @@ def confirmed_outside(points, xyz, f, d):
     if len(hits):
         hits = hits[np.abs(igl.winding_number(xyz, f, points[hits])) < .5]
     if not len(hits):
-        raise ValueError("The filled guide crosses an earlier bone between samples.")
+        raise ValueError("The filled guide crosses earlier geometry between samples.")
     return hits[np.argsort(-d[hits])[:32]]
 
 
-def clear_contacts(points, xyz, f):
+def lower_contact(mesh, tissue, cancel, inspect):
+    # Keep a local correction local. Expanding the entire lower sheet can fold this span.
+    points = tissue.mesh.array(0) * 1000
+    xyz = clear_contacts(points, mesh.array(0) * 1000, mesh.array(3), margin=.15)
+    candidate = construction.deformed(mesh, xyz / 1000, cancel)
+    checked = inspect(candidate)
+    checked["filled_expansion"] = dict(lower_contact=tissue.key)
+    return candidate, checked
+
+
+def clear_contacts(points, xyz, f, margin=.001):
     d, _, nearest, normals = igl.signed_distance(points, xyz, f, igl.SIGNED_DISTANCE_TYPE_PSEUDONORMAL)
     tree = cKDTree(xyz)
     result = xyz.copy()
@@ -129,5 +139,5 @@ def clear_contacts(points, xyz, f):
         local = tree.query_ball_point(nearest[i], 15.)
         distance = norm(xyz[local]-nearest[i])
         weights = (1-np.minimum(distance/15.,1.)**2)**2
-        result[local] += (d[i]+.001)*weights[:,None]*normals[i]
+        result[local] += (d[i]+margin)*weights[:,None]*normals[i]
     return result

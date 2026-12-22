@@ -5,8 +5,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from anthroforge.application import guide_displacement_pose, membrane_geometry, storage
 from anthroforge.application import membrane_elevation as elevation
-from anthroforge.application import storage
 from tests.test_membrane_inflation_workflow import strip as strip_fixture
 
 strip = strip_fixture
@@ -36,6 +36,34 @@ def edit(session, target, name, **kwargs):
     session.command("tissue."+name, target=target, **kwargs)
     session.wait()
     return mesh(session, target, "rest").array(0).copy()
+
+
+def test_reuse_requires_matching_placement_and_unedited_footprint(session, strip):
+    key, target = strip
+    offsets = np.tile([0., 0., 2.], (mesh(session, target).counts[0], 1))
+    edit(session, target, "placement", vectors=offsets.tolist())
+    doc = session.document
+    source = doc.object(key)
+    retained = membrane_geometry.retained_patch(doc, session.resources, source, 0)
+    assert retained is not None
+    current = session.assets[source.result.asset].mesh
+    np.testing.assert_array_equal(retained.array(3), current.array(3))
+    changed = replace(source, construction_revision=source.construction_revision + 1)
+    assert membrane_geometry.retained_patch(doc, session.resources, changed, 0) is None
+
+
+def test_displacement_generation_requires_ordered_correspondence(session, strip):
+    from types import SimpleNamespace as Row
+    _, target = strip
+    base = mesh(session, target)
+    resources = Row(meshes={"old": Row(mesh=base)})
+    stage = Row(asset="old", construction_generation="x")
+    step = Row(id="x", stage=stage, predecessor="p", sources=("a",))
+    args = resources, Row(id="p"), step, [Row(key="a")]
+    assert guide_displacement_pose.same_material(*args, base)
+    swapped = Row(array=lambda i: base.array(i)[::-1], counts=base.counts)
+    assert not guide_displacement_pose.same_material(*args, swapped)
+    assert not guide_displacement_pose.same_material(*args[:3], [Row(key="b")], base)
 
 
 def test_local_placement_and_reopen(session, strip, tmp_path):

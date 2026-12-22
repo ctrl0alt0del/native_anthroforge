@@ -304,9 +304,19 @@ class Pipeline:
                 self.pending_config = None
             self.clear_failure()
             self.desired = intent.automatic or job.key == "skin-scp_guide" or job.key.startswith("skin-layer_")
-            if self.session.document.skin.update_mode == "DRAFT" or job.kind not in ("skin_scp_guide", "skin_envelope"):
-                self.transition = False
+            self.transition = self.continue_transition(job, intent)
             self.synchronize()
+
+    def continue_transition(self, job, intent):
+        from . import guide_layers
+
+        if not self.transition:
+            return False
+        doc = self.session.document
+        if intent.automatic and doc.update_mode == "MANUAL":
+            if guide_layers.next_step(doc, self.session.resources):
+                return True
+        return doc.skin.update_mode != "DRAFT" and job.kind in ("skin_scp_guide", "skin_envelope")
 
     def failed(self, job: Any, intent: Any) -> None:
         self.failed_stage = job.key.removeprefix("skin-")

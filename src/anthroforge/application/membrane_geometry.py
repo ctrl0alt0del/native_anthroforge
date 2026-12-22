@@ -99,10 +99,28 @@ def offset(mesh, clearance, cancel):
     return construction.deformed(mesh, mesh.array(0) + normals(mesh) * (clearance / 1000), cancel)
 
 
+def retained_patch(doc, resources, item, cancel):
+    from . import membrane_elevation, membrane_field
+
+    result = item.result
+    asset = resources.meshes.get(result.asset)
+    if not asset or result.authored_revision != item.construction_revision:
+        return None
+    placements = [t.placement for t in doc.registry.anatomy.values()
+                  if getattr(t, "source", None) == item.id and getattr(t, "placement", None)]
+    if not placements:
+        return None
+    key = membrane_elevation.binding(doc, item, asset.mesh)
+    if all(p.binding == key for p in placements):
+        return membrane_field.sheet(doc, resources, item, asset.mesh, cancel)[1]
+
+
 def evaluate(doc, resources, item, cancel):
     _, guide = guide_landmarks.mesh(doc, resources, item.support_layer)
-    resolved = current(doc, resources, item, cancel)
-    mesh = offset(clip(guide, resolved, cancel), item.clearance_mm, cancel)
+    patch = retained_patch(doc, resources, item, cancel)
+    if patch is None:
+        patch = clip(guide, current(doc, resources, item, cancel), cancel)
+    mesh = offset(patch, item.clearance_mm, cancel)
     frame = Frames(guide.engine, doc).resolve(item)
     inverse = construction.matrix(guide.engine, frame, IDENTITY, True)
     return tissue_inflation.source(mesh, inverse, cancel)

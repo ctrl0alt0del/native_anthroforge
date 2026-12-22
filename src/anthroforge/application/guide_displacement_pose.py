@@ -11,6 +11,18 @@ from . import guide_layers
 from .construction_policy import revisions
 
 
+def same_material(resources, parent, step, rows, mesh):
+    """A fresh audited displacement may still have the same downstream material."""
+    if parent.id != step.predecessor or step.stage.construction_generation != step.id:
+        return False
+    if step.sources != tuple(row.key for row in rows):
+        return False
+    old = resources.meshes.get(step.stage.asset)
+    if not old or old.mesh.counts[0] != mesh.counts[0]:
+        return False
+    return np.array_equal(old.mesh.array(3), mesh.array(3))
+
+
 def transported(doc, resources, parent, step, rows, cancel):
     data = resources.skin.get(step.stage.data)
     if not parent.transported or parent.id != step.predecessor or not data:

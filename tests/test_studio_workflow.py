@@ -155,3 +155,18 @@ def test_mirror_local_vectors_on_reordered_vertices():
     b,d = elevation.resolve("mirror",v,f,field)
     np.testing.assert_allclose(b-v,reflected)
     np.testing.assert_allclose(d,ray)
+
+def test_expansion_only_retries_lower_contact_on_filled_support(monkeypatch):
+    from anthroforge.application import guide_audit, guide_fill_clearance, outer_guide
+    lower = Record(key="earlier")
+    def contact(inspect):
+        raise guide_audit.TissueContact(lower, {"outside": 1}, "candidate")
+    def corrected(mesh, tissue, cancel, inspect):
+        assert tissue is lower
+        return mesh, inspect(mesh)
+    monkeypatch.setattr(guide_fill_clearance, "lower_contact", corrected)
+    checked = outer_guide.checked_layers
+    assert checked(contact, Record(fill=True), [lower], str.upper, 0) == ("candidate", "CANDIDATE")
+    for filled, peers in [(True, []), (False, [lower])]:
+        with pytest.raises(guide_audit.TissueContact):
+            checked(contact, Record(fill=filled), peers, str.upper, 0)

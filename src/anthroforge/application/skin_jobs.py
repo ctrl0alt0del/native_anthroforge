@@ -225,7 +225,7 @@ def install(
     merge_result = partial(merge, **results, checkpoints=checkpoints, update=update)
     previous = session.document.guiding_surface
     authored_jobs.publish(session, origin, merge_result, proof)
-    notify_guide_dependents(session, previous)
+    notify_guide_dependents(session, previous, intent.automatic)
 
 
 def checkpoint_update(session, outputs, stages, reads, error):
@@ -245,7 +245,7 @@ def checkpoint_update(session, outputs, stages, reads, error):
     return None
 
 
-def notify_guide_dependents(session: Any, previous: Any) -> None:
+def notify_guide_dependents(session: Any, previous: Any, automatic: bool) -> None:
     from anthroforge.core.results import Port
 
     from . import dependent_tasks
@@ -258,6 +258,36 @@ def notify_guide_dependents(session: Any, previous: Any) -> None:
     }
     if changed:
         dependent_tasks.changed(session, changed)
+        resume_guide_outputs(session, changed, automatic)
+
+
+def resume_guide_outputs(session, changed, automatic):
+    from . import construction_policy, output_tasks
+
+    if session._editing.key:
+        return
+    doc = session.document
+    manual = automatic and doc.update_mode == "MANUAL" and session.skin_pipeline.transition
+    ports = dependencies.after_publication(doc, changed)
+    active = {p for job in session.scheduler.active_jobs for p in job.provides}
+    affected = {p for p in ports - active if p.owner in doc.registry.records
+                and construction_policy.mode(doc, p.owner) == ("MANUAL" if manual else "ON_RELEASE")
+                and support_ready(session, p.owner)}
+    output_tasks.schedule_outputs(session, affected, released=True, explicit=manual)
+
+
+def support_ready(session, target):
+    from anthroforge.core.membranes import DirectMembrane
+    from anthroforge.core.tissues import TissueVCP
+
+    from . import guide_layers
+
+    doc = session.document
+    item = doc.object(target)
+    source = doc.object(item.source) if isinstance(item, TissueVCP) else item
+    if isinstance(source, DirectMembrane):
+        return guide_layers.current(doc, session.resources, source.support_layer)
+    return True
 
 
 def publication_proof(session: Any, request: Any, reads: Any) -> Any:

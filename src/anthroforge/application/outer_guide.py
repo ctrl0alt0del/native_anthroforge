@@ -173,11 +173,25 @@ def audited(engine, doc, resources, parent, rows, step, cancel) -> ComputedStage
     inspect = partial(guide_audit.run, engine, bones=bones, tissues=[*rows, *lower],
                       frame=frame, clearance=lengths.clearance, cancel=cancel)
     mesh, report, arrays, identity = raised_surface(
-        doc, resources, parent, step, rows, margin(base, lengths), cancel, inspect)
+        doc, resources, parent, step, rows, margin(base, lengths), cancel, inspect, lower)
     mesh, report = ensure_continuation(parent, mesh, report, bones, inspect, cancel)
     report["peer_overlaps"] = warnings
     result = layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
     return replace(result, construction_generation=identity)
+
+
+def checked_layers(evaluate, parent, lower, inspect, cancel):
+    from . import guide_fill_clearance
+
+    try:
+        return evaluate(inspect)
+    except guide_audit.TissueContact as error:
+        if not parent.fill or not any(row is error.tissue for row in lower):
+            raise
+        if set(error.failures) - {"outside", "crossing_faces", "within_clearance_faces"}:
+            raise
+        # A transported span can contact an earlier panel between its attachments.
+        return guide_fill_clearance.lower_contact(error.candidate, error.tissue, cancel, inspect)
 
 
 def ensure_continuation(parent, mesh, report, bones, inspect, cancel):
@@ -187,7 +201,7 @@ def ensure_continuation(parent, mesh, report, bones, inspect, cancel):
     return mesh, report
 
 
-def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect):
+def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect, lower):
     moved = guide_displacement_pose.transported(doc, resources, parent, step, rows, cancel)
     if moved is not None:
         mesh, arrays = moved
@@ -196,8 +210,10 @@ def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect)
     previous = cached(resources, step.stage, parent.stage.asset)
     retained = resources.meshes[step.stage.asset].mesh if previous else None
     xyz, mask, arrays = displaced(guide, rows, previous, retained, lengths, cancel)
-    mesh, report = checked_support(parent, guide, rows, xyz, mask, lengths, cancel, inspect)
-    return mesh, report, arrays, uuid4().hex
+    evaluate = partial(checked_support, parent, guide, rows, xyz, mask, lengths, cancel)
+    mesh, report = checked_layers(evaluate, parent, lower, inspect, cancel)
+    same = guide_displacement_pose.same_material(resources, parent, step, rows, mesh)
+    return mesh, report, arrays, step.id if same else uuid4().hex
 
 
 def checked_support(parent, guide, rows, xyz, mask, lengths, cancel, inspect):

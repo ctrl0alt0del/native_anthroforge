@@ -1,9 +1,11 @@
 """Small deterministic checks independent of the private six-checkpoint fixture."""
 from dataclasses import replace
+from itertools import product
 from types import SimpleNamespace as Record
 
 import numpy as np
 import pytest
+from manifold3d import Manifold
 
 from anthroforge.application import guide_queue, membrane_attachments
 from anthroforge.application.studio import fill, recovery, service, transaction, workflow
@@ -124,3 +126,32 @@ def test_late_and_cancelled_jobs_cannot_publish():
         studio.accept_fill("request")
     with pytest.raises(ValueError,match="Review"):
         studio.create("request")
+
+
+def test_waist_is_one_exterior_and_protected_opening_blocks_fill():
+    from anthroforge.application.studio import bridges
+
+    v = np.array(list(product((-10.,10.), repeat=3)))
+    sources = dict(r1=v,r2=v+[5,0,0],arm=v+[80,0,0])
+    guide = bridges.arrays(Manifold.cube((25,25,25),True))
+    recipe = config(2)
+    recipe["links"][0]["sections"][0].update(width=.4,depth=.5)
+    solid = bridges.solid_mesh(*bridges.build(guide, recipe, sources))
+    assert len(solid.decompose()) == 1 and not solid.ray_cast([40,8,-30],[40,8,30])
+    recipe["openings"] = [[[40,0,-30],[40,0,30]]]
+    with pytest.raises(ValueError,match="obstructed"):
+        bridges.build(guide,recipe,sources)
+
+
+def test_mirror_local_vectors_on_reordered_vertices():
+    from anthroforge.application import membrane_elevation as elevation
+
+    a = np.array([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.]])
+    v = a * [-1,1,1]
+    f = np.array([[0,2,1]])
+    reflected = np.tile([-.02,.01,.005],(3,1))
+    ray = np.tile([0.,0.,1.],(3,1))
+    field = elevation.encode("mirror",v,f,reflected,ray)
+    b,d = elevation.resolve("mirror",v,f,field)
+    np.testing.assert_allclose(b-v,reflected)
+    np.testing.assert_allclose(d,ray)

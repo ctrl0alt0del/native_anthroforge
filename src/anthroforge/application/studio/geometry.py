@@ -64,6 +64,10 @@ def bind_handles(state, options):
         return options
     src, tri = state['paint']['seed']
     a, f = state['raw']['a'], state['raw']['f']
+    return transfer_handles(options, src, tri, a, f)
+
+
+def transfer_handles(options, src, tri, a, f):
     mapping = {tuple(point): i for i, point in enumerate(a)}
     before = frames(src, tri, incident(src, tri))[0]
     after = frames(a, f, incident(a, f))[0]
@@ -71,8 +75,9 @@ def bind_handles(state, options):
     for edit in options['seedHandles']:
         i = seed_index(edit, len(src))
         j = mapping.get(tuple(src[i]))
-        if j is not None:
-            edits.append(dict(edit, index=j, delta=after[j].T @ (before[i] @ edit['delta'])))
+        if j is None:
+            raise ValueError("An elevation handle lost its material vertex. Reposition it.")
+        edits.append(dict(edit, index=j, delta=after[j].T @ (before[i] @ edit['delta'])))
     return dict(options, handles=edits, seedHandles=[])
 
 

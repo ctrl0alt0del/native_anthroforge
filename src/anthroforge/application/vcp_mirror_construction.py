@@ -90,7 +90,12 @@ class Construction:
             self.surface(source)
 
     def build(self, item):
-        self.reflect_source(self.document.object(item.source))
+        source = self.document.object(item.source)
+        self.reflect_source(source)
+        if item.placement or item.neutral:
+            from . import membrane_reflection
+            item = membrane_reflection.transfer(self, item, source)
+            self.install(item)
         if hits := guide_support.witnesses(item):
             self.install(guide_layer_edits.remap_corrections(item, map(self.mapped, hits)))
         for phase in ("base", "rest", "intrinsic", "final"):

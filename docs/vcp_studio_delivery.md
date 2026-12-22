@@ -127,3 +127,12 @@ Use `tools/studio_studies.py` for the rejection and FLOW checks,
 the user's local meshes. The test driver sets the study pose and correction
 parameters explicitly. Do not count it as manual control-by-control evidence.
 Release qualification is still open.
+
+The first isolated latissimus gain sweep stalled in native local clearance
+at every non-neutral positive gain. Filled supports now use the bounded
+expansion and fold check on that specific stall as well as a detected fold.
+Every recovery still passes the full guide and strict bone audits.
+On retest, 0.5, 0.75, 1.25 and 1.5 passed, with 0.149–0.178 s warm
+preview and 7.179–8.553 s additional Review. Gain zero failed as expected
+for coincident surfaces. Returning to neutral passed. These results cover
+the corrected Piece 2 fit only.

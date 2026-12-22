@@ -54,8 +54,12 @@ def saved(session, target, key):
 
 
 def new_source(stage, preview, name, mirror):
+    from ..mesh_fit import review
+
     surface = replace(preview.surface, id=str(uuid4()))
     draft = replace(preview, surface=surface)
+    if mirror and not review.planes(stage.document, draft):
+        raise ValueError("No mirror rule here. Turn off reflection to create one side.")
     source = guide_paint.install(stage, draft, name+" Membrane", "", True)
     if not mirror:
         stage.replace_document(mirror_rules=(*stage.document.mirror_rules, MirrorRule(source, inherit=False)))

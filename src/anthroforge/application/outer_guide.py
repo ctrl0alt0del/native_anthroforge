@@ -112,9 +112,6 @@ def displaced(
     positions = (retained if retained else guide).array(0).copy()
     positions[dirty] = guide.array(0)[dirty] + motion[dirty]
     editable = active & dirty
-    if np.any(editable):
-        tissues = [row.mesh for row in rows]
-        guide_displacement.correct(guide, tissues, editable, lengths, positions, cancel)
     return positions, editable, arrays
 
 
@@ -205,12 +202,16 @@ def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect)
 
 def checked_support(parent, guide, rows, xyz, mask, lengths, cancel, inspect):
     try:
+        if np.any(mask):
+            guide_displacement.correct(guide, [r.mesh for r in rows], mask, lengths, xyz, cancel)
         return checked(guide, rows, xyz, mask, lengths, cancel, inspect)
-    except guide_attachment_audit.Fold:
+    except (guide_attachment_audit.Fold, guide_displacement.Stalled) as cause:
         if not parent.fill:
             raise
         from . import guide_fill_clearance
-        return guide_fill_clearance.corrected(guide, rows, cancel, inspect)
+        mesh, report = guide_fill_clearance.corrected(guide, rows, cancel, inspect)
+        report["filled_expansion"]["trigger"] = type(cause).__name__
+        return mesh, report
 
 
 def layer_result(doc: Any, resources: Any, key: str, mesh: Any, arrays: Any, rows: Any, report: Any) -> ComputedStage:

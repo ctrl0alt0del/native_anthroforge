@@ -71,6 +71,12 @@ UiScrollView {
             Layout.fillWidth: true
             Note { text: "Use the original pose for a mesh already aligned to this skeleton." }
             Wide {
+                text: "Find earliest single outline"
+                onClicked: App.meshFit.run("studio.suggest", {original:!!panel.opts.original})
+                hint: "Try the current checkpoints in order with a fresh placement."
+            }
+            Note { visible: !!panel.mesh.review; text: panel.mesh.review || "" }
+            Wide {
                 text: "Keep imported pose"
                 checked: !!panel.opts.original
                 onClicked: panel.service.change("original",!checked)

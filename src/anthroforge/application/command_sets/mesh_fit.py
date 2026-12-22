@@ -1,8 +1,10 @@
 """The desktop and scripting clients share session-only import commands."""
 
 from ..command_contracts import direct, edit, method, query
+from ..studio import search
 
 COMMANDS = (
+    direct("studio.suggest", search.suggest, journal=False),
     direct("guide.fill.preview", method("studio.support"), journal=False),
     edit("guide.fill.accept", method("studio.accept_fill"), isolated=True),
     direct("studio.run", method("studio.run"), journal=False),

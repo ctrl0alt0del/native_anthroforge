@@ -54,19 +54,23 @@ def study(controller, owner, draft):
     panel.show(True)
     modal = window("vcpStudioWindow", owner)
     assert modal.grabWindow().save("build/studio-mesh.png")
-    render(controller, panel, draft)
+    render(controller, panel, draft, modal)
     capture(modal)
     create(controller, modal, draft)
     QTest.qWait(200)
 
 
-def create(controller, modal, draft):
+def advance(modal):
     button = modal.findChild(QObject, "studioNext")
     assert button.isEnabled() and button.isVisible(), button.property("text")
-    print("click", button.property("text"))
+    print("click", ascii(button.property("text")))
     center = button.mapToScene(button.boundingRect().center()).toPoint()
     QTest.mouseClick(modal, Qt.LeftButton, Qt.NoModifier, center)
     QTest.qWait(450)
+
+
+def create(controller, modal, draft):
+    advance(modal)
     session = controller.session
     assert not session.mesh_fit.drafts, controller.message
     assert session.document.object(controller.selection).name == draft.name
@@ -76,14 +80,29 @@ def create(controller, modal, draft):
     assert not session.mesh_fit.drafts
 
 
-def render(controller, panel, draft):
+def render(controller, panel, draft, modal):
+    advance(modal)
+    assert modal.property("page") == 1
+    modal.field("morphology","gain",.85)
+    assert panel.state["options"]["morphology"]["gain"] == .85
+    panel.move(-1)
+    assert "morphology" not in panel.state["options"]
     for key, value in options(draft.name).items():
         panel.change(key, value)
-    panel.run("review")
-    controller.session.wait()
-    panel.refresh()
+    steps(controller,panel,modal)
     print("review", panel.state.get("valid"), panel.state.get("error"))
     assert panel.state["valid"], panel.state["message"]
+
+
+def steps(controller,panel,modal):
+    for index in range(2,8):
+        advance(modal)
+        controller.session.wait()
+        panel.refresh()
+        QTest.qWait(240)
+        assert modal.property("page") == index
+        assert not panel.state['error'], panel.state['error']
+        assert modal.grabWindow().save(f"build/{panel.state['mesh']}-page{index}.png")
 
 
 def capture(modal):

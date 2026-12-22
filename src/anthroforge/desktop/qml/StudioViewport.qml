@@ -37,7 +37,7 @@ Item {
     function focusPage() {
         const i = editor.page
         layers = i < 2 ? ["Reference","Guide"] : i === 2 ? ["Footprint","Guide"] :
-                 i === 3 ? ["Base","Reference"] : ["Tissue"]
+                 i === 3 ? ["Base"] : ["Tissue"]
         first = null
         handle = -1
     }

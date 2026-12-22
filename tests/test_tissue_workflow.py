@@ -24,15 +24,11 @@ def geodesic(session, corners, closed=False):
 
 def footprint(session, offset=0.0):
     corners = [(x + offset, y) for x, y in ((-0.4, -0.2), (0.4, -0.2), (0.4, 0.2), (-0.4, 0.2))]
-    loop = geodesic(session, corners, True)
-    rails = [geodesic(session, corners[:2]), geodesic(session, corners[:1:-1])]
     session.wait()
-    loop = session.command("fiber.create", curve=loop)
-    rails = [session.command("fiber.create", curve=key) for key in rails]
-    session.command("surface.create", curves=rails, kind="LOFT", strips=6,
-                    boundaries=[loop], interior=[offset + 0.01, 0.03, 0.5])
+    loop = [[x, y, .5] for x, y in corners]
+    key = session.command("membrane.create", loops=[loop], interior=[offset + .01, .03, .5])
     session.wait()
-    return next(o.id for o in session.document.objects if any(u.curve == loop for u in getattr(o, "guide_boundaries", ())))
+    return key
 
 
 def assembly(session):

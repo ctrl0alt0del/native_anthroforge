@@ -5,6 +5,7 @@ import QtQuick.Layouts
 ColumnLayout {
     id: fill
     required property var editor
+    property bool standalone: false
     readonly property var sources: editor.s.sources || []
     readonly property var config: editor.opts.fill
     readonly property var groups: config?.groups || []
@@ -24,10 +25,11 @@ ColumnLayout {
     function section(i,changes) {
         const updated = links.slice()
         const row = updated[i].sections[0] || {position:.5,width:1,depth:1,offset:[0,0,0]}
-        updated[i] = {enabled:true,sections:changes ? [Object.assign({},row,changes)] : []}
+        updated[i] = {enabled:links[i].enabled,sections:changes ? [Object.assign({},row,changes)] : []}
         setField("links",updated)
     }
     CheckBox {
+        visible: !fill.standalone
         text: "Request Fill Region"
         checked: !!fill.config
         onClicked: fill.editor.service.change("fill",checked ?
@@ -79,6 +81,16 @@ ColumnLayout {
             }
             CheckBox {
                 visible: group.index < fill.links.length
+                text: "Connect to next group"
+                checked: !!fill.links[group.index]?.enabled
+                onClicked: {
+                    const list = fill.links.slice()
+                    list[group.index] = Object.assign({},list[group.index],{enabled:checked})
+                    fill.setField("links",list)
+                }
+            }
+            CheckBox {
+                visible: !!fill.links[group.index]?.enabled
                 text: "Intermediate section"
                 checked: !!group.mid
                 onClicked: fill.section(group.index,checked ? {} : null)

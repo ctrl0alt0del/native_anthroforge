@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
 from qualify_studio import PROJECT, adopt, options, prepare
@@ -56,8 +56,24 @@ def study(controller, owner, draft):
     assert modal.grabWindow().save("build/studio-mesh.png")
     render(controller, panel, draft)
     capture(modal)
-    panel.show(False)
+    create(controller, modal, draft)
     QTest.qWait(200)
+
+
+def create(controller, modal, draft):
+    button = modal.findChild(QObject, "studioNext")
+    assert button.isEnabled() and button.isVisible(), button.property("text")
+    print("click", button.property("text"))
+    center = button.mapToScene(button.boundingRect().center()).toPoint()
+    QTest.mouseClick(modal, Qt.LeftButton, Qt.NoModifier, center)
+    QTest.qWait(450)
+    session = controller.session
+    assert not session.mesh_fit.drafts, controller.message
+    assert session.document.object(controller.selection).name == draft.name
+    session.command("undo")
+    assert session.mesh_fit.get(draft.id) is draft
+    session.command("redo")
+    assert not session.mesh_fit.drafts
 
 
 def render(controller, panel, draft):

@@ -53,8 +53,9 @@ def add_layer_edges(document: Any, inputs: Any) -> None:
             support = guide_support.identity(records[item.source])
             supports.setdefault(support, set()).add(Port(item.id, "final"))
     for parent, child in zip(layers, layers[1:], strict=False):
-        required = physical_ports(document, child,
-            ()) if child.enclosure else supports.get(parent.id, ())
+        required = () if child.fill else supports.get(parent.id, ())
+        if child.enclosure:
+            required = physical_ports(document, child, ())
         inputs[guide_support.port(document, child.id)] = {guide_support.port(document,
             parent.id), *required}
     inputs[Port(str(document.id), "skin_envelope")] = {guide_support.port(document, layers[-1].id)}

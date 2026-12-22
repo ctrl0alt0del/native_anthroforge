@@ -83,6 +83,39 @@ UiScrollView {
                     App.meshFit.run("mesh_fit.edit",{action:"dock"})
                 }
             }
+            RowLayout {
+                enabled: !panel.opts.original
+                UiButton {
+                    Layout.fillWidth: true
+                    text: "Move mesh"
+                    checked: editor.tool === "Move"
+                    onClicked: editor.tool = checked ? "Orbit" : "Move"
+                }
+                UiButton {
+                    Layout.fillWidth: true
+                    text: "Move control"
+                    enabled: !!panel.mesh.docked
+                    checked: editor.tool === "Control"
+                    onClicked: editor.tool = checked ? "Orbit" : "Control"
+                }
+            }
+            Note {
+                visible: ["Move","Control"].includes(editor.tool)
+                text: editor.tool === "Move" ? "Click a location on the guide, then dock again." :
+                      "Choose a numbered control and click the guide to reposition it."
+            }
+            RowLayout {
+                enabled: !panel.opts.original
+                Repeater {
+                    model: [-15,15]
+                    UiButton {
+                        required property int modelData
+                        Layout.fillWidth: true
+                        text: "Rotate " + modelData + "°"
+                        onClicked: App.meshFit.run("mesh_fit.edit",{action:"transform",heading:modelData*Math.PI/180})
+                    }
+                }
+            }
             StudioAmount {
                 label: "Scale"; from: .25; to: 2
                 amount: panel.mesh.scale || 1
@@ -112,6 +145,7 @@ UiScrollView {
                 onActivated: index => {
                     panel.service.change("saved",index > 1 ? panel.s.saved[index-2].id : "")
                     panel.service.change("projection",index === 1 ? {axis:[0,1,0],reach:40} : null)
+                    panel.service.change("wholeFaces",false)
                     panel.service.change("strokes",[])
                 }
             }
@@ -143,6 +177,20 @@ UiScrollView {
                     amount: panel.opts.projection?.reach ?? 40
                     onChosen: value => editor.field("projection","reach",value)
                 }
+            }
+            CheckBox {
+                visible: !panel.opts.projection
+                text: "Convert outline to guide faces for painting"
+                checked: !!panel.opts.wholeFaces
+                onClicked: {
+                    panel.service.change("wholeFaces",checked)
+                    panel.service.change("strokes",[])
+                    panel.service.run("footprint")
+                }
+            }
+            ColumnLayout {
+                visible: !!panel.opts.wholeFaces || !!panel.opts.projection
+                Layout.fillWidth: true
                 RowLayout {
                     Repeater {
                         model: ["Orbit","Add","Erase","Close"]
@@ -198,8 +246,20 @@ UiScrollView {
             CheckBox { text: "Lift clear of earlier bones"; checked: panel.opts.clearance ?? true; onClicked: panel.service.change("clearance",checked) }
             Note { text: (panel.s.working_faces || 0) + " working faces   ·   " + (panel.s.changes || 0) + " changed ray counts" }
         }
+        Repeater {
+            model: panel.page === 7 ? (panel.s.recovered || []) : []
+            Note {
+                required property var modelData
+                text: modelData.source + " · " + modelData.method + " · " + modelData.peers + " Tissue(s)"
+            }
+        }
         StudioDirections { editor: panel.editor; visible: panel.page === 5 }
-        StudioShape { editor: panel.editor; visible: panel.page === 6 }
+        StudioShape {
+            visible: panel.page === 4 || panel.page === 6
+            construction: panel.page === 4
+            values: panel.editor.opts.morphology || ({})
+            onEdited: changes => panel.editor.service.change("morphology", Object.assign({},values,changes))
+        }
         ColumnLayout {
             Layout.fillWidth: true
             visible: panel.page === 7 || panel.page === 4

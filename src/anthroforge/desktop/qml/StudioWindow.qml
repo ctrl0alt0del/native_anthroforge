@@ -75,8 +75,8 @@ WorkbenchEditor {
                     text: modelData
                     checked: index === studio.page
                     flatStyle: !checked
-                    enabled: !studio.busy && (!index || (studio.mesh.ready && !studio.mesh.source_pending &&
-                             (index < 2 || studio.opts.original || studio.mesh.docked)))
+                    enabled: !studio.busy && (!index || (!!studio.mesh.ready && !studio.mesh.source_pending &&
+                             (index < 2 || !!studio.opts.original || !!studio.mesh.docked)))
                     onClicked: studio.go(index)
                 }
             }

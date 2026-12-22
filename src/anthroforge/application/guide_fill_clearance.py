@@ -111,16 +111,23 @@ def strict(mesh, bones, inspect, cancel, report):
     raise ValueError("The filled guide still intersects earlier bones. Revise the fill.")
 
 
-def clear_contacts(points, xyz, f):
-    d, _, nearest, normals = igl.signed_distance(points, xyz, f, igl.SIGNED_DISTANCE_TYPE_PSEUDONORMAL)
+def confirmed_outside(points, xyz, f, d):
     hits = np.flatnonzero(d > 0)
+    # Near concave seams pseudo-normal signs can classify deep interior points as outside.
+    if len(hits):
+        hits = hits[np.abs(igl.winding_number(xyz, f, points[hits])) < .5]
     if not len(hits):
         raise ValueError("The filled guide crosses an earlier bone between samples.")
+    return hits[np.argsort(-d[hits])[:32]]
+
+
+def clear_contacts(points, xyz, f):
+    d, _, nearest, normals = igl.signed_distance(points, xyz, f, igl.SIGNED_DISTANCE_TYPE_PSEUDONORMAL)
     tree = cKDTree(xyz)
     result = xyz.copy()
-    for i in hits[np.argsort(-d[hits])[:32]]:
+    for i in confirmed_outside(points, xyz, f, d):
         local = tree.query_ball_point(nearest[i], 15.)
         distance = norm(xyz[local]-nearest[i])
         weights = (1-np.minimum(distance/15.,1.)**2)**2
-        result[local] += (d[i]+.05)*weights[:,None]*normals[i]
+        result[local] += (d[i]+.001)*weights[:,None]*normals[i]
     return result

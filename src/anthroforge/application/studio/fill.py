@@ -12,7 +12,7 @@ from anthroforge.core.guiding_surface import GuideCheckpoint
 
 from .. import guide_attachment_capture, guide_correspondence, guide_layers, skin_assets
 from ..skin_results import ComputedStage
-from . import audit, bridges, support
+from . import audit, bridges, recovery, support
 
 
 def canonical(config):
@@ -27,7 +27,8 @@ def canonical(config):
 
 
 def requested(guide, key, config):
-    parent = guide.layer(key)
+    if guide.layer(key).fill:
+        return requested(guide, guide.layer(key).predecessor, config)
     offset = guide.index(key)+1
     rest = guide.layers[offset:]
     existing = rest[0] if rest and rest[0].fill else None
@@ -36,22 +37,56 @@ def requested(guide, key, config):
         return guide, existing
     fills = tuple(sorted((*(existing.fills if existing else ()), recipe)))
     step = GuideCheckpoint(uuid4().hex, kind='FILL', predecessor=key, fills=fills,
-                           action='fill/'+key, count=parent.count)
+                           action='fill/'+key, count=guide.layer(key).count)
     tail = rest[1:] if existing else rest
-    return replace(guide, layers=(*guide.layers[:offset], step, *tail)), step
+    active = step.id if existing and guide.active == existing.id else guide.active
+    return replace(guide, layers=(*guide.layers[:offset], step, *tail), active=active), step
 
 
 def request(stage, key, config, cancel):
-    before = stage.document.guiding_surface
-    guide_layers.require_assignable(stage.document, stage.resources, key)
-    guide, row = requested(before, key, config)
-    if guide is before and guide_layers.current(stage.document, stage.resources, row.id):
+    before = stage.document
+    guide_layers.require_assignable(before, stage.resources, key)
+    guide, row = requested(before.guiding_surface, key, config)
+    if guide is before.guiding_surface and guide_layers.current(before, stage.resources, row.id):
         return row
-    stage.replace_document(guiding_surface=guide)
+    old = previous(before.guiding_surface, row.predecessor)
+    stage.replace_document(guiding_surface=keep_previous(guide, old, row))
     output = compute(stage.engine, stage.document, stage.resources, cancel.handle, row.id)
     audit.retain(stage, row, output)
     guide_layers.require_assignable(stage.document, stage.resources, row.id)
-    return stage.document.guiding_surface.layer(row.id)
+    accepted = stage.document.guiding_surface.layer(row.id)
+    recovery.recover(stage, before, old, accepted, cancel)
+    stage.replace_document(guiding_surface=guide.published({row.output: accepted.stage}))
+    return accepted
+
+
+def keep_previous(guide, old, row):
+    # The dependency graph still references the old support until every group is recovered.
+    if not old.fill or old.id == row.id:
+        return guide
+    index = guide.index(row.id)+1
+    return replace(guide, layers=(*guide.layers[:index], old, *guide.layers[index:]))
+
+
+def previous(guide, key):
+    index = guide.index(key)+1
+    if index < len(guide.layers) and guide.layers[index].fill:
+        return guide.layers[index]
+    return guide.layer(key)
+
+
+def drawing(stage, cancel, checkpoint, config):
+    before = stage.document.guiding_surface
+    row = request(stage, checkpoint, config, cancel)
+    if not row.fill or any(r.id == row.id for r in before.layers):
+        raise ValueError("The requested support already exists. Select it to draw.")
+    if guide_layers.tissues(stage.document, row.id):
+        audit.publish_guide(stage, row.id, cancel)
+    guide = stage.document.guiding_surface
+    if any(o not in before.orphans for o in guide.orphans):
+        raise ValueError("This fill detaches later work. Review the affected checkpoint.")
+    stage.replace_document(guiding_surface=replace(guide, active=row.id))
+    return dict(accepted=True, step="fill", key=row.id, recovered=stage.recovered)
 
 
 def compute(engine, doc, resources, cancel, target):

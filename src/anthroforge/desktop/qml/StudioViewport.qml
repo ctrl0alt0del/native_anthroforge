@@ -17,12 +17,13 @@ Item {
     property var first: null
     property var picked: []
     property int handle: -1
+    property int controlIndex: -1
     property real dx: 0
     property real dy: 0
     property real dz: 0
     readonly property string tool: editor.tool
     onToolChanged: Qt.callLater(resetPicks)
-    function resetPicks() { picked = []; first = null }
+    function resetPicks() { picked = []; first = null; controlIndex = -1 }
     readonly property var opts: editor.opts
     readonly property string statusText: picked.length ? picked.length + " points selected" :
         first ? "Select the other side of the notch" :
@@ -56,7 +57,15 @@ Item {
         }
         return null
     }
+    function positionOnGuide(x,y) {
+        const point = hit(x,y,"Guide")
+        if (!point || opts.original) return
+        if (tool === "Move") App.meshFit.run("mesh_fit.edit",{action:"move",point:point})
+        else if (controlIndex >= 0)
+            App.meshFit.run("mesh_fit.edit",{action:"control",index:controlIndex,point:point})
+    }
     function paint(x,y) {
+        if (tool === "Move" || tool === "Control") return positionOnGuide(x,y)
         if (tool === "Pair" || tool === "Divider") return mark(x,y)
         const close = tool === "Close"
         const point = hit(x,y,close ? "Footprint" : "Guide")
@@ -178,6 +187,25 @@ Item {
         }
     }
     Timer { id: wheelDelay; interval: 220; onTriggered: viewport.lift() }
+    Repeater {
+        model: editor.page === 1 && viewport.tool === "Control" ? (viewport.scene.nodes || []) : []
+        RoundButton {
+            required property int index
+            required property var modelData
+            readonly property point location: {
+                const refresh = viewport.yaw + viewport.pitch + viewport.distance + viewport.target[0]
+                return viewport.project(modelData[0],modelData[1],modelData[2])
+            }
+            x: location.x - width/2
+            y: location.y - height/2
+            width: 26
+            height: 26
+            text: index+1
+            Accessible.name: "Move control " + text
+            highlighted: viewport.controlIndex === index
+            onClicked: viewport.controlIndex = index
+        }
+    }
     Column {
         anchors { top: parent.top; left: parent.left; margins: Theme.sectionGap }
         spacing: Theme.compactGap

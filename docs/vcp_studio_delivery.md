@@ -79,6 +79,51 @@ The first downstream Hands trial found one outside sample and seven bone
 crossings on the displaced guide. Transport tolerance had accepted these.
 Keep the strict downstream audit. Recheck the isolated cases after repair.
 
-Remaining gates include occupied support recovery, combined construction,
-ordinary inspector interaction, final topology, performance and packaging.
-The release remains unqualified.
+## Continuation, recovery and direction checks
+
+The strict repair confirms questionable pseudo-normal signs using winding
+numbers before moving any vertices. Two of three suspected samples were
+inside. Correcting only the exterior sample, then repeating the complete
+audit, resolved the discrepancy. The next failure exposed a queue variable
+that hid a second action after the same skeletal batch. Both actions now
+consume zero additional skeletal members. A worker allocation failure was
+also observed once. Retrying with the workspace drive as temporary storage
+completed the remaining batches. No memory limit has been established.
+
+On the study PC (RTX 4080, 32 GB RAM) the isolated latissimus run continued
+through all six batches with one Fill and one displacement. Extending the
+occupied fill with the corresponding mirrored contributors preserved the
+original Tissue with zero measured shell change. The drawing command
+`guide.fill.preview` left the project unchanged. `guide.fill.accept` and
+undo and redo passed with one shared fill.
+
+The combined trial used rectus and serratus at G1 with one displacement.
+After reconstructing G2 the original notch vertex indices were invalid.
+The study driver measured the two closest boundary locations, 2.05 and
+6.61 mm from the original picks. They shared an edge, so the trial omitted
+the old closure. It transferred all four handles by position and world
+displacement (maximum centre change 0.636 mm). Latissimus passed Review at
+3.307 mm p95. Input, Fill and displacement all had zero outside samples
+and zero crossings for raw and padded bones. Continuing from that saved
+prefix took 43.96 s through the last skeletal checkpoint, 206 sources.
+This is a construction measurement. Do not assume old indices on a new guide.
+
+The G1 serratus test found one valid automatic region both in the imported
+pose and with docking. G2 in the imported pose yielded **three** regions
+and **two** openings, rejected before area selection. Automatic G2 docking
+separately stopped at control 24. Shared, Grouped and Separate each provided
+3,097 finite FLOW samples through topology capture with identical shell
+vertices. Steering remains opt-in pending inspection of the final quads.
+
+The fixed-support serratus sweep accepted gains 0.5, 0.75, 1, 1.25 and
+1.5. At zero the panels coincided and the Studio shell gate rejected the
+draft. The next neutral edit passed. Warm previews took 0.129–0.166 s
+after the initial grouped field calculation. Review took another
+0.913–1.078 s. These figures exclude downstream construction and saving.
+
+Use `tools/studio_studies.py` for the rejection and FLOW checks,
+`tools/studio_stack_check.py` for construction and
+`tools/studio_desktop_check.py` for native window checks. These require
+the user's local meshes. The test driver sets the study pose and correction
+parameters explicitly. Do not count it as manual control-by-control evidence.
+Release qualification is still open.

@@ -81,8 +81,8 @@ def component(session, path, index, code, cancel):
 
 def prepare(session, root, case, cancel):
     code, index, stage = CASES[case]
-    layers = session.command("guide.inspect")["checkpoints"]
-    key = layers[stage]["id"]
+    layers = session.document.guiding_surface.layers
+    key = [r.id for r in layers if r.enclosure][stage]
     session.command("guide.checkpoint.select", checkpoint=key)
     path = root / "surface-muscles" / "stl" / f"FMA{code}.stl"
     source, original, rig = component(session, path, index, code, cancel)
@@ -112,11 +112,11 @@ def options(case):
     return dict(preset=preset, construction=dict(detail=detail), **extra)
 
 
-def accept(session, draft):
+def accept(session, draft, corrections=None):
     session.begin()
     session.mesh_fit.replace(None, draft)
     session.commit()
-    opts = options(draft.name)
+    opts = options(draft.name) if corrections is None else corrections(session, draft)
     job = session.command("studio.run", mesh=draft.id, options=opts)
     session.wait()
     status = session.command("studio.status")

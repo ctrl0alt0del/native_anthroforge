@@ -33,7 +33,8 @@ ColumnLayout {
     StageEditor {
         id: shapeMode; title: "Shape"; modesName: "tissueShapeMode"; visible: panel.page === "Shape"
         choices: [{name:"Inflation",icon:"inflate"}]
-            .concat(panel.muscleMode || panel.selected.tissue_domain !== "POINT" || panel.part.id !== "main" ? [{name:"Envelope",icon:"shell"}] : [],
+            .concat(panel.directSheet ? [{name:"Customize",icon:"inflate"}] : [],
+                    panel.muscleMode || panel.selected.tissue_domain !== "POINT" || panel.part.id !== "main" ? [{name:"Envelope",icon:"shell"}] : [],
                     panel.muscleMode ? [{name:"Smoothing",icon:"falloff"}] : [],
                     panel.directSheet || !panel.muscleMode ? [{name:"Relaxation",icon:"projection"}] : [])
         RowLayout {
@@ -126,6 +127,12 @@ ColumnLayout {
                 }
             }
             TissueSideCopy { visible: panel.muscleMode && !!panel.item.both_sides; enabled: !inflationDraft.editing; target: panel.selected.id || ""; part: panel.part.id || "main"; multipleParts: (panel.item.parts || []).length>1 }
+        }
+        StudioShape {
+            objectName: "tissueCustomize"
+            visible: shapeMode.current === "Customize" && panel.directSheet
+            values: panel.item.morphology || ({})
+            onEdited: changes => App.runtime.run("tissue.morphology", {target:panel.selected.id, changes:changes})
         }
         TissueInflationDraft { id: inflationDraft; target: panel.selected.id || ""; part: panel.part.id || "main"; side: panel.side; inflation: panel.part[panel.side]?.inflation || ({}) }
         UiSection {

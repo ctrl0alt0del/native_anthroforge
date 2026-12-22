@@ -75,7 +75,7 @@ def accept_displacements(queue, recipe, action):
             continue
         if row["physical"] != queue.physical or (predecessor and predecessor != row["support"]):
             raise ValueError("Mismatched displacement predecessor.")
-        action = insertion(row["support"], row["members"], row.get("fill", False))
-        queue = queue.accepted(action.key, action.payload.members)
+        step = insertion(row["support"], row["members"], row.get("fill", False))
+        queue = queue.accepted(step.key, step.payload.members)
         predecessor = row["instance"]
     return queue

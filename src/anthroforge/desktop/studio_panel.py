@@ -4,6 +4,7 @@ from copy import deepcopy
 import igl
 import numpy as np
 from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtQml import QJSValue
 
 from anthroforge.application import guide_layers, membrane_attachments
 from anthroforge.application.mesh_fit import intake, placement
@@ -71,6 +72,16 @@ def camera(state):
     return dict(angle=float(np.degrees(np.arctan2(x, -y))))
 
 
+def controls(draft, original):
+    if not draft.rig or not draft.pose:
+        return []
+    if original:
+        return draft.rig.nodes.tolist()
+    if draft.pose.docked is not None:
+        return draft.pose.docked.tolist()
+    return placement.placed(draft.pose, draft.rig.nodes).tolist()
+
+
 def scene(session, draft, state, stage, original):
     meshes, rows = {}, []
     for name, (v, f) in surfaces(draft, state, original):
@@ -83,7 +94,8 @@ def scene(session, draft, state, stage, original):
     points = ref.array(0)[np.unique(ref.array(3))]
     middle = (points.min(0)+points.max(0))/2
     size = np.linalg.norm(np.ptp(points, axis=0))
-    return meshes, dict(meshes=rows, center=middle.tolist(), size=float(size), **overlay(state), **camera(state))
+    return meshes, dict(meshes=rows, center=middle.tolist(), size=float(size), nodes=controls(draft,original),
+                        **overlay(state), **camera(state))
 
 
 class StudioPanel(QObject):
@@ -153,6 +165,14 @@ class StudioPanel(QObject):
     def sceneData(self):
         return self.drawing
 
+    @Slot(str, result="QVariantList")
+    def contributors(self, checkpoint):
+        return sources(self.session, checkpoint)
+
+    @Slot(result="QVariantMap")
+    def fillStatus(self):
+        return self.session.studio.status()
+
     @Property("QVariantMap", notify=changed)
     def state(self):
         if not self.panel.active or not self.shown:
@@ -170,6 +190,8 @@ class StudioPanel(QObject):
 
     @Slot(str, "QVariant")
     def change(self, key, value):
+        if isinstance(value, QJSValue):
+            value = value.toVariant()
         updated = dict(self.history[self.cursor], **{key: deepcopy(value)})
         if updated == self.history[self.cursor]:
             return

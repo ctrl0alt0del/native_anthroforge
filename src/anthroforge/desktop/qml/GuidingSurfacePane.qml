@@ -49,6 +49,15 @@ UiScrollView {
             onTogglePreview: App.runtime.run("workspace.update", {show_scp_guide:!preview})
         }
         CheckpointRepair { guides: pane.state.guides || ({}) }
+        GuideFillDialog { id: fillDialog }
+        UiButton {
+            objectName: "guideFillAction"
+            visible: paintAction.visible
+            Layout.fillWidth: true
+            text: "Fill Region…"
+            enabled: paintAction.enabled
+            onClicked: fillDialog.begin(drawingLayer.activeLayer)
+        }
         UiButton {
             id: paintAction
             objectName: "guidePaintAction"

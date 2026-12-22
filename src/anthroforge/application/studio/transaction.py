@@ -3,6 +3,7 @@ from dataclasses import replace
 from uuid import uuid4
 
 from anthroforge.core import tissue_policy
+from anthroforge.core.membranes import DirectMembrane
 from anthroforge.core.mirroring import MirrorRule
 from anthroforge.core.results import Port
 from anthroforge.core.tissue_revisions import PHASES
@@ -12,10 +13,15 @@ from .calibration import check
 
 
 class Candidate:
-    def __init__(self, engine, document, resources):
+    def __init__(self, engine, document, resources, recipes=None, recovered=()):
         self.engine, self.document = engine, document
         self.resources = resources.snapshot()
         self.assets = self.resources.meshes
+        self.recipes = dict(recipes or {})
+        self.recovered = list(recovered)
+
+    def fork(self):
+        return Candidate(self.engine, self.document, self.resources, self.recipes, self.recovered)
 
     def replace_document(self, **changes):
         self.document = replace(self.document, **changes)
@@ -23,7 +29,9 @@ class Candidate:
 
 def automatic(draft):
     if len(draft.result) != 1:
-        raise ValueError(f"Found {len(draft.result)} footprints. Revise the guide or placement.")
+        openings = sum(len(row.region.rows)-1 for row in draft.result)
+        raise ValueError(f"Found {len(draft.result)} footprints and {openings} openings. "
+                         "Revise the guide or placement.")
     row, = draft.result
     if row.error or not row.preview:
         raise ValueError(row.error or "Repair the footprint.")
@@ -33,10 +41,14 @@ def automatic(draft):
 def saved(session, target, key):
     source = session.document.object(key)
     row = session.document.guiding_surface.layer(target.checkpoint)
+    if not isinstance(source, DirectMembrane) or row.stage.revision != target.revision:
+        raise ValueError("Choose a current Direct Membrane on this checkpoint.")
     if source.support_layer != row.id or row.stage.asset != target.asset:
         raise ValueError("Choose an outline on the exact selected checkpoint.")
     if source.result.status != 'ready' or source.result.asset not in session.assets:
         raise ValueError("Rebuild the saved outline before using it.")
+    if any(h.asset != target.asset for h in source.hits()):
+        raise ValueError("The saved outline belongs to a different guide revision.")
     mesh = session.assets[source.result.asset].mesh
     return guide_paint.Preview(row.stage.asset, source, mesh)
 

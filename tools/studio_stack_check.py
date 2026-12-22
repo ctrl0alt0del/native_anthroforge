@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 from time import perf_counter
 
+import studio_latissimus
 from qualify_studio import CASES, accept, adopt, fixture, prepare
 
 from anthroforge.application import guide_attachment_audit, guide_layers, guide_move_candidate
@@ -51,19 +52,29 @@ def check(session, case, key, cancel):
     session.replace_document(guiding_surface=context.document.guiding_surface)
 
 
+def place_case(session, root, case, cancel, index, resume):
+    path = Path("build")/(case+"-checkpoint.anthroforgex")
+    if resume and index == 0:
+        adopt(session, path)
+        return next(o.id for o in session.document.objects if o.name == case)
+    draft, _ = prepare(session, root, case, cancel)
+    corrections = studio_latissimus.remap if index and case == "latissimus" else None
+    key = accept(session, draft, corrections)
+    if index:
+        path = path.with_name("combined-"+path.name)
+    session.command("save", path=str(path.resolve()), blocked_policy="wait")
+    return key
+
+
 def run(root, cases, resume):
     with fixture(root) as session:
         cancel = NativeCancellation(session.engine)
-        for case in cases:
-            path = Path("build")/(case+"-checkpoint.anthroforgex")
-            if resume:
-                adopt(session, path)
-                key = next(o.id for o in session.document.objects if o.name == case)
-            else:
-                draft, _ = prepare(session, root, case, cancel)
-                key = accept(session, draft)
-                session.command("save", path=str(path.resolve()), blocked_policy="wait")
+        for index, case in enumerate(cases):
+            key = place_case(session, root, case, cancel, index, resume)
             check(session, case, key, cancel)
+            if case == "serratus":
+                output = Path("build/rebuilt-g2.anthroforgex").resolve()
+                session.command("save", path=str(output), blocked_policy="wait")
 
 
 if __name__ == '__main__':

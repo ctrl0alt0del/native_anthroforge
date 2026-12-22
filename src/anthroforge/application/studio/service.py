@@ -11,7 +11,7 @@ from anthroforge.native.mesh import NativeCancellation
 from ..mesh_fit import checkpoint
 from ..mesh_fit.model import Pose
 from ..service_lifecycle import Event, Service
-from . import transaction, workflow
+from . import fill, transaction, workflow
 
 
 def attach(session):
@@ -31,12 +31,16 @@ def original_pose(draft):
 
 
 def execute(payload, cancel):
+    if payload[1] is None:
+        stage, _, options, *_ = payload
+        state = fill.drawing(stage, cancel, **options)
+        return [(options, state, stage)]
     return workflow.calculate(*payload, cancel)
 
 
 def compact(state):
     preview, data = state.get('preview'), state.get('material')
-    result = dict(vertices=preview.mesh.counts[0] if preview else 0,
+    result = dict(vertices=preview.mesh.counts[0] if preview else 0, recovered=state.get("recovered", []),
                   presets=[[r.mode, r.index, float(r.rmse)] for r in state.get('pool', ())],
                   warnings=state.get('warnings', []), working_faces=state.get('working_faces', 0),
                   changes=state.get('interval_changes', 0), reduction=state.get('reduction', []))
@@ -54,9 +58,10 @@ def publish(session, stage, key, draft):
         destination = getattr(session.resources, kind)
         additions = {k: v for k, v in getattr(needed, kind).items() if k not in destination}
         destination.update(additions)
-    session.replace_document(accepted_outputs=frozenset([Port(key, "final")]),
+    session.replace_document(accepted_outputs=frozenset([Port(key, "final")] if draft else []),
                              **{name: getattr(doc, name) for name in fields})
-    session.mesh_fit.replace(draft, None)
+    if draft:
+        session.mesh_fit.replace(draft, None)
 
 
 class Studio:
@@ -80,7 +85,22 @@ class Studio:
         self.options = {}
 
     def current(self):
-        return self.session.document is self.before and self.draft in self.session.mesh_fit.drafts
+        linked = self.draft is None or any(self.draft is d for d in self.session.mesh_fit.drafts)
+        return self.session.document is self.before and linked
+
+    def support(self, checkpoint, config):
+        self.close()
+        self.before = self.session.document
+        self.options = dict(checkpoint=checkpoint, config=deepcopy(config))
+        return self.submit('fill', None)
+
+    def accept_fill(self, token):
+        if self.draft or token != self.job or not self.status()['valid']:
+            raise ValueError("Review this Fill Region on the current checkpoint first.")
+        _, state, stage = self.history[-1]
+        publish(self.session, stage, state['key'], None)
+        self.close()
+        return state['key']
 
     def run(self, mesh, step="review", options=None):
         s = self.session
@@ -99,7 +119,7 @@ class Studio:
 
     def submit(self, step, draft):
         s = self.session
-        stage = transaction.Candidate(s.engine, self.before, s.resources)
+        stage = transaction.Candidate(s.engine, self.before, s.resources, self.recipes)
         payload = stage, draft, self.options, step, list(self.history)
         job = Job("VCP Studio · "+step, frozenset(), lambda _: payload, execute,
                   lambda value: self.receive(job.id, value), kind="guide_paint", writes=False)
@@ -120,16 +140,17 @@ class Studio:
         state = self.history[-1][1] if self.history else {}
         ready = self.published and self.published == self.job and self.current()
         return dict(mesh=self.draft.id if self.draft else "", busy=bool(job and job.active),
-                    step=workflow.STEPS[len(self.history)-1] if self.history else "",
+                    step=state.get('step') or (workflow.STEPS[len(self.history)-1] if self.history else ""),
                     token=self.job, error=job.error if job else "", published=self.published,
                     valid=bool(ready and state.get('accepted')), **compact(state))
 
     def create(self, token):
-        if token != self.job or not self.status()['valid']:
+        if not self.draft or token != self.job or not self.status()['valid']:
             raise ValueError("Run Review on this exact draft and checkpoint first.")
         _, state, stage = self.history[-1]
         key = state['key']
         publish(self.session, stage, key, self.draft)
-        self.recipes[key] = (self.draft, self.options)
+        item = stage.document.object(key)
+        self.recipes[key] = (self.draft, self.options, item, stage.document.object(item.source))
         self.close()
         return key

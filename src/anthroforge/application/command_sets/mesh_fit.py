@@ -3,6 +3,8 @@
 from ..command_contracts import direct, edit, method, query
 
 COMMANDS = (
+    direct("guide.fill.preview", method("studio.support"), journal=False),
+    edit("guide.fill.accept", method("studio.accept_fill"), isolated=True),
     direct("studio.run", method("studio.run"), journal=False),
     direct("studio.cancel", method("studio.cancel"), journal=False),
     direct("studio.close", method("studio.close"), journal=False),

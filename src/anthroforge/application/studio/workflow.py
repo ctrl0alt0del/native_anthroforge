@@ -6,6 +6,7 @@ import igl
 import numpy as np
 
 from anthroforge.core.membrane_shape import Band, Morphology
+from anthroforge.native import triangle_material
 
 from .. import membrane_attachments, membrane_faces
 from ..mesh_fit import controls, intake, placement, review
@@ -37,10 +38,9 @@ def reference(engine, draft):
     return v*1000, mesh.f
 
 
-def painted(stage, target, reference, options, cancel):
+def painted(stage, target, selection, options, cancel):
     mesh = stage.assets[target.asset].mesh
     guide = mesh.array(0)*1000, mesh.array(3)
-    selection = directional.selection(guide, reference, **options['projection'])
     seed = directional.patch(guide[0], guide[1][selection])
     for edit in options.get('strokes', ()):
         calibration.check(cancel)
@@ -51,18 +51,38 @@ def painted(stage, target, reference, options, cancel):
     return p, dict(paint=dict(seed=seed, faces=selection))
 
 
-def outline(stage, draft, reference, options, cancel):
-    if options.get('fill'):
-        row = fill.request(stage, draft.target.checkpoint, options['fill'], cancel)
+def supported(stage, draft, options, cancel):
+    row = fill.previous(stage.document.guiding_surface, draft.target.checkpoint)
+    if options.get("fill"):
+        row = fill.request(stage, draft.target.checkpoint, options["fill"], cancel)
+    if row.id != draft.target.checkpoint:
         target = replace(draft.target, checkpoint=row.id, asset=row.stage.asset, revision=row.stage.revision)
-        draft = replace(draft, target=target, result=())
+        return replace(draft, target=target, result=())
+    return draft
+
+
+def outline(stage, draft, reference, options, cancel):
+    draft = supported(stage, draft, options, cancel)
     if options.get('projection'):
-        return painted(stage, draft.target, reference, options, cancel)
-    if options.get('saved'):
-        return transaction.saved(stage, draft.target, options['saved']), {}
+        mesh = stage.assets[draft.target.asset].mesh
+        guide = mesh.array(0)*1000, mesh.array(3)
+        ids = directional.selection(guide, reference, **options['projection'])
+        return painted(stage, draft.target, ids, options, cancel)
+    preview = selected_outline(stage, draft, options.get('saved'), cancel)
+    if options.get('wholeFaces'):
+        ids = np.unique(triangle_material.arrays(preview.mesh)[0][1:])
+        return painted(stage, draft.target, ids, options, cancel)
+    if options.get("strokes"):
+        raise ValueError("Switch to guide faces before editing the outline.")
+    return preview, {}
+
+
+def selected_outline(stage, draft, saved, cancel):
+    if saved:
+        return transaction.saved(stage, draft.target, saved)
     if not draft.result:
         draft = review.preview(stage.document, stage.resources, draft, cancel)
-    return transaction.automatic(draft), {}
+    return transaction.automatic(draft)
 
 
 def region(stage, draft, opts, cancel):
@@ -71,7 +91,7 @@ def region(stage, draft, opts, cancel):
     state = calibration.footprint(stage.document, stage.resources, preview, ref, cancel)
     if igl.facet_components(state['regions'][0][1])[0] != 1:
         raise ValueError("A single connected footprint is required.")
-    return dict(state, **edits)
+    return dict(state, recovered=stage.recovered, **edits)
 
 
 def elevate(state, opts):
@@ -102,11 +122,15 @@ def shape(options):
     return Morphology(**values, bands=bands)
 
 
-def create(stage, state, draft, options, cancel):
+def attach(state, options):
     if options.get('directions', {}).get('pairs'):
         field = membrane_attachments.prepare(state, options['directions'])
         preview = state['preview']
         state = dict(state, preview=replace(preview, surface=replace(preview.surface, attachments=field)))
+    return state
+
+
+def create(stage, state, draft, options, cancel):
     key = transaction.install(stage, state['preview'], draft.name, state['material'],
                               shape(options), draft.mirror)
     item = transaction.evaluate(stage, key, cancel)
@@ -123,14 +147,17 @@ def validate(stage, state, cancel):
         names = ', '.join(row['names'][0] for row in issues)
         raise ValueError("Tissue penetrates earlier support. Revise elevation near " + names)
     support = state['preview'].surface.support_layer
+    before = stage.document.guiding_surface.orphans
     output = audit.publish_guide(stage, support, cancel)
+    if any(row not in before for row in stage.document.guiding_surface.orphans):
+        raise ValueError("The change would detach later work. Review the affected checkpoint first.")
     calibration.check(cancel)
     return dict(state, accepted=True, guide=output.mesh)
 
 
-STEPS = ('footprint', 'elevation', 'rank', 'inflation', 'customize', 'review')
-INPUTS = (('fill', 'saved', 'projection', 'strokes'), ('elevation', 'soften'), ('reduce',),
-          ('preset', 'construction', 'clearance'), ('morphology', 'directions'), ())
+STEPS = ('footprint', 'elevation', 'rank', 'inflation', 'directions', 'customize', 'review')
+INPUTS = (('fill', 'saved', 'projection', 'strokes', 'wholeFaces'), ('elevation', 'soften'), ('reduce',),
+          ('preset', 'construction', 'clearance'), ('directions',), ('morphology',), ())
 
 
 def advance(i, stage, state, draft, opts, cancel):
@@ -144,6 +171,8 @@ def advance(i, stage, state, draft, opts, cancel):
     if i == 3:
         return choose(stage, state, opts, cancel)
     if i == 4:
+        return attach(state, opts)
+    if i == 5:
         return create(stage, state, draft, opts, cancel)
     return validate(stage, state, cancel)
 
@@ -156,7 +185,7 @@ def calculate(stage, draft, options, stop, previous, cancel):
         if reuse:
             _, state, stage = previous[i]
         else:
-            stage = transaction.Candidate(stage.engine, stage.document, stage.resources)
+            stage = stage.fork()
             state = advance(i, stage, state, draft, options, cancel)
         history.append((signature, state, stage))
     return history

@@ -170,3 +170,36 @@ def test_expansion_only_retries_lower_contact_on_filled_support(monkeypatch):
     for filled, peers in [(True, []), (False, [lower])]:
         with pytest.raises(guide_audit.TissueContact):
             checked(contact, Record(fill=filled), peers, str.upper, 0)
+
+
+def test_released_drawing_waits_for_its_support_before_dispatch(monkeypatch):
+    from unittest.mock import Mock
+
+    from anthroforge.application import construction_tasks as tasks
+    from anthroforge.application import guide_layers
+    from anthroforge.core.membranes import DirectMembrane
+
+    drawing = Mock(spec=DirectMembrane, id="rim", support_layer="late", update_mode="ON_RELEASE")
+    session = Record(document=Record(object=lambda key: drawing), resources={})
+    monkeypatch.setattr(tasks.geometry_outputs, "items", lambda doc: (drawing,))
+    monkeypatch.setattr(tasks, "request", lambda session, key, interactive: key)
+    monkeypatch.setattr(guide_layers, "current", lambda doc, resources, layer: layer in resources)
+    assert not tasks.schedule(session, {"rim"}, released=True)
+    session.resources["late"] = True
+    assert tasks.schedule(session, {"rim"}, released=True) == ["rim"]
+
+
+def test_reused_batch_wakes_drawings_after_intermediate_displacement(monkeypatch):
+    from anthroforge.application import dependent_tasks, guide_layers, skin_jobs
+    from anthroforge.core.results import Port
+
+    layers = tuple(Record(id=k, output=k, stage=Record(asset=k)) for k in ("g1", "raise", "g2"))
+    old = Record(id="d", guiding_surface=Record(layers=layers), pending="raise")
+    new = Record(id="d", guiding_surface=old.guiding_surface, pending=None)
+    session = Record(document=new, resources={})
+    resumed = []
+    monkeypatch.setattr(guide_layers, "valid_step", lambda doc, r, i, row: row.id != doc.pending)
+    monkeypatch.setattr(dependent_tasks, "changed", lambda *args: pytest.fail("Unchanged assets"))
+    monkeypatch.setattr(skin_jobs, "resume_guide_outputs", lambda s, p, a: resumed.append(p))
+    skin_jobs.notify_guide_dependents(session, old, True)
+    assert resumed == [{Port("d", "skin_raise"), Port("d", "skin_g2")}]

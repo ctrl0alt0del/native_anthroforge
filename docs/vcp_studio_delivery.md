@@ -309,3 +309,43 @@ With dependent evaluation deferred until support publication, the manual
 edit and reversal took 26.235 s and 29.029 s. Both ended with all nine
 stages current, all three Tissues ready, no blocked dependencies and no
 scheduler errors. The focused retry suite passed 45 tests.
+
+## Waiting for intermediate displacements
+
+An additional On Release run exposed an ordering issue for the 60 repaired
+drawings. The skeletal pass can publish G2 through G5 before the intervening
+displacements are current. A pending drawing then ran too early on release.
+Only schedule automatic Direct Membranes with current support. After each
+publication compare the contiguous ready checkpoints before and after the
+change. Resume consumers when their support becomes usable, including
+checkpoints that retain an unchanged mesh. Explicit single-item evaluations
+still report a missing prerequisite.
+
+In the repeat of the 0.5 mm right seventh rib edit, 23 drawings resumed
+after the first displacement and 37 after the second. Both the edit and
+reversal finished with all 72 drawings ready, nine current checkpoints
+and no blocked dependencies or scheduler errors. The two runs took
+37.491 s and 29.908 s respectively. The combined example was evaluated,
+saved in Manual mode and reopened with all 72 drawings ready.
+
+## Repeated Studio edits and additional direction trials
+
+After fitting, alternate 85% and 100% twice for each Tissue. All twelve
+previews and reviews reused the first five Studio calculation states.
+Instrumented docking, clipping, region and elevation fitting, ranking,
+selection, attachment creation, field solving, fill evaluation, enclosure
+construction and replay had zero calls. These timings include concurrent
+compilation and exclude saving and construction of subsequent checkpoints.
+
+| Tissue | Warm preview, ms | Further review, s |
+| --- | ---: | ---: |
+| Rectus | 125–163 | 0.753–0.784 |
+| Serratus | 137–182 | 0.912–0.940 |
+| Latissimus Piece 2 | 157–210 | 8.628–9.630 |
+
+At the same 3,500-quad request, a shared field from opposite rim arcs
+on rectus produced 2,277 samples and 5,831 quads in 94.12 s. A wide
+origin and narrow insertion on the latissimus piece gave 4,158 samples
+and 10,585 quads in 159.88 s. Both trials preserved shell vertices
+exactly. The endpoint choices used height extrema to exercise strip and
+fan configurations. They have no independent anatomical validation.

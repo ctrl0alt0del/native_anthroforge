@@ -13,6 +13,10 @@ INT = c.POINTER(c.c_int)
 BYTE = c.POINTER(c.c_ubyte)
 
 
+class Stalled(ValueError):
+    """Local correction cannot separate the current contact set."""
+
+
 def configure(engine: GeometryEngine) -> None:
     scalar = c.c_double
     motion_args = [U, U, D, INT, c.c_int, scalar, scalar, D, BYTE, U]
@@ -41,7 +45,13 @@ def correct(guide: Mesh, tissues: Any, mask: Any, lengths: Lengths, xyz: Any, ca
     active = np.ascontiguousarray(mask, dtype=np.uint8)
     if xyz.shape != guide.array(0).shape or len(active) != len(xyz):
         raise ValueError("Invalid guide clearance buffers.")
-    guide.engine.check(guide.engine.library.af_guide_correct_scaled(
+    status = guide.engine.library.af_guide_correct_scaled(
         guide.handle, handles, len(handles), active.ctypes.data_as(BYTE),
         *lengths, pointer(xyz), cancel,
-    ))
+    )
+    try:
+        guide.engine.check(status)
+    except ValueError as exc:
+        if str(exc) == "Local guide clearance stalled on an unresolved contact.":
+            raise Stalled(str(exc)) from exc
+        raise

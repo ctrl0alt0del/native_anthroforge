@@ -79,6 +79,9 @@ def cached(resources: Any, stage: Any, key: str) -> dict[str, Any]:
     if not data:
         return {}
     metadata = json.loads(data.metadata)
+    # Expansion also moves the surrounding guide outside the per-peer editable mask.
+    if metadata.get("audit", {}).get("filled_expansion"):
+        return {}
     if metadata.get("guide") != key or metadata.get("displacement_version") != DISPLACEMENT_VERSION:
         return {}
     return {row["key"]: (row["signature"], data.arrays[f"indices{i}"], data.arrays[f"motion{i}"])
@@ -109,9 +112,6 @@ def displaced(
     positions = (retained if retained else guide).array(0).copy()
     positions[dirty] = guide.array(0)[dirty] + motion[dirty]
     editable = active & dirty
-    if np.any(editable):
-        tissues = [row.mesh for row in rows]
-        guide_displacement.correct(guide, tissues, editable, lengths, positions, cancel)
     return positions, editable, arrays
 
 
@@ -138,6 +138,9 @@ def evaluate(engine: Any, doc: Any, resources: Any, cancel: int, target: str) ->
     from . import guide_layers
 
     parent = guide_layers.parent(doc, target)
+    if doc.guiding_surface.layer(target).fill:
+        from .studio.fill import compute
+        return compute(engine, doc, resources, cancel, target)
     key, guide = guide_landmarks.mesh(doc, resources, parent.id)
     rows = guide_contributions.for_layer(engine, doc, resources, parent, cancel)
     if not rows:
@@ -170,13 +173,35 @@ def audited(engine, doc, resources, parent, rows, step, cancel) -> ComputedStage
     inspect = partial(guide_audit.run, engine, bones=bones, tissues=[*rows, *lower],
                       frame=frame, clearance=lengths.clearance, cancel=cancel)
     mesh, report, arrays, identity = raised_surface(
-        doc, resources, parent, step, rows, margin(base, lengths), cancel, inspect)
+        doc, resources, parent, step, rows, margin(base, lengths), cancel, inspect, lower)
+    mesh, report = ensure_continuation(parent, mesh, report, bones, inspect, cancel)
     report["peer_overlaps"] = warnings
     result = layer_result(doc, resources, parent.stage.asset, mesh, arrays, rows, report)
     return replace(result, construction_generation=identity)
 
 
-def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect):
+def checked_layers(evaluate, parent, lower, inspect, cancel):
+    from . import guide_fill_clearance
+
+    try:
+        return evaluate(inspect)
+    except guide_audit.TissueContact as error:
+        if not parent.fill or not any(row is error.tissue for row in lower):
+            raise
+        if set(error.failures) - {"outside", "crossing_faces", "within_clearance_faces"}:
+            raise
+        # A transported span can contact an earlier panel between its attachments.
+        return guide_fill_clearance.lower_contact(error.candidate, error.tissue, cancel, inspect)
+
+
+def ensure_continuation(parent, mesh, report, bones, inspect, cancel):
+    if parent.fill and not report["bones"].get("strict_valid", True):
+        from . import guide_fill_clearance
+        return guide_fill_clearance.strict(mesh, bones, inspect, cancel, report)
+    return mesh, report
+
+
+def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect, lower):
     moved = guide_displacement_pose.transported(doc, resources, parent, step, rows, cancel)
     if moved is not None:
         mesh, arrays = moved
@@ -185,8 +210,24 @@ def raised_surface(doc, resources, parent, step, rows, lengths, cancel, inspect)
     previous = cached(resources, step.stage, parent.stage.asset)
     retained = resources.meshes[step.stage.asset].mesh if previous else None
     xyz, mask, arrays = displaced(guide, rows, previous, retained, lengths, cancel)
-    mesh, report = checked(guide, rows, xyz, mask, lengths, cancel, inspect)
-    return mesh, report, arrays, uuid4().hex
+    evaluate = partial(checked_support, parent, guide, rows, xyz, mask, lengths, cancel)
+    mesh, report = checked_layers(evaluate, parent, lower, inspect, cancel)
+    same = guide_displacement_pose.same_material(resources, parent, step, rows, mesh)
+    return mesh, report, arrays, step.id if same else uuid4().hex
+
+
+def checked_support(parent, guide, rows, xyz, mask, lengths, cancel, inspect):
+    try:
+        if np.any(mask):
+            guide_displacement.correct(guide, [r.mesh for r in rows], mask, lengths, xyz, cancel)
+        return checked(guide, rows, xyz, mask, lengths, cancel, inspect)
+    except (guide_attachment_audit.Fold, guide_displacement.Stalled) as cause:
+        if not parent.fill:
+            raise
+        from . import guide_fill_clearance
+        mesh, report = guide_fill_clearance.corrected(guide, rows, cancel, inspect)
+        report["filled_expansion"]["trigger"] = type(cause).__name__
+        return mesh, report
 
 
 def layer_result(doc: Any, resources: Any, key: str, mesh: Any, arrays: Any, rows: Any, report: Any) -> ComputedStage:

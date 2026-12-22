@@ -329,7 +329,7 @@ def decode_orphan(row):
 def decode_checkpoints(state):
     if "steps" in state:
         return tuple(GuideCheckpoint(**dict(row, stage=skin_codec.result(row["stage"]),
-                                             sources=tuple(row["sources"])))
+                                             sources=tuple(row["sources"]), fills=tuple(row.get("fills", ()))))
                                                  for row in state["steps"])
     if "layers" in state:
         if len(state["layers"]) > 1:

@@ -4,27 +4,15 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
-// The SCP graph editor (specification §2, §9): a non-modal top-level window in the same
-// application. Stages run Preparation → Graph → Shape; the stage pane sits left of one viewport.
-ApplicationWindow {
+WorkbenchEditor {
     id: editor
     readonly property var service: App.graphEditor
     readonly property var editorState: service.state
     readonly property bool idle: !editorState.busy
     property var afterLeave: null
     title: "SCP graph editor" + (editorState.editing ? " — " + editorState.editing + " (document)" : editorState.fileName ? " — " + editorState.fileName : editorState.active ? " — Unsaved bone" : "") + (editorState.dirty ? " *" : "")
-    width: 1280; height: 820; minimumWidth: 960; minimumHeight: 620
     visible: service.opened
-    // An independent top-level window: it neither stays above the main window nor inherits its
-    // window shortcuts (Ctrl+Z here undoes the editor's own history).
-    transientParent: null
-    color: Theme.background
-    font.family: "Segoe UI"; font.pixelSize: 12
-    palette.window: Theme.panel; palette.windowText: Theme.text; palette.text: Theme.text
-    palette.buttonText: Theme.text; palette.button: Theme.header; palette.base: Theme.field
-    palette.highlight: Theme.selection; palette.highlightedText: Theme.text
-    palette.toolTipBase: Theme.header; palette.toolTipText: Theme.text; palette.placeholderText: Theme.muted
-    palette.disabled.windowText: Theme.muted; palette.disabled.buttonText: Theme.muted
+    objectName: "scpEditorWindow"
 
     function leave(next) {
         if (editorState.dirty) { afterLeave = next; unsavedDialog.open(); }

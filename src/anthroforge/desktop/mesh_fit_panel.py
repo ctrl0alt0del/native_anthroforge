@@ -7,6 +7,7 @@ from anthroforge.application.mesh_fit import checkpoint, placement, service
 
 from . import mesh_fit_scene, scene_projection
 from .controller_actions import local_path
+from .studio_panel import StudioPanel
 
 
 class MeshFitPanel(QObject):
@@ -16,6 +17,7 @@ class MeshFitPanel(QObject):
     def __init__(self, controller):
         super().__init__(controller)
         self.controller = controller
+        self._studio = StudioPanel(self)
         self.scene = mesh_fit_scene.Scene(self)
         self.last = self.plane_key = self.pending = None
         self.tools = {}
@@ -26,6 +28,10 @@ class MeshFitPanel(QObject):
         self.editing = False
         controller.changed.connect(self.sync)
         controller.selectionChanged.connect(self.selected)
+
+    @Property(StudioPanel, constant=True)
+    def studio(self):
+        return self._studio
 
     @property
     def session(self):
@@ -80,6 +86,7 @@ class MeshFitPanel(QObject):
             self.changed.emit()
 
     def pump(self):
+        self._studio.refresh()
         fit = self.session.mesh_fit
         if self.scene.drag and self.scene.drag[0] is not self.active:
             self.scene.drag = None

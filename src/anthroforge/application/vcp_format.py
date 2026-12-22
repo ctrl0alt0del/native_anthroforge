@@ -6,7 +6,8 @@ from anthroforge.core import inflation_modes as modes
 
 GUIDED = "layered_vcp_3"
 PINNED = "layered_vcp_4"
-SUPPORTED = frozenset((GUIDED, PINNED))
+PLACED = "layered_vcp_5"
+SUPPORTED = frozenset((GUIDED, PINNED, PLACED))
 MATERIALS = ("rest_material", "intrinsic_material", "final_material")
 LEGACY = frozenset(
     ("tissue", "mesh_vcp", "guided_vcp_1", "layered_vcp_1", "fiber", "anchor", "membrane")
@@ -14,6 +15,14 @@ LEGACY = frozenset(
 
 
 def tissue_kind(state):
+    from dataclasses import asdict
+
+    from anthroforge.core.membrane_shape import Morphology
+
+    for value in (state, *(state.get(name) for name in MATERIALS)):
+        if value and (value.get("placement") or value.get("neutral")
+                      or value.get("morphology", asdict(Morphology())) != asdict(Morphology())):
+            return PLACED
     # Older readers ignore unfamiliar side fields. Use a kind they explicitly reject.
     for value in (state, *(state.get(name) for name in MATERIALS)):
         if value and any(p[key].get("pins") for p in value["parts"] for key in ("a", "b")):

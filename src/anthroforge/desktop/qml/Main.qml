@@ -58,7 +58,7 @@ ApplicationWindow {
     property string activeTool: "Move"
     readonly property var keyboardManager: keyboard
     readonly property bool typing: keyboard.typing
-    readonly property bool modalOpen: skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
+    readonly property bool modalOpen: App.graphEditor.opened || studioLoader.active || skeletonFile.visible || skeletonUpdateDialog.visible || assemblyFile.visible || assemblyDialog.visible || recoveryDialog.visible || tissueSourcePicker.visible || tissueRetargetReview.visible || meshReplacementReview.visible || replacementFile.visible || pinRepairDialog.visible || preferencesDialog.visible || reportsDialog.visible || feedbackDialog.visible || imageFile.visible || reportDialog.visible || saveChoice.visible || waitingDialog.visible || discardDialog.visible || closeDialog.visible || helpDialog.visible || messageDialog.visible || inspector.dialogVisible || deleteDialog.visible || importFile.visible || openDialog.visible || saveDialog.visible
     readonly property int activeJobCount: App.activityModel.activeCount
     readonly property bool jobFailed: App.activityModel.hasFailures
     readonly property bool guideToolActive: App.drawingTools.state.guide_active || false
@@ -437,7 +437,12 @@ ApplicationWindow {
     Component { id:reconstructionContent; ReconstructionPane {} }
     // The editor window exists only while it is open: a shown-then-hidden window would keep Qt from
     // quitting once the other windows close, leaving a windowless process.
-    Loader { id: graphEditorLoader; active: App.graphEditor.opened; sourceComponent: Component { GraphEditorWindow {} } }
+    Loader { id: graphEditorLoader; active: App.graphEditor.opened; sourceComponent: Component { GraphEditorWindow { workbench: window } } }
+    Loader {
+        id: studioLoader
+        active: App.meshFit.studio.opened
+        sourceComponent: Component { StudioWindow { workbench: window } }
+    }
     Window {
         id:reconstructionWindow; title:"Reconstruction"; width:420; height:700; minimumWidth:320; minimumHeight:400
         color:Theme.panel; visible:App.reconstructionPanel.opened && App.reconstructionPanel.floating

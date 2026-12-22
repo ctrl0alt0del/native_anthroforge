@@ -1,5 +1,12 @@
 # AnthroForge release roadmap
 
+- **0.6.4 — VCP Studio and extended Fill Region.** Create an editable
+  Tissue from an anatomical mesh. Adjust the footprint, local elevation,
+  inflation and optional topology directions before reviewing the guide.
+  Use chains, SCP groups and intermediate sections to add missing support.
+  Studio and the SCP graph editor open in resizable modal windows. See the
+  [workflow and reference cases](vcp_studio_delivery.md#how-to-use-the-branch-build).
+
 - **0.6.3 — Faster shortcut fitting.** Calculate Bones keeps the full sample
   grid and collision checks. You can change the bone budget and reuse the last
   validated poses in the same session. See the

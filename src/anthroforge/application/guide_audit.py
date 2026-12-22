@@ -10,9 +10,8 @@ import numpy as np
 
 from anthroforge.native import process
 
-from . import guide_attachment_audit
+from . import guide_attachment_audit, skin_avbd_runtime
 from . import skin_avbd_capture as capture
-from . import skin_avbd_runtime
 
 FAILURES = ("outside", "crossing_faces", "within_clearance_faces", "self", "degenerate_muscle_faces")
 
@@ -54,7 +53,7 @@ def run(
         if process.run(engine, request, cancel):
             detail = request.log.read_text(errors="replace")[-400:]
             raise ValueError("Guide geometry audit failed: " + detail)
-        return receipt(folder, tissues, skeletal_report(engine, cancel, folder))
+        return receipt(folder, tissues, skeletal_report(engine, cancel, folder), shell)
 
 
 def read(path: Path) -> Any:
@@ -70,12 +69,20 @@ def skeletal_report(engine: Any, cancel: int, folder: Path) -> Any:
     return guide_attachment_audit.execute(engine, cancel, folder)["bones"]
 
 
-def receipt(folder: Path, tissues: Any, bones: Any) -> Any:
+class TissueContact(ValueError):
+    def __init__(self, tissue, failures, candidate):
+        super().__init__(f"VCP {tissue.key} failed the outer-guide audit: {failures}")
+        self.candidate = candidate
+        self.tissue = tissue
+        self.failures = failures
+
+
+def receipt(folder: Path, tissues: Any, bones: Any, shell=None) -> Any:
     reports = {}
     for i, tissue in enumerate(tissues):
         report = read(folder / f"check-{i}" if i else folder)
         failures = {k: report[k] for k in FAILURES if report[k]}
         if failures:
-            raise ValueError(f"VCP {tissue.key} failed the outer-guide audit: {failures}")
+            raise TissueContact(tissue, failures, shell)
         reports[tissue.key] = report
     return dict(bones=bones, tissues=reports)

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, replace
 from math import isfinite
 from uuid import uuid4
 
+from .attachment_pairs import AttachmentField
 from .guide_landmarks import GuideLandmark
 from .objects import ConstructionObject
 from .surfaces import Surface, validate_layout
@@ -62,6 +63,8 @@ class DirectMembrane(Membrane):
     routes: tuple[Route, ...] = ()
     clearance_mm: float = 0
     arrows: tuple[Arrow, ...] = ()
+    face_selection: tuple[int, ...] = ()
+    attachments: AttachmentField | None = None
 
     def __post_init__(self):
         ConstructionObject.__post_init__(self)

@@ -14,12 +14,14 @@ if TYPE_CHECKING:
     from .session import Session
 
 
-def current_membrane_tissue(session: "Session", item: object) -> bool:
+def defer_membrane_tissue(session: "Session", item: object) -> bool:
     if not isinstance(item, TissueVCP):
         return False
     source = session.document.registry.authored.get(item.source)
     if not isinstance(source, DirectMembrane):
         return False
+    if not construction_tasks.support_ready(session, source):
+        return True
     if construction_tasks.refresh_geometry(session, source):
         return False
     return all(
@@ -30,7 +32,7 @@ def current_membrane_tissue(session: "Session", item: object) -> bool:
 
 def refresh_outputs(session: "Session") -> set[str]:
     items = session.document.registry.authored.values()
-    return {item.id for item in items if not current_membrane_tissue(session, item)}
+    return {item.id for item in items if not defer_membrane_tissue(session, item)}
 
 
 def evaluate(session: "Session", entities: list[str] | None = None) -> str:

@@ -40,20 +40,28 @@ def require_result(result: Any) -> None:
         raise ValueError("Tissue construction has no usable accepted output.")
 
 
-def surface_output(engine: Any, doc: Any, resources: Any, item: Any, source: Any, frame: Any, cancel: int) -> TissueOutput:
+def surface_output(
+    engine: Any, doc: Any, resources: Any, item: Any, source: Any, frame: Any, cancel: int
+) -> TissueOutput:
     from . import guided_tissue_charts
 
     if source.guide_boundaries:
         return guided_tissue_charts.capture(engine, doc, resources, item, source, frame, cancel)
-    return membrane(resources, item, source, frame, cancel)
+    return membrane(doc, resources, item, source, frame, cancel)
 
 
-def membrane(resources: Any, item: Any, source: Any, frame: Any, cancel: int) -> TissueOutput:
+def membrane(
+    doc: Any, resources: Any, item: Any, source: Any, frame: Any, cancel: int
+) -> TissueOutput:
+    from . import membrane_elevation
+
     require_result(source.result)
     mesh = resources.meshes[source.result.asset].mesh
     if source.accepted_kind in ("LOFT", "BRANCHED"):
         mesh = tissue_inflation.refine(mesh, item.resolution, cancel)
     mesh = tissue_inflation.source(mesh, frame, cancel)
+    if item.placement:
+        mesh = membrane_elevation.placed(doc, resources, source, mesh, item.placement, cancel)
     previous = resources.meshes.get(item.base_result.asset)
     mesh = topology.finalize_surface(mesh, previous.mesh if previous else None, cancel)
     return TissueOutput(mesh=mesh, base=TissueBaseState("SURFACE", parts=source.accepted_parts))

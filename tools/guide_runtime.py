@@ -38,14 +38,24 @@ def extract(base, work):
     return source
 
 
+def solver_environment(source):
+    # The archived CMake files include three uncollapsed parent directories.
+    # Prefer the same pinned headers at their short paths within MSVC's limit.
+    deps = source / "build/dev/_deps"
+    roots = [deps / "af_query_cgal-src/include", deps / "af_query_boost-src"]
+    flags = " ".join(f'/I"{path}"' for path in roots)
+    return dict(os.environ, CL=f'{flags} {os.getenv("CL", "")}')
+
+
 def compile_solver(work, source):
     nvcc = Path(os.environ.get("AF_CUDA_ROOT") or os.environ["CUDA_PATH"]) / "bin/nvcc.exe"
     out = work / "cuda"
     setup = ["cmake", "-G", "Ninja", "-S", source / CUDA, "-B", out, "-DAF_TRIAL_CUDA=ON",
              "-DBUILD_TESTING=OFF", "-DCMAKE_CUDA_ARCHITECTURES=89", "-DCMAKE_BUILD_TYPE=Release",
-             f"-DCMAKE_CUDA_COMPILER={nvcc}"]
+             "-DCMAKE_CXX_COMPILER=cl.exe", f"-DCMAKE_CUDA_COMPILER={nvcc}"]
     subprocess.run(setup, check=True)
-    subprocess.run(["cmake", "--build", out, "--target", Path(SOLVER).stem, "-j", "4"], check=True)
+    build = ["cmake", "--build", out, "--target", Path(SOLVER).stem, "-j", "4"]
+    subprocess.run(build, check=True, env=solver_environment(source))
     return out
 
 

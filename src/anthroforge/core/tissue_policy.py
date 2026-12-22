@@ -79,6 +79,7 @@ def validate_smoothing(side: object) -> None:
 
 
 def validate_surface(tissue: TissueVCP, source: object, records: Mapping[str, object]) -> None:
+    validate_placement(tissue, source)
     if not tissue.both_sides:
         return
     if not isinstance(source, Surface):
@@ -90,6 +91,18 @@ def validate_surface(tissue: TissueVCP, source: object, records: Mapping[str, ob
         raise ValueError(
             "Two-sided composition requires muscle grid inflation or a Direct Membrane."
         )
+
+
+def validate_placement(tissue: TissueVCP, source: object) -> None:
+    from .membrane_shape import Morphology
+
+    if not (tissue.placement or tissue.neutral or tissue.morphology != Morphology()):
+        return
+    if not isinstance(source, DirectMembrane) or tissue.both_sides:
+        raise ValueError("Placement and morphology require a one-sided Direct Membrane.")
+    law = tissue.parts[0].a.inflation
+    if law.mode == "MEDIAL_SPOKES" and law.spoke_split:
+        raise ValueError("Keep the backing panel stationary for placed Tissue.")
 
 
 def sources(item: object) -> tuple[str, ...]:

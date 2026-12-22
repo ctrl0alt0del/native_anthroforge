@@ -223,9 +223,9 @@ def install(
     results = dict(stages=stages, final=outputs.get("final"), error=error, applied=applied)
     update = checkpoint_update(session, outputs, stages, reads, error)
     merge_result = partial(merge, **results, checkpoints=checkpoints, update=update)
-    previous = session.document.guiding_surface
+    previous = session.document
     authored_jobs.publish(session, origin, merge_result, proof)
-    notify_guide_dependents(session, previous)
+    notify_guide_dependents(session, previous, intent.automatic)
 
 
 def checkpoint_update(session, outputs, stages, reads, error):
@@ -245,19 +245,57 @@ def checkpoint_update(session, outputs, stages, reads, error):
     return None
 
 
-def notify_guide_dependents(session: Any, previous: Any) -> None:
-    from anthroforge.core.results import Port
+def ready_guide_ports(doc, resources):
+    from . import guide_layers
 
+    ready = set()
+    for i, row in enumerate(doc.guiding_surface.layers):
+        if not guide_layers.valid_step(doc, resources, i, row):
+            break
+        ready.add(Port(str(doc.id), "skin_" + row.output))
+    return ready
+
+
+def notify_guide_dependents(session: Any, previous: Any, automatic: bool) -> None:
     from . import dependent_tasks
 
-    guide = session.document.guiding_surface
-    old = {row.id: row.stage for row in previous.layers}
-    changed = {
-        Port(str(session.document.id), "skin_" + row.output)
-        for row in guide.layers if row.id not in old or row.stage.asset != old[row.id].asset
-    }
+    doc = session.document
+    old = {row.id: row.stage for row in previous.guiding_surface.layers}
+    changed = {Port(str(doc.id), "skin_" + row.output) for row in doc.guiding_surface.layers
+               if row.id not in old or row.stage.asset != old[row.id].asset}
     if changed:
         dependent_tasks.changed(session, changed)
+    # Later skeletal batches may already have meshes while an intervening displacement is pending.
+    ready = ready_guide_ports(doc, session.resources) - ready_guide_ports(previous, session.resources)
+    if changed or ready:
+        resume_guide_outputs(session, changed | ready, automatic)
+
+
+def resume_guide_outputs(session, changed, automatic):
+    from . import construction_policy, output_tasks
+
+    if session._editing.key:
+        return
+    doc = session.document
+    manual = automatic and doc.update_mode == "MANUAL" and session.skin_pipeline.transition
+    modes = {"MANUAL"} if manual else {"ON_RELEASE", "LIVE"}
+    ports = dependencies.after_publication(doc, changed)
+    active = {p for job in session.scheduler.active_jobs for p in job.provides}
+    affected = {p for p in ports - active if p.owner in doc.registry.records
+                and construction_policy.mode(doc, p.owner) in modes
+                and support_ready(session, p.owner)}
+    output_tasks.schedule_outputs(session, affected, released=True, explicit=manual)
+
+
+def support_ready(session, target):
+    from anthroforge.core.tissues import TissueVCP
+
+    from . import construction_tasks
+
+    doc = session.document
+    item = doc.object(target)
+    source = doc.object(item.source) if isinstance(item, TissueVCP) else item
+    return construction_tasks.support_ready(session, source)
 
 
 def publication_proof(session: Any, request: Any, reads: Any) -> Any:

@@ -8,7 +8,9 @@ from anthroforge.core.tissues import TissueVCP
 
 from .object_frames import Frames
 
-REST_FIELDS = ("base_state", "parts", "both_sides", "reverse", "fields")
+REST_FIELDS = (
+    "base_state", "parts", "both_sides", "reverse", "fields", "placement", "neutral", "morphology"
+)
 INTRINSIC_FIELDS = ("relaxation", "crop", "constraints", "fields")
 
 

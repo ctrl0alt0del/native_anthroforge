@@ -41,6 +41,12 @@ UiScrollView {
             font.weight: Font.DemiBold; font.pixelSize: 15; color: Theme.text
         }
         Note { text: "Checkpoint · " + (panel.s.labelTarget || "") }
+        Action {
+            objectName: "openVcpStudio"
+            text: "Open VCP Studio…"
+            primary: true
+            onClicked: App.meshFit.studio.show(true)
+        }
         Note { text: panel.s.error || panel.s.review || ""; color: Theme.accent }
         Note {
             visible: !!panel.s.ready && !!panel.s.source_pending

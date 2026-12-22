@@ -98,6 +98,8 @@ def edited_parts(session: Any, item: TissueVCP, part: str, side: str, changes: A
     changes = initialize(session, item, changes, part, side)
     edited = tuple(update_part(p, side, changes) if p.id == part else p for p in active)
     parts = tissue_parts.installed(item, edited)
+    if item.neutral and changes.keys() - {"amount", "enabled", "minimum"}:
+        return replace(item, parts=parts, neutral=None)
     return replace(item, parts=parts)
 
 

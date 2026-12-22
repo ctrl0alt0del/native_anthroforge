@@ -4,8 +4,8 @@ from .results import Port
 
 PHASES = ("base", "rest", "intrinsic", "final")
 SETTINGS = {
-    "base": frozenset(("source", "resolution")),
-    "rest": frozenset(("parts", "both_sides", "reverse", "fields")),
+    "base": frozenset(("source", "resolution", "placement")),
+    "rest": frozenset(("parts", "both_sides", "reverse", "fields", "neutral", "morphology")),
     "intrinsic": frozenset(("relaxation", "constraints", "crop")),
     "final": frozenset(),
 }

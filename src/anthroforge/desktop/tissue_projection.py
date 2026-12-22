@@ -88,6 +88,7 @@ def settings(item):
     row = {name: getattr(item, name) for name in SCALARS}
     row["parts"] = [asdict(part) for part in active(item)]
     row["relaxation"] = asdict(item.relaxation)
+    row["morphology"] = asdict(item.morphology)
     row["fields"] = [dict(name=f.name, domain=f.domain, count=len(f.values)) for f in item.fields]
     for name in ("constraints", "diagnostics"):
         row[name] = [asdict(value) for value in getattr(item, name)]

@@ -135,7 +135,7 @@ def schedule(
 ) -> list[str]:
     scheduled = []
     for entity in geometry_outputs.items(session.document):
-        if entity.id in targets:
+        if entity.id in targets and (explicit or support_ready(session, entity)):
             setting = mode(session.document, entity.id)
             if explicit or setting == "LIVE" or (released and setting == "ON_RELEASE"):
                 scheduled.append(request(session, entity.id, interactive=not released))
@@ -150,7 +150,18 @@ def edited(session: "Session", targets: set[str]) -> None:
     changed(session, {dep.Port(key, "geometry") for key in targets}, published=False)
 
 
+def support_ready(session: "Session", item: Any) -> bool:
+    from . import guide_layers
+
+    if not isinstance(item, DirectMembrane):
+        return True
+    return guide_layers.current(session.document, session.resources, item.support_layer)
+
+
 def refresh_geometry(session: "Session", item: Any) -> bool:
+    # The guide publication will schedule its consumers on their new material.
+    if not support_ready(session, item):
+        return False
     # Publishing an unchanged mesh would invalidate every dependent guide.
     if isinstance(item, Surface) and not isinstance(item, DirectMembrane):
         return True
